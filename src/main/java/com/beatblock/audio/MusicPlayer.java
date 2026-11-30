@@ -1,27 +1,21 @@
 package com.beatblock.audio;
 
-import com.beatblock.audio.ffmpeg.FfmpegService;
 import com.beatblock.audio.playback.JavaSoundMixerSupport;
 import com.beatblock.audio.playback.OpenAlMusicBackend;
 import com.beatblock.audio.playback.StreamMusicBackend;
 import com.beatblock.timeline.IAudioPlayer;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
-import javax.sound.sampled.AudioSystem;
 import javax.sound.sampled.Clip;
 import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.LineUnavailableException;
 import javax.sound.sampled.SourceDataLine;
-import javax.sound.sampled.UnsupportedAudioFileException;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 /**
@@ -38,14 +32,38 @@ public class MusicPlayer implements IAudioPlayer {
 	private double durationSeconds;
 	private double playbackSpeed = 1.0;
 	private @Nullable Clip audioClip;
-	private final StreamMusicBackend streamBackend = new StreamMusicBackend();
-	private final OpenAlMusicBackend openAlBackend;
+	private StreamMusicBackend streamBackend = new StreamMusicBackend();
+	private OpenAlMusicBackend openAlBackend;
+	private final AudioPreparationService preparationService;
+	private final @Nullable PreparedAudioInstaller preparedAudioInstaller;
 	private @Nullable String loadedAudioPath;
 	private @Nullable String lastLoadError;
+	private @Nullable PreparedAudio preparedAudio;
+	private @Nullable String loadedRequestKey;
+	private long loadGeneration;
+	private @Nullable PendingLoad pendingLoad;
+	private boolean playWhenReady;
+	private double pendingSeekSeconds;
+	private @Nullable String failedRequestKey;
 	private boolean muted;
 	private boolean recoveringOpenAl;
 
+	@FunctionalInterface
+	interface PreparedAudioInstaller {
+		void install(PreparedAudio audio) throws Exception;
+	}
+
+	private record PendingLoad(String rawPath, @Nullable Path containmentRoot, long generation, String requestKey) {}
+
 	public MusicPlayer() {
+		this(AudioPreparationService.shared(), null);
+	}
+
+	MusicPlayer(AudioPreparationService preparationService) {
+		this(preparationService, null);
+	}
+
+	MusicPlayer(AudioPreparationService preparationService, @Nullable PreparedAudioInstaller installer) {
 		this.playing = false;
 		this.currentTimeSeconds = 0;
 		this.durationSeconds = 0;
@@ -53,6 +71,8 @@ public class MusicPlayer implements IAudioPlayer {
 		this.audioClip = null;
 		this.loadedAudioPath = null;
 		this.lastLoadError = null;
+		this.preparationService = preparationService != null ? preparationService : AudioPreparationService.shared();
+		this.preparedAudioInstaller = installer;
 		this.openAlBackend = new OpenAlMusicBackend(LOGGER, this::recoverOpenAlBackend);
 	}
 
@@ -72,6 +92,9 @@ public class MusicPlayer implements IAudioPlayer {
 
 	public synchronized void play() {
 		syncClipState();
+		if (pendingLoad != null) {
+			playWhenReady = true;
+		}
 		if (audioClip != null) {
 			if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds - 0.001) {
 				currentTimeSeconds = 0;
@@ -102,14 +125,22 @@ public class MusicPlayer implements IAudioPlayer {
 			}
 			openAlBackend.play(restart, currentTimeSeconds);
 			LOGGER.info("BeatBlock MusicPlayer: OpenAL playback started path={} time={}s", loadedAudioPath, String.format("%.3f", currentTimeSeconds));
+		} else if (pendingLoad != null) {
+			// Decoding is in flight. Keep the transport playing; tick() advances the
+			// fallback clock until the client-thread callback atomically installs PCM.
+			playWhenReady = true;
 		} else {
 			LOGGER.warn("BeatBlock MusicPlayer: play requested but no audio clip is loaded. lastLoadError={}", lastLoadError);
 		}
 		applyOutputGain();
+		if (pendingLoad != null) {
+			pendingSeekSeconds = currentTimeSeconds;
+		}
 		playing = true;
 	}
 
 	public synchronized void pause() {
+		playWhenReady = false;
 		if (audioClip != null) {
 			audioClip.stop();
 			currentTimeSeconds = clipPositionSeconds();
@@ -129,6 +160,7 @@ public class MusicPlayer implements IAudioPlayer {
 	}
 
 	public synchronized void stop() {
+		cancelPendingLoad();
 		if (audioClip != null) {
 			audioClip.stop();
 			audioClip.setMicrosecondPosition(0);
@@ -153,11 +185,15 @@ public class MusicPlayer implements IAudioPlayer {
 	}
 
 	public synchronized void setCurrentTimeSeconds(double currentTimeSeconds) {
+		pendingSeekSeconds = currentTimeSeconds;
 		if (durationSeconds > 0) {
 			this.currentTimeSeconds = Math.max(0, Math.min(currentTimeSeconds, durationSeconds));
 		} else {
 			this.currentTimeSeconds = Math.max(0, currentTimeSeconds);
 		}
+		// A pending request owns its future seek position. Do not disturb the old
+		// backend before the generation-checked callback commits the new audio.
+		if (pendingLoad != null) return;
 
 		if (audioClip != null) {
 			boolean restart = playing && audioClip.isRunning();
@@ -199,61 +235,201 @@ public class MusicPlayer implements IAudioPlayer {
 		this.playbackSpeed = Math.max(0.25, Math.min(4.0, playbackSpeed));
 	}
 
+	/**
+	 * Queue an explicit local import. Returns false only for an invalid request;
+	 * true means preparation was accepted, not that decoding has completed.
+	 */
 	public synchronized boolean loadAudio(@Nullable String path) {
-		closeAudioClip();
-		loadedAudioPath = null;
-		lastLoadError = null;
+		return requestLoad(path, null);
+	}
+
+	/** Queue project-embedded audio, confined to the owning project's real directory. */
+	public synchronized boolean loadEmbeddedAudio(@Nullable String path, @Nullable Path projectRoot) {
+		if (projectRoot == null) {
+			lastLoadError = "工程音频目录不可用";
+			return false;
+		}
+		return requestLoad(path, projectRoot);
+	}
+
+	/** Best-effort cache warming for the next segmented-audio boundary. */
+	public void preloadAudio(@Nullable String path, @Nullable Path projectRoot) {
+		preparationService.preload(path, projectRoot);
+	}
+
+	/** Project-open preparation may block off the play/seek/tick paths. */
+	public synchronized @Nullable PreparedAudio prepareAudioBlocking(@Nullable String path, @Nullable Path projectRoot)
+		throws IOException {
+		return preparationService.prepareBlocking(path, projectRoot);
+	}
+
+	/** Atomically install already prepared PCM, preserving current audio on failure. */
+	public synchronized boolean commitPreparedAudio(@Nullable PreparedAudio audio) {
+		cancelPendingLoad();
+		if (audio == null || audio.sizeBytes() == 0) {
+			lastLoadError = "音频准备结果为空";
+			return false;
+		}
+		try {
+			installPreparedAudio(audio);
+			preparedAudio = audio;
+			loadedAudioPath = audio.path().toAbsolutePath().normalize().toString();
+			loadedRequestKey = null;
+			durationSeconds = audio.durationSeconds();
+			playing = false;
+			currentTimeSeconds = 0;
+			lastLoadError = null;
+			applyOutputGain();
+			LOGGER.info("BeatBlock MusicPlayer: audio prepared path={} duration={}s",
+				loadedAudioPath, String.format("%.3f", durationSeconds));
+			return true;
+		} catch (Throwable error) {
+			lastLoadError = "音频绑定失败: " + error.getMessage();
+			LOGGER.warn("BeatBlock MusicPlayer: failed to install prepared audio path={} reason={}",
+				audio.path(), error.toString());
+			return false;
+		}
+	}
+
+	public synchronized @Nullable PreparedAudio getPreparedAudio() {
+		return preparedAudio;
+	}
+
+	public synchronized boolean isLoading() {
+		return pendingLoad != null;
+	}
+
+	/** True when the canonical path is already installed or is the current request. */
+	public synchronized boolean isAudioReadyOrPending(@Nullable String path, @Nullable Path projectRoot) {
+		Path lexical = projectRoot != null
+			? AudioPathPolicy.resolveEmbeddedLexical(path, projectRoot)
+			: AudioPathPolicy.resolveImportLexical(path);
+		if (lexical == null) return false;
+		if (pendingLoad != null) {
+			Path pendingPath = pendingLoad.containmentRoot() != null
+				? AudioPathPolicy.resolveEmbeddedLexical(pendingLoad.rawPath(), pendingLoad.containmentRoot())
+				: AudioPathPolicy.resolveImportLexical(pendingLoad.rawPath());
+			if (pendingPath != null && pendingPath.equals(lexical)) return true;
+		}
+		String key = requestKey(path, projectRoot);
+		if (loadedRequestKey != null && loadedRequestKey.equals(key)) return true;
+		return loadedAudioPath != null && lexical.equals(Path.of(loadedAudioPath).normalize());
+	}
+
+	public synchronized boolean hasFailedRequest(@Nullable String path, @Nullable Path projectRoot) {
+		return failedRequestKey != null && failedRequestKey.equals(requestKey(path, projectRoot));
+	}
+
+	private boolean requestLoad(@Nullable String path, @Nullable Path projectRoot) {
 		if (path == null || path.isBlank()) {
 			lastLoadError = "未提供音频路径";
 			return false;
 		}
-
-		Path file = Path.of(path).toAbsolutePath().normalize();
-		if (!Files.isRegularFile(file)) {
-			lastLoadError = "音频文件不存在: " + file;
+		Path lexical = projectRoot != null
+			? AudioPathPolicy.resolveEmbeddedLexical(path, projectRoot)
+			: AudioPathPolicy.resolveImportLexical(path);
+		if (lexical == null) {
+			lastLoadError = "非法或不受支持的本地音频路径: " + path;
 			return false;
 		}
-
-		try {
-			loadClip(file);
-			loadedAudioPath = file.toString();
-			playing = false;
-			currentTimeSeconds = 0;
+		if (isAudioReadyOrPending(path, projectRoot)) {
 			lastLoadError = null;
-			LOGGER.info("BeatBlock MusicPlayer: audio loaded path={} duration={}s", loadedAudioPath, String.format("%.3f", durationSeconds));
-			applyOutputGain();
 			return true;
-		} catch (UnsupportedAudioFileException e) {
-			LOGGER.warn("BeatBlock: unsupported audio format for {}: {}, trying ffmpeg fallback", file, e.getMessage());
-			if (tryLoadViaFfmpegFallback(file)) {
-				loadedAudioPath = file.toString();
-				playing = false;
-				currentTimeSeconds = 0;
-				lastLoadError = null;
-				LOGGER.info("BeatBlock MusicPlayer: audio loaded via ffmpeg PCM fallback path={} duration={}s", loadedAudioPath, String.format("%.3f", durationSeconds));
-				return true;
-			}
-			if (lastLoadError == null || lastLoadError.isBlank()) {
-				lastLoadError = "格式不受当前音频后端支持: " + file.getFileName();
-			}
-			closeAudioClip();
-			return false;
-		} catch (LineUnavailableException e) {
-			lastLoadError = "无法打开系统音频输出设备";
-			LOGGER.warn("BeatBlock: audio output unavailable for {}: {}", file, e.getMessage());
-			closeAudioClip();
-			return false;
-		} catch (Exception e) {
-			lastLoadError = "音频绑定失败: " + e.getMessage();
-			LOGGER.warn("BeatBlock: audio playback unavailable for {}: {}", file, e.getMessage());
-			closeAudioClip();
-			return false;
-		} catch (Throwable t) {
-			lastLoadError = "音频后端运行时错误: " + t.getClass().getSimpleName();
-			LOGGER.error("BeatBlock: runtime audio backend error for {}", file, t);
-			closeAudioClip();
-			return false;
 		}
+
+		long generation = ++loadGeneration;
+		String key = requestKey(path, projectRoot);
+		pendingLoad = new PendingLoad(path, projectRoot, generation, key);
+		playWhenReady = playing;
+		pendingSeekSeconds = currentTimeSeconds;
+		failedRequestKey = null;
+		lastLoadError = null;
+		preparationService.submit(path, projectRoot,
+			prepared -> completeLoad(generation, key, prepared),
+			error -> failLoad(generation, key, error));
+		LOGGER.debug("BeatBlock MusicPlayer: queued audio path={} root={} generation={}",
+			path, projectRoot, generation);
+		return true;
+	}
+
+	private void completeLoad(long generation, String requestKey, PreparedAudio audio) {
+		synchronized (this) {
+			if (!isCurrentRequest(generation, requestKey)) return;
+			boolean shouldPlay = playWhenReady;
+			double seekSeconds = pendingSeekSeconds;
+			pendingLoad = null;
+			playWhenReady = false;
+			try {
+				installPreparedAudio(audio);
+			} catch (Throwable error) {
+				lastLoadError = "音频绑定失败: " + error.getMessage();
+				failedRequestKey = requestKey;
+				if (!hasPlaybackBackend()) playing = false;
+				LOGGER.warn("BeatBlock MusicPlayer: failed to install prepared audio path={} reason={}",
+					audio.path(), error.toString());
+				return;
+			}
+			preparedAudio = audio;
+			loadedAudioPath = audio.path().toAbsolutePath().normalize().toString();
+			loadedRequestKey = requestKey;
+			durationSeconds = audio.durationSeconds();
+			currentTimeSeconds = Math.max(0.0, Math.min(seekSeconds, durationSeconds));
+			playing = false;
+			lastLoadError = null;
+			applyOutputGain();
+			if (shouldPlay) play();
+			LOGGER.info("BeatBlock MusicPlayer: async audio loaded path={} time={}s play={}",
+				loadedAudioPath, String.format("%.3f", currentTimeSeconds), shouldPlay);
+		}
+	}
+
+	private void failLoad(long generation, String requestKey, Throwable error) {
+		synchronized (this) {
+			if (!isCurrentRequest(generation, requestKey)) return;
+			pendingLoad = null;
+			playWhenReady = false;
+			failedRequestKey = requestKey;
+			if (!hasPlaybackBackend()) playing = false;
+			lastLoadError = error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName();
+			LOGGER.warn("BeatBlock MusicPlayer: async audio preparation failed request={} reason={}",
+				requestKey, error.toString());
+		}
+	}
+
+	private boolean isCurrentRequest(long generation, String requestKey) {
+		return pendingLoad != null && pendingLoad.generation() == generation
+			&& pendingLoad.requestKey().equals(requestKey) && loadGeneration == generation;
+	}
+
+	private void cancelPendingLoad() {
+		if (pendingLoad != null) {
+			loadGeneration++;
+			pendingLoad = null;
+			playWhenReady = false;
+		}
+	}
+
+	private boolean hasPlaybackBackend() {
+		return audioClip != null || streamBackend.isActive() || openAlBackend.isActive();
+	}
+
+	private static String requestKey(@Nullable String path, @Nullable Path root) {
+		Path lexical = root != null
+			? AudioPathPolicy.resolveEmbeddedLexical(path, root)
+			: AudioPathPolicy.resolveImportLexical(path);
+		return (root != null ? root.toAbsolutePath().normalize() : "<import>") + "|" + lexical;
+	}
+
+	/** Explicit unload used by decoded/non-file sources. */
+	public synchronized void clearAudio() {
+		cancelPendingLoad();
+		closeAudioClip();
+		preparedAudio = null;
+		loadedAudioPath = null;
+		loadedRequestKey = null;
+		lastLoadError = null;
+		playing = false;
+		currentTimeSeconds = 0;
 	}
 
 	public synchronized @Nullable String getLoadedAudioPath() {
@@ -267,6 +443,9 @@ public class MusicPlayer implements IAudioPlayer {
 	public synchronized void tick(double deltaSeconds) {
 		if (audioClip != null || streamBackend.isActive() || openAlBackend.isActive()) {
 			syncClipState();
+			if (pendingLoad != null) {
+				pendingSeekSeconds = currentTimeSeconds;
+			}
 			return;
 		}
 		if (!playing) return;
@@ -275,23 +454,16 @@ public class MusicPlayer implements IAudioPlayer {
 			currentTimeSeconds = durationSeconds;
 			playing = false;
 		}
+		if (pendingLoad != null) {
+			pendingSeekSeconds = currentTimeSeconds;
+		}
 	}
 
-	private void loadClip(Path file) throws UnsupportedAudioFileException, IOException, LineUnavailableException {
-		try (AudioInputStream source = AudioSystem.getAudioInputStream(file.toFile())) {
-			AudioFormat srcFmt = source.getFormat();
-			AudioFormat pcmFmt = new AudioFormat(
-				AudioFormat.Encoding.PCM_SIGNED,
-				srcFmt.getSampleRate(),
-				16,
-				srcFmt.getChannels(),
-				srcFmt.getChannels() * 2,
-				srcFmt.getSampleRate(),
-				false
-			);
-			try (AudioInputStream pcmStream = AudioSystem.getAudioInputStream(pcmFmt, source)) {
-				openPcmAsPlaybackBackend(readAllBytes(pcmStream), pcmFmt);
-			}
+	private void installPreparedAudio(PreparedAudio audio) throws Exception {
+		if (preparedAudioInstaller != null) {
+			preparedAudioInstaller.install(audio);
+		} else {
+			openPcmAsPlaybackBackend(audio.pcmForPlayback(), audio.format());
 		}
 	}
 
@@ -388,116 +560,79 @@ public class MusicPlayer implements IAudioPlayer {
 	}
 
 	private synchronized boolean recoverOpenAlBackend() {
-		String path = loadedAudioPath;
-		if (path == null || path.isBlank()) {
+		PreparedAudio audio = preparedAudio;
+		if (audio == null) {
 			openAlBackend.close();
-			lastLoadError = "OpenAL 设备重建后无法恢复：未绑定音频文件";
+			lastLoadError = "OpenAL 设备重建后无法恢复：未保留已解码音频";
 			return false;
 		}
 		recoveringOpenAl = true;
 		boolean resumePlaying = playing;
 		double resumeTime = currentTimeSeconds;
 		try {
-			LOGGER.warn("BeatBlock MusicPlayer: OpenAL handles became invalid, rebuilding backend path={} time={}s",
-				path, String.format("%.3f", resumeTime));
-			boolean loaded = loadAudio(path);
-			if (!loaded) {
-				LOGGER.warn("BeatBlock MusicPlayer: OpenAL backend rebuild failed path={} reason={}", path, lastLoadError);
-				playing = false;
-				return false;
-			}
-			setCurrentTimeSeconds(resumeTime);
-			if (resumePlaying) {
-				play();
-			} else {
-				playing = false;
-			}
-			LOGGER.info("BeatBlock MusicPlayer: OpenAL backend rebuilt successfully path={}", path);
+			LOGGER.warn("BeatBlock MusicPlayer: OpenAL handles became invalid, rebuilding from prepared PCM path={} time={}s",
+				audio.path(), String.format("%.3f", resumeTime));
+			installPreparedAudio(audio);
+			durationSeconds = audio.durationSeconds();
+			currentTimeSeconds = Math.max(0.0, Math.min(resumeTime, durationSeconds));
+			playing = false;
+			if (resumePlaying) play();
+			LOGGER.info("BeatBlock MusicPlayer: OpenAL backend rebuilt successfully path={}", audio.path());
 			return true;
+		} catch (Throwable error) {
+			lastLoadError = "OpenAL 设备重建失败: " + error.getMessage();
+			playing = false;
+			LOGGER.warn("BeatBlock MusicPlayer: OpenAL backend rebuild failed path={} reason={}",
+				audio.path(), error.toString());
+			return false;
 		} finally {
 			recoveringOpenAl = false;
 		}
-	}
-
-	private boolean tryLoadViaFfmpegFallback(Path originalFile) {
-		if (!FfmpegService.isAvailable()) {
-			lastLoadError = "格式不受支持，且找不到 ffmpeg 进行解码兜底";
-			return false;
-		}
-
-		int[][] candidates = {
-			{48_000, 2}, {44_100, 2}, {48_000, 1}, {44_100, 1}, {32_000, 1}, {22_050, 1}
-		};
-		Throwable lastFailure = null;
-		for (int[] c : candidates) {
-			int sampleRate = c[0];
-			int channels = c[1];
-			byte[] pcmBytes;
-			try {
-				pcmBytes = FfmpegService.decodeToPcm(originalFile, sampleRate, channels, 256 * 1024 * 1024);
-			} catch (Exception e) {
-				lastLoadError = "ffmpeg 解码失败: " + e.getMessage();
-				return false;
-			}
-			try {
-				AudioFormat fmt = new AudioFormat(
-					AudioFormat.Encoding.PCM_SIGNED, sampleRate, 16, channels, channels * 2, sampleRate, false);
-				openPcmAsPlaybackBackend(pcmBytes, fmt);
-				LOGGER.info("BeatBlock MusicPlayer: ffmpeg fallback selected format {}Hz/{}ch for {}",
-					sampleRate, channels, originalFile.getFileName());
-				return true;
-			} catch (Throwable e) {
-				lastFailure = e;
-				LOGGER.warn("BeatBlock MusicPlayer: format candidate {}Hz/{}ch rejected: {}",
-					sampleRate, channels, e.getMessage());
-			}
-		}
-		lastLoadError = "ffmpeg 已解码，但加载 PCM 失败 (all formats rejected): "
-			+ (lastFailure != null ? lastFailure.getMessage() : "unknown");
-		return false;
 	}
 
 	private void openPcmAsPlaybackBackend(byte[] pcmBytes, AudioFormat pcmFmt) throws LineUnavailableException, IOException {
 		if (pcmBytes == null || pcmBytes.length == 0) {
 			throw new IOException("PCM 数据为空");
 		}
-		long frameLength = pcmBytes.length / pcmFmt.getFrameSize();
+		long frameLength = pcmBytes.length / Math.max(1, pcmFmt.getFrameSize());
 
 		try (AudioInputStream pcmStream = new AudioInputStream(new ByteArrayInputStream(pcmBytes), pcmFmt, frameLength)) {
+			Clip candidate = null;
 			try {
-				Clip clip = JavaSoundMixerSupport.acquireClipFromAnyMixer(pcmFmt);
-				clip.open(pcmStream);
-				audioClip = clip;
-				streamBackend.close(false);
-				openAlBackend.close();
-				durationSeconds = clip.getMicrosecondLength() / 1_000_000.0;
+				candidate = JavaSoundMixerSupport.acquireClipFromAnyMixer(pcmFmt);
+				candidate.open(pcmStream);
+			} catch (Throwable error) {
+				if (candidate != null) {
+					try { candidate.close(); } catch (Throwable ignored) {}
+				}
+				LOGGER.warn("BeatBlock MusicPlayer: Clip backend failed ({}), trying SourceDataLine", error.getMessage());
+			}
+			if (candidate != null) {
+				closeAudioClip();
+				audioClip = candidate;
 				LOGGER.info("BeatBlock MusicPlayer: using Clip backend for {}Hz/{}ch",
 					(int) pcmFmt.getSampleRate(), pcmFmt.getChannels());
 				return;
-			} catch (Throwable e) {
-				LOGGER.warn("BeatBlock MusicPlayer: Clip backend failed ({}), trying SourceDataLine", e.getMessage());
 			}
 		}
 
 		SourceDataLine probe = JavaSoundMixerSupport.openSourceDataLineFromAnyMixer(pcmFmt);
 		if (probe != null) {
 			probe.close();
-			audioClip = null;
-			openAlBackend.close();
-			streamBackend.load(pcmBytes, pcmFmt);
-			durationSeconds = streamBackend.getDurationSeconds();
+			StreamMusicBackend candidate = new StreamMusicBackend();
+			candidate.load(pcmBytes, pcmFmt);
+			closeAudioClip();
+			streamBackend = candidate;
 			LOGGER.info("BeatBlock MusicPlayer: using SourceDataLine stream backend for {}Hz/{}ch",
 				(int) pcmFmt.getSampleRate(), pcmFmt.getChannels());
 			return;
 		}
 
 		LOGGER.info("BeatBlock MusicPlayer: JavaSound unavailable (0 mixers), using OpenAL backend");
-		audioClip = null;
-		streamBackend.close(false);
-		openAlBackend.open(pcmBytes, pcmFmt);
-		durationSeconds = openAlBackend.getBytesPerSecond() > 0
-			? pcmBytes.length / openAlBackend.getBytesPerSecond()
-			: 0;
+		OpenAlMusicBackend candidate = new OpenAlMusicBackend(LOGGER, this::recoverOpenAlBackend);
+		candidate.open(pcmBytes, pcmFmt);
+		closeAudioClip();
+		openAlBackend = candidate;
 	}
 
 	private boolean startStreamPlayback() {
@@ -511,18 +646,5 @@ public class MusicPlayer implements IAudioPlayer {
 			lastLoadError = error.toString();
 		}
 		return started;
-	}
-
-	private byte[] readAllBytes(AudioInputStream stream) throws IOException {
-		ByteArrayOutputStream out = new ByteArrayOutputStream(1 << 20);
-		byte[] buf = new byte[8192];
-		int n;
-		while ((n = stream.read(buf)) != -1) {
-			out.write(buf, 0, n);
-			if (out.size() > 256 * 1024 * 1024) {
-				throw new IOException("音频过长，解码后内存占用过大");
-			}
-		}
-		return out.toByteArray();
 	}
 }

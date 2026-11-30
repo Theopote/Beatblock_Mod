@@ -29,6 +29,12 @@ public abstract class KeyboardMixin {
 	private void beatblock$onKeyHead(long window, int action, KeyInput input, CallbackInfo ci) {
 		if (!(client.currentScreen instanceof BeatBlockUIScreen)) return;
 		if (ImGui.getIO() != null && ImGui.getIO().getWantCaptureKeyboard()) {
+			if (action == GLFW.GLFW_PRESS || action == GLFW.GLFW_RELEASE) {
+				try {
+					KeyBinding.setKeyPressed(InputUtil.fromKeyCode(input), false);
+				} catch (Throwable ignored) {
+				}
+			}
 			ci.cancel();
 		}
 	}

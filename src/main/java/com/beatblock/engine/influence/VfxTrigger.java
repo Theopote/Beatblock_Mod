@@ -10,4 +10,13 @@ public record VfxTrigger(
 	BlockPos blockPos,
 	double timeSeconds,
 	float intensity
-) {}
+) {
+	public VfxTrigger {
+		blockPos = blockPos.toImmutable();
+	}
+
+	@Override
+	public BlockPos blockPos() {
+		return blockPos.toImmutable();
+	}
+}

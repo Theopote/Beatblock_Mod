@@ -1,6 +1,7 @@
 package com.beatblock.mixin.client;
 
 import com.beatblock.client.BeatBlockUIScreen;
+import com.beatblock.client.input.BeatBlockMouseInputAccess;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
 import net.minecraft.client.input.MouseInput;
@@ -18,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * 打开 BeatBlock 期间始终使用 ImGui 光标，不锁定为原版十字准星（与 ChronoBlocks 在场景区可锁定不同）。
  */
 @Mixin(Mouse.class)
-public abstract class MouseMixin {
+public abstract class MouseMixin implements BeatBlockMouseInputAccess {
 
 	@Shadow @Final private MinecraftClient client;
 	@Unique private double beatblock$lastCursorX;
@@ -26,9 +27,16 @@ public abstract class MouseMixin {
 	@Unique private boolean beatblock$middleDragging;
 	@Unique private boolean beatblock$cursorSampleInitialized;
 
+	@Override
+	public void beatblock$resetInputState() {
+		beatblock$middleDragging = false;
+		beatblock$cursorSampleInitialized = false;
+	}
+
 	@Inject(method = "onCursorPos", at = @At("TAIL"))
 	private void beatblock$onCursorPos(long window, double x, double y, CallbackInfo ci) {
 		if (!(client.currentScreen instanceof BeatBlockUIScreen)) {
+			beatblock$middleDragging = false;
 			beatblock$cursorSampleInitialized = false;
 			return;
 		}
@@ -57,7 +65,10 @@ public abstract class MouseMixin {
 	private void beatblock$onMouseButton(long window, MouseInput input, int action, CallbackInfo ci) {
 		int button = input.button();
 
-		if (!(client.currentScreen instanceof BeatBlockUIScreen)) return;
+		if (!(client.currentScreen instanceof BeatBlockUIScreen)) {
+			beatblock$middleDragging = false;
+			return;
+		}
 
 		boolean overUI = BeatBlockUIScreen.isMouseOverUI();
 

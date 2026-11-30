@@ -1,6 +1,7 @@
 package com.beatblock.audio.cache;
 
 import com.beatblock.audio.AnalyzerInstaller;
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.beatmap.Beatmap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -122,11 +123,14 @@ public final class BeatmapAnalysisCache {
 	}
 
 	private static @Nullable Path resolveCacheChild(Path parent, String relativePath) {
-		Path root = parent.toAbsolutePath().normalize();
-		Path candidate = Path.of(relativePath);
-		if (candidate.isAbsolute()) return null;
-		Path resolved = root.resolve(candidate).normalize();
-		return resolved.startsWith(root) ? resolved : null;
+		if (parent == null || relativePath == null || relativePath.isBlank()) return null;
+		try {
+			return AudioPathPolicy.resolveStem(relativePath, parent);
+		} catch (IOException | RuntimeException ex) {
+			LOGGER.debug("BeatBlock AudioAnalysis: refused unsafe/missing cache stem path={} reason={}",
+				relativePath, ex.getMessage());
+			return null;
+		}
 	}
 
 	private static int deleteStemCacheForAudio(Path audioPath) {

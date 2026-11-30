@@ -20,7 +20,10 @@ import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport;
 import com.beatblock.ui.i18n.BBTexts;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
@@ -32,6 +35,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
 class AudioAnalysisPanelPresenterTest {
+
+	@TempDir
+	Path temp;
 
 	@Test
 	void demucsToggleUsesInjectedAnalyzer() {
@@ -100,7 +106,7 @@ class AudioAnalysisPanelPresenterTest {
 	}
 
 	@Test
-	void applyToTimelineFailsWithoutEditor() {
+	void applyToTimelineFailsWithoutEditor() throws IOException {
 		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(
 			() -> BeatBlockContext.builder().build()
 		);
@@ -112,7 +118,7 @@ class AudioAnalysisPanelPresenterTest {
 	}
 
 	@Test
-	void applyToTimelineConnectsAssetAndSeedsChoreographyPlan() {
+	void applyToTimelineConnectsAssetAndSeedsChoreographyPlan() throws IOException {
 		BeatBlockContext context = BeatBlock.getContext();
 		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(() -> context);
 		AudioAsset asset = completedAsset();
@@ -128,7 +134,7 @@ class AudioAnalysisPanelPresenterTest {
 	}
 
 	@Test
-	void clearCacheAndReanalyzeMarksTimelineAwaitingWhenAssetIsActive() {
+	void clearCacheAndReanalyzeMarksTimelineAwaitingWhenAssetIsActive() throws IOException {
 		BeatBlockContext context = BeatBlock.getContext();
 		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(() -> context);
 		AudioAsset asset = completedAsset();
@@ -150,11 +156,11 @@ class AudioAnalysisPanelPresenterTest {
 	}
 
 	@Test
-	void clearCacheAndReanalyzeDoesNotMarkAwaitingForUnrelatedAsset() {
+	void clearCacheAndReanalyzeDoesNotMarkAwaitingForUnrelatedAsset() throws IOException {
 		BeatBlockContext context = BeatBlock.getContext();
 		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(() -> context);
 		AudioAsset onTimeline = completedAsset();
-		AudioAsset other = completedAsset(Path.of("other.wav"));
+		AudioAsset other = completedAsset(temp.resolve("other.wav"));
 
 		assertTrue(presenter.applyToTimeline(onTimeline).ok());
 		presenter.clearCacheAndReanalyze(other, AudioAnalysisMode.BASIC);
@@ -163,7 +169,7 @@ class AudioAnalysisPanelPresenterTest {
 	}
 
 	@Test
-	void reviewStructureAppliesWhenNotOnTimeline() {
+	void reviewStructureAppliesWhenNotOnTimeline() throws IOException {
 		BeatBlockContext context = BeatBlock.getContext();
 		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(() -> context);
 		AudioAsset asset = completedAsset();
@@ -173,11 +179,12 @@ class AudioAnalysisPanelPresenterTest {
 		assertTrue(context.timelineEditor().isActiveTimelineAudio(asset));
 	}
 
-	private static AudioAsset completedAsset() {
-		return completedAsset(Path.of("song.wav"));
+	private AudioAsset completedAsset() throws IOException {
+		return completedAsset(temp.resolve("song.wav"));
 	}
 
-	private static AudioAsset completedAsset(Path path) {
+	private static AudioAsset completedAsset(Path path) throws IOException {
+		Files.write(path, new byte[]{1});
 		AudioAsset asset = new AudioAsset(path);
 		asset.setStatus(AudioAssetStatus.COMPLETED);
 		asset.setBpm(120f);

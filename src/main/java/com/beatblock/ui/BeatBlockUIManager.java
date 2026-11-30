@@ -85,8 +85,8 @@ public class BeatBlockUIManager {
 			this::openEnvironmentSetup, this::openCreatorHome, this::openCreationPresetSelectDialog);
 		this.creatorHomePanel = new CreatorHomePanel(new CreatorHomePanel.Actions(
 			this::openQuickStartWizard,
-                menuBarPanel::requestOpenProject,
-                menuBarPanel::requestNewProject
+                () -> menuBarPanel.requestOpenProject(),
+                () -> menuBarPanel.requestNewProject()
 		));
 		this.timelinePropertiesPanel = new TimelinePropertiesPanel();
 		TimelinePanelVisibility.bind(panelVisibility);

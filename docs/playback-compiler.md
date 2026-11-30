@@ -63,7 +63,7 @@ TimelineCompiler.compileForPlayback(timeline, engine, layers); // Preview / Play
 
 | 子系统 | 线程 |
 |--------|------|
-| Timeline 结构变更 | Client only (`ClientThreadGuard`) |
+| Timeline 结构变更 | Client game/render 线程（`ClientThreadGuard`）；共享结构使用快照，复合命令须串行 |
 | 编译 / 加载快照 | Client（播放开始前） |
 | 世界方块写入 | Server 逻辑线程 |
 | 分析 / ffmpeg | Worker → 回调切回 Client |

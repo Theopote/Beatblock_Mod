@@ -10,22 +10,28 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.generation.ContentReplacePolicy;
 import com.beatblock.timeline.generation.PacingMode;
+import com.beatblock.timeline.generation.TimelineGeneratorIds;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BuildSequenceCompilerTest {
@@ -117,6 +123,71 @@ class BuildSequenceCompilerTest {
 	}
 
 	@Test
+	void emptyPlanCleansUpObsoleteGeneratedBinding() {
+		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(2, 64, 0)));
+		assertNotNull(layer);
+		BuildSequencePlan sequence = sequence(layer, 0.0, 4.0);
+		assertEquals(1, BuildSequenceCompiler.compile(
+			timeline, ChoreographyPlan.empty().withBuildSequences(List.of(sequence)), layerManager));
+		String oldClipId = layer.getBoundClipId();
+		assertNotNull(oldClipId);
+
+		assertEquals(0, BuildSequenceCompiler.compile(
+			timeline, ChoreographyPlan.empty(), layerManager));
+
+		assertNull(layer.getBoundClipId());
+		assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
+		assertTrue(BuildLayerTrackSupport.listTracks(timeline).stream()
+			.allMatch(track -> track.getClip(oldClipId) == null));
+	}
+
+	@Test
+	void protectedBoundClipRetainsManualEventAndBinding() {
+		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(2, 64, 0)));
+		assertNotNull(layer);
+		assertEquals(1, BuildSequenceCompiler.compile(timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 0.0, 4.0))),
+			layerManager));
+		String clipId = layer.getBoundClipId();
+		Clip clip = BuildLayerTrackSupport.listTracks(timeline).getFirst().getClip(clipId);
+		assertNotNull(clip);
+		Map<String, Object> edited = new HashMap<>(clip.getEvents().getFirst().getParameters());
+		edited.put("eventOrigin", "USER_EDITED");
+		clip.getEvents().getFirst().setParameters(edited);
+
+		assertEquals(0, BuildSequenceCompiler.compile(timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 8.0, 12.0))),
+			layerManager));
+
+		assertEquals(clipId, layer.getBoundClipId());
+		assertEquals(1, clip.getEvents().size());
+		assertEquals("USER_EDITED", clip.getEvents().getFirst().getParameters().get("eventOrigin"));
+	}
+
+	@Test
+	void lockedLaterEventKeepsClipWhileGeneratedEventIsRemoved() {
+		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(2, 64, 0)));
+		assertNotNull(layer);
+		assertEquals(1, BuildSequenceCompiler.compile(timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 0.0, 4.0))),
+			layerManager));
+		String clipId = layer.getBoundClipId();
+		Clip clip = BuildLayerTrackSupport.listTracks(timeline).getFirst().getClip(clipId);
+		assertNotNull(clip);
+		Map<String, Object> lockedParams = new HashMap<>(clip.getEvents().getFirst().getParameters());
+		lockedParams.put("eventLocked", true);
+		clip.addEvent(new TimelineEvent("locked-later", 3.0, EventType.ANIMATION, lockedParams));
+
+		assertEquals(0, BuildSequenceCompiler.compile(timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 8.0, 12.0))),
+			layerManager));
+
+		assertEquals(clipId, layer.getBoundClipId());
+		assertEquals(1, clip.getEvents().size());
+		assertEquals("locked-later", clip.getEvents().getFirst().getId());
+	}
+
+	@Test
 	void recompileRebindsAlreadyBoundLayer() {
 		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(2, 64, 0)));
 		assertNotNull(layer);
@@ -145,5 +216,39 @@ class BuildSequenceCompilerTest {
 		assertNotNull(clip);
 		assertEquals(8.0, clip.getStartTimeSeconds(), 1e-9);
 		assertEquals(16.0, clip.getEndTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void generatorScopedReplacementPreservesAnotherGeneratorsBoundClip() {
+		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(2, 64, 0)));
+		assertNotNull(layer);
+		assertEquals(1, BuildSequenceCompiler.compile(timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 0.0, 4.0))),
+			layerManager));
+		String clipId = layer.getBoundClipId();
+		Clip clip = BuildLayerTrackSupport.listTracks(timeline).getFirst().getClip(clipId);
+		assertNotNull(clip);
+		Map<String, Object> otherGenerator = new HashMap<>(clip.getEvents().getFirst().getParameters());
+		otherGenerator.put("generatorId", "other-generator");
+		clip.getEvents().getFirst().setParameters(otherGenerator);
+
+		int count = BuildSequenceCompiler.compile(
+			timeline,
+			ChoreographyPlan.empty().withBuildSequences(List.of(sequence(layer, 8.0, 12.0))),
+			layerManager,
+			null,
+			ContentReplacePolicy.replaceGenerator(TimelineGeneratorIds.SMART_AUTOMAP)
+		);
+
+		assertEquals(0, count);
+		assertEquals(clipId, layer.getBoundClipId());
+		assertNotNull(BuildLayerTrackSupport.listTracks(timeline).getFirst().getClip(clipId));
+		assertEquals(1, clip.getEvents().size());
+	}
+
+	private static BuildSequencePlan sequence(BuildLayer layer, double start, double end) {
+		return new BuildSequencePlan(
+			layer.getId(), layer.getStageObjectId(), start, end,
+			BuildSequenceMode.WALL, PacingMode.FIXED_INTERVAL, false);
 	}
 }

@@ -2,12 +2,14 @@ package com.beatblock.ui.presenter;
 
 import com.beatblock.audio.AudioLoader;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.BuildLayerWorldWritePlan;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.project.ProjectSessionController;
 import com.beatblock.timeline.project.UnsavedChangesCoordinator;
 import com.beatblock.ui.i18n.BBTexts;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -161,6 +163,18 @@ public final class MenuBarPresenter {
 
 	public PresenterResult openProject(String rawPath) {
 		return sessionController.openProject(rawPath);
+	}
+
+	public @Nullable BuildLayerWorldWritePlan pendingWorldWritePlan() {
+		return sessionController.pendingWorldWritePlan();
+	}
+
+	public PresenterResult confirmPendingWorldWrite() {
+		return sessionController.confirmPendingWorldWrite();
+	}
+
+	public void cancelPendingWorldWrite() {
+		sessionController.cancelPendingWorldWrite();
 	}
 
 	/** Save to current path, or signal Save As when unset. */

@@ -1,6 +1,7 @@
 package com.beatblock.selection.preset;
 
 import net.fabricmc.loader.api.FabricLoader;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -15,6 +16,7 @@ public final class SelectionPresetStore {
 	private static final Logger LOGGER = LoggerFactory.getLogger(SelectionPresetStore.class);
 
 	private static volatile boolean loaded;
+	private static volatile @Nullable Path presetFilePathOverrideForTests;
 
 	private SelectionPresetStore() {
 	}
@@ -47,7 +49,17 @@ public final class SelectionPresetStore {
 	}
 
 	public static Path presetFilePath() {
-		return SelectionPresetPersistence.getDefaultPath(FabricLoader.getInstance().getGameDir());
+		Path override = presetFilePathOverrideForTests;
+		return override != null
+			? override
+			: SelectionPresetPersistence.getDefaultPath(FabricLoader.getInstance().getGameDir());
+	}
+
+	/** Test-only path override; null restores the normal config path. */
+	public static void setPresetFilePathForTests(@Nullable Path path) {
+		presetFilePathOverrideForTests = path;
+		loaded = false;
+		SelectionPresetManager.getInstance().clear();
 	}
 
 	static void resetLoadedStateForTests() {

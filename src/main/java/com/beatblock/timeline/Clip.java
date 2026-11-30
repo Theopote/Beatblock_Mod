@@ -4,7 +4,6 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
@@ -13,10 +12,11 @@ import java.util.List;
  */
 public class Clip {
 
-	private String id;
-	private double startTimeSeconds;
-	private double endTimeSeconds;
-	private final List<TimelineEvent> events = new ArrayList<>();
+	private volatile String id;
+	private volatile double startTimeSeconds;
+	private volatile double endTimeSeconds;
+	private volatile List<TimelineEvent> events = List.of();
+	private final Object eventsLock = new Object();
 
 	public Clip() { this("", 0, 0); }
 
@@ -38,19 +38,34 @@ public class Clip {
 		this.endTimeSeconds = Math.max(startTimeSeconds, endTimeSeconds);
 	}
 	public double getDurationSeconds() { return endTimeSeconds - startTimeSeconds; }
-	public @NonNull List<TimelineEvent> getEvents() { return Collections.unmodifiableList(events); }
+	public @NonNull List<TimelineEvent> getEvents() { return events; }
 	public void addEvent(@Nullable TimelineEvent event) {
-		if (event != null) { events.add(event); sortEvents(); }
+		if (event == null) return;
+		synchronized (eventsLock) {
+			List<TimelineEvent> updated = new ArrayList<>(events);
+			updated.add(event);
+			updated.sort(Comparator.comparingDouble(TimelineEvent::getTimeSeconds));
+			events = List.copyOf(updated);
+		}
 	}
 	public boolean removeEvent(@Nullable String eventId) {
-		return events.removeIf(e -> eventId != null && eventId.equals(e.getId()));
+		synchronized (eventsLock) {
+			List<TimelineEvent> updated = new ArrayList<>();
+			boolean removed = false;
+			for (TimelineEvent event : events) {
+				if (eventId != null && eventId.equals(event.getId())) {
+					removed = true;
+				} else {
+					updated.add(event);
+				}
+			}
+			if (removed) events = List.copyOf(updated);
+			return removed;
+		}
 	}
 	public @Nullable TimelineEvent getEvent(@Nullable String eventId) {
 		for (TimelineEvent e : events)
 			if (eventId != null && eventId.equals(e.getId())) return e;
 		return null;
-	}
-	private void sortEvents() {
-		events.sort(Comparator.comparingDouble(TimelineEvent::getTimeSeconds));
 	}
 }

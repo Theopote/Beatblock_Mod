@@ -191,11 +191,12 @@ public final class BlockAnimationEngine {
 		if (def == null || target == null) return;
 
 		var payload = event.getPayload();
-		if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate
-			&& animate.singleBlock() != null) {
+		if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate) {
 			var ref = animate.singleBlock();
-			scheduleSingleBlockBurst(event, target, def, new BlockPos(ref.x(), ref.y(), ref.z()));
-			return;
+			if (ref != null) {
+				scheduleSingleBlockBurst(event, target, def, new BlockPos(ref.x(), ref.y(), ref.z()));
+				return;
+			}
 		}
 
 		SpatialDispatchMode spatialMode = resolveSpatialMode(event, target);

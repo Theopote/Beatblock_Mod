@@ -5,6 +5,7 @@ import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
 import imgui.flag.ImGuiStyleVar;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /** CreationPreset 大卡片列表，供向导与预设对话框复用。 */
@@ -14,11 +15,11 @@ final class CreationPresetCardControls {
 	}
 
 	static void renderPresetList(
-		CreationPreset[] presets,
+		List<CreationPreset> presets,
 		CreationPreset selected,
 		Consumer<CreationPreset> onSelect
 	) {
-		if (presets == null || presets.length == 0) {
+		if (presets == null || presets.isEmpty()) {
 			return;
 		}
 		for (CreationPreset preset : presets) {

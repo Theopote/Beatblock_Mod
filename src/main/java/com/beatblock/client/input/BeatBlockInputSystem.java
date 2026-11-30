@@ -1,8 +1,11 @@
 package com.beatblock.client.input;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.client.imgui.ImGuiRenderer;
 import com.beatblock.mixin.client.GameRendererAccessor;
+import com.beatblock.ui.preferences.ShortcutChord;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.entity.Entity;
@@ -214,6 +217,16 @@ public final class BeatBlockInputSystem {
 			return blockHit;
 		}
 		return null;
+	}
+
+	public static void resetInputState() {
+		clearCache();
+		KeyBinding.unpressAll();
+		ShortcutChord.resetPressedKeys();
+		ImGuiRenderer.getInstance().resetInputState();
+		if (MC != null && MC.mouse instanceof BeatBlockMouseInputAccess access) {
+			access.beatblock$resetInputState();
+		}
 	}
 
 	public static void clearCache() {

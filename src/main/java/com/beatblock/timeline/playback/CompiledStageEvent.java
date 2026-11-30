@@ -2,14 +2,19 @@ package com.beatblock.timeline.playback;
 
 import com.beatblock.engine.AnimationDefinition;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
-/** A timeline event with playback-catalog references resolved at compile time. */
+import java.util.List;
+
+/** A timeline event with playback-catalog references and dispatch data resolved at compile time. */
 public record CompiledStageEvent(
 	TimelineAnimationEvent event,
 	@Nullable AnimationDefinition animationDefinition,
 	@Nullable CompiledStageTarget target,
-	long stableSequence
+	long stableSequence,
+	@Nullable CompiledBuildLayer buildLayer,
+	List<BlockPos> orderedBlocks
 ) {
 	public CompiledStageEvent(
 		TimelineAnimationEvent event,
@@ -17,6 +22,19 @@ public record CompiledStageEvent(
 		@Nullable CompiledStageTarget target
 	) {
 		this(event, animationDefinition, target, 0L);
+	}
+
+	public CompiledStageEvent(
+		TimelineAnimationEvent event,
+		@Nullable AnimationDefinition animationDefinition,
+		@Nullable CompiledStageTarget target,
+		long stableSequence
+	) {
+		this(event, animationDefinition, target, stableSequence, null, List.of());
+	}
+
+	public CompiledStageEvent {
+		orderedBlocks = orderedBlocks != null ? List.copyOf(orderedBlocks) : List.of();
 	}
 
 	public PlaybackSemantics semantics() {

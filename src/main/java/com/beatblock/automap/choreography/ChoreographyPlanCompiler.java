@@ -8,6 +8,7 @@ import com.beatblock.automap.choreography.grammar.ChoreographyPhraseInstanceMate
 import com.beatblock.automap.choreography.grammar.PhraseGrammarExpander;
 import com.beatblock.automap.choreography.grammar.PhraseTriggerContextFactory;
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.automap.camera.CameraContinuityPlanner;
 import com.beatblock.automap.camera.CameraShot;
 import com.beatblock.automap.camera.CameraShotCodec;
@@ -386,6 +387,15 @@ public final class ChoreographyPlanCompiler {
 		ChoreographyPlan plan,
 		ChoreographyCompileOptions options
 	) {
+		return compileAll(timeline, plan, options, null);
+	}
+
+	public static SmartAutoMapCompileResult compileAll(
+		Timeline timeline,
+		ChoreographyPlan plan,
+		ChoreographyCompileOptions options,
+		@Nullable BuildLayerManager layerManager
+	) {
 		ChoreographyCompileOptions compileOptions = options != null ? options : ChoreographyCompileOptions.smartAutoMap();
 		GenerationSession session = compileOptions.resolveSession(timeline);
 		int animations = compileAnimationEvents(
@@ -397,7 +407,8 @@ public final class ChoreographyPlanCompiler {
 		);
 		int cameras = compileCameraEvents(timeline, plan, compileOptions.cameraMode(), session);
 		int vfx = compileVfxEvents(timeline, plan, compileOptions.vfxMode(), session);
-		int builds = BuildSequenceCompiler.compile(timeline, plan, null, session);
+		int builds = BuildSequenceCompiler.compile(
+			timeline, plan, layerManager, session, compileOptions.animationMode());
 		return new SmartAutoMapCompileResult(animations, cameras, vfx, builds, session.generationId());
 	}
 

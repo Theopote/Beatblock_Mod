@@ -3,6 +3,7 @@ package com.beatblock.timeline.binding;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -39,6 +40,16 @@ class AnimationBindingRuleTest {
 		assertEquals("Orbit", rule.animationTypeId());
 		assertEquals(TimelineAnimationActionMode.BUILD, rule.actionMode());
 		assertEquals("snare", rule.sourceFeatureKey());
+	}
+
+	@Test
+	void builderCopiesExtraParamsImmediately() {
+		Map<String, Object> params = new HashMap<>();
+		params.put("strength", 1.0);
+		AnimationBindingRule.Builder builder = AnimationBindingRule.builder().extraParams(params);
+		params.put("strength", 9.0);
+
+		assertEquals(Map.of("strength", 1.0), builder.build().extraParams());
 	}
 
 	@Test

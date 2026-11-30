@@ -1,15 +1,12 @@
 package com.beatblock.client;
 
-import com.beatblock.engine.BlockControlExecutor;
 import com.beatblock.engine.ScrubPreviewOverlay;
 import com.beatblock.engine.WorldMutationSink;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.CompiledStageEvent;
-import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
@@ -18,7 +15,7 @@ import java.util.function.BooleanSupplier;
 
 /**
  * Dispatches compiled stage actions (ANIMATE / BUILD / PLACE / CLEAR) onto the animation engine.
- * Keeps mutation capture / action reporting callbacks on the host ({@link BeatBlockClientDriver}).
+ * Keeps mutation sink / action reporting callbacks on the host ({@link BeatBlockClientDriver}).
  */
 public final class StageEventDispatcher {
 
@@ -34,9 +31,13 @@ public final class StageEventDispatcher {
 			String detail
 		);
 
-		void captureTimelineMutationOriginalState(World world, BlockPos pos, BlockState currentState);
-	}
+		WorldMutationSink worldMutationSink(World world, boolean exportIsolated);
 
+		default @Nullable World clientWorld() {
+			MinecraftClient mc = MinecraftClient.getInstance();
+			return mc != null ? mc.world : null;
+		}
+	}
 	private final Host host;
 	private final BooleanSupplier exportIsolated;
 
@@ -54,63 +55,66 @@ public final class StageEventDispatcher {
 	) {
 		var engine = host.ctx().blockAnimationEngine();
 		if (event == null || engine == null) return;
-		if (!event.getPayload().passesEnergyGate()) {
-			host.recordActionReport(event, 0, "SKIPPED", "energy-below-threshold");
+		var compiled = compiledHint != null ? compiledHint : host.resolveCompiled(event);
+		TimelineAnimationEvent effectiveEvent = compiled != null && compiled.event() != null
+			? compiled.event()
+			: event;
+		if (!effectiveEvent.getPayload().passesEnergyGate()) {
+			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "energy-below-threshold");
 			return;
 		}
 
-		TimelineAnimationActionMode actionMode = event.getActionMode();
+		TimelineAnimationActionMode actionMode = effectiveEvent.getActionMode();
 		if (actionMode == TimelineAnimationActionMode.ANIMATE) {
-			var compiled = compiledHint != null ? compiledHint : host.resolveCompiled(event);
 			if (compiled != null) {
 				engine.scheduleTimelineEvent(compiled, referenceBeats, bpm);
 			} else {
-				engine.scheduleTimelineEvent(event, referenceBeats, bpm);
+				engine.scheduleTimelineEvent(effectiveEvent, referenceBeats, bpm);
 			}
-			host.recordActionReport(event, 0, "ANIMATE", "scheduled");
+			host.recordActionReport(effectiveEvent, 0, "ANIMATE", "scheduled");
 			return;
 		}
 
 		if (actionMode == TimelineAnimationActionMode.BUILD) {
-			var inst = engine.getBuildSequencer().schedule(event, referenceBeats, bpm);
+			var inst = compiled != null
+				? engine.getBuildSequencer().schedule(compiled, referenceBeats, bpm)
+				: engine.getBuildSequencer().schedule(effectiveEvent, referenceBeats, bpm);
 			if (inst != null) {
 				String detail = previewOnly
 					? "preview-scheduled-" + inst.getTotalBlocks() + "-blocks"
 					: "scheduled-" + inst.getTotalBlocks() + "-blocks";
-				host.recordActionReport(event, inst.getTotalBlocks(), "BUILD", detail);
+				host.recordActionReport(effectiveEvent, inst.getTotalBlocks(), "BUILD", detail);
 			} else {
-				host.recordActionReport(event, 0, "SKIPPED", "build-no-target");
+				host.recordActionReport(effectiveEvent, 0, "SKIPPED", "build-no-target");
 			}
 			return;
 		}
 
-		MinecraftClient mc = MinecraftClient.getInstance();
-		World world = mc != null ? mc.world : null;
+		World world = host.clientWorld();
 		if (world == null) {
-			host.recordActionReport(event, 0, "SKIPPED", "no-world");
+			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "no-world");
 			return;
 		}
-		var plan = engine.planControl(event, world);
-		var mutations = plan.mutations();
+		var plan = compiled != null
+			? engine.getBlockControlExecutor().plan(world, compiled)
+			: engine.planControl(effectiveEvent, world);
+		var mutations = plan.allMutations();
 		if (mutations.isEmpty()) {
 			String detail = plan.skipReason() != null
 				? "skip-" + plan.skipReason().name().toLowerCase(Locale.ROOT)
 				: "skip-no-change";
-			host.recordActionReport(event, 0, "SKIPPED", detail);
+			host.recordActionReport(effectiveEvent, 0, "SKIPPED", detail);
 			return;
 		}
 		if (previewOnly) {
 			ScrubPreviewOverlay.applyMutations(engine.getAnimationPlayer(), mutations);
-			host.recordActionReport(event, mutations.size(), "PREVIEW", "overlay");
+			host.recordActionReport(effectiveEvent, mutations.size(), "PREVIEW", "overlay");
 			return;
 		}
-		for (BlockControlExecutor.BlockMutation mutation : mutations) {
-			host.captureTimelineMutationOriginalState(world, mutation.pos(), mutation.fromState());
-		}
-		WorldMutationSink sink = exportIsolated.getAsBoolean()
-			? BeatBlockAuthoritativeWorldMutator.awaitingSinkFor(engine.getBlockControlExecutor(), world)
-			: BeatBlockAuthoritativeWorldMutator.sinkFor(engine.getBlockControlExecutor(), world);
-		engine.applyControlMutations(mutations, sink);
-		host.recordActionReport(event, mutations.size(), "APPLIED", "ok");
+		engine.applyControlMutations(mutations, host.worldMutationSink(world, exportIsolated.getAsBoolean()));
+		String detail = plan.pendingMutations().isEmpty()
+			? "ok"
+			: "queued-unloaded-" + plan.pendingMutations().size();
+		host.recordActionReport(effectiveEvent, mutations.size(), "APPLIED", detail);
 	}
 }

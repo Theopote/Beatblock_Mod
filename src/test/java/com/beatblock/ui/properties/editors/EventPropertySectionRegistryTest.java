@@ -28,7 +28,7 @@ class EventPropertySectionRegistryTest {
 	void forTabReturnsOnlyMatchingSectionsInOrder() {
 		EventPropertySectionRegistry registry = EventPropertySectionRegistry.createDefault();
 		List<EventPropertySection> basic = registry.forTab(EventPropertySection.Tab.BASIC);
-		assertTrue(basic.size() >= 4);
+		assertEquals(3, basic.size());
 		for (int i = 1; i < basic.size(); i++) {
 			assertTrue(
 				basic.get(i - 1).order() <= basic.get(i).order(),

@@ -141,6 +141,22 @@ class BuildLayerBindingSupportTest {
 	}
 
 	@Test
+	void reconcileDefersBindingChangesUntilProjectReady() {
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks("s-ready", "R", List.of(new BlockPos(6, 64, 0)));
+		BuildLayer layer = new BuildLayer(
+			"layer-ready", "R", stage, LayerVisibilityState.BOUND_TO_TRACK, Map.of(), "missing-clip");
+		layerManager.registerRestored(layer);
+
+		assertEquals(0, BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, false));
+		assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
+		assertEquals("missing-clip", layer.getBoundClipId());
+
+		assertEquals(1, BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, true));
+		assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
+		assertNull(layer.getBoundClipId());
+	}
+
+	@Test
 	void reconcileKeepsValidBinding() {
 		BuildLayer layer = layerManager.createFromSelection("Keep", List.of(new BlockPos(4, 64, 0)));
 		assertNotNull(layer);

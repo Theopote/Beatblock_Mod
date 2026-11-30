@@ -1,8 +1,9 @@
 package com.beatblock.timeline.playback;
 
-import com.beatblock.client.camera.TimelineCameraEvaluator;
+import com.beatblock.client.camera.TimelineCameraEvaluator.CameraSample;
 import com.beatblock.client.export.ExportVfxState;
 import net.minecraft.util.math.BlockPos;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,7 @@ public record ResolvedStageState(
 	Map<String, String> globalStates,
 	ExportVfxState vfxState,
 	List<BlockPos> requiredBuildBlockPositions,
-	TimelineCameraEvaluator.CameraSample camera
+	@Nullable CameraSample camera
 ) {
 	public ResolvedStageState {
 		stageLabels = Map.copyOf(stageLabels != null ? stageLabels : Map.of());

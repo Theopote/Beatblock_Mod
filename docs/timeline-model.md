@@ -61,8 +61,8 @@ BeatBlock 的**权威编辑层**是 `Timeline`：轨道（Track）、片段（Cl
 
 ## STEP 序列
 
-- **推荐**：工具栏「烘焙 STEP」→ 展开为多个带绝对时间的 BURST 事件
-- **过渡**：保留 `dispatchModel=STEP` 时由 `BlockAnimationEngine` 首次调度时展开
+- **推荐**：工具栏「烘焙 STEP」→ 展开为多个带绝对时间的 BURST 事件，便于继续编辑
+- **播放**：保留 `dispatchModel=STEP` 时，`TimelineCompiler` 在编译期冻结为多个 `CompiledStageEvent`；播放器只消费冻结结果，不在首次调度时展开
 
 规划器：`StepSequencePlanner`、`PacingStrategy`、`DistancePacing`。
 

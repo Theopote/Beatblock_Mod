@@ -32,7 +32,7 @@ public final class StagePlaybackCoordinator {
 
 		void setDrivingCompilePolicy(CompilePolicy policy);
 
-		void restoreTimelineMutationSnapshot();
+		boolean restoreTimelineMutationSnapshot();
 
 		void clearGlobalVfxPresentation();
 
@@ -45,6 +45,8 @@ public final class StagePlaybackCoordinator {
 			double[] referenceBeats,
 			double bpm
 		);
+
+		void advanceStageMutationsTo(double timeSeconds, boolean previewOnly);
 
 		void onCompiledGlobalEvent(com.beatblock.timeline.playback.CompiledGlobalEvent event);
 
@@ -162,7 +164,8 @@ public final class StagePlaybackCoordinator {
 		double[] referenceBeats = formalProgram.referenceBeatTimesSeconds();
 		double bpm = formalProgram.bpm();
 		PlaybackEngine.StageEventHandler stageHandler =
-			(compiled, event) -> host.applyStageEvent(event, compiled, false, referenceBeats, bpm);
+			(compiled, event) -> dispatchStageEvent(
+				event, compiled, false, referenceBeats, bpm, true);
 		formalEngine.seek(time, SeekMode.RECONSTRUCT_STATE, stageHandler, host::onCompiledGlobalEvent);
 		host.syncStatefulGlobalVfx(formalProgram, time);
 		lastStageEventTime = time;
@@ -252,12 +255,14 @@ public final class StagePlaybackCoordinator {
 		double[] referenceBeats = playback.referenceBeatTimesSeconds();
 		double bpm = playback.bpm();
 		PlaybackEngine.StageEventHandler stageHandler =
-			(compiled, event) -> host.applyStageEvent(event, compiled, false, referenceBeats, bpm);
+			(compiled, event) -> dispatchStageEvent(
+				event, compiled, false, referenceBeats, bpm, false);
 		if (host.isExportIsolated() || rewinding) {
 			formalEngine.seek(
 				currentTime,
 				SeekMode.RECONSTRUCT_STATE,
-				stageHandler,
+				(compiled, event) -> dispatchStageEvent(
+					event, compiled, false, referenceBeats, bpm, true),
 				host::onCompiledGlobalEvent
 			);
 		} else {
@@ -265,6 +270,20 @@ public final class StagePlaybackCoordinator {
 		}
 		host.syncStatefulGlobalVfx(formalProgram, currentTime);
 		lastStageEventTime = currentTime;
+	}
+
+	private void dispatchStageEvent(
+		TimelineAnimationEvent event,
+		@Nullable CompiledStageEvent compiled,
+		boolean previewOnly,
+		double[] referenceBeats,
+		double bpm,
+		boolean reconstructing
+	) {
+		if (reconstructing) {
+			host.advanceStageMutationsTo(event.getTimeSeconds(), previewOnly);
+		}
+		host.applyStageEvent(event, compiled, previewOnly, referenceBeats, bpm);
 	}
 
 	private void syncPreview(
@@ -299,7 +318,8 @@ public final class StagePlaybackCoordinator {
 		double[] referenceBeats = playback.referenceBeatTimesSeconds();
 		double bpm = playback.bpm();
 		PlaybackEngine.StageEventHandler stageHandler =
-			(compiled, event) -> host.applyStageEvent(event, compiled, true, referenceBeats, bpm);
+			(compiled, event) -> dispatchStageEvent(
+				event, compiled, true, referenceBeats, bpm, true);
 		previewEngine.seek(
 			currentTime,
 			SeekMode.RECONSTRUCT_STATE,

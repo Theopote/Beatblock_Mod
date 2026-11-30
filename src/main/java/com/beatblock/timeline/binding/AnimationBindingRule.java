@@ -216,7 +216,10 @@ public final class AnimationBindingRule {
 		public Builder spatialMode(SpatialDispatchMode value) { this.spatialMode = value; return this; }
 		public Builder sequentialDelaySeconds(double value) { this.sequentialDelaySeconds = value; return this; }
 		public Builder sectionFilter(String value) { this.sectionFilter = value; return this; }
-		public Builder extraParams(Map<String, Object> value) { this.extraParams = value; return this; }
+		public Builder extraParams(Map<String, Object> value) {
+			this.extraParams = value == null ? Map.of() : Map.copyOf(value);
+			return this;
+		}
 
 		public AnimationBindingRule build() {
 			return new AnimationBindingRule(this);

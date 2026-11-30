@@ -25,7 +25,7 @@ public final class AnimatedBlock {
 	private BlockState appearanceOverride;
 
 	public AnimatedBlock(BlockPos originalPos) {
-		this.originalPos = originalPos != null ? originalPos : BlockPos.ORIGIN;
+		this.originalPos = originalPos != null ? originalPos.toImmutable() : BlockPos.ORIGIN;
 		this.position = new Vec3d(this.originalPos.getX() + 0.5, this.originalPos.getY(), this.originalPos.getZ() + 0.5);
 		this.velocity = Vec3d.ZERO;
 		this.rotationYaw = 0f;
@@ -34,7 +34,7 @@ public final class AnimatedBlock {
 	}
 
 	public BlockPos getOriginalPos() {
-		return originalPos;
+		return originalPos.toImmutable();
 	}
 
 	public Vec3d getPosition() {

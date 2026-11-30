@@ -83,6 +83,21 @@ class TimelinePlaybackHotReloadConsistencyTest {
 	}
 
 	@Test
+	void startAtNonzeroPlayheadReconstructsStateWithoutReplayingTransients() {
+		timeline.addAutoAnimationEvent(stageEvent("stateful", 1.0, PlaybackSemantics.STATEFUL));
+		timeline.addAutoAnimationEvent(stageEvent("transient", 2.0, PlaybackSemantics.TRANSIENT));
+		editor.getPlaybackSession().seek(3.0);
+
+		BeatBlockClientDriver.startDriving();
+		assertEquals(1, BeatBlockClientDriver.scheduledStageCountForTests(),
+			"startup must reconstruct only state-bearing events before the playhead");
+
+		BeatBlockClientDriver.advanceFormalPlaybackForTests(3.01);
+		assertEquals(1, BeatBlockClientDriver.scheduledStageCountForTests(),
+			"the first advance must not replay events that already passed");
+	}
+
+	@Test
 	void cutWhileDrivingHotReloadsCompiledCameraTrack() {
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_CAMERA, 0.0, 10.0);
 		TimelineEvent keyframe = TimelineOperations.addEvent(
@@ -102,6 +117,14 @@ class TimelinePlaybackHotReloadConsistencyTest {
 	}
 
 	private static TimelineAnimationEvent stageEvent(String id, double timeSeconds) {
+		return stageEvent(id, timeSeconds, PlaybackSemantics.STATEFUL);
+	}
+
+	private static TimelineAnimationEvent stageEvent(
+		String id,
+		double timeSeconds,
+		PlaybackSemantics semantics
+	) {
 		return new TimelineAnimationEvent(
 			id,
 			timeSeconds,
@@ -109,7 +132,7 @@ class TimelinePlaybackHotReloadConsistencyTest {
 			id,
 			"stage",
 			1f,
-			Map.of("playbackSemantics", PlaybackSemantics.STATEFUL.name()));
+			Map.of("playbackSemantics", semantics.name()));
 	}
 
 	private static double firstCameraKeyframeTime() {

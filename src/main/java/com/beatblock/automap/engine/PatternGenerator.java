@@ -3,6 +3,7 @@ package com.beatblock.automap.engine;
 import com.beatblock.audio.analysis.structure.MusicStructure;
 import com.beatblock.automap.AutoMapGenerator;
 import com.beatblock.automap.performance.PatternDensity;
+import com.beatblock.automap.performance.PerformanceProfile;
 import com.beatblock.automap.performance.SectionActivity;
 
 import org.jspecify.annotations.Nullable;
@@ -111,9 +112,10 @@ public final class PatternGenerator {
 	) {
 		if (settings == null) return filter(events, Complexity.MEDIUM);
 		float energyThreshold = getEnergyThreshold(settings.getComplexity());
-		if (settings.getPerformanceProfile() != null) {
+		PerformanceProfile profile = settings.getPerformanceProfile();
+		if (profile != null) {
 			energyThreshold = PatternDensity
-				.gapsFor(settings.getPerformanceProfile().density())
+				.gapsFor(profile.density())
 				.energyThreshold();
 		}
 		return filter(events, featureMinGaps(settings), energyThreshold, structure);

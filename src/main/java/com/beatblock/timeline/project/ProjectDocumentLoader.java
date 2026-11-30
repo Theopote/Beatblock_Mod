@@ -31,6 +31,15 @@ public final class ProjectDocumentLoader {
 		Timeline liveTimeline,
 		@Nullable BuildLayerManager liveLayers
 	) throws IOException {
+		return openTransactional(filePath, liveTimeline, liveLayers, () -> {});
+	}
+
+	public static OpenDocumentResult openTransactional(
+		Path filePath,
+		Timeline liveTimeline,
+		@Nullable BuildLayerManager liveLayers,
+		Runnable beforeLayerReplacement
+	) throws IOException {
 		if (liveTimeline == null) {
 			throw new IOException("打开失败：Timeline 为空");
 		}
@@ -40,14 +49,22 @@ public final class ProjectDocumentLoader {
 			candidate.addProperty("projectPath", abs.toString());
 		}
 
-		// Scratch dry-run: prove apply works without touching live.
-		Timeline scratchTimeline = Timeline.createDefault();
-		BuildLayerManager scratchLayers = new BuildLayerManager(new StageObjectSystem());
-		OscProjectStore.applyRoot(OscProjectStore.copyRoot(candidate), scratchLayers, scratchTimeline);
-
 		JsonObject liveBackup = snapshotLive(liveTimeline, liveLayers);
 
+		// Seed scratch with the live document first. The candidate then replaces every persisted
+		// section, while binding reconciliation/readiness sees the same starting context as live apply.
+		Timeline scratchTimeline = Timeline.createDefault();
+		BuildLayerManager scratchLayers = new BuildLayerManager(new StageObjectSystem());
 		try {
+			OscProjectStore.applyRoot(OscProjectStore.copyRoot(liveBackup), scratchLayers, scratchTimeline);
+			OscProjectStore.applyRoot(OscProjectStore.copyRoot(candidate), scratchLayers, scratchTimeline);
+		} catch (RuntimeException | IOException scratchFailure) {
+			if (scratchFailure instanceof IOException io) throw io;
+			throw new IOException("打开失败：工程预检失败: " + scratchFailure.getMessage(), scratchFailure);
+		}
+
+		try {
+			beforeLayerReplacement.run();
 			OscProjectStore.LoadedProject loaded = OscProjectStore.applyRoot(
 				OscProjectStore.copyRoot(candidate), liveLayers, liveTimeline);
 			return new OpenDocumentResult(loaded, true);
@@ -64,7 +81,7 @@ public final class ProjectDocumentLoader {
 	 * Test-only: runs after {@link Timeline#resetToEmptyProject()} and before layer purge,
 	 * so tests can force a mid-reset failure and assert backup restore.
 	 */
-	static @Nullable volatile Runnable newProjectFailureInjectorForTests;
+	static @Nullable volatile Runnable newProjectFailureInjectorForTests = null;
 
 	/**
 	 * Reset live document to a new empty project. On failure, restores from an in-memory backup
@@ -76,6 +93,15 @@ public final class ProjectDocumentLoader {
 		Timeline liveTimeline,
 		@Nullable BuildLayerManager liveLayers,
 		String newProjectId
+	) throws IOException {
+		newProjectTransactional(liveTimeline, liveLayers, newProjectId, () -> {});
+	}
+
+	public static void newProjectTransactional(
+		Timeline liveTimeline,
+		@Nullable BuildLayerManager liveLayers,
+		String newProjectId,
+		Runnable beforeLayerReplacement
 	) throws IOException {
 		if (liveTimeline == null) {
 			throw new IOException("新建失败：Timeline 为空");
@@ -90,6 +116,7 @@ public final class ProjectDocumentLoader {
 			if (injector != null) {
 				injector.run();
 			}
+			beforeLayerReplacement.run();
 			if (liveLayers != null) {
 				liveLayers.purgeAllLayers();
 			}

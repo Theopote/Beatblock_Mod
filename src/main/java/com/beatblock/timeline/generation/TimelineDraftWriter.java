@@ -18,6 +18,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 /**
  * Timeline animation-event insertion gateway.
@@ -54,7 +55,24 @@ public final class TimelineDraftWriter {
 		}
 	}
 
+	private static final ThreadLocal<Boolean> DIRECT_WRITES = new ThreadLocal<>();
+
 	private TimelineDraftWriter() {}
+
+	/** Run generated writes inside an outer document-snapshot transaction. */
+	public static <T> T runWithoutUndo(Supplier<T> action) {
+		Boolean previous = DIRECT_WRITES.get();
+		DIRECT_WRITES.set(Boolean.TRUE);
+		try {
+			return action.get();
+		} finally {
+			if (previous == null) {
+				DIRECT_WRITES.remove();
+			} else {
+				DIRECT_WRITES.set(previous);
+			}
+		}
+	}
 
 	/** UI-triggered single insert; notifies document change when written. */
 	public static boolean insertManualEvent(
@@ -211,6 +229,10 @@ public final class TimelineDraftWriter {
 	private static void executeCommands(List<Command> parts) {
 		if (parts.isEmpty()) return;
 		Command batch = parts.size() == 1 ? parts.getFirst() : new CompositeCommand(parts);
+		if (Boolean.TRUE.equals(DIRECT_WRITES.get())) {
+			batch.execute();
+			return;
+		}
 		CommandManager commands = commandManagerOrNull();
 		if (commands != null) {
 			commands.execute(batch);

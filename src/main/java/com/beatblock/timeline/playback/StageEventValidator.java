@@ -2,6 +2,7 @@ package com.beatblock.timeline.playback;
 
 import com.beatblock.engine.AnimationDefinition;
 import com.beatblock.engine.RuntimeStageObject;
+import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 
 import java.util.HashSet;
@@ -29,6 +30,10 @@ final class StageEventValidator implements TimelineValidationRule {
 		String eventId = event.getEventId();
 		double time = event.getTimeSeconds();
 		String label = eventId.isBlank() ? "(no-id)" : eventId;
+		if (!Double.isFinite(time)) {
+			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_NON_FINITE_EVENT_TIME,
+				"Non-finite time for event " + label + ": " + time, eventId, 0.0));
+		}
 		if (!eventId.isBlank() && !seenIds.add(eventId)) {
 			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_DUPLICATE_EVENT_ID,
 				"Duplicate event id: " + eventId, eventId, time));
@@ -78,23 +83,25 @@ final class StageEventValidator implements TimelineValidationRule {
 			}
 		}
 
-		String animationType = event.getAnimationTypeId();
-		if (animationType == null || animationType.isBlank()) {
-			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
-				"Event " + label + " has empty animation preset id", eventId, time));
-		} else {
-			var engine = context.engine();
-			if (engine != null) {
-				var library = engine.getAnimationLibrary();
-				if (library != null) {
-					AnimationDefinition definition = library.get(animationType);
-					if (definition == null) {
-						boolean found = library.getAll().keySet().stream()
-							.anyMatch(key -> key != null && key.equalsIgnoreCase(animationType));
-						if (!found) {
-							diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
-								"Event " + label + " references unknown animation preset \"" + animationType + "\"",
-								eventId, time));
+		if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
+			String animationType = event.getAnimationTypeId();
+			if (animationType == null || animationType.isBlank()) {
+				diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
+					"Event " + label + " has empty animation preset id", eventId, time));
+			} else {
+				var engine = context.engine();
+				if (engine != null) {
+					var library = engine.getAnimationLibrary();
+					if (library != null) {
+						AnimationDefinition definition = library.get(animationType);
+						if (definition == null) {
+							boolean found = library.getAll().keySet().stream()
+								.anyMatch(key -> key != null && key.equalsIgnoreCase(animationType));
+							if (!found) {
+								diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
+									"Event " + label + " references unknown animation preset \"" + animationType + "\"",
+									eventId, time));
+							}
 						}
 					}
 				}

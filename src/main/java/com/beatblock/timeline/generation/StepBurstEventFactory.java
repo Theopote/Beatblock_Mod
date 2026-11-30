@@ -49,7 +49,7 @@ public final class StepBurstEventFactory {
 		RuntimeStageObject target,
 		double[] referenceBeatTimesSeconds,
 		double timelineBpm,
-		Vec3d runtimeCameraPosition
+		@Nullable Vec3d runtimeCameraPosition
 	) {
 		return expand(stepEvent, target, referenceBeatTimesSeconds, timelineBpm, runtimeCameraPosition, null);
 	}
@@ -59,7 +59,7 @@ public final class StepBurstEventFactory {
 		RuntimeStageObject target,
 		double[] referenceBeatTimesSeconds,
 		double timelineBpm,
-		Vec3d runtimeCameraPosition,
+		@Nullable Vec3d runtimeCameraPosition,
 		@Nullable Vec3d runtimeCameraForward
 	) {
 		if (stepEvent == null || target == null || target.getBlocks().isEmpty()) {

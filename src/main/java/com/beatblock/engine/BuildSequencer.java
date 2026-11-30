@@ -4,6 +4,8 @@ import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.selection.BlockStateLookup;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.playback.CompiledBuildLayer;
+import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.generation.PacingRequest;
 import com.beatblock.timeline.generation.PacingStrategy;
 import net.minecraft.block.Block;
@@ -110,14 +112,14 @@ public final class BuildSequencer {
 	private final List<BuildInstance> activeInstances = new ArrayList<>();
 
 	/** 无节拍上下文时回退线性插值（测试 / 兼容）。 */
-	public BuildInstance schedule(TimelineAnimationEvent event) {
+	public @Nullable BuildInstance schedule(TimelineAnimationEvent event) {
 		return schedule(event, null, 0.0);
 	}
 
 	/**
 	 * 从事件创建建造序列；节拍 pacing 仅使用冻结的 {@code referenceBeatTimes} / {@code bpm}。
 	 */
-	public BuildInstance schedule(
+	public @Nullable BuildInstance schedule(
 		TimelineAnimationEvent event,
 		double @Nullable [] referenceBeatTimes,
 		double bpm
@@ -169,6 +171,56 @@ public final class BuildSequencer {
 		BuildInstance instance = new BuildInstance(
 			event.getEventId(), ordered, toState, perBlockTargets, startTime, endTime, dissolve || layerReveal,
 			blockTimestamps);
+		activeInstances.add(instance);
+		return instance;
+	}
+
+	/**
+	 * Formal playback overload: consumes only the compiled target, layer snapshot,
+	 * and precomputed order. No live stage-object or layer lookup is performed.
+	 */
+	public @Nullable BuildInstance schedule(
+		CompiledStageEvent compiled,
+		double @Nullable [] referenceBeatTimes,
+		double bpm
+	) {
+		if (compiled == null || compiled.event() == null
+			|| compiled.event().getActionMode() != com.beatblock.timeline.TimelineAnimationActionMode.BUILD
+			|| compiled.target() == null
+			|| compiled.orderedBlocks().isEmpty()) {
+			return null;
+		}
+		TimelineAnimationEvent event = compiled.event();
+		var payload = event.getPayload();
+		String placeBlockId = payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build
+			? build.placeBlockId()
+			: null;
+		boolean dissolveFlag = payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build
+			&& build.dissolve();
+		CompiledBuildLayer buildLayer = compiled.buildLayer();
+		Map<BlockPos, BlockState> perBlockTargets = null;
+		if (buildLayer != null) {
+			perBlockTargets = buildLayer.capturedStates();
+			for (BlockPos pos : compiled.orderedBlocks()) {
+				if (pos == null || !perBlockTargets.containsKey(pos)) {
+					throw new IllegalStateException(
+						"Missing frozen captured state for build layer " + buildLayer.layerId()
+							+ " at " + pos);
+				}
+			}
+		}
+		boolean layerReveal = buildLayer != null;
+		boolean dissolve = !layerReveal && dissolveFlag;
+		BlockState toState = dissolve || layerReveal
+			? Blocks.AIR.getDefaultState()
+			: resolveBuildBlockState(placeBlockId);
+		double startTime = event.getTimeSeconds();
+		double endTime = startTime + Math.max(0.05, event.getDurationSeconds());
+		List<Double> blockTimestamps = computeBlockTimestamps(
+			compiled.orderedBlocks().size(), startTime, endTime, referenceBeatTimes, bpm);
+		BuildInstance instance = new BuildInstance(
+			event.getEventId(), compiled.orderedBlocks(), toState, perBlockTargets,
+			startTime, endTime, dissolve || layerReveal, blockTimestamps);
 		activeInstances.add(instance);
 		return instance;
 	}
@@ -244,7 +296,9 @@ public final class BuildSequencer {
 				boolean loaded = chunkLoaded.test(pos);
 				if (!loaded) {
 					if (executionPolicy.advancePastUnloadedChunks()) {
-						// REALTIME / PREVIEW：跳过并推进，避免远距 chunk 卡住
+						// Keep the intent; the authoritative journal captures state when the chunk loads.
+						frame.addWorldMutation(new BlockControlExecutor.BlockMutation(
+							pos.toImmutable(), Blocks.AIR.getDefaultState(), desired));
 						inst.placedCount++;
 						remainingBudget--;
 						continue;

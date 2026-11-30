@@ -8,6 +8,7 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -27,8 +28,8 @@ public final class ExportRenderTarget implements AutoCloseable {
 	private final int exportHeight;
 	private final int restoreWidth;
 	private final int restoreHeight;
-	private boolean active;
-	private boolean closed;
+	private volatile boolean active;
+	private final AtomicBoolean closed = new AtomicBoolean();
 
 	private ExportRenderTarget(int exportWidth, int exportHeight, int restoreWidth, int restoreHeight) {
 		this.exportWidth = Math.max(1, exportWidth);
@@ -75,7 +76,7 @@ public final class ExportRenderTarget implements AutoCloseable {
 	}
 
 	public boolean isActive() {
-		return active && !closed;
+		return active && !closed.get();
 	}
 
 	/**
@@ -143,10 +144,9 @@ public final class ExportRenderTarget implements AutoCloseable {
 
 	@Override
 	public void close() {
-		if (closed) {
+		if (!closed.compareAndSet(false, true)) {
 			return;
 		}
-		closed = true;
 		active = false;
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client == null) {

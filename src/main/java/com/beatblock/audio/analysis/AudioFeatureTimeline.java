@@ -1,5 +1,7 @@
 package com.beatblock.audio.analysis;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -15,7 +17,7 @@ public final class AudioFeatureTimeline {
 	private final List<FrequencyBands> bands;
 	private final WaveformExtractor.WaveformFrame[] waveformFrames;
 	private final float bpm;
-	private final BeatGrid beatGrid;
+	private final @Nullable BeatGrid beatGrid;
 
 	public AudioFeatureTimeline(double durationSeconds,
 	                            List<DetectedBeat> beats,
@@ -23,7 +25,7 @@ public final class AudioFeatureTimeline {
 	                            List<FrequencyBands> bands,
 	                            WaveformExtractor.WaveformFrame[] waveformFrames,
 	                            float bpm,
-	                            BeatGrid beatGrid) {
+	                            @Nullable BeatGrid beatGrid) {
 		this.durationSeconds = Math.max(0, durationSeconds);
 		this.beats = beats != null ? List.copyOf(beats) : List.of();
 		this.energyFrames = energyFrames != null ? List.copyOf(energyFrames) : List.of();
@@ -39,5 +41,5 @@ public final class AudioFeatureTimeline {
 	public List<FrequencyBands> getBands() { return bands; }
 	public WaveformExtractor.WaveformFrame[] getWaveformFrames() { return waveformFrames.clone(); }
 	public float getBpm() { return bpm; }
-	public BeatGrid getBeatGrid() { return beatGrid; }
+	public @Nullable BeatGrid getBeatGrid() { return beatGrid; }
 }

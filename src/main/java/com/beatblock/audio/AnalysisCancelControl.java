@@ -1,5 +1,7 @@
 package com.beatblock.audio;
 
+import com.beatblock.audio.process.ProcessIo;
+
 import java.util.concurrent.atomic.AtomicReference;
 
 /**
@@ -14,7 +16,7 @@ public final class AnalysisCancelControl {
 		if (process == null) return;
 		activeProcess.set(process);
 		if (cancelled) {
-			process.destroyForcibly();
+			ProcessIo.abortProcess(process);
 		}
 	}
 
@@ -26,7 +28,7 @@ public final class AnalysisCancelControl {
 		cancelled = true;
 		Process process = activeProcess.getAndSet(null);
 		if (process != null) {
-			process.destroyForcibly();
+			ProcessIo.abortProcess(process);
 		}
 	}
 

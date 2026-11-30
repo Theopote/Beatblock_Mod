@@ -4,6 +4,8 @@ import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.timeline.StageObjectReferenceService;
 import com.beatblock.timeline.Timeline;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -36,7 +38,10 @@ public final class ProjectTargetIntegrityValidator {
 
 	private ProjectTargetIntegrityValidator() {}
 
-	public static Report validate(Timeline timeline, StageObjectSystem stageObjectSystem) {
+	public static Report validate(
+		@Nullable Timeline timeline,
+		@Nullable StageObjectSystem stageObjectSystem
+	) {
 		if (timeline == null || stageObjectSystem == null) {
 			return Report.clean();
 		}

@@ -1,5 +1,6 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.ui.i18n.BBTexts;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,7 +40,7 @@ class TimelineRowLabelResolverTest {
 		assertEquals(TrackRegistry.localizedName("kick")
 			+ com.beatblock.ui.i18n.BBTexts.get("beatblock.track.feature_suffix"), TimelineRowLabelResolver.resolveDisplayName(
 			kickRow, null, audio, List.of(), List.of()));
-		assertEquals("节奏特征", TimelineRowLabelResolver.resolveTypeLabel(kickRow, audio, List.of(), List.of()));
+		assertEquals(BBTexts.get("beatblock.creator.track.type.music"), TimelineRowLabelResolver.resolveTypeLabel(kickRow, audio, List.of(), List.of()));
 	}
 
 	@Test
@@ -47,7 +48,7 @@ class TimelineRowLabelResolverTest {
 		List<TrackDefinition> audio = List.of(waveform("waveform", "主混音"), waveform("stem_wf_drums", "Drums"));
 		int stemRow = TimelineTrackMeta.ROW_AUDIO_SUBS_START + 1;
 
-		assertEquals("音频", TimelineRowLabelResolver.resolveTypeLabel(stemRow, audio, List.of(), List.of()));
+		assertEquals(BBTexts.get("beatblock.creator.track.type.music"), TimelineRowLabelResolver.resolveTypeLabel(stemRow, audio, List.of(), List.of()));
 	}
 
 	@Test
@@ -59,12 +60,12 @@ class TimelineRowLabelResolverTest {
 		assertEquals(TrackRegistry.localizedName("kick")
 			+ com.beatblock.ui.i18n.BBTexts.get("beatblock.track.control_suffix"),
 			TimelineRowLabelResolver.resolveDisplayName(row, null, List.of(), anim, List.of()));
-		assertEquals("动画控制", TimelineRowLabelResolver.resolveTypeLabel(row, List.of(), anim, List.of()));
+		assertEquals(BBTexts.get("beatblock.creator.track.type.music"), TimelineRowLabelResolver.resolveTypeLabel(row, List.of(), anim, List.of()));
 	}
 
 	@Test
 	void audioGroupTypeLabel() {
-		assertEquals("音频片段", TimelineRowLabelResolver.resolveTypeLabel(
+		assertEquals(BBTexts.get("beatblock.creator.track.type.music"), TimelineRowLabelResolver.resolveTypeLabel(
 			TimelineTrackMeta.ROW_AUDIO_GROUP, List.of(), List.of(), List.of()));
 	}
 }

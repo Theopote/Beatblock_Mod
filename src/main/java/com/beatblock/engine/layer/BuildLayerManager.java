@@ -1,13 +1,18 @@
 package com.beatblock.engine.layer;
 
 import com.beatblock.client.BeatBlockAuthoritativeWorldMutator;
+import com.beatblock.client.TimelineWorldMutationJournal;
 import com.beatblock.engine.BlockControlExecutor;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
@@ -19,8 +24,11 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 管理所有 {@link BuildLayer} 及其世界写入（隐藏/显示/释放）。
@@ -41,6 +49,13 @@ public final class BuildLayerManager {
 	/** Standalone RuntimeStageObject ids (not owned by a BuildLayer). */
 	private final LinkedHashSet<String> selectedStandaloneStageObjectIds = new LinkedHashSet<>();
 	private String selectionAnchorStandaloneId;
+	private @Nullable BuildLayerWorldWritePlan confirmedWorldWritePlan;
+	private TimelineWorldMutationJournal layerWorldJournal = new TimelineWorldMutationJournal();
+	private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
+	private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
+		new ConcurrentHashMap<>();
+
+	private record RestoreKey(RegistryKey<World> dimension, BlockPos pos) {}
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
@@ -346,13 +361,14 @@ public final class BuildLayerManager {
 		String id = uniqueLayerId(layerName);
 
 		Map<BlockPos, BlockState> initialCapture = new LinkedHashMap<>();
+		Map<BlockPos, NbtCompound> initialNbt = new LinkedHashMap<>();
 		World world = currentWorld();
 		if (world != null) {
-			snapshotBlocksFromWorld(available, world, initialCapture);
+			snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
 		}
 
 		BuildLayer layer = new BuildLayer(
-			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, null);
+			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, initialNbt, null);
 		layers.put(id, layer);
 		claimBlocks(layer);
 		if (world != null) {
@@ -389,13 +405,14 @@ public final class BuildLayerManager {
 		stageObjectSystem.register(stageObject);
 
 		Map<BlockPos, BlockState> initialCapture = new LinkedHashMap<>();
+		Map<BlockPos, NbtCompound> initialNbt = new LinkedHashMap<>();
 		World world = currentWorld();
 		if (world != null) {
-			snapshotBlocksFromWorld(available, world, initialCapture);
+			snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
 		}
 
 		BuildLayer layer = new BuildLayer(
-			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, null);
+			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, initialNbt, null);
 		layers.put(id, layer);
 		claimBlocks(layer);
 		if (world != null) {
@@ -455,6 +472,7 @@ public final class BuildLayerManager {
 
 	public void registerRestored(BuildLayer layer) {
 		if (layer == null) return;
+		confirmedWorldWritePlan = null;
 		layers.put(layer.getId(), layer);
 		if (layer.getStageObject() != null) {
 			stageObjectSystem.register(layer.getStageObject());
@@ -467,6 +485,7 @@ public final class BuildLayerManager {
 		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN) return true;
 
 		Map<BlockPos, BlockState> captured = new LinkedHashMap<>(layer.getCapturedStates());
+		Map<BlockPos, NbtCompound> capturedNbt = new LinkedHashMap<>(layer.getCapturedBlockEntityNbt());
 		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
 			if (pos == null) continue;
@@ -474,15 +493,26 @@ public final class BuildLayerManager {
 			if (isBlockPosInLoadedChunk(world, pos)) {
 				BlockState current = world.getBlockState(pos);
 				captured.put(immutable, current);
+				NbtCompound nbt = captureBlockEntityNbt(world, immutable);
+				if (nbt != null) {
+					capturedNbt.put(immutable, nbt);
+				} else {
+					capturedNbt.remove(immutable);
+				}
 				if (!current.isAir()) {
 					mutations.add(new BlockControlExecutor.BlockMutation(immutable, current, Blocks.AIR.getDefaultState()));
 				}
+			} else {
+				mutations.add(new BlockControlExecutor.BlockMutation(
+					immutable, Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
 			}
 		}
 		layer.mutableCapturedStates().clear();
 		layer.mutableCapturedStates().putAll(captured);
+		layer.mutableCapturedBlockEntityNbt().clear();
+		layer.mutableCapturedBlockEntityNbt().putAll(capturedNbt);
 		layer.setState(LayerVisibilityState.FREE_HIDDEN);
-		applyMutations(world, mutations);
+		applyLayerMutations(world, mutations);
 		return true;
 	}
 
@@ -490,19 +520,26 @@ public final class BuildLayerManager {
 		if (layer == null || world == null || !layer.canToggleVisibility()) return false;
 		if (layer.getState() == LayerVisibilityState.FREE_VISIBLE) return true;
 
-		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
+		List<BlockPos> positions = new ArrayList<>();
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
+		Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
 			if (pos == null) continue;
 			BlockPos immutable = pos.toImmutable();
+			positions.add(immutable);
+			if (isPositionTracked(world.getRegistryKey(), immutable)) continue;
 			BlockState target = layer.getCapturedStates().get(immutable);
-			if (target == null || !isBlockPosInLoadedChunk(world, immutable)) continue;
-			BlockState current = world.getBlockState(immutable);
-			if (!current.equals(target)) {
-				mutations.add(new BlockControlExecutor.BlockMutation(immutable, current, target));
+			if (target != null) {
+				snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
+					target, capturedNbt.get(immutable)));
 			}
 		}
 		layer.setState(LayerVisibilityState.FREE_VISIBLE);
-		applyMutations(world, mutations);
+		List<CompletableFuture<Void>> restores = new ArrayList<>();
+		restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
+			layerWorldJournal, world, positions));
+		restores.add(restoreLayerSnapshots(world, snapshots));
+		CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
 		return true;
 	}
 
@@ -540,6 +577,7 @@ public final class BuildLayerManager {
 	}
 
 	public void clear() {
+		confirmedWorldWritePlan = null;
 		layers.clear();
 		groups.clear();
 		blockOwnerByPos.clear();
@@ -673,12 +711,14 @@ public final class BuildLayerManager {
 
 		List<BlockPos> mergedBlocks = new ArrayList<>();
 		Map<BlockPos, BlockState> mergedCapture = new LinkedHashMap<>();
+		Map<BlockPos, NbtCompound> mergedNbt = new LinkedHashMap<>();
 		String commonGroupId = sources.getFirst().getGroupId();
 		boolean allInSameGroup = commonGroupId != null;
 		int mergedColor = 0;
 		for (BuildLayer layer : sources) {
 			mergedBlocks.addAll(layer.getStageObject().getBlocks());
 			mergedCapture.putAll(layer.getCapturedStates());
+			mergedNbt.putAll(layer.getCapturedBlockEntityNbt());
 			allInSameGroup &= java.util.Objects.equals(commonGroupId, layer.getGroupId());
 			if (layer.getColorArgb() != 0) {
 				mergedColor = layer.getColorArgb();
@@ -698,7 +738,7 @@ public final class BuildLayerManager {
 		RuntimeStageObject stageObject = StageObjectSystem.fromSelectionSnapshot(
 			id + "_stage", layerName, mergedBlocks, com.beatblock.engine.GroupSortingStrategy.SEQUENTIAL, 0.0);
 		stageObjectSystem.register(stageObject);
-		BuildLayer merged = new BuildLayer(id, layerName, stageObject, state, mergedCapture, null);
+		BuildLayer merged = new BuildLayer(id, layerName, stageObject, state, mergedCapture, mergedNbt, null);
 		if (commonGroup != null) {
 			groups.putIfAbsent(commonGroupId, commonGroup);
 			merged.setGroupId(commonGroupId);
@@ -719,6 +759,7 @@ public final class BuildLayerManager {
 		if (layer == null) {
 			return;
 		}
+		confirmedWorldWritePlan = null;
 		String groupId = layer.getGroupId();
 		String id = layer.getId();
 		layers.remove(id);
@@ -763,49 +804,128 @@ public final class BuildLayerManager {
 		}
 	}
 
-	/** 工程加载后：将 FREE_HIDDEN / BOUND_TO_TRACK 图层写回空气（不重新捕获）。 */
-	public void applyPersistedWorldState(World world) {
-		if (world == null) return;
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getState() == LayerVisibilityState.FREE_HIDDEN
-				|| layer.getState() == LayerVisibilityState.BOUND_TO_TRACK) {
-				applyHiddenBlocks(layer, world);
-			}
-		}
-	}
-
-	/** 区块延迟加载后，仅重新应用该区块内应隐藏的图层方块。 */
-	public void applyPersistedWorldStateForChunk(World world, int chunkX, int chunkZ) {
-		if (world == null) return;
+	/** Build a reviewable scope without reading chunks or mutating the world. */
+	public @Nullable BuildLayerWorldWritePlan previewPersistedWorldState(World world) {
+		if (world == null) return null;
+		List<BlockPos> candidates = new ArrayList<>();
+		int layerCount = 0;
 		for (BuildLayer layer : layers.values()) {
 			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
 				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
 				continue;
 			}
-			List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
+			layerCount++;
+			if (layer.getStageObject() == null) continue;
 			for (BlockPos pos : layer.getStageObject().getBlocks()) {
-				if (pos == null || (pos.getX() >> 4) != chunkX || (pos.getZ() >> 4) != chunkZ) continue;
-				BlockState current = world.getBlockState(pos);
-				if (!current.isAir()) {
-					mutations.add(new BlockControlExecutor.BlockMutation(
-						pos.toImmutable(), current, Blocks.AIR.getDefaultState()));
-				}
+				if (pos != null) candidates.add(pos.toImmutable());
 			}
-			applyMutations(world, mutations);
 		}
+		return BuildLayerWorldWritePlan.create(
+			world.getRegistryKey(),
+			candidates,
+			layerCount,
+			world.getBottomY(),
+			world.getBottomY() + world.getHeight() - 1,
+			world.getWorldBorder()::contains
+		);
+	}
+
+	/** Bind automatic writes to the exact scope approved by the user. */
+	public boolean confirmPersistedWorldState(World world, @Nullable BuildLayerWorldWritePlan preview) {
+		if (world == null || preview == null || !preview.canConfirm()) return false;
+		BuildLayerWorldWritePlan current = previewPersistedWorldState(world);
+		if (current == null || !current.canConfirm() || !current.sameScope(preview)) return false;
+		confirmedWorldWritePlan = current;
+		return true;
+	}
+
+	public void clearPersistedWorldStateConfirmation() {
+		confirmedWorldWritePlan = null;
+	}
+
+	/** Apply only a previously confirmed, still-current scope. */
+	public boolean applyPersistedWorldState(World world) {
+		BuildLayerWorldWritePlan confirmed = confirmedWorldWritePlan;
+		if (world == null || confirmed == null || !confirmed.dimension().equals(world.getRegistryKey())) {
+			return false;
+		}
+		BuildLayerWorldWritePlan current = previewPersistedWorldState(world);
+		if (current == null || !current.canConfirm() || !current.sameScope(confirmed)) {
+			confirmedWorldWritePlan = null;
+			return false;
+		}
+		applyConfirmedPlan(world, confirmed, null);
+		return true;
+	}
+
+	/** 区块延迟加载后，仅重新应用已确认范围内的该区块隐藏方块。 */
+	public void applyPersistedWorldStateForChunk(World world, int chunkX, int chunkZ) {
+		BuildLayerWorldWritePlan confirmed = confirmedWorldWritePlan;
+		if (world == null || confirmed == null || !confirmed.dimension().equals(world.getRegistryKey())) {
+			return;
+		}
+		applyConfirmedPlan(world, confirmed, new ChunkPos(chunkX, chunkZ));
+	}
+
+	private void applyConfirmedPlan(
+		World world,
+		BuildLayerWorldWritePlan plan,
+		@Nullable ChunkPos onlyChunk
+	) {
+		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
+		for (BlockPos pos : plan.positions()) {
+			if (onlyChunk != null && (pos.getX() >> 4 != onlyChunk.x || pos.getZ() >> 4 != onlyChunk.z)) continue;
+			if (!isBlockPosInLoadedChunk(world, pos)) continue;
+			if (pos.getY() < world.getBottomY()
+				|| pos.getY() >= world.getBottomY() + world.getHeight()
+				|| !world.getWorldBorder().contains(pos)) {
+				continue;
+			}
+			BuildLayer owner = getLayerOwningBlock(pos);
+			if (owner == null || (owner.getState() != LayerVisibilityState.FREE_HIDDEN
+				&& owner.getState() != LayerVisibilityState.BOUND_TO_TRACK)) {
+				continue;
+			}
+			BlockState current = world.getBlockState(pos);
+			if (!current.isAir()) {
+				owner.mutableCapturedStates().put(pos.toImmutable(), current);
+				NbtCompound nbt = captureBlockEntityNbt(world, pos);
+				if (nbt != null) {
+					owner.mutableCapturedBlockEntityNbt().put(pos.toImmutable(), nbt);
+				} else {
+					owner.mutableCapturedBlockEntityNbt().remove(pos.toImmutable());
+				}
+				mutations.add(new BlockControlExecutor.BlockMutation(
+					pos.toImmutable(), current, Blocks.AIR.getDefaultState()));
+			}
+		}
+		applyLayerMutations(world, mutations);
 	}
 
 	private void applyHiddenBlocks(BuildLayer layer, World world) {
 		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null || !isBlockPosInLoadedChunk(world, pos)) continue;
-			BlockState current = world.getBlockState(pos);
-			if (!current.isAir()) {
+			if (pos == null) continue;
+			BlockPos immutable = pos.toImmutable();
+			if (isBlockPosInLoadedChunk(world, immutable)) {
+				BlockState current = world.getBlockState(immutable);
+				if (!current.isAir()) {
+					layer.mutableCapturedStates().put(immutable, current);
+					NbtCompound nbt = captureBlockEntityNbt(world, immutable);
+					if (nbt != null) {
+						layer.mutableCapturedBlockEntityNbt().put(immutable, nbt);
+					} else {
+						layer.mutableCapturedBlockEntityNbt().remove(immutable);
+					}
+					mutations.add(new BlockControlExecutor.BlockMutation(
+						immutable, current, Blocks.AIR.getDefaultState()));
+				}
+			} else {
 				mutations.add(new BlockControlExecutor.BlockMutation(
-					pos.toImmutable(), current, Blocks.AIR.getDefaultState()));
+					immutable, Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
 			}
 		}
-		applyMutations(world, mutations);
+		applyLayerMutations(world, mutations);
 	}
 
 	private static boolean isBlockPosInLoadedChunk(World world, BlockPos pos) {
@@ -813,22 +933,212 @@ public final class BuildLayerManager {
 		return world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) != null;
 	}
 
-	private static void applyMutations(World world, List<BlockControlExecutor.BlockMutation> mutations) {
+	private void applyLayerMutations(World world, List<BlockControlExecutor.BlockMutation> mutations) {
 		if (mutations == null || mutations.isEmpty()) return;
 		BlockControlExecutor executor = new BlockControlExecutor(null);
-		BeatBlockAuthoritativeWorldMutator.applyAuthoritative(executor, world, mutations);
+		BeatBlockAuthoritativeWorldMutator.applyJournaledAsync(layerWorldJournal, executor, world, mutations);
+	}
+
+	/** Restore loaded blocks now and retain unloaded restorations across the document swap. */
+	public CompletableFuture<Void> restoreHiddenLayersForProjectSwitch() {
+		World world = currentWorld();
+		if (world == null) return CompletableFuture.completedFuture(null);
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
+		boolean hasHiddenLayers = false;
+		for (BuildLayer layer : layers.values()) {
+			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
+				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
+				continue;
+			}
+			hasHiddenLayers = true;
+			Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
+			for (BlockPos pos : layer.getStageObject().getBlocks()) {
+				if (pos == null) continue;
+				BlockPos immutable = pos.toImmutable();
+				if (isPositionTracked(world.getRegistryKey(), immutable)) continue;
+				BlockState target = layer.getCapturedStates().get(immutable);
+				if (target == null) {
+					throw new IllegalStateException("Missing captured state for hidden layer position " + immutable);
+				}
+				snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
+					target, capturedNbt.get(immutable)));
+			}
+		}
+		if (!hasHiddenLayers && layerWorldJournal.isEmpty()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		if (!BeatBlockAuthoritativeWorldMutator.isAuthoritativeWorldAvailable(world)) {
+			throw new IllegalStateException("Authoritative server world is unavailable for layer restoration");
+		}
+		restoringLayerWorldJournals.removeIf(TimelineWorldMutationJournal::isEmpty);
+		TimelineWorldMutationJournal previous = layerWorldJournal;
+		layerWorldJournal = new TimelineWorldMutationJournal();
+		restoringLayerWorldJournals.add(previous);
+		previous.beginRestore();
+		return CompletableFuture.allOf(
+			BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(previous),
+			restoreLayerSnapshots(world, snapshots)
+		);
+	}
+
+	/** Re-hide the restored live document when the transactional swap itself fails. */
+	public void reapplyHiddenLayersAfterFailedSwap() {
+		World world = currentWorld();
+		if (world == null) return;
+		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
+		for (BuildLayer layer : layers.values()) {
+			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
+				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
+				continue;
+			}
+			for (BlockPos pos : layer.getStageObject().getBlocks()) {
+				if (pos != null) {
+					mutations.add(new BlockControlExecutor.BlockMutation(
+						pos.toImmutable(), Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
+				}
+			}
+		}
+		applyLayerMutations(world, mutations);
+	}
+
+	public boolean captureHiddenLayerStatesForChunk(World world, int chunkX, int chunkZ) {
+		if (world == null) return false;
+		boolean changed = false;
+		for (BuildLayer layer : layers.values()) {
+			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
+				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
+				continue;
+			}
+			for (BlockPos pos : layer.getStageObject().getBlocks()) {
+				if (pos == null || (pos.getX() >> 4) != chunkX || (pos.getZ() >> 4) != chunkZ
+					|| !isBlockPosInLoadedChunk(world, pos)) {
+					continue;
+				}
+				BlockPos immutable = pos.toImmutable();
+				BlockState current = world.getBlockState(immutable);
+				if (current.isAir() && !layer.getCapturedStates().containsKey(immutable)) {
+					TimelineWorldMutationJournal.OriginalState tracked = trackedOriginalState(
+						world.getRegistryKey(), immutable);
+					if (tracked != null) {
+						layer.mutableCapturedStates().put(immutable, tracked.state());
+						if (tracked.blockEntityNbt() != null) {
+							layer.mutableCapturedBlockEntityNbt().put(immutable, tracked.blockEntityNbt());
+						}
+						changed = true;
+						continue;
+					}
+				}
+				if (!current.isAir() || !layer.getCapturedStates().containsKey(immutable)) {
+					if (!current.equals(layer.getCapturedStates().get(immutable))) {
+						changed = true;
+					}
+					layer.mutableCapturedStates().put(immutable, current);
+					NbtCompound nbt = captureBlockEntityNbt(world, immutable);
+					if (nbt != null) {
+						if (!nbt.equals(layer.mutableCapturedBlockEntityNbt().get(immutable))) {
+							changed = true;
+						}
+						layer.mutableCapturedBlockEntityNbt().put(immutable, nbt);
+					} else if (!current.isAir()) {
+						if (layer.mutableCapturedBlockEntityNbt().remove(immutable) != null) {
+							changed = true;
+						}
+					}
+				}
+			}
+		}
+		return changed;
+	}
+
+	public void retryLayerWorldMutations(World world) {
+		if (world == null) return;
+		for (TimelineWorldMutationJournal journal : List.copyOf(restoringLayerWorldJournals)) {
+			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(journal, world);
+			if (journal.isEmpty()) restoringLayerWorldJournals.remove(journal);
+		}
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> due = new LinkedHashMap<>();
+		List<RestoreKey> dueKeys = new ArrayList<>();
+		for (Map.Entry<RestoreKey, TimelineWorldMutationJournal.OriginalState> item : pendingSnapshotRestores.entrySet()) {
+			if (item.getKey().dimension().equals(world.getRegistryKey())
+				&& isBlockPosInLoadedChunk(world, item.getKey().pos())) {
+				due.put(item.getKey().pos(), item.getValue());
+				dueKeys.add(item.getKey());
+			}
+		}
+		if (!due.isEmpty()) {
+			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due)
+				.whenComplete((ignored, error) -> {
+					if (error == null) dueKeys.forEach(pendingSnapshotRestores::remove);
+				});
+		}
+		BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(layerWorldJournal, world);
+	}
+
+	public boolean needsLayerWorldRetry() {
+		if (!pendingSnapshotRestores.isEmpty() || layerWorldJournal.needsRetry()) return true;
+		return restoringLayerWorldJournals.stream().anyMatch(TimelineWorldMutationJournal::needsRetry);
+	}
+
+	public void discardLayerWorldMutations() {
+		layerWorldJournal.discard();
+		restoringLayerWorldJournals.forEach(TimelineWorldMutationJournal::discard);
+		restoringLayerWorldJournals.clear();
+		pendingSnapshotRestores.clear();
+	}
+
+	private boolean isPositionTracked(RegistryKey<World> dimension, BlockPos pos) {
+		if (layerWorldJournal.tracksPosition(dimension, pos)) return true;
+		return restoringLayerWorldJournals.stream().anyMatch(journal -> journal.tracksPosition(dimension, pos));
+	}
+
+	private TimelineWorldMutationJournal.@Nullable OriginalState trackedOriginalState(
+		RegistryKey<World> dimension,
+		BlockPos pos
+	) {
+		TimelineWorldMutationJournal.OriginalState state = layerWorldJournal.originalStateFor(dimension, pos);
+		if (state != null) return state;
+		for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
+			state = journal.originalStateFor(dimension, pos);
+			if (state != null) return state;
+		}
+		return null;
+	}
+
+	private CompletableFuture<Void> restoreLayerSnapshots(
+		World world,
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots
+	) {
+		if (snapshots.isEmpty()) return CompletableFuture.completedFuture(null);
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> loaded = new LinkedHashMap<>();
+		for (Map.Entry<BlockPos, TimelineWorldMutationJournal.OriginalState> item : snapshots.entrySet()) {
+			if (isBlockPosInLoadedChunk(world, item.getKey())) {
+				loaded.put(item.getKey(), item.getValue());
+			} else {
+				pendingSnapshotRestores.put(new RestoreKey(world.getRegistryKey(), item.getKey()), item.getValue());
+			}
+		}
+		return BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, loaded);
 	}
 
 	private static void snapshotBlocksFromWorld(
 		List<BlockPos> blocks,
 		World world,
-		Map<BlockPos, BlockState> target
+		Map<BlockPos, BlockState> target,
+		Map<BlockPos, NbtCompound> blockEntityTarget
 	) {
-		if (blocks == null || world == null || target == null) return;
+		if (blocks == null || world == null || target == null || blockEntityTarget == null) return;
 		for (BlockPos pos : blocks) {
 			if (pos == null || !isBlockPosInLoadedChunk(world, pos)) continue;
-			target.put(pos.toImmutable(), world.getBlockState(pos));
+			BlockPos immutable = pos.toImmutable();
+			target.put(immutable, world.getBlockState(immutable));
+			NbtCompound nbt = captureBlockEntityNbt(world, immutable);
+			if (nbt != null) blockEntityTarget.put(immutable, nbt);
 		}
+	}
+
+	private static @Nullable NbtCompound captureBlockEntityNbt(World world, BlockPos pos) {
+		BlockEntity blockEntity = world.getBlockEntity(pos);
+		return blockEntity != null ? blockEntity.createNbt(world.getRegistryManager()) : null;
 	}
 
 	private String uniqueGroupId(String baseName) {

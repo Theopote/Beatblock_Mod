@@ -4,20 +4,33 @@ import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.DetectedBeat;
 import com.beatblock.audio.analysis.EnergyFrame;
 import com.beatblock.audio.analysis.FrequencyBands;
+import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.engine.AutoMapSettings;
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.layer.BuildLayer;
+import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.CameraKeyframe;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.project.golden.GoldenProjectEventCounts;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
@@ -76,12 +89,140 @@ class SmartAutoMapGenerateCommandTest {
 	}
 
 	@Test
+	void generationUndoAndRedoEachNotifyExactlyOnceAndRestoreBuildBinding() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(16);
+		StageObjectSystem stages = new StageObjectSystem();
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(0, 64, 0)));
+		assertNotNull(layer);
+		AutoMapSettings settings = new AutoMapSettings();
+		settings.setCameraEnabled(false);
+		settings.setParticlesEnabled(false);
+		settings.setBuildLayerId(layer.getId());
+		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
+
+		AtomicInteger notifications = new AtomicInteger();
+		TimelineDocumentChangeNotifier.Listener listener = notifications::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(listener);
+		try {
+			TimelineEditor editor = new TimelineEditor(timeline);
+			CommandManager commands = editor.getCommandManager();
+			SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
+				sampleFeatures(16.0), settings, timeline, layers);
+
+			assertEquals(1, notifications.get());
+			assertEquals(1, command.result().getBuildEvents());
+			assertFalse(timeline.getBuildReverseEvents().isEmpty());
+			String generatedClipId = layer.getBoundClipId();
+			assertNotNull(generatedClipId);
+
+			commands.execute(command);
+			command.execute();
+			assertEquals(1, notifications.get(), "first manager execute and repeated execute are no-ops");
+
+			commands.undo();
+			assertEquals(2, notifications.get());
+			assertNull(layer.getBoundClipId());
+			assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
+			assertTrue(timeline.getBuildReverseEvents().isEmpty());
+
+			commands.redo();
+			assertEquals(3, notifications.get());
+			assertEquals(generatedClipId, layer.getBoundClipId());
+			assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
+			assertFalse(timeline.getBuildReverseEvents().isEmpty());
+		} finally {
+			TimelineDocumentChangeNotifier.removeListener(listener);
+		}
+	}
+
+	@Test
+	void partialGenerationFailureRestoresBeforeStateWithoutUndoEntryOrNotification() {
+		FailingTimeline timeline = new FailingTimeline();
+		timeline.setDurationSeconds(12);
+		Object beforePlan = "before-plan";
+		Object beforeConfig = "before-config";
+		timeline.setMetadata(ChoreographyPlanStore.KEY_PLAN, beforePlan);
+		timeline.setMetadata(ChoreographyPlanStore.KEY_CONFIG, beforeConfig);
+		timeline.addCameraKeyframe(new CameraKeyframe(1.0));
+
+		StageObjectSystem stages = new StageObjectSystem();
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(0, 64, 0)));
+		assertNotNull(layer);
+		AutoMapSettings settings = new AutoMapSettings();
+		settings.setCameraEnabled(false);
+		settings.setParticlesEnabled(false);
+		settings.setBuildLayerId(layer.getId());
+		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
+
+		AtomicInteger notifications = new AtomicInteger();
+		TimelineDocumentChangeNotifier.Listener listener = notifications::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(listener);
+		try {
+			TimelineEditor editor = new TimelineEditor(timeline);
+			CommandManager commands = editor.getCommandManager();
+			int undoBefore = commands.undoCount();
+			timeline.armPlanSaveFailure();
+
+			IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
+				SmartAutoMapGenerateCommand.runAndCapture(
+					sampleFeatures(16.0), settings, timeline, layers));
+
+			assertEquals("injected plan-save failure", failure.getMessage());
+			assertTrue(timeline.failureObservedPartialMutation());
+			assertEquals(0, notifications.get());
+			assertEquals(undoBefore, commands.undoCount());
+			assertEquals(12.0, timeline.getDurationSeconds(), 1e-9);
+			assertSame(beforePlan, timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN));
+			assertSame(beforeConfig, timeline.getMetadata(ChoreographyPlanStore.KEY_CONFIG));
+			assertEquals(1, GoldenProjectEventCounts.camera(timeline).manual());
+			assertEquals(0, GoldenProjectEventCounts.camera(timeline).autoGenerated());
+			assertTrue(timeline.getAutoAnimationEvents().isEmpty());
+			assertTrue(timeline.getBuildReverseEvents().isEmpty());
+			assertNull(layer.getBoundClipId());
+			assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
+		} finally {
+			TimelineDocumentChangeNotifier.removeListener(listener);
+		}
+	}
+
+	@Test
 	void commandDescriptionIsStable() {
 		assertEquals(
 			com.beatblock.ui.i18n.BBTexts.get("beatblock.undo.smart_automap_generate"),
 			CommandDescriptions.describe(SmartAutoMapGenerateCommand.runAndCapture(
 				null, null, Timeline.createDefault(), null))
 		);
+	}
+
+	private static final class FailingTimeline extends Timeline {
+		private boolean failOnPlanSave;
+		private boolean observedPartialMutation;
+
+		private FailingTimeline() {
+			resetToEmptyProject();
+		}
+
+		private void armPlanSaveFailure() {
+			failOnPlanSave = true;
+		}
+
+		private boolean failureObservedPartialMutation() {
+			return observedPartialMutation;
+		}
+
+		@Override
+		public void setMetadata(String key, Object value) {
+			if (failOnPlanSave && ChoreographyPlanStore.KEY_PLAN.equals(key) && value != null) {
+				failOnPlanSave = false;
+				observedPartialMutation = !getAutoAnimationEvents().isEmpty()
+					|| !getBuildReverseEvents().isEmpty();
+				throw new IllegalStateException("injected plan-save failure");
+			}
+			super.setMetadata(key, value);
+		}
 	}
 
 	private static AudioFeatureTimeline sampleFeatures(double durationSeconds) {

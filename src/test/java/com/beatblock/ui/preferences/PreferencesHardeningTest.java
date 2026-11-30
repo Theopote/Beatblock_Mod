@@ -5,12 +5,15 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.lwjgl.glfw.GLFW;
 
+import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumMap;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -42,6 +45,23 @@ class PreferencesHardeningTest {
 		assertNull(ShortcutChord.parse("Space"));
 		assertNotNull(ShortcutChord.parse("Ctrl+S"));
 		assertEquals("Ctrl+Shift+O", ShortcutChord.parse("ctrl+shift+o").normalize());
+	}
+
+	@Test
+	@SuppressWarnings("unchecked")
+	void shortcutResetClearsNativeKeyEdges() throws Exception {
+		Field field = ShortcutChord.class.getDeclaredField("NATIVE_KEYS_DOWN");
+		field.setAccessible(true);
+		Set<Integer> keys = (Set<Integer>) field.get(null);
+		synchronized (keys) {
+			keys.add(GLFW.GLFW_KEY_S);
+		}
+
+		ShortcutChord.resetPressedKeys();
+
+		synchronized (keys) {
+			assertTrue(keys.isEmpty());
+		}
 	}
 
 	@Test

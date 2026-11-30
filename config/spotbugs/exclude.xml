@@ -73,6 +73,48 @@
 		<Bug pattern="MS_EXPOSE_REP,AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE,AT_OPERATION_NOT_ON_VOLATILE_FIELD" />
 	</Match>
 
+	<!-- Driver-owned callbacks: copying the host would detach playback/export hooks. -->
+	<Match>
+		<Class name="com.beatblock.client.StagePlaybackCoordinator" />
+		<Field name="host" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.client.export.ExportPlaybackBridge" />
+		<Field name="host" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Synchronous export preflight intentionally keeps live compiler inputs. -->
+	<Match>
+		<Class name="com.beatblock.client.export.VideoExportPreflight$Request" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Creator coordinator delegates to live presenters owned by the same context. -->
+	<Match>
+		<Class name="com.beatblock.creator.add.CreatorAddPresenter" />
+		<Field name="cameraPresenter" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.creator.add.CreatorAddPresenter" />
+		<Field name="vfxPresenter" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.creator.add.CreatorAddPresenter" />
+		<Field name="markerPresenter" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Layer manager and callers intentionally share the runtime stage-object registry. -->
+	<Match>
+		<Class name="com.beatblock.engine.layer.BuildLayerManager" />
+		<Field name="stageObjectSystem" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
 	<!-- Gson / DTO models intentionally expose mutable collections -->
 	<Match>
 		<Package name="~com\.beatblock\.(model|data|io)\..*" />
@@ -83,5 +125,383 @@
 	<Match>
 		<Package name="~com\.beatblock\.audio\.beatmap.*" />
 		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2,MS_PKGPROTECT" />
+	</Match>
+
+	<!-- Application singleton and live drag-asset identity. -->
+	<Match>
+		<Class name="com.beatblock.audio.assets.AudioAssetManager" />
+		<Method name="getInstance" />
+		<Bug pattern="MS_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.audio.assets.AudioAssetManager" />
+		<Field name="currentDragAsset" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Zero-copy PCM ownership transfer for the active decoded stream. -->
+	<Match>
+		<Class name="com.beatblock.audio.playback.StreamMusicBackend" />
+		<Field name="pcmData" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.audio.playback.StreamMusicBackend" />
+		<Field name="format" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Diagnostics/cache services are intentionally shared by analyzer clients. -->
+	<Match>
+		<Class name="com.beatblock.audio.python.PythonAudioAnalyzer" />
+		<Field name="pythonDiagnostics" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.audio.python.PythonRuntimeHealthMonitor" />
+		<Field name="pythonDiagnostics" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- UI and generation share the live session settings object. -->
+	<Match>
+		<Class name="com.beatblock.automap.engine.AutoMapSettingsStore" />
+		<Method name="current" />
+		<Bug pattern="MS_EXPOSE_REP" />
+	</Match>
+
+	<!-- BlockPos is immutable and the setter already normalizes it. -->
+	<Match>
+		<Class name="com.beatblock.client.BeatBlockWorldPick" />
+		<Method name="getLastLeftClickedBlock" />
+		<Bug pattern="MS_EXPOSE_REP" />
+	</Match>
+
+	<!-- Export lifetime intentionally retains the progress/completion service. -->
+	<Match>
+		<Class name="com.beatblock.client.export.VideoExportCoordinator" />
+		<Field name="service" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- The scrub preview intentionally edits the animation player's live frame map. -->
+	<Match>
+		<Class name="com.beatblock.engine.AnimationPlayer" />
+		<Method name="getCurrentFrameBlocks" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+
+	<!-- Engine facade collaborators are live runtime services. -->
+	<Match>
+		<Class name="com.beatblock.engine.BlockAnimationEngine" />
+		<Field name="animationPlayer" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BlockAnimationEngine" />
+		<Field name="buildLayerManager" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BlockAnimationEngine" />
+		<Field name="buildSequencer" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BlockAnimationEngine" />
+		<Field name="stageObjectSystem" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BlockControlExecutor" />
+		<Field name="stageObjectSystem" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BuildSequencer" />
+		<Field name="buildLayerManager" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.BuildSequencer" />
+		<Field name="stageObjectSystem" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Runtime animation target is a binding identity, not a value snapshot. -->
+	<Match>
+		<Class name="com.beatblock.engine.EngineAnimationInstance" />
+		<Field name="target" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.influence.BlockInfluenceOrchestrator" />
+		<Method name="getLastFrame" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.engine.layer.BuildLayer" />
+		<Field name="stageObject" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Intentional process-wide selection preset manager singleton. -->
+	<Match>
+		<Class name="com.beatblock.selection.preset.SelectionPresetManager" />
+		<Method name="getInstance" />
+		<Bug pattern="MS_EXPOSE_REP" />
+	</Match>
+
+	<!-- Client-thread document fields; volatile would not make cache/list edits atomic. -->
+	<Match>
+		<Class name="com.beatblock.timeline.Timeline" />
+		<Field name="durationSeconds" />
+		<Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.Timeline" />
+		<Field name="stageEventsGeneration" />
+		<Bug pattern="AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE" />
+	</Match>
+
+	<!-- Editor coordinator deliberately exposes its shared live services. -->
+	<Match>
+		<Class name="com.beatblock.timeline.TimelineEditor" />
+		<Field name="audioPlayer" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.TimelineEditor" />
+		<Field name="editSession" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.TimelineEditor" />
+		<Field name="playbackSession" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.TimelineEditor" />
+		<Field name="timeline" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Undo intentionally restores/mutates the same AudioData instance. -->
+	<Match>
+		<Class name="com.beatblock.timeline.Track" />
+		<Field name="audioData" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Intentional process-wide clipboard singleton. -->
+	<Match>
+		<Class name="com.beatblock.timeline.clipboard.TimelineClipboard" />
+		<Method name="getInstance" />
+		<Bug pattern="MS_EXPOSE_REP" />
+	</Match>
+
+	<!-- Commands and interaction must operate on the same edit-session objects. -->
+	<Match>
+		<Class name="com.beatblock.timeline.editing.TimelineEditSession" />
+		<Field name="commands" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editing.TimelineEditSession" />
+		<Field name="interaction" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editing.TimelineEditSession" />
+		<Field name="selection" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editing.TimelineEditSession" />
+		<Field name="timeline" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editing.TimelineEditSession" />
+		<Field name="trackListState" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Editor-state aggregates intentionally share live frame-scoped state. -->
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="clock" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="interactionState" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="selectionBox" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="selectionState" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="timeline" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.editor.TimelineEditorState" />
+		<Field name="viewState" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+
+	<!-- BlockPos record component is immutable. -->
+	<Match>
+		<Class name="com.beatblock.timeline.generation.StepSequencePlanner$PlannedStep" />
+		<Field name="block" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Deferred performance repair intentionally uses the validated live instances. -->
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PerformanceCheckController" />
+		<Field name="checkedEngine" />
+		<Bug pattern="EI_EXPOSE_STATIC_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PerformanceCheckController" />
+		<Field name="checkedLayers" />
+		<Bug pattern="EI_EXPOSE_STATIC_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PerformanceCheckController" />
+		<Field name="checkedTimeline" />
+		<Bug pattern="EI_EXPOSE_STATIC_REP2" />
+	</Match>
+
+	<!-- Playback facade coordinates these exact live services. -->
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PlaybackSession" />
+		<Field name="boundAudioPlayer" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PlaybackSession" />
+		<Field name="clock" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PlaybackSession" />
+		<Field name="musicPlayer" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PlaybackSession" />
+		<Field name="timeline" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.PlaybackSession" />
+		<Field name="toolbarState" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Validation needs live compiler services; collection values are copied already. -->
+	<Match>
+		<Class name="com.beatblock.timeline.playback.TimelineCompileContext" />
+		<Field name="document" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.TimelineCompileContext" />
+		<Field name="engine" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.playback.TimelineCompileContext" />
+		<Field name="layerManager" />
+		<Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Popup feedback/binding objects are shared live presenter state. -->
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineBindingEditorPopup" />
+		<Field name="binding" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineBindingEditorPopup" />
+		<Field name="feedback" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineSectionEditPopup" />
+		<Field name="feedback" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- Private immutable snapshots and listener registration identity. -->
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineFrameTrackSnapshot" />
+		<Field name="animationSubTracks" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineFrameTrackSnapshot" />
+		<Field name="audioSubTracks" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineFrameTrackSnapshot" />
+		<Field name="buildLayerTracks" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineRenderer" />
+		<Field name="registeredMuteListenerFor" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+
+	<!-- ImGui edits the live rename buffer directly. -->
+	<Match>
+		<Class name="com.beatblock.timeline.rendering.TimelineTrackListState" />
+		<Method name="getRenameBuffer" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+
+	<!-- Renderer/layout intentionally mutate the same frame-scoped objects. -->
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Field name="frameLayout" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Field name="timeline" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Field name="toolbarState" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Field name="trackListState" />
+		<Bug pattern="EI_EXPOSE_REP" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Field name="viewState" />
+		<Bug pattern="EI_EXPOSE_REP2" />
+	</Match>
+	<Match>
+		<Class name="com.beatblock.timeline.view.TimelineViewController" />
+		<Method name="viewState" />
+		<Bug pattern="EI_EXPOSE_REP" />
 	</Match>
 </FindBugsFilter>

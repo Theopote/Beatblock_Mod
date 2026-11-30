@@ -83,7 +83,7 @@ class OscProjectMigrationTest {
 	}
 
 	@Test
-	void schema3PassesThroughUnchanged() throws Exception {
+	void schema3MigratesToCurrent() throws Exception {
 		JsonObject source = JsonParser.parseString("""
 			{
 			  "format": "beatblock.osc",
@@ -95,7 +95,7 @@ class OscProjectMigrationTest {
 		JsonObject migrated = OscProjectMigration.migrateToCurrent(source);
 
 		assertEquals("current", migrated.get("projectId").getAsString());
-		assertEquals(3, migrated.get("schemaVersion").getAsInt());
+		assertEquals(OscSchemaVersions.CURRENT, migrated.get("schemaVersion").getAsInt());
 	}
 
 	@Test

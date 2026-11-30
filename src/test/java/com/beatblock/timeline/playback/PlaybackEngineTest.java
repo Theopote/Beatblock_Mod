@@ -19,6 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTimeout;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class PlaybackEngineTest {
@@ -58,6 +59,21 @@ class PlaybackEngineTest {
 		assertEquals(2, stageHits.get()); // no events at 0
 		pe.advance(6.0, (c, e) -> stageHits.incrementAndGet(), null);
 		assertEquals(4, stageHits.get());
+	}
+
+	@Test
+	void advanceRejectsNonFiniteTime() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		timeline.setMetadata("audioPath", "x.wav");
+		PlaybackEngine engine = new PlaybackEngine();
+		engine.load(TimelineCompiler.compile(timeline, null, null));
+
+		assertThrows(IllegalArgumentException.class, () -> engine.advance(Double.NaN, null, null));
+		assertThrows(IllegalArgumentException.class,
+			() -> engine.advance(Double.POSITIVE_INFINITY, null, null));
+		assertThrows(IllegalArgumentException.class,
+			() -> engine.advance(Double.NEGATIVE_INFINITY, null, null));
 	}
 
 	@Test

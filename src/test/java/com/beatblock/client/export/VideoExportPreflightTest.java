@@ -103,6 +103,41 @@ class VideoExportPreflightTest {
 	}
 
 	@Test
+	void snapshotFreshnessIncludesProjectIdentity() {
+		Timeline projectA = Timeline.createDefault();
+		projectA.setMetadata("projectId", "project-a");
+		projectA.setDurationSeconds(10);
+		Timeline projectB = Timeline.createDefault();
+		projectB.setMetadata("projectId", "project-b");
+		projectB.setDurationSeconds(10);
+		assertEquals(projectA.getDocumentGeneration(), projectB.getDocumentGeneration());
+
+		var snapshot = VideoExportPreflight.evaluate(projectA, null, null).compiledSnapshot();
+
+		assertNotNull(snapshot);
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(snapshot, projectA));
+		assertFalse(VideoExportPreflight.isSnapshotCurrent(snapshot, projectB));
+	}
+
+	@Test
+	void requestCacheKeyTracksIdentityAndDocumentGeneration() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setMetadata("projectId", "project-a");
+		var request = new VideoExportPreflight.Request(
+			timeline, null, null, true, null, 0, 5, 1920, 1080, 60, false, true
+		);
+		String initial = request.cacheKey();
+
+		timeline.setMetadata("projectId", "project-b");
+		String changedIdentity = request.cacheKey();
+		timeline.bumpDocumentGeneration();
+		String changedGeneration = request.cacheKey();
+
+		assertFalse(initial.equals(changedIdentity));
+		assertFalse(changedIdentity.equals(changedGeneration));
+	}
+
+	@Test
 	void ffmpegMissingAndInvalidRangeBlock() throws Exception {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10);

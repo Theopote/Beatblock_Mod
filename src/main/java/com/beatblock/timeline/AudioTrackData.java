@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -15,7 +16,8 @@ import java.util.Set;
  */
 public class AudioTrackData {
 
-	private @Nullable WaveformData waveform;
+	private volatile @Nullable WaveformData waveform;
+	private final Object lock = new Object();
 	/** key → FeatureTrack，插入顺序即渲染顺序（LinkedHashMap）。 */
 	private final Map<String, FeatureTrack> featureTracks = new LinkedHashMap<>();
 
@@ -27,58 +29,86 @@ public class AudioTrackData {
 
 	public void addFeatureEvent(@Nullable String key, @Nullable FeatureEvent event) {
 		if (key == null || key.isBlank() || event == null) return;
-		featureTracks.computeIfAbsent(key, k -> new FeatureTrack(k, k)).addEvent(event);
+		synchronized (lock) {
+			featureTracks.computeIfAbsent(key, k -> new FeatureTrack(k, k)).addEvent(event);
+		}
 	}
 
 	public void addFeatureEvent(@Nullable String key, @Nullable String label, @Nullable FeatureEvent event) {
 		if (key == null || key.isBlank() || event == null) return;
-		featureTracks.computeIfAbsent(key, k -> new FeatureTrack(k, label != null ? label : k)).addEvent(event);
+		synchronized (lock) {
+			featureTracks.computeIfAbsent(key, k -> new FeatureTrack(k, label != null ? label : k)).addEvent(event);
+		}
 	}
 
 	public @Nullable FeatureTrack getFeatureTrack(@Nullable String key) {
-		return featureTracks.get(key);
+		synchronized (lock) {
+			return featureTracks.get(key);
+		}
 	}
 
 	public @NonNull Map<String, FeatureTrack> getFeatureTracks() {
-		return Collections.unmodifiableMap(featureTracks);
+		synchronized (lock) {
+			return Collections.unmodifiableMap(new LinkedHashMap<>(featureTracks));
+		}
 	}
 
 	public @NonNull Set<String> getFeatureTrackKeys() {
-		return Collections.unmodifiableSet(featureTracks.keySet());
+		synchronized (lock) {
+			return Collections.unmodifiableSet(new LinkedHashSet<>(featureTracks.keySet()));
+		}
 	}
 
 	public void clearFeatureTracks() {
-		featureTracks.values().forEach(FeatureTrack::clear);
-		featureTracks.clear();
+		synchronized (lock) {
+			featureTracks.values().forEach(FeatureTrack::clear);
+			featureTracks.clear();
+		}
 	}
 
 	public void clearAll() {
-		clearFeatureTracks();
-		stemWaveforms.clear();
-		waveform = null;
+		synchronized (lock) {
+			clearFeatureTracks();
+			stemWaveforms.clear();
+			waveform = null;
+		}
 	}
 
 	public boolean hasFeatureTracks() {
-		return !featureTracks.isEmpty();
+		synchronized (lock) {
+			return !featureTracks.isEmpty();
+		}
 	}
 
 	public void setStemWaveform(@Nullable String stemKey, @Nullable WaveformData data) {
-		if (stemKey != null && data != null) stemWaveforms.put(stemKey, data);
+		if (stemKey != null && data != null) {
+			synchronized (lock) {
+				stemWaveforms.put(stemKey, data);
+			}
+		}
 	}
 
 	public @Nullable WaveformData getStemWaveform(@Nullable String stemKey) {
-		return stemWaveforms.get(stemKey);
+		synchronized (lock) {
+			return stemWaveforms.get(stemKey);
+		}
 	}
 
 	public @NonNull Set<String> getStemWaveformKeys() {
-		return Collections.unmodifiableSet(stemWaveforms.keySet());
+		synchronized (lock) {
+			return Collections.unmodifiableSet(new LinkedHashSet<>(stemWaveforms.keySet()));
+		}
 	}
 
 	public boolean hasStemWaveforms() {
-		return !stemWaveforms.isEmpty();
+		synchronized (lock) {
+			return !stemWaveforms.isEmpty();
+		}
 	}
 
 	public void clearStemWaveforms() {
-		stemWaveforms.clear();
+		synchronized (lock) {
+			stemWaveforms.clear();
+		}
 	}
 }

@@ -23,6 +23,7 @@ public final class TimelineCameraController {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(TimelineCameraController.class);
 	private static final TimelineCameraController INSTANCE = new TimelineCameraController();
+	private final Object stateLock = new Object();
 
 	private Supplier<BeatBlockContext> contextSource = BeatBlock::getContext;
 	private boolean previewingKeyframe = false;
@@ -46,15 +47,19 @@ public final class TimelineCameraController {
 	}
 
 	public void previewKeyframeDirect(TimelineCameraEvaluator.CameraSample sample) {
-		if (sample == null) return;
-		this.keyframeSample = sample;
-		this.keyframePreviewFrames = 5;
+		synchronized (stateLock) {
+			if (sample == null) return;
+			this.keyframeSample = sample;
+			this.keyframePreviewFrames = 5;
+		}
 	}
 
 	public void stopKeyframePreview() {
-		this.previewingKeyframe = false;
-		this.keyframePreviewFrames = 0;
-		this.keyframeSample = null;
+		synchronized (stateLock) {
+			this.previewingKeyframe = false;
+			this.keyframePreviewFrames = 0;
+			this.keyframeSample = null;
+		}
 	}
 
 	public void onTimelineUiClosed() {
@@ -119,13 +124,15 @@ public final class TimelineCameraController {
 		applyExportSample(sample);
 	}
 
-	public synchronized void tick() {
-		long now = System.nanoTime();
-		float delta = lastUpdateNanoTime == 0L ? 1f / 60f : (now - lastUpdateNanoTime) / 1_000_000_000f;
-		lastUpdateNanoTime = now;
-		delta = Math.min(delta, 0.5f);
+	public void tick() {
+		synchronized (stateLock) {
+			long now = System.nanoTime();
+			float delta = lastUpdateNanoTime == 0L ? 1f / 60f : (now - lastUpdateNanoTime) / 1_000_000_000f;
+			lastUpdateNanoTime = now;
+			delta = Math.min(delta, 0.5f);
 
-		updateOwnerAndSample(delta);
+			updateOwnerAndSample(delta);
+		}
 	}
 
 	private void updateOwnerAndSample(float deltaSeconds) {

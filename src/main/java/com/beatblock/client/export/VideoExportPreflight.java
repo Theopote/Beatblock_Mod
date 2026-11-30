@@ -112,6 +112,8 @@ public final class VideoExportPreflight {
 		public String cacheKey() {
 			return String.join("|",
 				String.valueOf(System.identityHashCode(timeline)),
+				timeline != null ? String.valueOf(timeline.getMetadata("projectId")) : "",
+				timeline != null ? Long.toString(timeline.getDocumentGeneration()) : "",
 				String.valueOf(ffmpegAvailable),
 				outputPath != null ? outputPath.trim() : "",
 				String.format(Locale.ROOT, "%.3f:%.3f", startSeconds, endSeconds),
@@ -216,7 +218,7 @@ public final class VideoExportPreflight {
 	}
 
 	/**
-	 * Preflight 快照是否仍对应当前 Timeline（以 {@link Timeline#getDocumentGeneration()} 为 stale 判据）。
+	 * Preflight 快照是否仍对应当前 Timeline（projectId + 单调 document generation 为 stale 判据）。
 	 * <p>
 	 * 比 {@link Timeline#getStageEventsGeneration()} 更广：Camera / VFX / Marker / Audio / BPM 等
 	 * 不影响 stage cache 的编辑也会使快照失效，避免 Preview ≠ Export。
@@ -228,7 +230,12 @@ public final class VideoExportPreflight {
 		if (snapshot == null || timeline == null) {
 			return false;
 		}
-		return snapshot.sourceDocumentGeneration() == timeline.getDocumentGeneration();
+		Object projectId = timeline.getMetadata("projectId");
+		String currentProjectId = projectId != null ? String.valueOf(projectId) : "";
+		long currentGeneration = timeline.getDocumentGeneration();
+		return snapshot.sourceDocumentGeneration() == currentGeneration
+			&& snapshot.metadata().sourceRevision() == currentGeneration
+			&& snapshot.metadata().projectId().equals(currentProjectId);
 	}
 
 	private static Status finishStatus(

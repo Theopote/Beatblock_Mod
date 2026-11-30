@@ -17,7 +17,8 @@ public final class FeatureTrack {
 	private final String key;
 	/** display label（可选，fallback 到 key） */
 	private final String label;
-	private final List<FeatureEvent> events = new ArrayList<>();
+	private volatile List<FeatureEvent> events = List.of();
+	private final Object eventsLock = new Object();
 
 	public FeatureTrack(String key, String label) {
 		this.key   = key   != null ? key   : "unknown";
@@ -29,19 +30,25 @@ public final class FeatureTrack {
 
 	/** 返回不可变视图，内部已按时间升序。 */
 	public List<FeatureEvent> getEvents() {
-		return Collections.unmodifiableList(events);
+		return events;
 	}
 
 	/** 有序插入（binarySearch 保持升序）。 */
 	public void addEvent(FeatureEvent e) {
 		if (e == null) return;
-		int idx = Collections.binarySearch(events, e, BY_TIME);
-		if (idx < 0) idx = -idx - 1;
-		events.add(idx, e);
+		synchronized (eventsLock) {
+			List<FeatureEvent> updated = new ArrayList<>(events);
+			int idx = Collections.binarySearch(updated, e, BY_TIME);
+			if (idx < 0) idx = -idx - 1;
+			updated.add(idx, e);
+			events = List.copyOf(updated);
+		}
 	}
 
 	public void clear() {
-		events.clear();
+		synchronized (eventsLock) {
+			events = List.of();
+		}
 	}
 
 	public int size() {

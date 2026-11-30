@@ -13,6 +13,7 @@ import java.util.List;
 public final class TimelineValidator {
 	public static final String RULE_DUPLICATE_EVENT_ID = "duplicate_event_id";
 	public static final String RULE_INVALID_DURATION = "invalid_duration";
+	public static final String RULE_NON_FINITE_EVENT_TIME = "non_finite_event_time";
 	public static final String RULE_NON_FINITE_EVENT_DURATION = "non_finite_event_duration";
 	public static final String RULE_NON_POSITIVE_EVENT_DURATION = "non_positive_event_duration";
 	public static final String RULE_MISSING_ANIMATION_PRESET = "missing_animation_preset";

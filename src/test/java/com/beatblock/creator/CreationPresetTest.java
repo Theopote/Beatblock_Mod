@@ -7,15 +7,24 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CreationPresetTest {
 
 	@Test
 	void wizardPresetsExposeFiveVideoTypes() {
-		assertEquals(5, CreationPreset.WIZARD_PRESETS.length);
-		assertEquals(CreationPreset.BUILD_REVEAL, CreationPreset.WIZARD_PRESETS[0]);
-		assertEquals(CreationPreset.FULL_CHOREOGRAPHY, CreationPreset.WIZARD_PRESETS[4]);
+		assertEquals(5, CreationPreset.WIZARD_PRESETS.size());
+		assertEquals(CreationPreset.BUILD_REVEAL, CreationPreset.WIZARD_PRESETS.get(0));
+		assertEquals(CreationPreset.FULL_CHOREOGRAPHY, CreationPreset.WIZARD_PRESETS.get(4));
+	}
+
+	@Test
+	void presetListsAreImmutable() {
+		assertThrows(UnsupportedOperationException.class,
+			() -> CreationPreset.WIZARD_PRESETS.set(0, CreationPreset.BLANK));
+		assertThrows(UnsupportedOperationException.class,
+			() -> CreationPreset.TIMELINE_TEMPLATE_PRESETS.set(0, CreationPreset.FULL_CHOREOGRAPHY));
 	}
 
 	@Test
@@ -57,7 +66,7 @@ class CreationPresetTest {
 
 	@Test
 	void timelineTemplatePresetsMatchLegacyTemplates() {
-		assertEquals(3, CreationPreset.TIMELINE_TEMPLATE_PRESETS.length);
+		assertEquals(3, CreationPreset.TIMELINE_TEMPLATE_PRESETS.size());
 		assertTrue(CreationPreset.BLANK.supportsTimelineTemplateApply());
 		assertTrue(CreationPreset.BUILD_REVEAL.supportsTimelineTemplateApply());
 		assertTrue(CreationPreset.RHYTHM_PATH.supportsTimelineTemplateApply());

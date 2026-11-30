@@ -28,13 +28,13 @@ public final class AudioAnalyzer {
 		if (samples.length == 0) return;
 
 		timeline.setDurationSeconds(duration);
-		timeline.setWaveform(buildWaveform(samples, sampleRate, duration));
+		WaveformData waveform = buildWaveform(samples, sampleRate, duration);
+		timeline.setWaveform(waveform);
 		timeline.clearFeatureTracks();
 		int featureCount = fillLegacyBandFeatureTracks(timeline, samples, sampleRate, duration);
 		timeline.sortAll();
 		LOGGER.info("BeatBlock: 已分析音频 duration={}s, waveform={} 点, 特征事件 {} 个",
-			duration, timeline.getWaveform() != null ? timeline.getWaveform().getSampleCount() : 0,
-			featureCount);
+			duration, waveform.getSampleCount(), featureCount);
 	}
 
 	public static WaveformData buildWaveform(float[] samples, int sampleRate, double durationSeconds) {

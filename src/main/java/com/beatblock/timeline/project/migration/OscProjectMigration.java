@@ -1,6 +1,7 @@
 package com.beatblock.timeline.project.migration;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonObject;
 
 import java.io.IOException;
@@ -45,6 +46,7 @@ public final class OscProjectMigration {
 		if (source == null) {
 			throw new IOException("打开失败：.osc 根对象为空");
 		}
+		BoundedJsonReader.validateTree(source, BoundedJsonReader.OSC_LIMITS);
 
 		if (source.has("schemaVersion") && !source.get("schemaVersion").isJsonNull()) {
 			JsonObject current = source.deepCopy();

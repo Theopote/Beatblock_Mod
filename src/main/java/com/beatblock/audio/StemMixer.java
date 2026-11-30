@@ -1,8 +1,6 @@
 package com.beatblock.audio;
 
-import com.beatblock.audio.ffmpeg.FfmpegService;
 import com.beatblock.timeline.IAudioPlayer;
-import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
@@ -11,19 +9,18 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * 多茎播放器 —— 每条 Demucs 茎对应一个独立 OpenAL source，
  * 通过 AL_GAIN 控制静音/独奏，避免依赖 JavaSound（在 Minecraft 环境下不可用）。
  *
- * <p>WAV 加载优先直接解析 RIFF 头（支持 PCM-16 与 IEEE-float32），
- * 失败时回退到 ffmpeg 进程解码。</p>
+ * <p>WAV 加载由后台音频准备服务完成；每条茎保留已解码 PCM，
+ * OpenAL 句柄失效时可在渲染线程直接重建，无需再次读取文件。</p>
  */
 public final class StemMixer implements IAudioPlayer {
 
@@ -34,14 +31,16 @@ public final class StemMixer implements IAudioPlayer {
 	private static final class StemTrack {
 		final String key;
 		final Path path;
+		final PreparedAudio audio;
 		final int alSource;
 		final int alBuffer;
 		volatile boolean muted;
 		volatile float gain = 1.0f;
 
-		StemTrack(String key, Path path, int alSource, int alBuffer) {
-			this.key     = key;
-			this.path = path;
+		StemTrack(String key, PreparedAudio audio, int alSource, int alBuffer) {
+			this.key = key;
+			this.audio = audio;
+			this.path = audio.path();
 			this.alSource = alSource;
 			this.alBuffer = alBuffer;
 		}
@@ -50,74 +49,171 @@ public final class StemMixer implements IAudioPlayer {
 	// ── 状态字段 ─────────────────────────────────────────────────────────────
 
 	private final Map<String, StemTrack> stems = new LinkedHashMap<>();
+	private final AudioPreparationService preparationService;
 	private volatile boolean playing = false;
 	private volatile double durationSeconds   = 0.0;
 	private volatile double lastKnownTimeSeconds = 0.0;
 	private volatile boolean recoveringOpenAl = false;
-
+	private long stemGeneration;
 	// ── 公共 API ─────────────────────────────────────────────────────────────
 
+	public StemMixer() {
+		this(AudioPreparationService.shared());
+	}
+
+	StemMixer(AudioPreparationService preparationService) {
+		this.preparationService = preparationService;
+	}
+
 	/**
-	 * 加载一条茎 WAV 文件并上传到 OpenAL。
-	 * 必须从 OpenAL 上下文线程（渲染线程）调用。
-	 *
-	 * @param key     茎名称，如 "drums"、"bass"、"vocals"、"other"
-	 * @param wavPath WAV 文件绝对路径
-	 * @return true 表示加载成功
+	 * Synchronous all-or-nothing batch replacement. The supplied paths must already
+	 * be canonical stem paths contained by {@code beatmapRoot}.
 	 */
-	public synchronized boolean loadStem(@Nullable String key, @Nullable Path wavPath) {
-		if (key == null || wavPath == null) return false;
-		Path normalizedPath = wavPath.toAbsolutePath().normalize();
+	public synchronized boolean loadStems(Map<String, Path> resolvedStems, @Nullable Path beatmapRoot) {
+		long generation = ++stemGeneration;
+		Map<String, String> validated;
 		try {
-			// 1. 解码为原始 16-bit signed LE PCM
-			StemPcmData pcmData = decodeStemAudio(normalizedPath);
-
-			// 2. 上传到 OpenAL buffer
-			ByteBuffer directBuf = ByteBuffer.allocateDirect(pcmData.pcm.length);
-			directBuf.put(pcmData.pcm).flip();
-			int alFormat = (pcmData.channels == 2) ? AL10.AL_FORMAT_STEREO16 : AL10.AL_FORMAT_MONO16;
-
-			int buf = AL10.alGenBuffers();
-			AL10.alBufferData(buf, alFormat, directBuf, pcmData.sampleRate);
-			int err = AL10.alGetError();
-			if (err != AL10.AL_NO_ERROR) {
-				AL10.alDeleteBuffers(buf);
-				LOGGER.warn("BeatBlock StemMixer: alBufferData failed key={} error=0x{}", key, Integer.toHexString(err));
-				return false;
-			}
-
-			// 3. 创建并配置 source（SOURCE_RELATIVE 防止 Minecraft 3D 距离衰减）
-			int src = AL10.alGenSources();
-			AL10.alSourcei(src, AL10.AL_BUFFER, buf);
-			AL10.alSourcef(src, AL10.AL_GAIN, 1.0f);
-			AL10.alSourcei(src, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
-			AL10.alSource3f(src, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
-			AL10.alSource3f(src, AL10.AL_VELOCITY, 0.0f, 0.0f, 0.0f);
-
-			// 4. 替换同名旧茎
-			StemTrack old = stems.get(key);
-			if (old != null) releaseTrack(old);
-			stems.put(key, new StemTrack(key, normalizedPath, src, buf));
-
-			// 首条茎决定时长
-			if (durationSeconds <= 0.0) {
-				durationSeconds = pcmData.pcm.length / (double)(pcmData.sampleRate * pcmData.channels * 2);
-			}
-
-			LOGGER.info("BeatBlock StemMixer: loaded stem key={} bytes={} {}Hz/{}ch",
-					key, pcmData.pcm.length, pcmData.sampleRate, pcmData.channels);
-			return true;
-
+			validated = validateResolvedStems(resolvedStems, beatmapRoot);
 		} catch (Exception e) {
-			LOGGER.warn("BeatBlock StemMixer: failed to load stem key={} path={} reason={}",
-					key, normalizedPath, e.getMessage());
+			LOGGER.warn("BeatBlock StemMixer: stem batch validation failed: {}", e.getMessage());
 			return false;
+		}
+		Map<String, PreparedAudio> prepared = new LinkedHashMap<>();
+		try {
+			for (Map.Entry<String, String> entry : validated.entrySet()) {
+				PreparedAudio audio = preparationService.prepareBlocking(entry.getValue(), beatmapRoot);
+				if (audio == null) throw new IOException("茎音频准备未返回结果");
+				prepared.put(entry.getKey(), audio);
+			}
+		} catch (Exception e) {
+			LOGGER.warn("BeatBlock StemMixer: failed to prepare stem batch: {}", e.getMessage());
+			return false;
+		}
+		return installPreparedStems(prepared, true, generation);
+	}
+
+	/**
+	 * Prepare every stem on a bounded worker, then atomically replace the mixer on
+	 * the client thread. No decode or file read occurs on the render/playback thread.
+	 */
+	public synchronized void loadStemsAsync(Map<String, Path> resolvedStems, @Nullable Path beatmapRoot,
+		Consumer<Boolean> onComplete) {
+		long generation = ++stemGeneration;
+		Map<String, String> validated;
+		try {
+			validated = validateResolvedStems(resolvedStems, beatmapRoot);
+		} catch (Exception e) {
+			LOGGER.warn("BeatBlock StemMixer: stem batch validation failed: {}", e.getMessage());
+			onComplete.accept(false);
+			return;
+		}
+		List<String> paths = new java.util.ArrayList<>(validated.values());
+		preparationService.submitBatch(beatmapRoot, paths, audios -> {
+			Map<String, PreparedAudio> prepared = new LinkedHashMap<>();
+			int index = 0;
+			for (String key : validated.keySet()) {
+				prepared.put(key, audios.get(index++));
+			}
+			boolean installed = installPreparedStems(prepared, true, generation);
+			if (installed) {
+				LOGGER.info("BeatBlock StemMixer: loaded {} stems", prepared.size());
+			} else {
+				LOGGER.warn("BeatBlock StemMixer: stem batch was not installed");
+			}
+			onComplete.accept(installed);
+		}, error -> {
+			if (generation == stemGeneration) {
+				LOGGER.warn("BeatBlock StemMixer: failed to prepare stem batch: {}", error.getMessage());
+			}
+			onComplete.accept(false);
+		});
+	}
+
+	private Map<String, String> validateResolvedStems(Map<String, Path> resolvedStems,
+		@Nullable Path beatmapRoot) throws IOException {
+		if (resolvedStems == null || resolvedStems.isEmpty()) return Map.of();
+		if (beatmapRoot == null) throw new AudioPathPolicy.PolicyException("茎音频根目录不可用");
+		Map<String, String> validated = new LinkedHashMap<>();
+		for (Map.Entry<String, Path> entry : resolvedStems.entrySet()) {
+			if (entry.getKey() == null || entry.getKey().isBlank() || entry.getValue() == null) {
+				throw new AudioPathPolicy.PolicyException("茎元数据无效");
+			}
+			// Embedded resolution permits absolute paths only when they are contained.
+			Path resolved = AudioPathPolicy.resolveEmbedded(entry.getValue().toString(), beatmapRoot);
+			validated.put(entry.getKey(), resolved.toString());
+		}
+		return validated;
+	}
+
+	private synchronized boolean installPreparedStems(Map<String, PreparedAudio> prepared, boolean replaceAll,
+		long expectedGeneration) {
+		if (expectedGeneration != stemGeneration) return false;
+		Map<String, StemTrack> candidates = new LinkedHashMap<>();
+		try {
+			for (Map.Entry<String, PreparedAudio> entry : prepared.entrySet()) {
+				candidates.put(entry.getKey(), createTrack(entry.getKey(), entry.getValue()));
+			}
+		} catch (Exception e) {
+			for (StemTrack candidate : candidates.values()) releaseTrack(candidate);
+			LOGGER.warn("BeatBlock StemMixer: failed to upload stem batch: {}", e.getMessage());
+			return false;
+		}
+
+		if (replaceAll) {
+			for (StemTrack old : stems.values()) releaseTrack(old);
+			stems.clear();
+			durationSeconds = 0.0;
+		} else {
+			for (String key : candidates.keySet()) {
+				StemTrack old = stems.remove(key);
+				if (old != null) releaseTrack(old);
+			}
+		}
+		stems.putAll(candidates);
+		if (durationSeconds <= 0.0 && !candidates.isEmpty()) {
+			PreparedAudio first = candidates.values().iterator().next().audio;
+			durationSeconds = first.durationSeconds();
+		}
+		return true;
+	}
+
+	private StemTrack createTrack(String key, PreparedAudio audio) throws IOException {
+		if (audio == null || audio.sizeBytes() == 0) throw new IOException("茎 PCM 为空");
+		int channels = audio.format().getChannels();
+		if (channels != 1 && channels != 2) throw new IOException("不支持的茎声道数: " + channels);
+		byte[] pcm = audio.pcmForPlayback();
+		ByteBuffer directBuf = ByteBuffer.allocateDirect(pcm.length);
+		directBuf.put(pcm).flip();
+		int alFormat = channels == 2 ? AL10.AL_FORMAT_STEREO16 : AL10.AL_FORMAT_MONO16;
+		int buffer = AL10.alGenBuffers();
+		try {
+			AL10.alBufferData(buffer, alFormat, directBuf, (int) audio.format().getSampleRate());
+			int error = AL10.alGetError();
+			if (error != AL10.AL_NO_ERROR) throw new IOException("alBufferData failed: 0x" + Integer.toHexString(error));
+			int source = AL10.alGenSources();
+			try {
+				AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
+				AL10.alSourcef(source, AL10.AL_GAIN, 1.0f);
+				AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
+				AL10.alSource3f(source, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
+				AL10.alSource3f(source, AL10.AL_VELOCITY, 0.0f, 0.0f, 0.0f);
+				if (AL10.alGetError() != AL10.AL_NO_ERROR) throw new IOException("OpenAL source 配置失败");
+				return new StemTrack(key, audio, source, buffer);
+			} catch (Exception e) {
+				AL10.alDeleteSources(source);
+				throw e;
+			}
+		} catch (Exception e) {
+			AL10.alDeleteBuffers(buffer);
+			throw e;
 		}
 	}
 
 	/** @return 是否至少有一条茎加载成功（决定 StemMixer 是否为活跃状态）。 */
 	public boolean hasStems() {
-		return !stems.isEmpty();
+		synchronized (this) {
+			return !stems.isEmpty();
+		}
 	}
 
 	/** 当前所有茎的总时长（秒，由首条茎计算）。 */
@@ -130,6 +226,7 @@ public final class StemMixer implements IAudioPlayer {
 	 * 必须从渲染线程调用。
 	 */
 	public synchronized void clearStems() {
+		stemGeneration++;
 		for (StemTrack t : stems.values()) releaseTrack(t);
 		stems.clear();
 		playing = false;
@@ -142,7 +239,7 @@ public final class StemMixer implements IAudioPlayer {
 	 * @param key   茎名称
 	 * @param muted true = 静音，false = 恢复
 	 */
-	public void setStemMuted(@Nullable String key, boolean muted) {
+	public synchronized void setStemMuted(@Nullable String key, boolean muted) {
 		ensureOpenAlBackendReady();
 		StemTrack t = stems.get(key);
 		if (t == null) return;
@@ -313,7 +410,7 @@ public final class StemMixer implements IAudioPlayer {
 		}
 	}
 
-	private boolean ensureOpenAlBackendReady() {
+	private synchronized boolean ensureOpenAlBackendReady() {
 		if (stems.isEmpty()) return true;
 		if (recoveringOpenAl) return false;
 		if (areStemHandlesValid()) return true;
@@ -340,24 +437,35 @@ public final class StemMixer implements IAudioPlayer {
 		}
 	}
 
-	private boolean recoverOpenAlBackend() {
+	private synchronized boolean recoverOpenAlBackend() {
 		if (stems.isEmpty()) return true;
 		recoveringOpenAl = true;
 		boolean resumePlaying = playing;
 		double resumeTime = lastKnownTimeSeconds;
 		Map<String, StemTrack> snapshot = new LinkedHashMap<>(stems);
+		Map<String, PreparedAudio> retainedAudio = new LinkedHashMap<>();
+		Map<String, Boolean> muted = new LinkedHashMap<>();
+		Map<String, Float> gains = new LinkedHashMap<>();
+		for (StemTrack track : snapshot.values()) {
+			retainedAudio.put(track.key, track.audio);
+			muted.put(track.key, track.muted);
+			gains.put(track.key, track.gain);
+		}
+		long generation = ++stemGeneration;
 		try {
 			LOGGER.warn("BeatBlock StemMixer: OpenAL handles became invalid, rebuilding {} stems at {}s",
 				snapshot.size(), String.format("%.3f", resumeTime));
-			clearStems();
-			for (StemTrack track : snapshot.values()) {
-				if (!loadStem(track.key, track.path)) {
-					LOGGER.warn("BeatBlock StemMixer: failed to rebuild stem key={} path={}", track.key, track.path);
-					playing = false;
-					return false;
-				}
-				setStemMuted(track.key, track.muted);
-				setStemVolume(track.key, track.gain);
+			for (StemTrack track : snapshot.values()) releaseTrack(track);
+			stems.clear();
+			durationSeconds = 0.0;
+			if (!installPreparedStems(retainedAudio, true, generation)) {
+				playing = false;
+				return false;
+			}
+			for (StemTrack track : stems.values()) {
+				track.muted = muted.getOrDefault(track.key, false);
+				track.gain = gains.getOrDefault(track.key, 1.0f);
+				AL10.alSourcef(track.alSource, AL10.AL_GAIN, track.muted ? 0.0f : track.gain);
 			}
 			setCurrentTimeSeconds(resumeTime);
 			if (resumePlaying) {
@@ -373,117 +481,4 @@ public final class StemMixer implements IAudioPlayer {
 		}
 	}
 
-	// ── 内部：PCM 解码 ────────────────────────────────────────────────────────
-
-	private record StemPcmData(byte[] pcm, int sampleRate, int channels) {}
-
-	/**
-	 * 解码茎音频文件为原始 16-bit signed LE PCM 字节。
-	 * 优先直接解析 RIFF WAV（支持 PCM-16 和 IEEE-float32）；失败时回退 ffmpeg。
-	 */
-	private StemPcmData decodeStemAudio(Path wavPath) throws IOException {
-		try {
-			return readWavPcmDirect(wavPath);
-		} catch (Exception e) {
-			LOGGER.warn("BeatBlock StemMixer: direct WAV parse failed for {}, trying ffmpeg: {}",
-					wavPath.getFileName(), e.getMessage());
-		}
-		return decodePcmWithFfmpeg(wavPath);
-	}
-
-	/**
-	 * 直接解析 RIFF WAV 文件头，提取 PCM 字节数据。
-	 * 支持 audioFormat=1（PCM-16）和 audioFormat=3（IEEE-float32，转换为 PCM-16）。
-	 */
-	private StemPcmData readWavPcmDirect(Path wavPath) throws IOException {
-		byte[] file = Files.readAllBytes(wavPath);
-		if (file.length < 44) throw new IOException("file too small");
-
-		// 验证 RIFF/WAVE 头
-		if (!matchesAscii(file, 0, "RIFF") || !matchesAscii(file, 8, "WAVE")) {
-			throw new IOException("not a RIFF/WAVE file");
-		}
-
-		ByteBuffer bb = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
-
-		int audioFormat = 0, channels = 0, sampleRate = 0, bitsPerSample = 0;
-		int dataOffset = -1, dataSize = -1;
-
-		// 遍历 RIFF chunk
-		int pos = 12;
-		while (pos + 8 <= file.length) {
-			String chunkId   = new String(file, pos, 4);
-			int    chunkSize = bb.getInt(pos + 4);
-			int    dataStart = pos + 8;
-
-			if ("fmt ".equals(chunkId)) {
-				audioFormat   = bb.getShort(dataStart)      & 0xFFFF;
-				channels      = bb.getShort(dataStart + 2)  & 0xFFFF;
-				sampleRate    = bb.getInt(dataStart + 4);
-				bitsPerSample = bb.getShort(dataStart + 14) & 0xFFFF;
-			} else if ("data".equals(chunkId)) {
-				dataOffset = dataStart;
-				dataSize   = chunkSize;
-				break;
-			}
-			pos = dataStart + chunkSize;
-			if ((chunkSize & 1) != 0) pos++; // RIFF chunk word-align
-		}
-
-		if (dataOffset < 0 || channels == 0 || sampleRate == 0) {
-			throw new IOException("could not locate fmt/data chunks");
-		}
-		if (audioFormat != 1 && audioFormat != 3) {
-			throw new IOException("unsupported audioFormat=" + audioFormat);
-		}
-		if (bitsPerSample != 16 && bitsPerSample != 32) {
-			throw new IOException("unsupported bitsPerSample=" + bitsPerSample);
-		}
-
-		dataSize = Math.min(dataSize, file.length - dataOffset);
-		byte[] output;
-
-		if (audioFormat == 1 && bitsPerSample == 16) {
-			// PCM-16：直接拷贝 data chunk
-			output = new byte[dataSize];
-			System.arraycopy(file, dataOffset, output, 0, dataSize);
-
-		} else {
-			// IEEE float32 → 16-bit signed
-			int numSamples = dataSize / 4;
-			output = new byte[numSamples * 2];
-			for (int i = 0; i < numSamples; i++) {
-				float sample = bb.getFloat(dataOffset + i * 4);
-				int   s      = Math.round(sample * 32767.0f);
-				s = Math.max(-32768, Math.min(32767, s));
-				output[i * 2]     = (byte) (s & 0xFF);
-				output[i * 2 + 1] = (byte) ((s >> 8) & 0xFF);
-			}
-		}
-
-		return new StemPcmData(output, sampleRate, channels);
-	}
-
-	private static boolean matchesAscii(byte[] data, int offset, String s) {
-		if (offset + s.length() > data.length) return false;
-		for (int i = 0; i < s.length(); i++) {
-			if (data[offset + i] != (byte) s.charAt(i)) return false;
-		}
-		return true;
-	}
-
-	/**
-	 * 通过 ffmpeg 进程将任意音频文件解码为 44100Hz / 双声道 / 16-bit LE PCM。
-	 */
-	private StemPcmData decodePcmWithFfmpeg(Path inputFile) throws IOException {
-		final int sampleRate = 44100;
-		final int channels = 2;
-		try {
-			byte[] pcm = FfmpegService.decodeToPcm(inputFile, sampleRate, channels, 512 * 1024 * 1024);
-			return new StemPcmData(pcm, sampleRate, channels);
-		} catch (InterruptedException e) {
-			Thread.currentThread().interrupt();
-			throw new IOException("interrupted waiting for ffmpeg");
-		}
-	}
 }

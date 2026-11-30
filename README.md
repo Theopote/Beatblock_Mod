@@ -101,17 +101,16 @@ python -c "import librosa, soundfile, numpy, scipy; print('ok')"
 
 #### Demucs 分轨模式（可选）
 
-在基础依赖已安装的前提下，额外安装 `demucs` + `torch`（含 PyTorch，**体积通常 2GB+**，首次下载较慢）：
+在基础依赖已安装的前提下，额外安装固定版本的 `demucs==4.1.0` + `torch==2.14.0`（含 PyTorch，**体积通常 2GB+**，首次下载较慢）：
 
 ```bash
 pip install -r config/beatblock/analyzer/requirements-demucs.txt
-# 等价于: pip install demucs torch
 ```
 
 验证：
 
 ```bash
-python -c "import demucs.api, torch; print('ok')"
+python -c "import demucs.hf, huggingface_hub, safetensors, torch; print('ok')"
 ```
 
 **何时需要 Demucs：**
@@ -121,7 +120,10 @@ python -c "import demucs.api, torch; print('ok')"
 
 **注意：**
 
-- 仅支持 **Python 3.10–3.12**（3.13+ 可能与 torch  wheels 不兼容）
+- 仅支持 **Python 3.10–3.12**（3.13+ 可能与 torch wheels 不兼容）
+- **Intel macOS 暂不支持 Demucs**：上游在该平台将 Torch 限制在存在已知反序列化漏洞的旧版本；请使用 Apple Silicon、Windows 或 Linux
+- 首次分轨会下载固定 revision 的官方 HTDemucs safetensors 模型，并在加载前校验大小与 SHA-256；校验失败会拒绝加载
+- 首次分轨需要能够访问 Hugging Face；离线环境需预先配置官方模型缓存
 - CPU 可运行但较慢；有 NVIDIA GPU 时 torch 会自动使用 CUDA（视 pip 安装的 torch 版本而定）
 - 模组仅在**环境设置向导**中、经你点击"一键安装依赖"后才会尝试安装；不会后台静默安装。默认只安装基础分析依赖，**Demucs 默认不勾选**。
 - 不需要 Demucs 时**不要**安装 `requirements-demucs.txt`，可显著减少磁盘占用
@@ -160,7 +162,7 @@ python -c "import demucs.api, torch; print('ok')"
 
 **跨平台：** ImGui JNI 已包含 Windows / Linux / macOS 三平台 natives，发布包可在对应系统上运行。
 
-**SpotBugs：** 基线 **252**（历史 285 → 254，只降不升）；分阶段上限见 [config/spotbugs/README.md](config/spotbugs/README.md)（Creator Alpha ≤180）。
+**SpotBugs：** 基线 **0**（历史 285 → 254 → 252 → 120 → 99 → 0，只降不升）；当前活动门禁为 **1.0 ≤20**，详见 [config/spotbugs/README.md](config/spotbugs/README.md)。
 
 ---
 
@@ -249,7 +251,7 @@ python -c "import demucs.api, torch; print('ok')"
 - **删除**：右键行 → 确认删除（已绑定轨道的图层不可删）
 - **拖入时间线**：将图层拖到 **建造还原** 轨，生成 BUILD 片段并绑定
 
-图层数据随 `.osc` 工程 **schemaVersion 3** 持久化；打开工程时会恢复隐藏图层的空气状态。旧版 legacy `version` 1–4 会在加载时自动链式迁移。
+图层数据随 `.osc` 工程 **schemaVersion 4** 持久化（包含隐藏方块的 BlockEntity NBT）；打开工程只恢复定义，隐藏状态写入当前世界前会展示范围并要求明确确认。旧版 legacy `version` 1–4 会在加载时自动链式迁移。
 
 ---
 
@@ -270,7 +272,7 @@ python -c "import demucs.api, torch; print('ok')"
 
 ## 工程文件（.osc）
 
-`.osc` 为 JSON 格式的轻量工程文件（当前稳定 schema **`schemaVersion: 3`**，Creator Alpha），主要包含：
+`.osc` 为 JSON 格式的轻量工程文件（当前稳定 schema **`schemaVersion: 4`**），主要包含：
 
 - `format` / `schemaVersion`：格式标识与版本号
 - 项目 ID、时间线名称、关联音频路径
@@ -278,7 +280,7 @@ python -c "import demucs.api, torch; print('ok')"
 - **buildLayers** / **buildLayerGroups**：建造图层与分组
 - **animationTracks**、**choreography**（编舞计划与 AutoMap 配置）
 
-**版本迁移：** 加载时由 `OscProjectMigration` 将 legacy `version` 1→2→3→4 链式升级，最后经 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `schemaVersion: 3`（两套命名空间，数字 4 与 3 不对应同一刻度）。新保存只写 `schemaVersion`。
+**版本迁移：** 加载时由 `OscProjectMigration` 将 legacy `version` 1→2→3→4 链式升级，先经 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `schemaVersion: 3`，再由 `CreatorSchemaV3ToV4Migration` 升级到当前 `schemaVersion: 4`。legacy 与 schema 是两套命名空间；新保存只写 `schemaVersion`。
 
 读写入口：`timeline.project.OscProjectStore`。
 

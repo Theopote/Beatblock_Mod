@@ -59,8 +59,8 @@ public final class EnvironmentSetupPresenter {
 	private final AtomicBoolean checkInFlight = new AtomicBoolean();
 	private final AtomicBoolean installInFlight = new AtomicBoolean();
 	private volatile AnalysisCancelControl installControl = new AnalysisCancelControl();
-	private boolean openRequested;
-	private boolean manualOpen;
+	private volatile boolean openRequested;
+	private volatile boolean manualOpen;
 
 	EnvironmentSetupPresenter(PythonEnvironmentDiagnostics diagnostics) {
 		this.diagnostics = diagnostics;

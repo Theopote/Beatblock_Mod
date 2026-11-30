@@ -3,6 +3,7 @@ package com.beatblock.engine;
 import com.beatblock.BeatBlock;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -64,6 +65,9 @@ public final class StageObjectPersistence {
 	) {
 		if (system == null) {
 			return;
+		}
+		if (arr != null) {
+			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
 		}
 		Set<String> owned = layerOwnedStageIds != null ? layerOwnedStageIds : Set.of();
 		purgeStandaloneObjects(system, owned);

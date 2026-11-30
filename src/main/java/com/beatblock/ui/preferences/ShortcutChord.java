@@ -97,6 +97,12 @@ public final class ShortcutChord {
 		return parse(raw) != null;
 	}
 
+	public static void resetPressedKeys() {
+		synchronized (NATIVE_KEYS_DOWN) {
+			NATIVE_KEYS_DOWN.clear();
+		}
+	}
+
 	boolean isPressed() {
 		var io = ImGui.getIO();
 		if (io.getKeyCtrl() != ctrl || io.getKeyShift() != shift || io.getKeyAlt() != alt) {
@@ -104,12 +110,14 @@ public final class ShortcutChord {
 		}
 		if (key >= NATIVE_KEY_OFFSET) {
 			int nativeKey = key - NATIVE_KEY_OFFSET;
-			boolean down = io.getKeysDown(nativeKey);
-			if (!down) {
-				NATIVE_KEYS_DOWN.remove(nativeKey);
-				return false;
+			synchronized (NATIVE_KEYS_DOWN) {
+				boolean down = io.getKeysDown(nativeKey);
+				if (!down) {
+					NATIVE_KEYS_DOWN.remove(nativeKey);
+					return false;
+				}
+				return NATIVE_KEYS_DOWN.add(nativeKey);
 			}
-			return NATIVE_KEYS_DOWN.add(nativeKey);
 		}
 		return ImGui.isKeyPressed(key);
 	}
@@ -121,7 +129,7 @@ public final class ShortcutChord {
 		if (alt) sb.append("Alt+");
 		String displayKey = switch (keyToken) {
 			case "DELETE", "DEL" -> "Delete";
-			default -> keyToken.length() == 1 ? keyToken : keyToken;
+			default -> keyToken;
 		};
 		if (displayKey.length() == 1) {
 			displayKey = displayKey.toUpperCase(Locale.ROOT);

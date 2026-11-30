@@ -1,13 +1,18 @@
 package com.beatblock.timeline.command;
 
+import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineClipOrigin;
+import com.beatblock.timeline.TimelineEventOrigin;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.editing.AnimationEventSnapshot;
+import com.beatblock.timeline.generation.ContentReplacePolicy;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UpdateClipPropertiesCommandTest {
@@ -41,6 +46,45 @@ class UpdateClipPropertiesCommandTest {
 		assertEquals(1.0, clip.getStartTimeSeconds(), 1e-9);
 		assertEquals(6.0, clip.getEndTimeSeconds(), 1e-9);
 		assertEquals("Intro", String.valueOf(timeline.getMetadata(labelKey)));
+	}
+
+	@Test
+	void clipEditPromotesGeneratedCameraEventsAndUndoRestoresOwnership() {
+		Timeline timeline = Timeline.createDefault();
+		var track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		var clip = TimelineOperations.addClip(track, 0.0, 4.0);
+		var segment = TimelineOperations.addEvent(
+			clip, 0.0, EventType.CAMERA_SEGMENT,
+			Map.of("eventOrigin", TimelineEventOrigin.GENERATED.name(), "generatorId", "camera"));
+		var keyframe = TimelineOperations.addEvent(
+			clip, 2.0, EventType.CAMERA_KEYFRAME,
+			Map.of("eventOrigin", TimelineEventOrigin.GENERATED.name(), "generatorId", "camera"));
+		ContentReplacePolicy policy = ContentReplacePolicy.replaceGenerated();
+		assertTrue(TimelineClipOrigin.shouldRemove(clip, track.getId(), policy));
+
+		AnimationEventSnapshot before = AnimationEventSnapshot.captureClipOnly(clip, timeline, clip.getId());
+		AnimationEventSnapshot after = new AnimationEventSnapshot(
+			before.timeSeconds(), before.parameters(), 1.0, 5.0,
+			before.clipEventTimesById(), before.timelineMetadata(), before.timelineDurationSeconds()
+		);
+		UpdateClipPropertiesCommand command = new UpdateClipPropertiesCommand(
+			timeline, track.getId(), clip.getId(), before, after);
+
+		command.execute();
+
+		assertEquals(TimelineEventOrigin.USER_EDITED,
+			TimelineClipOrigin.originFromParameters(segment.getParameters()));
+		assertEquals(TimelineEventOrigin.USER_EDITED,
+			TimelineClipOrigin.originFromParameters(keyframe.getParameters()));
+		assertFalse(TimelineClipOrigin.shouldRemove(clip, track.getId(), policy));
+
+		command.undo();
+
+		assertEquals(TimelineEventOrigin.GENERATED,
+			TimelineClipOrigin.originFromParameters(segment.getParameters()));
+		assertEquals(TimelineEventOrigin.GENERATED,
+			TimelineClipOrigin.originFromParameters(keyframe.getParameters()));
+		assertTrue(TimelineClipOrigin.shouldRemove(clip, track.getId(), policy));
 	}
 
 	@Test

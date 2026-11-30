@@ -63,13 +63,19 @@ public final class GoldenProjectFixtures {
 			List.of(new BlockPos(0, 64, 0), new BlockPos(0, 65, 0), new BlockPos(0, 66, 0)));
 		layers.registerRestored(new BuildLayer(
 			"layer-tower", "Tower", tower, LayerVisibilityState.FREE_HIDDEN,
-			Map.of(new BlockPos(0, 64, 0), Blocks.STONE_BRICKS.getDefaultState()), null));
+			Map.of(
+				new BlockPos(0, 64, 0), Blocks.STONE_BRICKS.getDefaultState(),
+				new BlockPos(0, 65, 0), Blocks.STONE_BRICKS.getDefaultState(),
+				new BlockPos(0, 66, 0), Blocks.STONE_BRICKS.getDefaultState()), null));
 
 		RuntimeStageObject arch = StageObjectSystem.fromBlocks("stage-arch", "Arch",
 			List.of(new BlockPos(4, 64, 0), new BlockPos(5, 64, 0), new BlockPos(4, 65, 0)));
 		layers.registerRestored(new BuildLayer(
 			"layer-arch", "Arch", arch, LayerVisibilityState.FREE_HIDDEN,
-			Map.of(new BlockPos(4, 64, 0), Blocks.QUARTZ_BLOCK.getDefaultState()), null));
+			Map.of(
+				new BlockPos(4, 64, 0), Blocks.QUARTZ_BLOCK.getDefaultState(),
+				new BlockPos(5, 64, 0), Blocks.QUARTZ_BLOCK.getDefaultState(),
+				new BlockPos(4, 65, 0), Blocks.QUARTZ_BLOCK.getDefaultState()), null));
 
 		bindBuildClip(timeline, layers, "layer-tower", tower.getId(), "clip-tower", "evt-tower", 4.0, 18.0);
 		bindBuildClip(timeline, layers, "layer-arch", arch.getId(), "clip-arch", "evt-arch", 20.0, 36.0);

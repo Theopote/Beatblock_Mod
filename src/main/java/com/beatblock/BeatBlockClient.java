@@ -55,6 +55,7 @@ public class BeatBlockClient implements ClientModInitializer {
 			}
 		});
 		BeatBlockClientDriver.install(BeatBlock::getContext);
+		BuildLayerWorldStore.onProjectReady();
 		com.beatblock.client.camera.TimelineCameraController.getInstance().bindContext(BeatBlock::getContext);
 
 		hud = new HUD();
@@ -105,7 +106,10 @@ public class BeatBlockClient implements ClientModInitializer {
 			com.beatblock.client.camera.CameraRuntime.getInstance().endBeatBlockSession();
 			BuildLayerWorldStore.onWorldLeft(client);
 		});
-		ClientChunkEvents.CHUNK_LOAD.register(BuildLayerWorldStore::onChunkLoaded);
+		ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> {
+			BuildLayerWorldStore.onChunkLoaded(world, chunk);
+			BeatBlockClientDriver.onWorldChunkLoaded(world);
+		});
 
 		ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
 			LOGGER.info("BeatBlock client stopping: releasing timeline and audio background resources");

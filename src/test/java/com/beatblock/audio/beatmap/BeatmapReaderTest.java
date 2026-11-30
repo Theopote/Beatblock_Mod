@@ -1,6 +1,15 @@
 package com.beatblock.audio.beatmap;
 
+import com.beatblock.util.BoundedJsonReader;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -107,5 +116,89 @@ class BeatmapReaderTest {
 		Beatmap beatmap = BeatmapReader.parse(json);
 		assertEquals(1, beatmap.stemWaveforms.size());
 		assertEquals(2, beatmap.stemWaveforms.get("drums").data().length);
+	}
+
+	@Test
+	void rejectsOversizedBeatmapFileByReportedSize(@TempDir Path tempDir) throws IOException {
+		Path file = tempDir.resolve("oversized.beatmap");
+		try (RandomAccessFile output = new RandomAccessFile(file.toFile(), "rw")) {
+			output.setLength(BoundedJsonReader.MAX_BEATMAP_BYTES + 1);
+		}
+		assertThrows(IOException.class, () -> BeatmapReader.read(file));
+	}
+
+	@Test
+	void rejectsTooManyDeclaredAndWaveformStems() {
+		JsonObject root = JsonParser.parseString(MINIMAL_BEATMAP).getAsJsonObject();
+		JsonObject stems = new JsonObject();
+		JsonObject waveforms = new JsonObject();
+		for (int i = 0; i < 65; i++) {
+			stems.addProperty("stem-" + i, "stem-" + i);
+			waveforms.add("stem-" + i, new JsonObject());
+		}
+		root.getAsJsonObject("meta").add("stems", stems);
+		var declaredFailure = assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parse(root.toString()));
+		assertTrue(declaredFailure.getMessage().contains("stem"));
+
+		JsonObject waveformRoot = JsonParser.parseString(MINIMAL_BEATMAP).getAsJsonObject();
+		waveformRoot.add("stem_waveforms", waveforms);
+		var waveformFailure = assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parse(waveformRoot.toString()));
+		assertTrue(waveformFailure.getMessage().contains("stem_waveforms"));
+	}
+
+	@Test
+	void validatesWaveformDimensionsBeforeAllocation() {
+		JsonObject waveform = waveform(100_000, 100_000);
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(waveform, new BeatmapReader.WaveformBudget(99_999)));
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(waveform(0, 1), new BeatmapReader.WaveformBudget(10)));
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(waveform(1_000_001, 1), new BeatmapReader.WaveformBudget(10)));
+		JsonObject invalidData = waveform(10, 1);
+		invalidData.add("data", new JsonObject());
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(invalidData, new BeatmapReader.WaveformBudget(10)));
+	}
+
+	@Test
+	void waveformBudgetIsAggregateAndRejectsNonNumericOrNonFiniteSamples() throws Exception {
+		JsonObject first = waveform(10, 2);
+		JsonObject second = waveform(10, 2);
+		BeatmapReader.WaveformBudget budget = new BeatmapReader.WaveformBudget(3);
+		assertEquals(2, BeatmapReader.parseWaveform(first, budget).data().length);
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(second, budget));
+
+		JsonObject nonNumeric = waveform(10, 1);
+		nonNumeric.getAsJsonArray("data").add("0.5");
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(nonNumeric, new BeatmapReader.WaveformBudget(10)));
+
+		JsonObject nonFinite = waveform(10, 1);
+		nonFinite.getAsJsonArray("data").add(Float.NaN);
+		assertThrows(BeatmapReader.BeatmapParseException.class,
+			() -> BeatmapReader.parseWaveform(nonFinite, new BeatmapReader.WaveformBudget(10)));
+	}
+
+	@Test
+	void rejectsStructuredBeatCollectionAboveStreamingCap() {
+		String json = "{\"version\":1,\"meta\":{},\"beats\":["
+			+ "{".repeat(100_001) + "}".repeat(100_001)
+			+ "],\"sections\":[]}";
+		assertThrows(BeatmapReader.BeatmapParseException.class, () -> BeatmapReader.parse(json));
+	}
+
+	private static JsonObject waveform(int samplesPerSecond, int sampleCount) {
+		JsonObject waveform = new JsonObject();
+		waveform.addProperty("samples_per_second", samplesPerSecond);
+		JsonArray data = new JsonArray();
+		for (int i = 0; i < sampleCount; i++) {
+			data.add(0.25f);
+		}
+		waveform.add("data", data);
+		return waveform;
 	}
 }

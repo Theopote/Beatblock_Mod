@@ -23,15 +23,19 @@ import com.beatblock.timeline.TimelineEventOrigin;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.project.migration.OscSchemaVersions;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.GsonBuilder;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
+import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -42,12 +46,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -598,6 +604,161 @@ class OscProjectStoreTest {
 		assertNoOscTempFiles(tempDir);
 		// 目录本身仍在（未被错误替换）
 		assertTrue(Files.isDirectory(blockingDir));
+	}
+
+	@Test
+	void richToSparseTransactionalOpenClearsEveryPersistedSection() throws Exception {
+		Timeline live = Timeline.createDefault();
+		live.setName("Rich");
+		live.setMetadata("projectId", "rich-id");
+		live.setMetadata("audioAssetId", "asset-rich");
+		live.setMetadata("clipLabel_rich", "Verse");
+		live.addMarker(new TimelineMarker("rich-marker", 4.0, "Drop", MarkerType.DROP));
+		live.getTrack(Timeline.TRACK_ID_AUDIO).addClip(new Clip("rich-clip", 0.0, 8.0));
+		live.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"rich-event", 2.0, 1.0, "bounce", "solo-stage", 1f, Map.of()));
+
+		StageObjectSystem stages = new StageObjectSystem();
+		RuntimeStageObject layerStage = StageObjectSystem.fromBlocks(
+			"layer-stage", "Layer", List.of(new BlockPos(1, 64, 1)));
+		RuntimeStageObject soloStage = StageObjectSystem.fromBlocks(
+			"solo-stage", "Solo", List.of(new BlockPos(2, 64, 2)));
+		stages.register(layerStage);
+		stages.register(soloStage);
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		layers.registerRestored(new BuildLayer(
+			"rich-layer", "Rich Layer", layerStage, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+		ChoreographyPlanStore.save(
+			live,
+			new ChoreographyPlan(
+				List.of(new ChoreographyPlan.SectionPlan(0, 16, SectionType.VERSE, "rich")),
+				List.of(), List.of(), List.of(), List.of(), DensityCurve.uniform(1.0), List.of()),
+			AutoMapConfig.builder().targetForFeature("low", "solo-stage").build()
+		);
+		JsonObject richRoot = OscProjectStore.toRoot(live, layers, "rich.osc", "rich-id");
+		assertTrue(richRoot.has("buildLayers"));
+		assertTrue(richRoot.has("stageObjects"));
+		assertTrue(richRoot.has("clipMetadata"));
+		assertTrue(richRoot.has("choreography"));
+
+		JsonObject sparseRoot = new JsonObject();
+		sparseRoot.addProperty("format", OscSchemaVersions.FORMAT);
+		sparseRoot.addProperty("schemaVersion", OscSchemaVersions.CURRENT);
+		sparseRoot.addProperty("projectId", "sparse-id");
+		sparseRoot.addProperty("timelineName", "Sparse");
+		Path file = tempDir.resolve("sparse.osc");
+		Files.writeString(file, new GsonBuilder().create().toJson(sparseRoot), StandardCharsets.UTF_8);
+		AtomicBoolean callbackRan = new AtomicBoolean();
+
+		var result = ProjectDocumentLoader.openTransactional(file, live, layers, () -> callbackRan.set(true));
+
+		assertTrue(result.committed());
+		assertTrue(callbackRan.get());
+		assertEquals("Sparse", live.getName());
+		assertEquals("sparse-id", String.valueOf(live.getMetadata("projectId")));
+		assertTrue(layers.getAll().isEmpty());
+		assertTrue(layers.getAllGroups().isEmpty());
+		assertTrue(stages.getAll().isEmpty());
+		assertTrue(live.getTrack(Timeline.TRACK_ID_AUDIO).getClips().isEmpty());
+		assertTrue(live.getAutoAnimationEvents().isEmpty());
+		assertTrue(live.getMarkers().isEmpty());
+		assertNull(live.getMetadata("audioAssetId"));
+		assertNull(live.getMetadata("clipLabel_rich"));
+		assertNull(ChoreographyPlanStore.loadPlan(live));
+		assertNull(ChoreographyPlanStore.loadConfig(live));
+	}
+
+	@Test
+	void rejectsOversizedDepthAndCollectionOscWithoutMutatingLiveState() throws Exception {
+		Timeline live = Timeline.createDefault();
+		live.setName("Keep");
+		BuildLayerManager layers = new BuildLayerManager(new StageObjectSystem());
+
+		Path oversized = tempDir.resolve("oversized.osc");
+		try (RandomAccessFile output = new RandomAccessFile(oversized.toFile(), "rw")) {
+			output.setLength(BoundedJsonReader.MAX_OSC_BYTES + 1);
+		}
+		assertThrows(IOException.class, () -> ProjectDocumentLoader.openTransactional(oversized, live, layers));
+
+		Path tooDeep = tempDir.resolve("deep.osc");
+		Files.writeString(tooDeep, "{\"schemaVersion\":4,\"nested\":"
+			+ "[".repeat(BoundedJsonReader.MAX_JSON_DEPTH) + "0"
+			+ "]".repeat(BoundedJsonReader.MAX_JSON_DEPTH) + "}", StandardCharsets.UTF_8);
+		assertThrows(IOException.class, () -> ProjectDocumentLoader.openTransactional(tooDeep, live, layers));
+
+		Path tooManyEntries = tempDir.resolve("entries.osc");
+		Files.writeString(tooManyEntries, "{\"schemaVersion\":4,\"items\":["
+			+ "{},".repeat(BoundedJsonReader.MAX_COLLECTION_ENTRIES) + "{}]}", StandardCharsets.UTF_8);
+		assertThrows(IOException.class,
+			() -> ProjectDocumentLoader.openTransactional(tooManyEntries, live, layers));
+
+		assertEquals("Keep", live.getName());
+		assertTrue(layers.getAll().isEmpty());
+	}
+
+	@Test
+	void applyRootRejectsInvalidTreeBeforeAnyLoaderMutatesState() throws Exception {
+		Timeline live = Timeline.createDefault();
+		live.setName("Keep");
+		live.setMetadata("clipLabel_keep", "Keep");
+		StageObjectSystem stages = new StageObjectSystem();
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
+			"keep-stage", "Keep", List.of(new BlockPos(0, 64, 0)));
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		layers.registerRestored(new BuildLayer(
+			"keep-layer", "Keep", stage, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+		JsonObject candidate = OscProjectStore.toRoot(live, layers, null, null);
+		JsonObject nested = new JsonObject();
+		JsonObject cursor = nested;
+		for (int i = 0; i < BoundedJsonReader.MAX_JSON_DEPTH; i++) {
+			JsonObject child = new JsonObject();
+			cursor.add("nested", child);
+			cursor = child;
+		}
+		candidate.add("invalid", nested);
+
+		assertThrows(IOException.class, () -> OscProjectStore.applyRoot(candidate, layers, live));
+
+		assertEquals("Keep", live.getName());
+		assertEquals("Keep", live.getMetadata("clipLabel_keep"));
+		assertEquals("keep-layer", layers.getAll().iterator().next().getId());
+	}
+
+	@Test
+	void scratchValidationFailureDoesNotRunReplacementCallbackOrTouchLiveState(@TempDir Path tempDir)
+		throws Exception {
+		Timeline live = Timeline.createDefault();
+		live.setName("Keep");
+		StageObjectSystem stages = new StageObjectSystem();
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
+			"keep-stage", "Keep", List.of(new BlockPos(0, 64, 0)));
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		layers.registerRestored(new BuildLayer(
+			"keep-layer", "Keep", stage, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+
+		JsonObject malformedClip = new JsonObject();
+		malformedClip.add("id", new JsonObject());
+		JsonArray clips = new JsonArray();
+		clips.add(malformedClip);
+		JsonObject track = new JsonObject();
+		track.addProperty("trackId", Timeline.TRACK_ID_ANIMATION_AUTO);
+		track.add("clips", clips);
+		JsonArray tracks = new JsonArray();
+		tracks.add(track);
+		JsonObject candidate = new JsonObject();
+		candidate.addProperty("schemaVersion", OscSchemaVersions.CURRENT);
+		candidate.addProperty("timelineName", "Incoming");
+		candidate.add("animationTracks", tracks);
+		Path file = tempDir.resolve("malformed.osc");
+		Files.writeString(file, new GsonBuilder().create().toJson(candidate), StandardCharsets.UTF_8);
+		AtomicBoolean callbackRan = new AtomicBoolean();
+
+		assertThrows(IOException.class, () -> ProjectDocumentLoader.openTransactional(
+			file, live, layers, () -> callbackRan.set(true)));
+
+		assertFalse(callbackRan.get());
+		assertEquals("Keep", live.getName());
+		assertEquals("keep-layer", layers.getAll().iterator().next().getId());
 	}
 
 	private static void assertNoOscTempFiles(Path dir) throws Exception {

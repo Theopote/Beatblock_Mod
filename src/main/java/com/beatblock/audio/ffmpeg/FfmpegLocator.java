@@ -96,7 +96,11 @@ public final class FfmpegLocator {
 		}
 		try (Stream<Path> stream = Files.list(dir)) {
 			for (Path entry : stream.toList()) {
-				if (Files.isRegularFile(entry) && isFfmpegFileName(entry.getFileName().toString())) {
+				Path fileName = entry.getFileName();
+				if (fileName == null) {
+					continue;
+				}
+				if (Files.isRegularFile(entry) && isFfmpegFileName(fileName.toString())) {
 					out.add(entry);
 				} else if (Files.isDirectory(entry) && shouldDescend(entry)) {
 					collectRecursiveCandidates(entry, depth + 1, out);
@@ -109,7 +113,11 @@ public final class FfmpegLocator {
 	}
 
 	private static boolean shouldDescend(Path dir) {
-		String name = dir.getFileName() != null ? dir.getFileName().toString().toLowerCase(Locale.ROOT) : "";
+		Path fileName = dir.getFileName();
+		if (fileName == null) {
+			return false;
+		}
+		String name = fileName.toString().toLowerCase(Locale.ROOT);
 		return !name.equals("saves")
 			&& !name.equals("logs")
 			&& !name.equals("resourcepacks")
@@ -144,13 +152,22 @@ public final class FfmpegLocator {
 	}
 
 	public static boolean isExecutable(String executable) {
+		Process process = null;
 		try {
-			Process process = new ProcessBuilder(executable, "-version")
+			process = new ProcessBuilder(executable, "-version")
 				.redirectErrorStream(true)
 				.start();
 			boolean finished = process.waitFor(VERSION_PROBE_TIMEOUT_SEC, TimeUnit.SECONDS);
-			return finished && process.exitValue() == 0;
-		} catch (IOException | InterruptedException e) {
+			if (!finished) {
+				process.destroyForcibly();
+				return false;
+			}
+			return process.exitValue() == 0;
+		} catch (InterruptedException e) {
+			process.destroyForcibly();
+			Thread.currentThread().interrupt();
+			return false;
+		} catch (IOException e) {
 			return false;
 		}
 	}

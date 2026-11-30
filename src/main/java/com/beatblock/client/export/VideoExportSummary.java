@@ -172,7 +172,8 @@ public final class VideoExportSummary {
 		if (includeAudio && audioPath != null && !audioPath.isBlank()) {
 			try {
 				Path audio = Path.of(audioPath);
-				audioFileName = audio.getFileName() != null ? audio.getFileName().toString() : audioPath;
+				Path fileName = audio.getFileName();
+				audioFileName = fileName != null ? fileName.toString() : audioPath;
 			} catch (RuntimeException ignored) {
 				audioFileName = audioPath;
 			}

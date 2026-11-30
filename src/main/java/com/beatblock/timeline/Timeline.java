@@ -6,7 +6,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
@@ -20,7 +22,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * 时间线根对象：名称、时长、轨道列表、元数据。单一时序数据源，替代原 TimelineModel。
  * <p>
- * 线程模型：结构编辑与播放仅在客户端主线程；详见 {@code docs/playback-compiler.md}。
+ * 线程模型：结构编辑限于客户端 game/render 线程；共享轨道、标记与事件缓存使用快照发布，
+ * 跨对象复合命令仍须串行执行。详见 {@code docs/playback-compiler.md}。
  * {@link ConcurrentHashMap} 仅用于 metadata，以支持异步分析回调写入 BPM 等标量键（非整树线程安全）。
  */
 public class Timeline {
@@ -33,29 +36,20 @@ public class Timeline {
 	public static final String TRACK_ID_GLOBAL = "global";
 	public static final String TRACK_ID_BUILD_REVERSE = "build_reverse";
 
-	private String name = "";
-	private double durationSeconds = 0;
-	private final List<Track> tracks = new ArrayList<>();
+	private volatile String name = "";
+	private volatile double durationSeconds = 0;
+	private final List<Track> tracks = new CopyOnWriteArrayList<>();
 	private final Map<String, Object> metadata = new ConcurrentHashMap<>();
-	private final List<TimelineMarker> markers = new ArrayList<>();
-	private final List<TimelineMarker> markerView = Collections.unmodifiableList(markers);
+	private final List<TimelineMarker> markers = new CopyOnWriteArrayList<>();
 	/**
 	 * 统一舞台事件缓存（block / auto / build / feature 轨合并，按时间升序）。
 	 * 播放器应优先使用 {@link #getStageEvents()}，避免维护多套扫描循环。
 	 */
-	private final List<TimelineAnimationEvent> stageEventsCache = new ArrayList<>();
-	private final List<TimelineAnimationEvent> blockAnimationCache = new ArrayList<>();
-	private final List<TimelineAnimationEvent> autoAnimationCache = new ArrayList<>();
-	private final List<TimelineAnimationEvent> buildReverseCache = new ArrayList<>();
-	/** 按 trackId 缓存的事件列表（与 stage 缓存同生命周期，避免渲染每帧临时构建）。 */
-	private final Map<String, List<TimelineAnimationEvent>> animationEventsByTrackId = new HashMap<>();
-	private final List<TimelineAnimationEvent> stageEventsCacheView = Collections.unmodifiableList(stageEventsCache);
-	private final List<TimelineAnimationEvent> blockAnimationCacheView = Collections.unmodifiableList(blockAnimationCache);
-	private final List<TimelineAnimationEvent> autoAnimationCacheView = Collections.unmodifiableList(autoAnimationCache);
-	private final List<TimelineAnimationEvent> buildReverseCacheView = Collections.unmodifiableList(buildReverseCache);
+	private final Object animationCacheLock = new Object();
+	private volatile AnimationEventCache animationEventCache = AnimationEventCache.empty();
 	private volatile boolean animationCachesDirty = true;
 	/** 每次舞台事件缓存重建递增，供播放游标在编辑后回退重扫。 */
-	private int stageEventsGeneration;
+	private final AtomicInteger stageEventsGeneration = new AtomicInteger();
 	/**
 	 * 文档修订号：任何影响 {@link com.beatblock.timeline.playback.TimelineCompiler} 输出的变更均递增。
 	 * 用于 Export Preflight 冻结快照 freshness（比 {@link #stageEventsGeneration} 更广）。
@@ -78,7 +72,7 @@ public class Timeline {
 		this.durationSeconds = Math.max(0, durationSeconds);
 		markDocumentContentChanged();
 	}
-	public @NonNull List<Track> getTracks() { return Collections.unmodifiableList(tracks); }
+	public @NonNull List<Track> getTracks() { return List.copyOf(tracks); }
 	public void addTrack(@Nullable Track track) {
 		requireClientThread();
 		if (track != null) {
@@ -113,7 +107,7 @@ public class Timeline {
 	public @Nullable Object getMetadata(@Nullable String key) {
 		return key != null ? metadata.get(key) : null;
 	}
-	public @NonNull List<TimelineMarker> getMarkers() { return markerView; }
+	public @NonNull List<TimelineMarker> getMarkers() { return List.copyOf(markers); }
 	/** BPM（由音频分析填入 metadata["bpm"]），未设置时返回 0。 */
 	public double getBpm() {
 		Object v = metadata.get("bpm");
@@ -128,9 +122,10 @@ public class Timeline {
 		if (collision.action() == MarkerSectionPolicy.CollisionAction.REJECT) {
 			return false;
 		}
+		TimelineMarker existing = collision.existing();
 		if (collision.action() == MarkerSectionPolicy.CollisionAction.REPLACE_EXISTING
-			&& collision.existing() != null) {
-			removeMarker(collision.existing().getId());
+			&& existing != null) {
+			removeMarker(existing.getId());
 		}
 		markers.add(marker);
 		markers.sort(Comparator.comparingDouble(TimelineMarker::getTimeSeconds));
@@ -235,9 +230,10 @@ public class Timeline {
 		if (collision.action() == MarkerSectionPolicy.CollisionAction.REJECT) {
 			return false;
 		}
+		TimelineMarker existing = collision.existing();
 		if (collision.action() == MarkerSectionPolicy.CollisionAction.REPLACE_EXISTING
-			&& collision.existing() != null) {
-			removeMarker(collision.existing().getId());
+			&& existing != null) {
+			removeMarker(existing.getId());
 			index = findMarkerIndexById(marker.getId());
 			if (index < 0) return false;
 		}
@@ -339,7 +335,7 @@ public class Timeline {
 	 */
 	public @NonNull List<TimelineAnimationEvent> getStageEvents() {
 		rebuildAnimationEventCachesIfNeeded();
-		return stageEventsCacheView;
+		return animationEventCache.stageEvents();
 	}
 
 	/**
@@ -347,7 +343,7 @@ public class Timeline {
 	 */
 	public int getStageEventsGeneration() {
 		rebuildAnimationEventCachesIfNeeded();
-		return stageEventsGeneration;
+		return stageEventsGeneration.get();
 	}
 
 	/** 文档修订号：Export Preflight / 冻结快照 freshness 判据。 */
@@ -367,7 +363,7 @@ public class Timeline {
 	/** 手动方块动画 + 特征子轨事件（UI / 兼容 API）。 */
 	public List<TimelineAnimationEvent> getBlockAnimationEvents() {
 		rebuildAnimationEventCachesIfNeeded();
-		return blockAnimationCacheView;
+		return animationEventCache.blockAnimation();
 	}
 	public void addBlockAnimationEvent(TimelineAnimationEvent e) { addAnimationEvent(TRACK_ID_ANIMATION_BLOCK, e); }
 	public void clearBlockAnimationEvents() { clearClips(TRACK_ID_ANIMATION_BLOCK); }
@@ -375,7 +371,7 @@ public class Timeline {
 	/** 自动映射轨事件（UI / 兼容 API）。 */
 	public List<TimelineAnimationEvent> getAutoAnimationEvents() {
 		rebuildAnimationEventCachesIfNeeded();
-		return autoAnimationCacheView;
+		return animationEventCache.autoAnimation();
 	}
 	public void addAutoAnimationEvent(TimelineAnimationEvent e) { addAnimationEvent(TRACK_ID_ANIMATION_AUTO, e); }
 	public void clearAutoAnimationEvents() { clearClips(TRACK_ID_ANIMATION_AUTO); }
@@ -383,7 +379,7 @@ public class Timeline {
 	/** 建造还原 / 建造图层轨事件（UI / 兼容 API）。 */
 	public List<TimelineAnimationEvent> getBuildReverseEvents() {
 		rebuildAnimationEventCachesIfNeeded();
-		return buildReverseCacheView;
+		return animationEventCache.buildReverse();
 	}
 	public void clearBuildReverseEvents() { clearClips(TRACK_ID_BUILD_REVERSE); }
 
@@ -417,8 +413,7 @@ public class Timeline {
 			return List.of();
 		}
 		rebuildAnimationEventCachesIfNeeded();
-		List<TimelineAnimationEvent> cached = animationEventsByTrackId.get(trackId);
-		return cached != null ? cached : List.of();
+		return animationEventCache.byTrackId().getOrDefault(trackId, List.of());
 	}
 
 	public void addAnimationEvent(String trackId, TimelineAnimationEvent e) {
@@ -438,10 +433,11 @@ public class Timeline {
 		rebuildAnimationEventCachesIfNeeded();
 		TimelineEventOrigin filter = origin != null ? origin : TimelineEventOrigin.MANUAL;
 		List<TimelineAnimationEvent> result = new ArrayList<>();
-		for (TimelineAnimationEvent event : blockAnimationCache) {
+		AnimationEventCache cache = animationEventCache;
+		for (TimelineAnimationEvent event : cache.blockAnimation()) {
 			if (event.getEventOrigin() == filter) result.add(event);
 		}
-		for (TimelineAnimationEvent event : autoAnimationCache) {
+		for (TimelineAnimationEvent event : cache.autoAnimation()) {
 			if (event.getEventOrigin() == filter) result.add(event);
 		}
 		result.sort(Comparator.comparingDouble(TimelineAnimationEvent::getTimeSeconds));
@@ -449,13 +445,15 @@ public class Timeline {
 	}
 
 	public void markAnimationEventsDirty(@Nullable String trackId) {
-		requireClientThread();
-		animationCachesDirty = true;
+		synchronized (animationCacheLock) {
+			animationCachesDirty = true;
+		}
 	}
 
 	public void markAnimationEventsDirty() {
-		requireClientThread();
-		animationCachesDirty = true;
+		synchronized (animationCacheLock) {
+			animationCachesDirty = true;
+		}
 	}
 
 	/**
@@ -477,38 +475,58 @@ public class Timeline {
 		return null;
 	}
 
+	private record AnimationEventCache(
+		List<TimelineAnimationEvent> stageEvents,
+		List<TimelineAnimationEvent> blockAnimation,
+		List<TimelineAnimationEvent> autoAnimation,
+		List<TimelineAnimationEvent> buildReverse,
+		Map<String, List<TimelineAnimationEvent>> byTrackId
+	) {
+		private static AnimationEventCache empty() {
+			return new AnimationEventCache(List.of(), List.of(), List.of(), List.of(), Map.of());
+		}
+	}
+
 	private void rebuildAnimationEventCachesIfNeeded() {
 		if (!animationCachesDirty) return;
-		stageEventsCache.clear();
-		blockAnimationCache.clear();
-		autoAnimationCache.clear();
-		buildReverseCache.clear();
-		animationEventsByTrackId.clear();
+		synchronized (animationCacheLock) {
+			if (!animationCachesDirty) return;
 
-		List<TimelineAnimationEvent> trackBuffer = new ArrayList<>();
-		for (Track track : tracks) {
-			StageEventBucket bucket = bucketForTrackId(track.getId());
-			if (bucket == null) continue;
-			rebuildAnimationCache(track.getId(), trackBuffer);
-			// 空列表也缓存，避免调用方反复扫轨
-			List<TimelineAnimationEvent> perTrack = List.copyOf(trackBuffer);
-			animationEventsByTrackId.put(track.getId(), perTrack);
-			if (trackBuffer.isEmpty()) continue;
-			switch (bucket) {
-				case BLOCK -> blockAnimationCache.addAll(trackBuffer);
-				case AUTO -> autoAnimationCache.addAll(trackBuffer);
-				case BUILD -> buildReverseCache.addAll(trackBuffer);
+			List<TimelineAnimationEvent> stageEvents = new ArrayList<>();
+			List<TimelineAnimationEvent> blockAnimation = new ArrayList<>();
+			List<TimelineAnimationEvent> autoAnimation = new ArrayList<>();
+			List<TimelineAnimationEvent> buildReverse = new ArrayList<>();
+			Map<String, List<TimelineAnimationEvent>> byTrackId = new HashMap<>();
+			List<TimelineAnimationEvent> trackBuffer = new ArrayList<>();
+			for (Track track : tracks) {
+				StageEventBucket bucket = bucketForTrackId(track.getId());
+				if (bucket == null) continue;
+				rebuildAnimationCache(track.getId(), trackBuffer);
+				byTrackId.put(track.getId(), List.copyOf(trackBuffer));
+				if (trackBuffer.isEmpty()) continue;
+				switch (bucket) {
+					case BLOCK -> blockAnimation.addAll(trackBuffer);
+					case AUTO -> autoAnimation.addAll(trackBuffer);
+					case BUILD -> buildReverse.addAll(trackBuffer);
+				}
+				stageEvents.addAll(trackBuffer);
 			}
-			stageEventsCache.addAll(trackBuffer);
-		}
 
-		Comparator<TimelineAnimationEvent> byTime = Comparator.comparingDouble(TimelineAnimationEvent::getTimeSeconds);
-		blockAnimationCache.sort(byTime);
-		autoAnimationCache.sort(byTime);
-		buildReverseCache.sort(byTime);
-		stageEventsCache.sort(byTime);
-		stageEventsGeneration++;
-		animationCachesDirty = false;
+			Comparator<TimelineAnimationEvent> byTime = Comparator.comparingDouble(TimelineAnimationEvent::getTimeSeconds);
+			blockAnimation.sort(byTime);
+			autoAnimation.sort(byTime);
+			buildReverse.sort(byTime);
+			stageEvents.sort(byTime);
+			animationEventCache = new AnimationEventCache(
+				List.copyOf(stageEvents),
+				List.copyOf(blockAnimation),
+				List.copyOf(autoAnimation),
+				List.copyOf(buildReverse),
+				Map.copyOf(byTrackId)
+			);
+			stageEventsGeneration.incrementAndGet();
+			animationCachesDirty = false;
+		}
 	}
 
 	public List<CameraKeyframe> getCameraKeyframes() {
@@ -663,7 +681,10 @@ public class Timeline {
 		Clip clip = TimelineOperations.addClip(t, e.getTimeSeconds(), e.getEndTimeSeconds());
 		if (clip == null) return;
 		Map<String, Object> params = AnimationEventParams.fromAnimationEvent(e).toParameterMap();
-		TimelineOperations.addEvent(clip, e.getTimeSeconds(), EventType.ANIMATION, params);
+		TimelineEvent event = TimelineOperations.addEvent(clip, e.getTimeSeconds(), EventType.ANIMATION, params);
+		if (event != null && !e.getEventId().isBlank()) {
+			event.setId(e.getEventId());
+		}
 		markAnimationEventsDirty(trackId);
 		markDocumentContentChanged();
 	}
@@ -688,15 +709,24 @@ public class Timeline {
 		}
 		Track t = getTrack(trackId);
 		if (t == null) return;
+		boolean changed = false;
 		List<String> ids = new ArrayList<>();
 		for (Clip clip : t.getClips()) {
 			if (TimelineClipOrigin.shouldRemove(clip, trackId, policy)) {
 				ids.add(clip.getId());
+				changed = true;
+			} else if (TimelineClipOrigin.removeMatchingEvents(clip, trackId, policy)) {
+				changed = true;
+				if (clip.getEvents().isEmpty()) {
+					ids.add(clip.getId());
+				}
 			}
 		}
 		for (String id : ids) t.removeClip(id);
-		markAnimationEventsDirty(trackId);
-		markDocumentContentChanged();
+		if (changed) {
+			markAnimationEventsDirty(trackId);
+			markDocumentContentChanged();
+		}
 	}
 
 	public static @NonNull Timeline createDefault() {
@@ -716,14 +746,12 @@ public class Timeline {
 		metadata.clear();
 		name = "";
 		durationSeconds = 0;
-		stageEventsCache.clear();
-		blockAnimationCache.clear();
-		autoAnimationCache.clear();
-		buildReverseCache.clear();
-		animationEventsByTrackId.clear();
-		animationCachesDirty = true;
-		stageEventsGeneration++;
-		documentGeneration.set(0);
+		synchronized (animationCacheLock) {
+			animationEventCache = AnimationEventCache.empty();
+			animationCachesDirty = true;
+			stageEventsGeneration.incrementAndGet();
+		}
+		documentGeneration.incrementAndGet();
 		installDefaultTracks();
 	}
 

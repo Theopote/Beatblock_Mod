@@ -1,5 +1,6 @@
 package com.beatblock.automap.engine;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.DetectedBeat;
 import com.beatblock.audio.analysis.FrequencyBands;
@@ -11,6 +12,7 @@ import com.beatblock.automap.camera.CameraPlanningContext;
 import com.beatblock.automap.camera.CameraShot;
 import com.beatblock.automap.choreography.BuildRevealCameraPlanner;
 import com.beatblock.automap.choreography.BuildRevealPlanner;
+import com.beatblock.automap.choreography.BuildSequenceCompiler;
 import com.beatblock.automap.choreography.BuildSequencePlan;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanBuilder;
@@ -21,9 +23,11 @@ import com.beatblock.automap.choreography.ChoreographyStructureMerger;
 import com.beatblock.automap.performance.PerformancePlanShaper;
 import com.beatblock.automap.performance.PerformanceProfile;
 import com.beatblock.automap.vfx.VfxPlanner;
+import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.generation.ContentReplacePolicy;
 import com.beatblock.timeline.generation.TimelineGeneratorIds;
 import com.beatblock.timeline.Timeline;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -47,6 +51,19 @@ public final class SmartAutoMapEngine {
 	 * @return 生成统计
 	 */
 	public static AutoMapResult generate(AudioFeatureTimeline featureTimeline, AutoMapSettings settings, Timeline timeline) {
+		return generate(featureTimeline, settings, timeline, resolveLayerManager());
+	}
+
+	/**
+	 * Manager-aware generation used by the undo transaction. The supplied manager is
+	 * passed unchanged through choreography compilation so BUILD_REVEAL can bind layers.
+	 */
+	public static AutoMapResult generate(
+		AudioFeatureTimeline featureTimeline,
+		AutoMapSettings settings,
+		Timeline timeline,
+		@Nullable BuildLayerManager layerManager
+	) {
 		AutoMapResult result = new AutoMapResult(0, 0, 0, 0, "");
 		if (timeline == null) return result;
 		if (featureTimeline == null || settings == null) {
@@ -54,6 +71,7 @@ public final class SmartAutoMapEngine {
 			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_ANIMATION_AUTO, replaceSmartAutomap);
 			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_CAMERA, replaceSmartAutomap);
 			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_GLOBAL, replaceSmartAutomap);
+			BuildSequenceCompiler.compile(timeline, ChoreographyPlan.empty(), layerManager, null);
 			LOGGER.info("BeatBlock Smart Auto-Map: 无音频分析结果或设置，已清空 smart-automap 自动轨道");
 			return result;
 		}
@@ -99,7 +117,7 @@ public final class SmartAutoMapEngine {
 
 		ChoreographyPlanCompiler.SmartAutoMapCompileResult compiled =
 			ChoreographyPlanCompiler.compileAll(
-				timeline, plan, ChoreographyCompileOptions.smartAutoMap());
+				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
 
 		ChoreographyPlanStore.save(timeline, plan, config);
 
@@ -117,6 +135,16 @@ public final class SmartAutoMapEngine {
 			sections.size(),
 			plan.musicalStructure().bars().size(), plan.musicalStructure().phrases().size());
 		return result;
+	}
+
+	private static @Nullable BuildLayerManager resolveLayerManager() {
+		try {
+			var context = BeatBlock.getContext();
+			var engine = context.blockAnimationEngine();
+			return engine != null ? engine.getBuildLayerManager() : null;
+		} catch (RuntimeException ignored) {
+			return null;
+		}
 	}
 
 	/**

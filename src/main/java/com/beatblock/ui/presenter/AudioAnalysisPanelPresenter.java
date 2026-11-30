@@ -192,7 +192,9 @@ public final class AudioAnalysisPanelPresenter {
 		if (editor == null) {
 			return PresenterResult.failure(BBTexts.get("beatblock.message.timeline_unavailable"));
 		}
-		editor.connectAudioAsset(asset);
+		if (!editor.connectAudioAsset(asset)) {
+			return PresenterResult.failure(BBTexts.get("beatblock.audio.path_invalid"));
+		}
 		int sectionCount = asset.getBeatmap().sections != null ? asset.getBeatmap().sections.size() : asset.getSectionCount();
 		return PresenterResult.success(BBTexts.get(
 			"beatblock.audio.apply_timeline.ok",

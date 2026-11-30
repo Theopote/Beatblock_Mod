@@ -11,9 +11,12 @@ import org.slf4j.LoggerFactory;
 import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -27,6 +30,9 @@ public final class PythonEnvironmentDiagnostics {
 	private static final Logger LOGGER = LoggerFactory.getLogger(PythonEnvironmentDiagnostics.class);
 	private static final long PROBE_CACHE_TTL_MS = 5 * 60 * 1000L;
 	private static final long PROBE_TIMEOUT_MS = 3000L;
+	private static final int MAX_PYTHON_PATH_BYTES = 4 * 1024;
+	private static final int MAX_REQUIREMENTS_BYTES = 1024 * 1024;
+	private static final int MAX_REQUIREMENT_LINES = 4096;
 
 	private final Map<String, PythonProbeInfo> probeCache = new ConcurrentHashMap<>();
 	private final Map<String, TimedBoolean> basicDepsCache = new ConcurrentHashMap<>();
@@ -55,9 +61,24 @@ public final class PythonEnvironmentDiagnostics {
 	}
 
 	public PythonProbeInfo getProbeInfo(String pythonExe) {
+		return getProbeInfo(pythonExe, null);
+	}
+
+	public PythonProbeInfo getProbeInfo(String pythonExe, ProcessIo.@Nullable Deadline deadline) {
+		return getProbeInfo(pythonExe, deadline, null);
+	}
+
+	PythonProbeInfo getProbeInfo(String pythonExe, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
 		String normalizedExe = normalizePythonCandidate(pythonExe);
 		if (normalizedExe.isEmpty()) {
 			return PythonProbeInfo.failed("Python 路径为空");
+		}
+		if (control != null && control.isCancelled()) {
+			return PythonProbeInfo.failed("探测已取消");
+		}
+		if (deadlineExpired(deadline)) {
+			return PythonProbeInfo.failed("探测超时");
 		}
 
 		long now = System.currentTimeMillis();
@@ -66,13 +87,25 @@ public final class PythonEnvironmentDiagnostics {
 			return cached;
 		}
 
-		PythonProbeInfo fresh = probePythonInfoOnce(normalizedExe);
+		PythonProbeInfo fresh = probePythonInfoOnce(normalizedExe, deadline, control);
+		if (control != null && control.isCancelled()) {
+			return PythonProbeInfo.failed("探测已取消");
+		}
 		probeCache.put(normalizedExe, fresh);
 		return fresh;
 	}
 
 	public boolean isUsablePythonForAnalyzer(String pythonExe) {
-		PythonProbeInfo info = getProbeInfo(pythonExe);
+		return isUsablePythonForAnalyzer(pythonExe, null);
+	}
+
+	public boolean isUsablePythonForAnalyzer(String pythonExe, ProcessIo.@Nullable Deadline deadline) {
+		return isUsablePythonForAnalyzer(pythonExe, deadline, null);
+	}
+
+	boolean isUsablePythonForAnalyzer(String pythonExe, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
+		PythonProbeInfo info = getProbeInfo(pythonExe, deadline, control);
 		if (!info.probeOk()) return false;
 		if (isBlockedAutoPython(info.executablePath())) return false;
 		if (!info.isSupportedVersion()) return false;
@@ -80,7 +113,17 @@ public final class PythonEnvironmentDiagnostics {
 	}
 
 	public String resolvePythonExe(Path configDir) {
-		if (configDir == null) {
+		return resolvePythonExe(configDir, null);
+	}
+
+	public String resolvePythonExe(Path configDir, ProcessIo.@Nullable Deadline deadline) {
+		return resolvePythonExe(configDir, deadline, null);
+	}
+
+	String resolvePythonExe(Path configDir, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
+		if (configDir == null || deadlineExpired(deadline)
+			|| (control != null && control.isCancelled())) {
 			return null;
 		}
 		long now = System.currentTimeMillis();
@@ -91,55 +134,89 @@ public final class PythonEnvironmentDiagnostics {
 			return cachedResolvedExe;
 		}
 
-		String resolved = resolvePythonExeUncached(normalizedConfigDir);
+		String resolved = resolvePythonExeUncached(normalizedConfigDir, deadline, control);
+		if (control != null && control.isCancelled()) {
+			return null;
+		}
 		cachedResolvedExe = resolved;
 		cachedResolvedConfigDir = normalizedConfigDir;
 		cachedResolvedAtMs = now;
 		return resolved;
 	}
 
-	private String resolvePythonExeUncached(Path configDir) {
-		String base = resolveBasePythonExe(configDir);
+	private String resolvePythonExeUncached(Path configDir, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
+		if (deadlineExpired(deadline) || (control != null && control.isCancelled())) return null;
+		String base = resolveBasePythonExe(configDir, deadline, control);
+		if (control != null && control.isCancelled()) return null;
 		Path venvPath = PythonVirtualEnvironment.venvPythonExecutable(configDir);
 		String venv = venvPath != null ? venvPath.toAbsolutePath().toString() : null;
 
 		// Prefer whichever interpreter already has analysis dependencies (system or venv).
-		if (venv != null && hasBasicAnalysisDeps(venv)) {
+		if (venv != null && hasBasicAnalysisDeps(venv, deadline, control)) {
 			return venv;
 		}
-		if (base != null && hasBasicAnalysisDeps(base)) {
+		if (control != null && control.isCancelled()) return null;
+		if (base != null && hasBasicAnalysisDeps(base, deadline, control)) {
 			return base;
 		}
-		if (venv != null && isUsablePythonForAnalyzer(venv)) {
+		if (control != null && control.isCancelled()) return null;
+		if (venv != null && isUsablePythonForAnalyzer(venv, deadline, control)) {
 			return venv;
 		}
 		return base;
 	}
 
 	public boolean hasBasicAnalysisDeps(String pythonExe) {
+		return hasBasicAnalysisDeps(pythonExe, null);
+	}
+
+	public boolean hasBasicAnalysisDeps(String pythonExe, ProcessIo.@Nullable Deadline deadline) {
+		return hasBasicAnalysisDeps(pythonExe, deadline, null);
+	}
+
+	boolean hasBasicAnalysisDeps(String pythonExe, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
 		return cachedImportCheck(
 			basicDepsCache,
 			pythonExe,
-			"import numpy, librosa, soundfile, scipy"
+			"import numpy, librosa, soundfile, scipy",
+			deadline,
+			control
 		);
 	}
 
 	public boolean hasDemucsDeps(String pythonExe) {
+		return hasDemucsDeps(pythonExe, null);
+	}
+
+	public boolean hasDemucsDeps(String pythonExe, ProcessIo.@Nullable Deadline deadline) {
 		return cachedImportCheck(
 			demucsDepsCache,
 			pythonExe,
-			"import demucs.api, torch"
+			"import demucs.api, torch",
+			deadline
 		);
 	}
 
 	/** 解析系统 Python（不含 venv），用于首次创建虚拟环境。 */
 	public String resolveBasePythonExe(Path configDir) {
+		return resolveBasePythonExe(configDir, null);
+	}
+
+	public String resolveBasePythonExe(Path configDir, ProcessIo.@Nullable Deadline deadline) {
+		return resolveBasePythonExe(configDir, deadline, null);
+	}
+
+	String resolveBasePythonExe(Path configDir, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
+		if (deadlineExpired(deadline) || (control != null && control.isCancelled())) return null;
 		Path custom = configDir.resolve("python_path.txt");
 		if (Files.exists(custom)) {
 			try {
-				String txt = Files.readString(custom).trim();
+				String txt = readBoundedText(custom, MAX_PYTHON_PATH_BYTES).trim();
 				String customExe = normalizePythonCandidate(txt);
-				if (!customExe.isEmpty() && isUsablePythonForAnalyzer(customExe)) {
+				if (!customExe.isEmpty() && isUsablePythonForAnalyzer(customExe, deadline, control)) {
 					return customExe;
 				}
 			} catch (IOException e) {
@@ -160,9 +237,10 @@ public final class PythonEnvironmentDiagnostics {
 		candidates.addAll(List.of("python", "python3"));
 
 		for (String cand : candidates) {
+			if (deadlineExpired(deadline) || (control != null && control.isCancelled())) return null;
 			String exe = normalizePythonCandidate(cand);
 			if (exe.isEmpty()) continue;
-			if (!isUsablePythonForAnalyzer(exe)) continue;
+			if (!isUsablePythonForAnalyzer(exe, deadline, control)) continue;
 			return exe;
 		}
 
@@ -218,18 +296,19 @@ public final class PythonEnvironmentDiagnostics {
 			"mods = ['librosa','soundfile','demucs','torch']",
 			"print('|'.join('1' if importlib.util.find_spec(m) else '0' for m in mods))"
 		);
+		Process p = null;
 		try {
-			Process p = new ProcessBuilder(pythonExe, "-c", script)
+			p = new ProcessBuilder(pythonExe, "-c", script)
 				.redirectErrorStream(true)
 				.start();
-			boolean finished = p.waitFor(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-			if (!finished) {
-				p.destroyForcibly();
+			String out = ProcessIo.readProcessOutput(p, PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS, null).trim();
+			int exitCode = ProcessIo.waitProcess(p, PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS, null);
+			if (exitCode == -1) {
+				ProcessIo.abortProcess(p);
 				HealthItem unknown = new HealthItem("unknown", "探测超时");
 				return new RuntimeHealthSnapshot(python, pip, unknown, unknown, unknown, ffmpeg);
 			}
-			String out = ProcessIo.readProcessOutput(p).trim();
-			if (p.exitValue() != 0) {
+			if (exitCode != 0) {
 				HealthItem unknown = new HealthItem("unknown", ProcessIo.sanitizeProcessOutput(out));
 				return new RuntimeHealthSnapshot(python, pip, unknown, unknown, unknown, ffmpeg);
 			}
@@ -242,9 +321,15 @@ public final class PythonEnvironmentDiagnostics {
 				moduleHealth(parts, 3, "torch"),
 				ffmpeg
 			);
-		} catch (Exception e) {
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			HealthItem unknown = new HealthItem("unknown", "探测已中断");
+			return new RuntimeHealthSnapshot(python, pip, unknown, unknown, unknown, ffmpeg);
+		} catch (IOException | RuntimeException e) {
 			HealthItem unknown = new HealthItem("unknown", e.getClass().getSimpleName());
 			return new RuntimeHealthSnapshot(python, pip, unknown, unknown, unknown, ffmpeg);
+		} finally {
+			if (p != null) ProcessIo.abortProcess(p);
 		}
 	}
 
@@ -255,30 +340,47 @@ public final class PythonEnvironmentDiagnostics {
 		AnalysisProgressCallback onProgress,
 		boolean analysisUseDemucs
 	) {
+		return ensurePythonDependencies(
+			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs,
+			ProcessIo.Deadline.after(30, TimeUnit.MINUTES));
+	}
+
+	public String ensurePythonDependencies(
+		String pythonExe,
+		Path requirementsPath,
+		AnalysisCancelControl control,
+		AnalysisProgressCallback onProgress,
+		boolean analysisUseDemucs,
+		ProcessIo.@Nullable Deadline deadline
+	) {
+		ProcessIo.Deadline effectiveDeadline = deadline != null
+			? deadline : ProcessIo.Deadline.after(30, TimeUnit.MINUTES);
 		try {
 			if (control.isCancelled()) return "分析被取消";
+			if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 
-			Process check = new ProcessBuilder(
-				pythonExe,
-				"-c",
-				"import numpy, librosa, soundfile, scipy"
-			).redirectErrorStream(true).start();
-			control.attachProcess(check);
-			ProcessIo.readProcessOutput(check, 5, TimeUnit.MINUTES, control);
-			int checkCode = ProcessIo.waitProcessCancellable(check, 5, TimeUnit.MINUTES, control);
-			control.clearProcess(check);
+			DependencyProcessResult check = runDependencyProcess(
+				new ProcessBuilder(
+					pythonExe,
+					"-c",
+					"import numpy, librosa, soundfile, scipy"
+				).redirectErrorStream(true), control, effectiveDeadline);
 			if (control.isCancelled()) return "分析被取消";
+			if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
+			int checkCode = check.exitCode();
 			if (checkCode != 0) {
 				if (!Files.isRegularFile(requirementsPath)) {
 					return "Python 依赖缺失，且找不到 requirements.txt：" + requirementsPath;
 				}
 
-				String installError = pipInstallRequirements(pythonExe, requirementsPath, control);
+				String installError = pipInstallRequirements(
+					pythonExe, requirementsPath, control, effectiveDeadline);
 				if (control.isCancelled()) return "分析被取消";
+				if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 				if (installError != null) {
 					String detail = installError;
 					String hint = explainPythonError(detail);
-					String resolvedExe = getProbeInfo(pythonExe).executablePath();
+					String resolvedExe = getProbeInfo(pythonExe, effectiveDeadline).executablePath();
 					String cmdExe = resolvedExe != null && !resolvedExe.isBlank() ? resolvedExe : pythonExe;
 					return "Python 依赖安装失败，请手动执行：\n"
 						+ "\"" + cmdExe + "\" -m pip install --no-cache-dir -r \""
@@ -290,18 +392,16 @@ public final class PythonEnvironmentDiagnostics {
 
 			if (analysisUseDemucs) {
 				onProgress.onProgress("DEMUCS_DEP_CHECK", 0);
-				Process demucsCheck = new ProcessBuilder(
-					pythonExe,
-					"-c",
-					"import demucs.api, torch"
-				).redirectErrorStream(true).start();
-				control.attachProcess(demucsCheck);
-				String demucsCheckOut = ProcessIo.readProcessOutput(demucsCheck, 5, TimeUnit.MINUTES, control);
-				int demucsCheckCode = ProcessIo.waitProcessCancellable(demucsCheck, 5, TimeUnit.MINUTES, control);
-				control.clearProcess(demucsCheck);
+				DependencyProcessResult demucsCheck = runDependencyProcess(
+					new ProcessBuilder(
+						pythonExe,
+						"-c",
+						"import demucs.api, torch"
+					).redirectErrorStream(true), control, effectiveDeadline);
 				if (control.isCancelled()) return "分析被取消";
+				if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 
-				if (demucsCheckCode != 0) {
+				if (demucsCheck.exitCode() != 0) {
 					onProgress.onProgress("DEMUCS_DEP_INSTALL", 0);
 					Path demucsRequirementsPath = requirementsPath.getParent().resolve("requirements-demucs.txt");
 					List<String> demucsInstallCmd = new ArrayList<>();
@@ -314,27 +414,28 @@ public final class PythonEnvironmentDiagnostics {
 						demucsInstallCmd.add("-r");
 						demucsInstallCmd.add(demucsRequirementsPath.toAbsolutePath().toString());
 					} else {
-						demucsInstallCmd.add("demucs");
-						demucsInstallCmd.add("torch");
+						demucsInstallCmd.add("demucs==4.1.0");
+						demucsInstallCmd.add("torch==2.14.0");
+						demucsInstallCmd.add("huggingface-hub==2.5.0");
+						demucsInstallCmd.add("safetensors==0.8.0");
 					}
-					Process demucsInstall = new ProcessBuilder(demucsInstallCmd).redirectErrorStream(true).start();
-					control.attachProcess(demucsInstall);
-					String demucsInstallOut = ProcessIo.readProcessOutput(demucsInstall, 5, TimeUnit.MINUTES, control);
-					int demucsInstallCode = ProcessIo.waitProcessCancellable(demucsInstall, 5, TimeUnit.MINUTES, control);
-					control.clearProcess(demucsInstall);
+					DependencyProcessResult demucsInstall = runDependencyProcess(
+						new ProcessBuilder(demucsInstallCmd).redirectErrorStream(true),
+						control, effectiveDeadline);
 					if (control.isCancelled()) return "分析被取消";
+					if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 
-					if (demucsInstallCode != 0) {
-						String detail = ProcessIo.sanitizeProcessOutput(demucsInstallOut);
-						if (detail.isEmpty()) detail = ProcessIo.sanitizeProcessOutput(demucsCheckOut);
+					if (demucsInstall.exitCode() != 0) {
+						String detail = ProcessIo.sanitizeProcessOutput(demucsInstall.output());
+						if (detail.isEmpty()) detail = ProcessIo.sanitizeProcessOutput(demucsCheck.output());
 						onProgress.onProgress(demucsInstallFailureStep(detail), 100);
 						onProgress.onProgress("DEMUCS_DEP_INSTALL_FAILED", 100);
 						String hint = explainPythonError(detail);
-						String resolvedExe = getProbeInfo(pythonExe).executablePath();
+						String resolvedExe = getProbeInfo(pythonExe, effectiveDeadline).executablePath();
 						String cmdExe = resolvedExe != null && !resolvedExe.isBlank() ? resolvedExe : pythonExe;
 						String demucsInstallHint = Files.isRegularFile(demucsRequirementsPath)
 							? "\"" + cmdExe + "\" -m pip install -r \"" + demucsRequirementsPath.toAbsolutePath() + "\""
-							: "\"" + cmdExe + "\" -m pip install demucs torch";
+							: "\"" + cmdExe + "\" -m pip install demucs==4.1.0 torch==2.14.0 huggingface-hub==2.5.0 safetensors==0.8.0";
 						return "Demucs 依赖安装失败，请手动执行：\n"
 							+ demucsInstallHint + "\n"
 							+ (hint.isEmpty() ? "" : ("\n" + hint + "\n"))
@@ -351,6 +452,7 @@ public final class PythonEnvironmentDiagnostics {
 			return null;
 		} catch (IOException e) {
 			if (control.isCancelled()) return "分析被取消";
+			if (deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 			return "检查 Python 依赖失败：" + e.getMessage();
 		}
 	}
@@ -361,7 +463,7 @@ public final class PythonEnvironmentDiagnostics {
 
 		if ((s.contains("no module named demucs") || s.contains("no module named torch")
 			|| s.contains("modulenotfounderror: demucs") || s.contains("modulenotfounderror: torch"))) {
-			return "检测到 Demucs 依赖缺失。请执行 pip install -r requirements-demucs.txt（或 pip install demucs torch），建议使用 Python 3.10~3.12。";
+			return "检测到 Demucs 依赖缺失。请执行 pip install -r requirements-demucs.txt，建议使用 Python 3.10~3.12。";
 		}
 
 		if (s.contains("no module named") || s.contains("modulenotfounderror")) {
@@ -442,38 +544,56 @@ public final class PythonEnvironmentDiagnostics {
 		AnalysisCancelControl control,
 		AnalysisProgressCallback onProgress
 	) {
+		return setupAnalyzerEnvironment(
+			beatblockConfigDir, installDemucs, control, onProgress,
+			ProcessIo.Deadline.after(30, TimeUnit.MINUTES));
+	}
+
+	public String setupAnalyzerEnvironment(
+		Path beatblockConfigDir,
+		boolean installDemucs,
+		AnalysisCancelControl control,
+		AnalysisProgressCallback onProgress,
+		ProcessIo.@Nullable Deadline deadline
+	) {
+		ProcessIo.Deadline effectiveDeadline = deadline != null
+			? deadline : ProcessIo.Deadline.after(30, TimeUnit.MINUTES);
 		if (beatblockConfigDir == null) {
 			return "无法定位 config/beatblock 目录";
 		}
 		try {
+			if (control.isCancelled()) return "安装被取消";
+			if (deadlineExpired(effectiveDeadline)) return "环境设置超时";
 			onProgress.onProgress("ENV_VENV", 0);
-			String basePython = resolveBasePythonExe(beatblockConfigDir);
+			String basePython = resolveBasePythonExe(beatblockConfigDir, effectiveDeadline);
 			if (basePython == null) {
+				if (deadlineExpired(effectiveDeadline)) return "环境设置超时";
 				return """
 					找不到 Python 3.10–3.12。
 					请从 python.org 安装 Python，或在 config/beatblock/python_path.txt 中指定 python.exe 完整路径。""";
 			}
 
 			// System Python already has deps: use it directly (manual pip install case).
-			if (hasBasicAnalysisDeps(basePython) && (!installDemucs || hasDemucsDeps(basePython))) {
+			if (hasBasicAnalysisDeps(basePython, effectiveDeadline)
+				&& (!installDemucs || hasDemucsDeps(basePython, effectiveDeadline))) {
 				onProgress.onProgress("ENV_VENV", 100);
 				onProgress.onProgress("DEPENDENCY_INSTALL", 100);
 				clearProbeCache();
 				return null;
 			}
-			if (hasBasicAnalysisDeps(basePython)) {
+			if (hasBasicAnalysisDeps(basePython, effectiveDeadline)) {
 				onProgress.onProgress("ENV_VENV", 100);
 				Path requirementsPath = beatblockConfigDir.resolve("analyzer").resolve("requirements.txt");
 				onProgress.onProgress("DEPENDENCY_INSTALL", 100);
 				String demucsOnly = ensurePythonDependencies(
-					basePython, requirementsPath, control, onProgress, true);
+					basePython, requirementsPath, control, onProgress, true, effectiveDeadline);
 				clearProbeCache();
 				return demucsOnly;
 			}
 
 			String pythonExe;
 			if (PythonVirtualEnvironment.isReady(beatblockConfigDir, this)
-				&& hasBasicAnalysisDeps(PythonVirtualEnvironment.venvPythonExecutable(beatblockConfigDir).toString())) {
+				&& hasBasicAnalysisDeps(PythonVirtualEnvironment.venvPythonExecutable(beatblockConfigDir).toString(), effectiveDeadline)) {
 				pythonExe = PythonVirtualEnvironment.venvPythonExecutable(beatblockConfigDir)
 					.toAbsolutePath().toString();
 			} else {
@@ -485,8 +605,9 @@ public final class PythonEnvironmentDiagnostics {
 			Path requirementsPath = beatblockConfigDir.resolve("analyzer").resolve("requirements.txt");
 			onProgress.onProgress("DEPENDENCY_INSTALL", 0);
 			String dependencyError = ensurePythonDependencies(
-				pythonExe, requirementsPath, control, onProgress, installDemucs);
-			if (dependencyError != null && hasBasicAnalysisDeps(basePython)) {
+				pythonExe, requirementsPath, control, onProgress, installDemucs, effectiveDeadline);
+			if (dependencyError != null && !deadlineExpired(effectiveDeadline) && !control.isCancelled()
+				&& hasBasicAnalysisDeps(basePython, effectiveDeadline)) {
 				LOGGER.warn("BeatBlock: venv pip install failed, falling back to system Python with existing deps");
 				clearProbeCache();
 				return null;
@@ -499,6 +620,7 @@ public final class PythonEnvironmentDiagnostics {
 			return null;
 		} catch (IOException e) {
 			if (control.isCancelled()) return "安装被取消";
+			if (deadlineExpired(effectiveDeadline)) return "环境设置超时";
 			return "环境设置失败：" + e.getMessage();
 		}
 	}
@@ -516,9 +638,16 @@ public final class PythonEnvironmentDiagnostics {
 		cachedResolvedAtMs = 0;
 	}
 
-	private boolean cachedImportCheck(Map<String, TimedBoolean> cache, String pythonExe, String importScript) {
+	private boolean cachedImportCheck(Map<String, TimedBoolean> cache, String pythonExe, String importScript,
+		ProcessIo.@Nullable Deadline deadline) {
+		return cachedImportCheck(cache, pythonExe, importScript, deadline, null);
+	}
+
+	private boolean cachedImportCheck(Map<String, TimedBoolean> cache, String pythonExe, String importScript,
+		ProcessIo.@Nullable Deadline deadline, @Nullable AnalysisCancelControl control) {
 		String normalizedExe = normalizePythonCandidate(pythonExe);
-		if (normalizedExe.isEmpty()) {
+		if (normalizedExe.isEmpty() || deadlineExpired(deadline)
+			|| (control != null && control.isCancelled())) {
 			return false;
 		}
 		long now = System.currentTimeMillis();
@@ -526,7 +655,10 @@ public final class PythonEnvironmentDiagnostics {
 		if (cached != null && (now - cached.checkedAtMs()) <= PROBE_CACHE_TTL_MS) {
 			return cached.value();
 		}
-		boolean value = runPythonImportCheck(normalizedExe, importScript);
+		boolean value = runPythonImportCheck(normalizedExe, importScript, deadline, control);
+		if (control != null && control.isCancelled()) {
+			return false;
+		}
 		cache.put(normalizedExe, new TimedBoolean(value, now));
 		return value;
 	}
@@ -548,29 +680,38 @@ public final class PythonEnvironmentDiagnostics {
 		return detail == null || detail.isBlank() ? fallback : detail;
 	}
 
-	private boolean runPythonImportCheck(String pythonExe, String importScript) {
-		if (pythonExe == null || pythonExe.isBlank() || !isUsablePythonForAnalyzer(pythonExe)) {
+	private boolean runPythonImportCheck(String pythonExe, String importScript,
+		ProcessIo.@Nullable Deadline deadline, @Nullable AnalysisCancelControl control) {
+		if (pythonExe == null || pythonExe.isBlank()
+			|| !isUsablePythonForAnalyzer(pythonExe, deadline, control)) {
 			return false;
 		}
+		if (deadlineExpired(deadline) || (control != null && control.isCancelled())) return false;
+		Process p = null;
 		try {
-			Process p = new ProcessBuilder(pythonExe, "-c", importScript)
+			p = new ProcessBuilder(pythonExe, "-c", importScript)
 				.redirectErrorStream(true)
 				.start();
-			boolean finished = p.waitFor(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-			if (!finished) {
-				p.destroyForcibly();
-				return false;
-			}
-			return p.exitValue() == 0;
-		} catch (Exception e) {
+			if (control != null) control.attachProcess(p);
+			ProcessIo.Deadline effective = deadline != null
+				? deadline : ProcessIo.Deadline.after(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
+			ProcessIo.readProcessOutput(p, effective, control);
+			return ProcessIo.waitProcessCancellable(p, effective, control) == 0;
+		} catch (IOException | RuntimeException e) {
 			return false;
+		} finally {
+			if (p != null) {
+				if (control != null) control.clearProcess(p);
+				ProcessIo.abortProcess(p);
+			}
 		}
 	}
 
 	private @Nullable String pipInstallRequirements(
 		String pythonExe,
 		Path requirementsPath,
-		AnalysisCancelControl control
+		AnalysisCancelControl control,
+		ProcessIo.@Nullable Deadline deadline
 	) throws IOException {
 		List<String> cmd = List.of(
 			pythonExe,
@@ -581,15 +722,17 @@ public final class PythonEnvironmentDiagnostics {
 			"-r",
 			requirementsPath.toAbsolutePath().toString()
 		);
-		String output = runPipCommand(cmd, control);
+		String output = runPipCommand(cmd, control, deadline);
 		if (output == null) {
 			return null;
 		}
 		if (looksLikeFileLockError(output)) {
 			for (String pkg : readRequirementPackages(requirementsPath)) {
+				if (control.isCancelled()) return "分析被取消";
+				if (deadlineExpired(deadline)) return "安装超时";
 				String lineError = runPipCommand(List.of(
 					pythonExe, "-m", "pip", "install", "--no-cache-dir", pkg
-				), control);
+				), control, deadline);
 				if (lineError != null) {
 					return lineError;
 				}
@@ -599,21 +742,46 @@ public final class PythonEnvironmentDiagnostics {
 		return output;
 	}
 
-	private @Nullable String runPipCommand(List<String> cmd, AnalysisCancelControl control) throws IOException {
-		Process install = new ProcessBuilder(cmd).redirectErrorStream(true).start();
-		control.attachProcess(install);
-		String installOut = ProcessIo.readProcessOutput(install, 5, TimeUnit.MINUTES, control);
-		int installCode = ProcessIo.waitProcessCancellable(install, 5, TimeUnit.MINUTES, control);
-		control.clearProcess(install);
-		if (installCode == 0) {
+	private @Nullable String runPipCommand(List<String> cmd, AnalysisCancelControl control,
+		ProcessIo.@Nullable Deadline deadline) throws IOException {
+		DependencyProcessResult result = runDependencyProcess(
+			new ProcessBuilder(cmd).redirectErrorStream(true), control, deadline);
+		if (control.isCancelled()) return "分析被取消";
+		if (deadlineExpired(deadline)) return "安装超时";
+		if (result.exitCode() == 0) {
 			return null;
 		}
-		return ProcessIo.sanitizeProcessOutput(installOut);
+		return ProcessIo.sanitizeProcessOutput(result.output());
+	}
+
+	private record DependencyProcessResult(int exitCode, String output) {}
+
+	private DependencyProcessResult runDependencyProcess(ProcessBuilder builder, AnalysisCancelControl control,
+		ProcessIo.@Nullable Deadline deadline) throws IOException {
+		ProcessIo.Deadline effective = deadline != null
+			? deadline : ProcessIo.Deadline.after(5, TimeUnit.MINUTES);
+		Process process = builder.start();
+		control.attachProcess(process);
+		try {
+			String output = ProcessIo.readProcessOutput(process, effective, control);
+			int exitCode = ProcessIo.waitProcessCancellable(process, effective, control);
+			return new DependencyProcessResult(exitCode, output);
+		} finally {
+			control.clearProcess(process);
+			ProcessIo.abortProcess(process);
+		}
 	}
 
 	static List<String> readRequirementPackages(Path requirementsPath) throws IOException {
 		List<String> packages = new ArrayList<>();
-		for (String line : Files.readAllLines(requirementsPath)) {
+		String text = readBoundedText(requirementsPath, MAX_REQUIREMENTS_BYTES);
+		int lineCount = 0;
+		Iterator<String> lines = text.lines().iterator();
+		while (lines.hasNext()) {
+			String line = lines.next();
+			if (++lineCount > MAX_REQUIREMENT_LINES) {
+				throw new IOException("requirements.txt 行数超过上限 " + MAX_REQUIREMENT_LINES);
+			}
 			String trimmed = line.trim();
 			if (trimmed.isEmpty() || trimmed.startsWith("#")) {
 				continue;
@@ -621,6 +789,19 @@ public final class PythonEnvironmentDiagnostics {
 			packages.add(trimmed);
 		}
 		return packages;
+	}
+
+	private static String readBoundedText(Path path, int maxBytes) throws IOException {
+		if (!Files.isRegularFile(path)) {
+			throw new IOException("配置路径不是普通文件：" + path);
+		}
+		try (InputStream input = Files.newInputStream(path)) {
+			byte[] bytes = input.readNBytes(maxBytes + 1);
+			if (bytes.length > maxBytes) {
+				throw new IOException("配置文件大小超过上限 " + maxBytes + " 字节：" + path);
+			}
+			return new String(bytes, StandardCharsets.UTF_8);
+		}
 	}
 
 	private static boolean looksLikeFileLockError(String detail) {
@@ -633,7 +814,11 @@ public final class PythonEnvironmentDiagnostics {
 			|| s.contains("另一个程序正在使用此文件");
 	}
 
-	private PythonProbeInfo probePythonInfoOnce(String pythonExe) {
+	private PythonProbeInfo probePythonInfoOnce(String pythonExe, ProcessIo.@Nullable Deadline deadline,
+		@Nullable AnalysisCancelControl control) {
+		if (deadlineExpired(deadline)) return PythonProbeInfo.failed("探测超时");
+		if (control != null && control.isCancelled()) return PythonProbeInfo.failed("探测已取消");
+		Process p = null;
 		try {
 			String probeScript = String.join("\n",
 				"import sys",
@@ -645,20 +830,20 @@ public final class PythonEnvironmentDiagnostics {
 				"print(f'{sys.version_info.major}|{sys.version_info.minor}|{sys.version_info.micro}|{has_pip}|{sys.executable}')"
 			);
 
-			Process p = new ProcessBuilder(pythonExe, "-c", probeScript)
+			p = new ProcessBuilder(pythonExe, "-c", probeScript)
 				.redirectErrorStream(true)
 				.start();
+			if (control != null) control.attachProcess(p);
+			ProcessIo.Deadline effective = deadline != null
+				? deadline : ProcessIo.Deadline.after(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
 
-			boolean finished = p.waitFor(PROBE_TIMEOUT_MS, TimeUnit.MILLISECONDS);
-			if (!finished) {
-				p.destroyForcibly();
-				return PythonProbeInfo.failed("探测超时");
-			}
-
-			String out = ProcessIo.readProcessOutput(p).trim();
-			if (p.exitValue() != 0) {
+			String out = ProcessIo.readProcessOutput(p, effective, control).trim();
+			int exitCode = ProcessIo.waitProcessCancellable(p, effective, control);
+			if (control != null && control.isCancelled()) return PythonProbeInfo.failed("探测已取消");
+			if (exitCode == -1) return PythonProbeInfo.failed("探测超时");
+			if (exitCode != 0) {
 				String detail = ProcessIo.sanitizeProcessOutput(out);
-				if (detail.isBlank()) detail = "退出码=" + p.exitValue();
+				if (detail.isBlank()) detail = "退出码=" + exitCode;
 				return PythonProbeInfo.failed(detail);
 			}
 
@@ -673,9 +858,18 @@ public final class PythonEnvironmentDiagnostics {
 			boolean hasPip = "1".equals(parts[3].trim());
 			String executable = parts[4].trim();
 			return PythonProbeInfo.ok(major, minor, micro, hasPip, executable);
-		} catch (Exception e) {
+		} catch (IOException | RuntimeException e) {
 			return PythonProbeInfo.failed(e.getClass().getSimpleName() + ": " + e.getMessage());
+		} finally {
+			if (p != null) {
+				if (control != null) control.clearProcess(p);
+				ProcessIo.abortProcess(p);
+			}
 		}
+	}
+
+	private static boolean deadlineExpired(ProcessIo.@Nullable Deadline deadline) {
+		return deadline != null && deadline.isExpired();
 	}
 
 	private static boolean isBlockedAutoPython(String resolvedPath) {

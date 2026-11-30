@@ -97,6 +97,7 @@ dependencies {
 
 processResources {
 	inputs.property "version", project.version
+	exclude '**/__pycache__/**', '**/*.pyc'
 
 	filesMatching("fabric.mod.json") {
 		expand "version": inputs.properties.version
@@ -105,7 +106,7 @@ processResources {
 
 tasks.withType(JavaCompile).configureEach {
 	it.options.release = 21
-	it.options.errorprone.enabled = findProperty('enableNullaway') == 'true'
+	it.options.errorprone.enabled = it.name == 'compileJava' && findProperty('enableNullaway') == 'true'
 	if (it.name == 'compileJava' && findProperty('enableNullaway') == 'true') {
 		it.options.compilerArgs << '-XDaddTypeAnnotationsToSymbol=true'
 		it.options.errorprone {
@@ -129,7 +130,7 @@ tasks.register('verifyBundledDependencies') {
 		def nested = []
 		new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
 			zip.entries().each { entry ->
-				if (entry.name.startsWith('META-INF/jars/')) {
+				if (entry.name.startsWith('META-INF/jars/') && !entry.directory) {
 					nested << entry.name
 				}
 			}
@@ -141,12 +142,70 @@ tasks.register('verifyBundledDependencies') {
 			'imgui-java-natives-linux',
 			'imgui-java-natives-macos',
 			'gson',
+			'jspecify',
 			'mp3spi',
 			'tritonus-share',
 			'jlayer',
 		].each { dep ->
 			if (!nested.any { it.contains(dep) }) {
 				throw new GradleException("Missing bundled dependency in ${jarFile.name}: ${dep}")
+			}
+			if (nested.count { it.contains(dep) } != 1) {
+				throw new GradleException("Duplicate bundled dependency in ${jarFile.name}: ${dep}")
+			}
+		}
+		def allowedNestedPrefixes = [
+			'imgui-java-binding-', 'imgui-java-lwjgl3-',
+			'imgui-java-natives-windows-', 'imgui-java-natives-linux-',
+			'imgui-java-natives-macos-', 'gson-', 'jspecify-',
+			'mp3spi-', 'tritonus-share-', 'jlayer-'
+		]
+		nested.each { name ->
+			if (!allowedNestedPrefixes.any { name.substring('META-INF/jars/'.length()).startsWith(it) }) {
+				throw new GradleException("Unexpected bundled dependency in ${jarFile.name}: ${name}")
+			}
+		}
+		new java.util.zip.ZipFile(jarFile).withCloseable { zip ->
+			def entries = zip.entries().collect { it.name }.toSet()
+			[
+				'LICENSE_beatblock',
+				'META-INF/licenses/Apache-2.0.txt',
+				'META-INF/licenses/LGPL-2.1.txt',
+				'META-INF/licenses/OFL-1.1.txt',
+				'META-INF/licenses/THIRD_PARTY_NOTICES.txt',
+				'META-INF/licenses/ICON_FONT_PROVENANCE.txt',
+				'assets/beatblock/fonts/BeatBlock.ttf',
+				'assets/beatblock/fonts/NotoSansSC-Regular.ttf'
+			].each { required ->
+				if (!entries.contains(required)) {
+					throw new GradleException("Missing license or font artifact in ${jarFile.name}: ${required}")
+				}
+			}
+			[
+				'assets/beatblock/fonts/BeatBlock.ttf': 'f507ba1eabe63843bd784fd99d1271e77cccbadba29e19eeb0cc3019ece3f8df',
+				'META-INF/licenses/sources/jlayer-1.0.1.4-sources.jar': 'a02f1ff01ade473e5fd97810154838241f6e3930eafee414673bb474ae6969a2',
+				'META-INF/licenses/sources/mp3spi-1.9.5-1-sources.jar': '0077671d5a168a63b13e662a23780865d99483c835be2a587cbffafa07ff28e4',
+				'META-INF/licenses/sources/tritonus-share-0.3.7-2-sources.jar': '17f7fc4349c9228492f8216e60545dc28b724728132dc59eb3d6d3a1a8167abb',
+				'META-INF/licenses/sources/BeatBlock-icons-sources.zip': '33b6a9f5c2bd94db27434cf0e4c50857efc8dd93f98c0a136cba7fd271b2a042'
+			].each { required, expectedHash ->
+				def entry = zip.getEntry(required)
+				if (entry == null) {
+					throw new GradleException("Missing license source artifact in ${jarFile.name}: ${required}")
+				}
+				def digest = java.security.MessageDigest.getInstance('SHA-256')
+				zip.getInputStream(entry).withCloseable { input ->
+					def buffer = new byte[64 * 1024]
+					int read
+					while ((read = input.read(buffer)) != -1) {
+						digest.update(buffer, 0, read)
+					}
+				}
+				if (digest.digest().encodeHex().toString() != expectedHash) {
+					throw new GradleException("Bundled artifact checksum mismatch in ${jarFile.name}: ${required}")
+				}
+			}
+			if (entries.any { it.endsWith('SimHei.ttf') || it.endsWith('.pyc') || it.contains('/__pycache__/') }) {
+				throw new GradleException("Unexpected font or Python cache artifact in ${jarFile.name}")
 			}
 		}
 	}
@@ -164,7 +223,7 @@ check.dependsOn verifyBundledDependencies
 tasks.register('fingerprintReleaseJar') {
 	group = 'verification'
 	description = 'Write SHA-256 of the remapped release jar (tag ↔ unique artifact)'
-	dependsOn remapJar
+	dependsOn remapJar, verifyBundledDependencies
 	def jarProvider = remapJar.archiveFile
 	def outProvider = layout.buildDirectory.file('libs/beatblock-release.sha256')
 	inputs.file jarProvider
@@ -456,6 +515,9 @@ jar {
 
 	from("LICENSE") {
 		rename { "${it}_${inputs.properties.archivesName}"}
+	}
+	from("licenses") {
+		into "META-INF/licenses"
 	}
 }
 

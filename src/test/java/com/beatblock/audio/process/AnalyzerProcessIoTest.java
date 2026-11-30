@@ -60,4 +60,18 @@ class AnalyzerProcessIoTest {
 		assertNull(AnalyzerProcessIo.parseResultSummary(""));
 		assertNull(AnalyzerProcessIo.parseResultSummary(null));
 	}
+
+	@Test
+	void parseResultSummaryRejectsExcessiveDepthAndMemberCount() {
+		String deep = "{\"a\":".repeat(40) + "0" + "}".repeat(40);
+		assertNull(AnalyzerProcessIo.parseResultSummary(deep));
+
+		StringBuilder wide = new StringBuilder("{");
+		for (int i = 0; i < 129; i++) {
+			if (i > 0) wide.append(',');
+			wide.append("\"field").append(i).append("\":0");
+		}
+		wide.append('}');
+		assertNull(AnalyzerProcessIo.parseResultSummary(wide.toString()));
+	}
 }

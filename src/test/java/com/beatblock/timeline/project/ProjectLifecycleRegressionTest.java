@@ -8,6 +8,9 @@ import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.command.AddTimelineAnimationEventCommand;
 import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.ui.presenter.PresenterResult;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,6 +87,56 @@ class ProjectLifecycleRegressionTest {
 		var outcome = controller.save();
 		assertEquals(ProjectSessionController.SaveRoute.NEEDS_SAVE_AS, outcome.route());
 		assertFalse(outcome.ok());
+	}
+
+	@Test
+	void saveWithoutSessionPathIgnoresEmbeddedProjectPath(@TempDir Path tempDir) throws Exception {
+		Path embedded = tempDir.resolve("victim.osc");
+		Files.writeString(embedded, "do-not-overwrite");
+		timeline.setMetadata("projectPath", embedded.toString());
+
+		var outcome = controller.save();
+
+		assertEquals(ProjectSessionController.SaveRoute.NEEDS_SAVE_AS, outcome.route());
+		assertEquals("", controller.defaultSaveProjectPath());
+		assertEquals("do-not-overwrite", Files.readString(embedded));
+	}
+
+	@Test
+	void saveUsesConfirmedSessionPathDespiteMetadataMismatch(@TempDir Path tempDir) throws Exception {
+		Path confirmed = tempDir.resolve("confirmed.osc");
+		Path embedded = tempDir.resolve("victim.osc");
+		Files.writeString(embedded, "do-not-overwrite");
+		ProjectSessionState.get().markOpened(confirmed);
+		timeline.setMetadata("projectPath", embedded.toString());
+		TimelineDocumentChangeNotifier.notifyDocumentEdited();
+
+		var outcome = controller.save();
+
+		assertTrue(outcome.ok());
+		assertTrue(Files.isRegularFile(confirmed));
+		assertEquals("do-not-overwrite", Files.readString(embedded));
+		assertEquals(confirmed.toAbsolutePath().normalize().toString(), controller.defaultSaveProjectPath());
+		assertEquals(confirmed.toAbsolutePath().normalize().toString(), timeline.getMetadata("projectPath"));
+	}
+
+	@Test
+	void openedProjectSavesBackToActualFileNotEmbeddedPath(@TempDir Path tempDir) throws Exception {
+		Path opened = tempDir.resolve("opened.osc");
+		Path embedded = tempDir.resolve("victim.osc");
+		Files.writeString(embedded, "do-not-overwrite");
+		JsonObject root = OscProjectStore.toRoot(
+			Timeline.createDefault(), null, embedded.toString(), "imported-project");
+		Files.writeString(opened, new GsonBuilder().setPrettyPrinting().create().toJson(root));
+
+		assertTrue(controller.openProject(opened.toString()).ok());
+		assertEquals(opened.toAbsolutePath().normalize(), ProjectSessionState.get().projectPath());
+		assertEquals(embedded.toString(), timeline.getMetadata("projectPath"));
+		assertTrue(controller.save().ok());
+
+		assertEquals("do-not-overwrite", Files.readString(embedded));
+		JsonObject saved = com.google.gson.JsonParser.parseString(Files.readString(opened)).getAsJsonObject();
+		assertEquals(opened.toAbsolutePath().normalize().toString(), saved.get("projectPath").getAsString());
 	}
 
 	@Test

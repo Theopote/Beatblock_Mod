@@ -1,5 +1,6 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.audio.assets.AudioAssetManager;
 import com.beatblock.audio.assets.AudioAssetStatus;
@@ -341,17 +342,26 @@ public final class TimelineAudioDropHandler {
 		return "";
 	}
 
-	public static void handleDroppedAudioAsset(
+	public static boolean handleDroppedAudioAsset(
 		TimelineAudioDropHost host,
 		Timeline timeline,
 		AudioAsset asset,
 		int dropTargetRowIndex
 	) {
-		if (host == null || asset == null || timeline == null || host.context().audioAnalysisEngine() == null) return;
+		if (host == null || asset == null || timeline == null || host.context().audioAnalysisEngine() == null) return false;
+
+		Path importedPath;
+		try {
+			importedPath = AudioPathPolicy.resolveImport(asset.getPath() != null ? asset.getPath().toString() : null);
+		} catch (IOException e) {
+			LOGGER.warn("BeatBlock Timeline: refused dropped audio asset path={} reason={}", asset.getPath(), e.getMessage());
+			ToastNotificationSystem.showError(BBTexts.get("beatblock.audio.path_invalid"));
+			return false;
+		}
 
 		double startOffset = computeNextClipStartOffset(timeline);
-		bindDroppedAudioToPlayback(host, timeline, asset);
-		upsertAudioRootClip(timeline, asset);
+		bindDroppedAudioToPlayback(host, timeline, importedPath);
+		upsertAudioRootClip(timeline, asset, importedPath);
 		String droppedAudioKey = buildAudioAssetKey(asset);
 		if (startOffset > 0 && droppedAudioKey != null) {
 			timeline.setMetadata("audioClipOffset_" + droppedAudioKey, startOffset);
@@ -404,6 +414,7 @@ public final class TimelineAudioDropHandler {
 		}
 
 		host.syncClockDuration();
+		return true;
 	}
 
 	public static boolean isBeatmapReadyForImmediateApply(com.beatblock.audio.beatmap.Beatmap beatmap) {
@@ -416,11 +427,9 @@ public final class TimelineAudioDropHandler {
 		for (Map.Entry<String, String> entry : beatmap.meta.stems().entrySet()) {
 			String relPath = entry.getValue();
 			if (relPath == null || relPath.isBlank()) return false;
-			Path stemPath = beatmapDir.resolve(relPath).normalize();
 			try {
-				if (!java.nio.file.Files.isRegularFile(stemPath) || java.nio.file.Files.size(stemPath) <= 1024) {
-					return false;
-				}
+				Path stemPath = AudioPathPolicy.resolveStem(relPath, beatmapDir);
+				if (java.nio.file.Files.size(stemPath) <= 1024) return false;
 			} catch (IOException e) {
 				return false;
 			}
@@ -442,28 +451,27 @@ public final class TimelineAudioDropHandler {
 		return Math.max(0.1, fallback > 0 ? fallback : 1.0);
 	}
 
-	private static void bindDroppedAudioToPlayback(TimelineAudioDropHost host, Timeline timeline, AudioAsset asset) {
-        String audioPath = null;
-        if (asset.getPath() != null) {
-            audioPath = asset.getPath().toAbsolutePath().normalize().toString();
-        }
-        timeline.setMetadata("audioPath", audioPath);
+	private static void bindDroppedAudioToPlayback(TimelineAudioDropHost host, Timeline timeline, Path importedPath) {
+		String audioPath = importedPath.toString();
+		timeline.setMetadata("audioPath", audioPath);
+		timeline.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, true);
 		if (host.context().musicPlayer() != null) {
-			boolean loaded = Objects.requireNonNull(host.context().musicPlayer()).loadAudio(audioPath);
-			Objects.requireNonNull(host.context().musicPlayer()).setCurrentTimeSeconds(0);
-			if (loaded) {
-				LOGGER.info("BeatBlock Timeline: dropped audio asset bound to playback path={}", audioPath);
+			var musicPlayer = Objects.requireNonNull(host.context().musicPlayer());
+			boolean accepted = musicPlayer.loadAudio(audioPath);
+			musicPlayer.setCurrentTimeSeconds(0);
+			if (accepted) {
+				LOGGER.info("BeatBlock Timeline: dropped audio asset queued for playback path={}", audioPath);
 			} else {
 				LOGGER.warn(
 					"BeatBlock Timeline: dropped audio asset failed to bind path={} reason={}",
-					audioPath, Objects.requireNonNull(host.context().musicPlayer()).getLastLoadError());
+					audioPath, musicPlayer.getLastLoadError());
 			}
 		} else {
 			LOGGER.warn("BeatBlock Timeline: dropped audio asset has no MusicPlayer instance path={}", audioPath);
 		}
 	}
 
-	private static void upsertAudioRootClip(Timeline timeline, AudioAsset asset) {
+	private static void upsertAudioRootClip(Timeline timeline, AudioAsset asset, Path importedPath) {
 		if (timeline == null || asset == null) return;
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null) return;
@@ -492,7 +500,8 @@ public final class TimelineAudioDropHandler {
             }
             if (dot > 0) fn = fn.substring(0, dot);
 			timeline.setMetadata("clipLabel_" + rootClip.getId(), fn);
-			timeline.setMetadata("clipAudioPath_" + rootClip.getId(), asset.getPath().toAbsolutePath().normalize().toString());
+			timeline.setMetadata("clipAudioPath_" + rootClip.getId(), importedPath.toString());
+			timeline.setMetadata("clipAudioPathExplicitImport_" + rootClip.getId(), true);
 			String clipAudioKey = buildAudioAssetKey(asset);
 			if (clipAudioKey != null) {
 				timeline.setMetadata("clipAudioKey_" + rootClip.getId(), clipAudioKey);

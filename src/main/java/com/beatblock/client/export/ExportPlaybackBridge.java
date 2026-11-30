@@ -57,7 +57,7 @@ public final class ExportPlaybackBridge {
 
 		PlaybackEngine playbackEngine();
 
-		void restoreTimelineMutationSnapshot();
+		boolean restoreTimelineMutationSnapshot();
 
 		void tickExportReconstruction(double timeSeconds, @Nullable World world);
 
@@ -141,16 +141,17 @@ public final class ExportPlaybackBridge {
 	}
 
 	/** After each exported frame capture: restore frozen editor presentation for the next seek. */
-	public void restoreAfterFrame() {
+	public boolean restoreAfterFrame() {
 		if (!isolated || activeSnapshot == null) {
-			return;
+			return true;
 		}
-		host.restoreTimelineMutationSnapshot();
+		boolean restored = host.restoreTimelineMutationSnapshot();
 		var engine = host.ctx().blockAnimationEngine();
 		if (engine != null) {
 			engine.clear();
 		}
 		freeze(activeSnapshot);
+		return restored;
 	}
 
 	public void prepareFrame(double timeSeconds) {

@@ -110,6 +110,12 @@ public final class StageStateResolver {
 	private static List<BlockPos> orderedBlocksForBuild(CompiledStageEvent compiled) {
 		TimelineAnimationEvent event = compiled.event();
 		CompiledStageTarget target = compiled.target();
+		if (target == null || target.blocks().isEmpty()) {
+			return List.of();
+		}
+		if (!compiled.orderedBlocks().isEmpty()) {
+			return compiled.orderedBlocks();
+		}
 		String buildModeRaw = "wall";
 		boolean dissolve = false;
 		var payload = event.getPayload();

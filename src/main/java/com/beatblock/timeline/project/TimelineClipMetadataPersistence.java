@@ -1,6 +1,7 @@
 package com.beatblock.timeline.project;
 
 import com.beatblock.timeline.Timeline;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jspecify.annotations.Nullable;
@@ -52,6 +53,9 @@ public final class TimelineClipMetadataPersistence {
 	public static void loadInto(@Nullable Timeline timeline, @Nullable JsonElement element) {
 		if (timeline == null) {
 			return;
+		}
+		if (element != null && element.isJsonObject()) {
+			BoundedJsonReader.validateTree(element, BoundedJsonReader.OSC_LIMITS);
 		}
 		clearPersistedKeys(timeline);
 		if (element == null || element.isJsonNull() || !element.isJsonObject()) {

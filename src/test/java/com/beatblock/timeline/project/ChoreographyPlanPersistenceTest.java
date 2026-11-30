@@ -9,12 +9,16 @@ import com.beatblock.automap.choreography.SectionEditProfile;
 import com.beatblock.automap.choreography.SectionPlanSource;
 import com.beatblock.automap.engine.SectionType;
 import com.beatblock.timeline.Timeline;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChoreographyPlanPersistenceTest {
@@ -85,5 +89,31 @@ class ChoreographyPlanPersistenceTest {
 		assertEquals(1, loadedPlan.buildSequences().size());
 		assertEquals("layer-1", loadedPlan.buildSequences().getFirst().layerId());
 		assertEquals(12.0, loadedPlan.buildSequences().getFirst().startSeconds(), 1e-6);
+	}
+
+	@Test
+	void absentNullAndEmptyChoreographyClearPlanAndConfig() {
+		JsonElement[] sparseInputs = {
+			null,
+			JsonNull.INSTANCE,
+			new JsonObject(),
+			com.google.gson.JsonParser.parseString("{\"plan\":null,\"config\":null}")
+		};
+		for (JsonElement input : sparseInputs) {
+			Timeline timeline = Timeline.createDefault();
+			ChoreographyPlanStore.save(
+				timeline,
+				new ChoreographyPlan(
+					List.of(new ChoreographyPlan.SectionPlan(0, 12, SectionType.VERSE, "stale")),
+					List.of(), List.of(), List.of(), List.of(), DensityCurve.uniform(1.0), List.of()),
+				AutoMapConfig.builder().targetForFeature("low", "stale-stage").build()
+			);
+
+			ChoreographyPlanPersistence.loadInto(timeline, input);
+
+			assertNull(ChoreographyPlanStore.loadPlan(timeline));
+			assertNull(ChoreographyPlanStore.loadConfig(timeline));
+			assertNull(ChoreographyPlanPersistence.toJson(timeline));
+		}
 	}
 }

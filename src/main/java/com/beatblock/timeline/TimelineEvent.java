@@ -4,6 +4,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -11,10 +12,11 @@ import java.util.Map;
  */
 public class TimelineEvent {
 
-	private String id;
-	private double timeSeconds;
-	private EventType type;
-	private Map<String, Object> parameters;
+	private volatile String id;
+	private volatile double timeSeconds;
+	private volatile EventType type;
+	private volatile Map<String, Object> parameters;
+	private final Object parametersLock = new Object();
 
 	public TimelineEvent() {
 		this("", 0, EventType.ANIMATION, Collections.emptyMap());
@@ -29,7 +31,9 @@ public class TimelineEvent {
 		this.id = id != null ? id : "";
 		this.timeSeconds = Math.max(0, timeSeconds);
 		this.type = type != null ? type : EventType.ANIMATION;
-		this.parameters = parameters != null ? new java.util.HashMap<>(parameters) : new java.util.HashMap<>();
+		this.parameters = parameters != null
+			? Collections.unmodifiableMap(new HashMap<>(parameters))
+			: Collections.emptyMap();
 	}
 
 	public @NonNull String getId() { return id; }
@@ -38,10 +42,19 @@ public class TimelineEvent {
 	public void setTimeSeconds(double timeSeconds) { this.timeSeconds = Math.max(0, timeSeconds); }
 	public @NonNull EventType getType() { return type; }
 	public void setType(@Nullable EventType type) { this.type = type != null ? type : EventType.ANIMATION; }
-	public @NonNull Map<String, Object> getParameters() { return Collections.unmodifiableMap(parameters); }
+	public @NonNull Map<String, Object> getParameters() {
+		return Collections.unmodifiableMap(new HashMap<>(parameters));
+	}
 	public void setParameter(@Nullable String key, @Nullable Object value) {
-		if (parameters == null) parameters = new java.util.HashMap<>();
-		parameters.put(key, value);
+		synchronized (parametersLock) {
+			Map<String, Object> updated = new HashMap<>(parameters);
+			if (value == null) {
+				updated.remove(key);
+			} else {
+				updated.put(key, value);
+			}
+			parameters = Collections.unmodifiableMap(updated);
+		}
 	}
 	/**
 	 * 整体替换参数（不是合并）。用于"先用 {@code AnimationEventParams} 解析出强类型视图、
@@ -49,11 +62,19 @@ public class TimelineEvent {
 	 * 已经不该存在的脏数据，比逐个 setParameter 更安全。
 	 */
 	public void setParameters(@Nullable Map<String, Object> newParameters) {
-		this.parameters = newParameters != null ? new java.util.HashMap<>(newParameters) : new java.util.HashMap<>();
+		Map<String, Object> snapshot = newParameters != null
+			? Collections.unmodifiableMap(new HashMap<>(newParameters))
+			: Collections.emptyMap();
+		synchronized (parametersLock) {
+			parameters = snapshot;
+		}
 	}
 	public void removeParameter(@Nullable String key) {
-		if (parameters == null || key == null) return;
-		parameters.remove(key);
+		synchronized (parametersLock) {
+			Map<String, Object> updated = new HashMap<>(parameters);
+			updated.remove(key);
+			parameters = Collections.unmodifiableMap(updated);
+		}
 	}
 	public @Nullable Object getParameter(@Nullable String key) { return parameters != null ? parameters.get(key) : null; }
 }

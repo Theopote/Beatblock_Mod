@@ -50,7 +50,7 @@ class TimelineEventDragHandlerTest {
 			Timeline.TRACK_ID_ANIMATION_AUTO, clip.getId(), event.getId(), 2.0);
 
 		TimelineTrackListState trackList = new TimelineTrackListState();
-		trackList.setLocked(TimelineTrackMeta.ROW_ANIM_AUTO, true);
+		trackList.setLocked(TimelineTrackMeta.ROW_ANIM_BLOCK, true);
 
 		InteractionState interaction = new InteractionState();
 		SelectionState selection = new SelectionState();

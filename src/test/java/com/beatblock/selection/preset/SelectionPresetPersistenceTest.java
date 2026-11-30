@@ -56,6 +56,18 @@ class SelectionPresetPersistenceTest {
 	}
 
 	@Test
+	void presetCopiesMutablePositions() {
+		BlockPos.Mutable pos = new BlockPos.Mutable(1, 64, 2);
+		var preset = new SelectionPresetManager.SelectionPreset(
+			"id", "Mutable", null, List.of(pos), 42L);
+		pos.setX(9);
+		pos.setY(70);
+		pos.setZ(8);
+
+		assertEquals(List.of(new BlockPos(1, 64, 2)), preset.blocks());
+	}
+
+	@Test
 	void loadIsNoOpWhenFileMissing() throws Exception {
 		Path file = tempDir.resolve("missing.json");
 		SelectionPresetManager manager = SelectionPresetManager.getInstance();

@@ -1,13 +1,16 @@
 package com.beatblock.timeline.playback;
 
+import com.beatblock.audio.MusicPlayer;
 import com.beatblock.timeline.IAudioPlayer;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.editor.TimelineClock;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.nio.file.Path;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -111,6 +114,29 @@ class PlaybackSessionTest {
 	}
 
 	@Test
+	void segmentedAudioLoopUsesGlobalTimelineTime() {
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clip = TimelineOperations.addClip(audioTrack, 1.0, 10.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "segment.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), true);
+		FakeMusicPlayer segmentedAudio = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmentedAudio, segmentedAudio);
+		toolbar.setLoop(true);
+		toolbar.setLoopInSeconds(3.0);
+		toolbar.setLoopOutSeconds(6.0);
+
+		session.seek(1.0);
+		assertTrue(session.consumePendingWorldReconstruct());
+		session.play();
+		segmentedAudio.time = 5.0;
+		session.syncFromAudio(segmentedAudio);
+
+		assertEquals(3.0, clock.getCurrentTimeSeconds(), 1e-9);
+		assertEquals(2.0, segmentedAudio.time, 1e-9);
+		assertTrue(session.hasPendingWorldReconstruct());
+	}
+
+	@Test
 	void backwardSeekWhileDrivingRequestsWorldReconstruct() {
 		AtomicBoolean driving = new AtomicBoolean(true);
 		session.setDriveControl(new PlaybackSession.DriveControl() {
@@ -126,13 +152,13 @@ class PlaybackSessionTest {
 			public void stopDriving() {}
 		});
 		session.seek(10.0);
-		assertFalse(session.hasPendingWorldReconstruct());
-		session.seek(4.0);
 		assertTrue(session.consumePendingWorldReconstruct());
+		session.seek(4.0);
+		assertTrue(session.hasPendingWorldReconstruct());
 	}
 
 	@Test
-	void forwardSeekWhileDrivingDoesNotRequestReconstruct() {
+	void forwardSeekWhileDrivingRequestsReconstruct() {
 		AtomicBoolean driving = new AtomicBoolean(true);
 		session.setDriveControl(new PlaybackSession.DriveControl() {
 			@Override
@@ -147,8 +173,19 @@ class PlaybackSessionTest {
 			public void stopDriving() {}
 		});
 		session.seek(4.0);
+		assertTrue(session.consumePendingWorldReconstruct());
 		session.seek(10.0);
+		assertTrue(session.hasPendingWorldReconstruct());
+	}
+
+	@Test
+	void pausedForwardSeekRequestsReconstructButSameTimeDoesNot() {
+		session.seek(4.0);
+		assertTrue(session.consumePendingWorldReconstruct());
+		session.seek(4.0);
 		assertFalse(session.hasPendingWorldReconstruct());
+		session.seek(10.0);
+		assertTrue(session.hasPendingWorldReconstruct());
 	}
 
 	@Test
@@ -186,6 +223,64 @@ class PlaybackSessionTest {
 		assertEquals(0.0, editor.getPlaybackSession().currentTimeSeconds(), 1e-9);
 		editor.getPlaybackSession().seek(3.0);
 		assertEquals(3.0, editor.getClock().getCurrentTimeSeconds(), 1e-9);
+	}
+
+	static final class FakeMusicPlayer extends MusicPlayer {
+		boolean playing;
+		double time;
+
+		@Override
+		public synchronized boolean isPlaying() {
+			return playing;
+		}
+
+		@Override
+		public synchronized double getCurrentTimeSeconds() {
+			return time;
+		}
+
+		@Override
+		public synchronized void setCurrentTimeSeconds(double timeSeconds) {
+			time = timeSeconds;
+		}
+
+		@Override
+		public synchronized void play() {
+			playing = true;
+		}
+
+		@Override
+		public synchronized void pause() {
+			playing = false;
+		}
+
+		@Override
+		public synchronized boolean isLoading() {
+			return false;
+		}
+
+		@Override
+		public synchronized boolean isAudioReadyOrPending(String path, Path projectRoot) {
+			return true;
+		}
+
+		@Override
+		public synchronized boolean hasFailedRequest(String path, Path projectRoot) {
+			return false;
+		}
+
+		@Override
+		public synchronized boolean loadAudio(String path) {
+			return true;
+		}
+
+		@Override
+		public synchronized boolean loadEmbeddedAudio(String path, Path projectRoot) {
+			return true;
+		}
+
+		@Override
+		public void preloadAudio(String path, Path projectRoot) {}
 	}
 
 	static final class FakeAudio implements IAudioPlayer {

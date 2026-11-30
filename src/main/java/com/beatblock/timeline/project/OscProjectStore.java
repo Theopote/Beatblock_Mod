@@ -13,11 +13,11 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.project.migration.OscProjectMigration;
 import com.beatblock.timeline.project.migration.OscSchemaVersions;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -137,17 +137,16 @@ public final class OscProjectStore {
 
 	/** Deep-copy a JSON root for backup / candidate reuse. */
 	public static JsonObject copyRoot(JsonObject root) {
-		return JsonParser.parseString(GSON.toJson(root)).getAsJsonObject();
+		BoundedJsonReader.validateTree(root, BoundedJsonReader.OSC_LIMITS);
+		return root.deepCopy();
 	}
 
 	/** Read + migrate .osc without mutating any live document. */
 	public static JsonObject readRoot(Path filePath) throws IOException {
 		if (filePath == null) throw new IOException("打开失败：文件路径为空");
 		Path abs = filePath.toAbsolutePath().normalize();
-		if (!Files.exists(abs)) throw new IOException("打开失败：文件不存在 " + abs);
-		String json = Files.readString(abs, StandardCharsets.UTF_8);
 		try {
-			return OscProjectMigration.migrateToCurrent(JsonParser.parseString(json).getAsJsonObject());
+			return OscProjectMigration.migrateToCurrent(BoundedJsonReader.readObject(abs, BoundedJsonReader.OSC_LIMITS));
 		} catch (RuntimeException ex) {
 			throw new IOException("打开失败：无效的工程文件 " + abs + ": " + ex.getMessage(), ex);
 		}
@@ -163,6 +162,11 @@ public final class OscProjectStore {
 		@Nullable Timeline timeline
 	) throws IOException {
 		if (root == null) throw new IOException("打开失败：工程内容为空");
+		try {
+			BoundedJsonReader.validateTree(root, BoundedJsonReader.OSC_LIMITS);
+		} catch (BoundedJsonReader.JsonLimitException ex) {
+			throw new IOException("打开失败：工程内容超出安全限制: " + ex.getMessage(), ex);
+		}
 
 		String projectId = getString(root, "projectId", "");
 		if (projectId.isBlank()) projectId = UUID.randomUUID().toString();
@@ -175,11 +179,14 @@ public final class OscProjectStore {
 		List<TimelineMarker> markers = parseMarkers(root);
 		StageObjectSystem stageObjectSystem = layerManager != null
 			? layerManager.getStageObjectSystem() : null;
-		if (layerManager != null && root.has("buildLayers") && root.get("buildLayers").isJsonArray()) {
+		if (layerManager != null) {
 			JsonArray groupsArr = root.has("buildLayerGroups") && root.get("buildLayerGroups").isJsonArray()
 				? root.getAsJsonArray("buildLayerGroups")
 				: null;
-			BuildLayerPersistence.loadInto(layerManager, root.getAsJsonArray("buildLayers"), groupsArr);
+			JsonArray layersArr = root.has("buildLayers") && root.get("buildLayers").isJsonArray()
+				? root.getAsJsonArray("buildLayers")
+				: new JsonArray();
+			BuildLayerPersistence.loadInto(layerManager, layersArr, groupsArr);
 		}
 		if (stageObjectSystem != null) {
 			Set<String> layerOwnedStageIds = StageObjectPersistence.collectLayerOwnedStageIds(layerManager);
@@ -201,12 +208,9 @@ public final class OscProjectStore {
 				? root.getAsJsonArray("animationTracks")
 				: null;
 			TimelineAnimationPersistence.loadInto(timeline, animationTracks);
-			if (root.has("clipMetadata")) {
-				TimelineClipMetadataPersistence.loadInto(timeline, root.get("clipMetadata"));
-			}
-			if (root.has("choreography")) {
-				ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
-			}
+			// Missing, null, and empty persisted sections all replace (and therefore clear) live state.
+			TimelineClipMetadataPersistence.loadInto(timeline, root.get("clipMetadata"));
+			ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
 			if (layerManager != null) {
 				BuildLayerBindingSupport.reconcileBindings(layerManager, timeline);
 			}

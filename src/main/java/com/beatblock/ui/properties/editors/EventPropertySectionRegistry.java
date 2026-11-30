@@ -1,9 +1,9 @@
 package com.beatblock.ui.properties.editors;
 
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Registry of {@link EventPropertySection} instances for the animation property editor.
@@ -12,7 +12,7 @@ import java.util.Objects;
  */
 public final class EventPropertySectionRegistry {
 
-	private final List<EventPropertySection> sections = new ArrayList<>();
+	private final List<EventPropertySection> sections = new CopyOnWriteArrayList<>();
 
 	public EventPropertySectionRegistry() {
 		registerDefaults();
@@ -44,13 +44,13 @@ public final class EventPropertySectionRegistry {
 	 * Register a section (plugin extension point).
 	 * Duplicate class instances are allowed; order follows registration + {@link EventPropertySection#order()}.
 	 */
-	public synchronized void register(EventPropertySection section) {
+	public void register(EventPropertySection section) {
 		Objects.requireNonNull(section, "section");
 		sections.add(section);
 	}
 
 	/** Snapshot of all registered sections, sorted by tab then order. */
-	public synchronized List<EventPropertySection> all() {
+	public List<EventPropertySection> all() {
 		return sections.stream()
 			.sorted(Comparator
 				.comparingInt((EventPropertySection s) -> s.tab().ordinal())

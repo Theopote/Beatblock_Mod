@@ -157,16 +157,36 @@ public class ImGuiRenderer {
 		io.setDisplayFramebufferScale((float) fw / w, (float) fh / h2);
 	}
 
-	public void beginFrame() {
-		if (!initialized || frameInProgress) return;
+	public boolean beginFrame() {
+		if (!initialized) {
+			drawDataReady = false;
+			return false;
+		}
+		if (frameInProgress) return false;
+		drawDataReady = false;
 		try {
 			updateDisplaySize();
 			imGuiGlfw.newFrame();
 			ImGui.newFrame();
 			frameInProgress = true;
+			return true;
 		} catch (Exception e) {
 			LOGGER.error("ImGui beginFrame failed", e);
 			frameInProgress = false;
+			drawDataReady = false;
+			return false;
+		}
+	}
+
+	public void resetInputState() {
+		if (!initialized) return;
+		ImGuiIO io = ImGui.getIO();
+		io.clearInputKeys();
+		io.setKeyCtrl(false);
+		io.setKeyShift(false);
+		io.setKeyAlt(false);
+		for (int button = 0; button < 5; button++) {
+			io.setMouseDown(button, false);
 		}
 	}
 

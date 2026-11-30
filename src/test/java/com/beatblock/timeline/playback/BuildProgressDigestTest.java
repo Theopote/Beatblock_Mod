@@ -57,6 +57,27 @@ class BuildProgressDigestTest {
 		}
 	}
 
+	@Test
+	void digestUsesFrozenCompiledOrderInsteadOfResortingTargetBlocks() {
+		BlockPos p0 = new BlockPos(0, 64, 0);
+		BlockPos p1 = new BlockPos(1, 64, 0);
+		BlockPos p2 = new BlockPos(2, 64, 0);
+		TimelineAnimationEvent event = new TimelineAnimationEvent(
+			"build", 1.0, 2.0, "build", "wall", 1f,
+			Map.of("actionMode", "BUILD", "buildMode", "wall"));
+		CompiledStageTarget target = new CompiledStageTarget(
+			"wall", "Wall", List.of(p0, p1, p2), new net.minecraft.util.math.Vec3d(1, 64, 0),
+			com.beatblock.engine.GroupSortingStrategy.SEQUENTIAL, 0.0);
+		List<BlockPos> frozenOrder = List.of(p2, p1, p0);
+		CompiledStageEvent compiled = new CompiledStageEvent(
+			event, null, target, 0L, null, frozenOrder);
+
+		BuildProgressDigest digest = BuildProgressDigest.forBuildEvent(compiled, 3.0, null, 120.0);
+
+		assertEquals(3, digest.completedBlockCount());
+		assertEquals(BuildProgressDigest.hashVisiblePrefix(frozenOrder, 3), digest.visibleBlockHash());
+	}
+
 	private static CompiledTimelineSnapshot compileTenBlockWall() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(20.0);

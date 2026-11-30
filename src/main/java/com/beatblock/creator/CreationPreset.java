@@ -7,6 +7,8 @@ import com.beatblock.ui.presenter.ProjectTemplatePresenter;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.List;
+
 /**
  * 用户可见的创作预设：统一 Quick Start 视频类型与工程模板的产品概念。
  * AutoMap Style、Binding Template、BUILD/BURST 等仍作为内部实现细节。
@@ -19,20 +21,20 @@ public enum CreationPreset {
 	FULL_CHOREOGRAPHY,
 	BLANK;
 
-	public static final CreationPreset[] WIZARD_PRESETS = {
+	public static final List<CreationPreset> WIZARD_PRESETS = List.of(
 		BUILD_REVEAL,
 		RHYTHM_PULSE,
 		RHYTHM_PATH,
 		DROP_IMPACT,
 		FULL_CHOREOGRAPHY
-	};
+	);
 
 	/** 可对当前时间线直接应用的工程模板（原「从模板新建」）。 */
-	public static final CreationPreset[] TIMELINE_TEMPLATE_PRESETS = {
+	public static final List<CreationPreset> TIMELINE_TEMPLATE_PRESETS = List.of(
 		BLANK,
 		BUILD_REVEAL,
 		RHYTHM_PATH
-	};
+	);
 
 	public enum GenerationStrategy {
 		SMART_AUTO_MAP,
@@ -167,19 +169,19 @@ public enum CreationPreset {
 	}
 
 	public int wizardIndex() {
-		for (int i = 0; i < WIZARD_PRESETS.length; i++) {
-			if (WIZARD_PRESETS[i] == this) {
+		for (int i = 0; i < WIZARD_PRESETS.size(); i++) {
+			if (WIZARD_PRESETS.get(i) == this) {
 				return i;
 			}
 		}
-		return WIZARD_PRESETS.length - 1;
+		return WIZARD_PRESETS.size() - 1;
 	}
 
 	public static CreationPreset fromWizardIndex(int index) {
-		if (index < 0 || index >= WIZARD_PRESETS.length) {
+		if (index < 0 || index >= WIZARD_PRESETS.size()) {
 			return FULL_CHOREOGRAPHY;
 		}
-		return WIZARD_PRESETS[index];
+		return WIZARD_PRESETS.get(index);
 	}
 
 	public @Nullable AutoMapSettings buildAutoMapSettings(String objectId) {

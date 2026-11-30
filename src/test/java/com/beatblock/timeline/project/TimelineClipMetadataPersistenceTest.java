@@ -1,6 +1,8 @@
 package com.beatblock.timeline.project;
 
 import com.beatblock.timeline.Timeline;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import org.junit.jupiter.api.Test;
 
@@ -37,5 +39,22 @@ class TimelineClipMetadataPersistenceTest {
 		assertEquals("asset-a", restored.getMetadata("audioAssetId"));
 		assertNull(restored.getMetadata("clipLabel_old"));
 		assertEquals("session", restored.getMetadata("unrelated"));
+	}
+
+	@Test
+	void absentNullAndEmptyMetadataClearPersistedKeysOnly() {
+		JsonElement[] sparseInputs = {null, JsonNull.INSTANCE, new JsonObject()};
+		for (JsonElement input : sparseInputs) {
+			Timeline timeline = Timeline.createDefault();
+			timeline.setMetadata("clipLabel_stale", "Stale");
+			timeline.setMetadata("audioAssetId", "stale-asset");
+			timeline.setMetadata("unrelated", "keep");
+
+			TimelineClipMetadataPersistence.loadInto(timeline, input);
+
+			assertNull(timeline.getMetadata("clipLabel_stale"));
+			assertNull(timeline.getMetadata("audioAssetId"));
+			assertEquals("keep", timeline.getMetadata("unrelated"));
+		}
 	}
 }

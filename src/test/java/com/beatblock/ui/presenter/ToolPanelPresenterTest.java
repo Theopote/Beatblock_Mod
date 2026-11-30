@@ -7,15 +7,19 @@ import com.beatblock.selection.BeatBlockSelectionManager;
 import com.beatblock.selection.SelectionMode;
 import com.beatblock.selection.SelectionOperation;
 import com.beatblock.selection.preset.SelectionPresetManager;
+import com.beatblock.selection.preset.SelectionPresetStore;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEventOrigin;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.ui.i18n.BBTexts;
 import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 
@@ -27,6 +31,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @WithBeatBlockContext
 class ToolPanelPresenterTest {
 
+	@TempDir
+	Path tempDir;
+
 	private BeatBlockSelectionManager selectionManager;
 	private StageObjectSystem stageObjectSystem;
 	private Timeline timeline;
@@ -35,7 +42,7 @@ class ToolPanelPresenterTest {
 
 	@BeforeEach
 	void setUp() {
-		SelectionPresetManager.getInstance().clear();
+		SelectionPresetStore.setPresetFilePathForTests(tempDir.resolve("selection_presets.json"));
 		selectionManager = BeatBlockSelectionManager.get();
 		selectionManager.reset();
 		selectionManager.setMode(SelectionMode.BOX);
@@ -51,6 +58,11 @@ class ToolPanelPresenterTest {
 			() -> null,
 			() -> new BlockPos(10, 64, 10)
 		);
+	}
+
+	@AfterEach
+	void tearDown() {
+		SelectionPresetStore.setPresetFilePathForTests(null);
 	}
 
 	@Test

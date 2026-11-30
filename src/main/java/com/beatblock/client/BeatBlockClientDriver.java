@@ -6,7 +6,9 @@ import com.beatblock.client.export.ExportPlaybackBridge;
 import com.beatblock.client.export.ExportPresentationSnapshot;
 import com.beatblock.client.vfx.VfxEmitter;
 import com.beatblock.client.camera.CameraRuntime;
+import com.beatblock.engine.BuildExecutionPolicy;
 import com.beatblock.engine.WorldMutationSink;
+import com.beatblock.engine.influence.InfluenceFrame;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
@@ -16,13 +18,9 @@ import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.PlaybackEngine;
-import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -59,8 +57,7 @@ public final class BeatBlockClientDriver {
 	private final StageEventDispatcher stageEventDispatcher;
 	private final ExportPlaybackBridge exportBridge;
 	private final StagePlaybackCoordinator stagePlayback;
-	private final Map<BlockPos, BlockState> timelineMutationSnapshot = new HashMap<>();
-	private RegistryKey<World> timelineMutationWorldKey;
+	private final TimelineWorldMutationJournal timelineMutationJournal = new TimelineWorldMutationJournal();
 	private volatile TimelineActionExecutionReport lastTimelineActionExecutionReport;
 	private final Map<String, TimelineActionExecutionReport> timelineActionReportByEventId = new ConcurrentHashMap<>();
 	private static final int MAX_ACTION_REPORT_CACHE_SIZE = 4096;
@@ -93,8 +90,8 @@ public final class BeatBlockClientDriver {
 			}
 
 			@Override
-			public void restoreTimelineMutationSnapshot() {
-				BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
+			public boolean restoreTimelineMutationSnapshot() {
+				return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
 			}
 
 			@Override
@@ -119,6 +116,11 @@ public final class BeatBlockClientDriver {
 				double bpm
 			) {
 				applyTimelineActionEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
+			}
+
+			@Override
+			public void advanceStageMutationsTo(double timeSeconds, boolean previewOnly) {
+				BeatBlockClientDriver.this.advanceStageMutationsTo(timeSeconds, previewOnly);
 			}
 
 			@Override
@@ -193,8 +195,8 @@ public final class BeatBlockClientDriver {
 			}
 
 			@Override
-			public void restoreTimelineMutationSnapshot() {
-				BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
+			public boolean restoreTimelineMutationSnapshot() {
+				return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
 			}
 
 			@Override
@@ -232,12 +234,8 @@ public final class BeatBlockClientDriver {
 				}
 
 				@Override
-				public void captureTimelineMutationOriginalState(
-					World world,
-					BlockPos pos,
-					BlockState currentState
-				) {
-					BeatBlockClientDriver.this.captureTimelineMutationOriginalState(world, pos, currentState);
+				public WorldMutationSink worldMutationSink(World world, boolean exportIsolated) {
+					return BeatBlockClientDriver.this.worldMutationSink(world, exportIsolated);
 				}
 			},
 			this::isExportIsolated
@@ -306,6 +304,13 @@ public final class BeatBlockClientDriver {
 		requireInstance().tick();
 	}
 
+	public static void onWorldChunkLoaded(World world) {
+		BeatBlockClientDriver driver = instance;
+		if (driver != null && world != null && driver.timelineMutationJournal.needsRetry()) {
+			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(driver.timelineMutationJournal, world);
+		}
+	}
+
 	void tick() {
 		ClientThreadGuard.assertClientThread();
 		MinecraftClient mc = MinecraftClient.getInstance();
@@ -317,6 +322,10 @@ public final class BeatBlockClientDriver {
 			engine.setRuntimeCameraOrientation(camera.getYaw(), camera.getPitch());
 		}
 		PlaybackExecutionMode mode = currentExecutionMode();
+		if (world != null && mode != PlaybackExecutionMode.EXPORT_RECONSTRUCTION
+			&& timelineMutationJournal.needsRetry()) {
+			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(timelineMutationJournal, world);
+		}
 		if (!mode.blocksOrdinaryClientTick()) {
 			com.beatblock.client.camera.TimelineCameraController.getInstance().tick();
 		}
@@ -375,9 +384,7 @@ public final class BeatBlockClientDriver {
 		}
 		WorldMutationSink sink = previewOnly
 			? WorldMutationSink.visualPreview(engine.getAnimationPlayer())
-			: (mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION
-				? BeatBlockAuthoritativeWorldMutator.awaitingSinkFor(engine.getBlockControlExecutor(), world)
-				: BeatBlockAuthoritativeWorldMutator.sinkFor(engine.getBlockControlExecutor(), world));
+			: worldMutationSink(world, mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION);
 		engine.tick(currentTime, world, sink);
 		if (mode.writesAuthoritativeWorld() && world != null) {
 			VfxEmitter.emit(MinecraftClient.getInstance(), engine.getLastInfluenceFrame());
@@ -420,7 +427,11 @@ public final class BeatBlockClientDriver {
 		ClientThreadGuard.assertClientThread();
 		lastTickNanos = 0;
 		resetTimelineAnimationScheduling();
+		double startTime = ctx().playbackTimeSeconds();
 		stagePlayback.compileAndLoadFormal(stagePlayback.consumeStartDrivingPolicy());
+		if (Double.isFinite(startTime) && startTime > PlaybackEngine.EVENT_EPSILON) {
+			stagePlayback.reconstructFormalAt(startTime);
+		}
 		driving = true;
 	}
 
@@ -455,8 +466,8 @@ public final class BeatBlockClientDriver {
 	}
 
 	/** 单帧捕获完成后恢复编辑态 presentation，供下一帧 seek 继续使用隔离路径。 */
-	public static void restoreIsolatedPresentationAfterExportFrame() {
-		requireInstance().exportBridge.restoreAfterFrame();
+	public static boolean restoreIsolatedPresentationAfterExportFrame() {
+		return requireInstance().exportBridge.restoreAfterFrame();
 	}
 
 	private void stopPlaybackForExportInternal() {
@@ -626,44 +637,60 @@ public final class BeatBlockClientDriver {
 		}
 	}
 
-	private void captureTimelineMutationOriginalState(World world, BlockPos pos, BlockState currentState) {
-		if (!shouldRestoreTimelineMutations()) return;
-		if (world == null || pos == null || currentState == null) return;
-		RegistryKey<World> worldKey = world.getRegistryKey();
-		if (timelineMutationWorldKey == null) {
-			timelineMutationWorldKey = worldKey;
-		} else if (!timelineMutationWorldKey.equals(worldKey)) {
-			restoreTimelineMutationSnapshot();
-			timelineMutationWorldKey = worldKey;
+	private void advanceStageMutationsTo(double timeSeconds, boolean previewOnly) {
+		ClientThreadGuard.assertClientThread();
+		MinecraftClient client = MinecraftClient.getInstance();
+		World world = client != null ? client.world : null;
+		var engine = ctx().blockAnimationEngine();
+		if (world == null || engine == null) {
+			return;
 		}
-		timelineMutationSnapshot.putIfAbsent(pos.toImmutable(), currentState);
+		var sequencer = engine.getBuildSequencer();
+		if (sequencer == null || sequencer.getActiveInstances().isEmpty()) {
+			return;
+		}
+		sequencer.setExecutionPolicy(previewOnly
+			? BuildExecutionPolicy.PREVIEW
+			: isExportIsolated()
+				? PlaybackExecutionMode.EXPORT_RECONSTRUCTION.buildPolicy()
+				: PlaybackExecutionMode.REALTIME_PLAYBACK.buildPolicy());
+		InfluenceFrame frame = new InfluenceFrame();
+		sequencer.contributeExistenceMutations(frame, timeSeconds, world);
+		WorldMutationSink sink = previewOnly
+			? WorldMutationSink.visualPreview(engine.getAnimationPlayer())
+			: worldMutationSink(world, isExportIsolated());
+		engine.applyControlMutations(frame.getWorldMutations(), sink);
 	}
 
-	private void restoreTimelineMutationSnapshot() {
-		if (timelineMutationSnapshot.isEmpty()) {
-			timelineMutationWorldKey = null;
-			return;
-		}
+	private WorldMutationSink worldMutationSink(World world, boolean exportIsolated) {
+		var engine = ctx().blockAnimationEngine();
+		if (engine == null || world == null) return WorldMutationSink.NO_OP;
+		var executor = engine.getBlockControlExecutor();
 		if (!shouldRestoreTimelineMutations()) {
-			timelineMutationSnapshot.clear();
-			timelineMutationWorldKey = null;
-			return;
+			return exportIsolated
+				? BeatBlockAuthoritativeWorldMutator.awaitingSinkFor(executor, world)
+				: BeatBlockAuthoritativeWorldMutator.sinkFor(executor, world);
 		}
-		MinecraftClient mc = MinecraftClient.getInstance();
-		World world = mc != null ? mc.world : null;
-		if (world != null && timelineMutationWorldKey != null && timelineMutationWorldKey.equals(world.getRegistryKey())) {
-			if (exportBridge.isIsolated()) {
-				BeatBlockAuthoritativeWorldMutator.restoreAuthoritativeAndAwait(
-					world,
-					Map.copyOf(timelineMutationSnapshot),
-					BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
-				);
-			} else {
-				BeatBlockAuthoritativeWorldMutator.restoreAuthoritative(world, Map.copyOf(timelineMutationSnapshot));
-			}
+		return exportIsolated
+			? BeatBlockAuthoritativeWorldMutator.awaitingJournaledSinkFor(timelineMutationJournal, executor, world)
+			: BeatBlockAuthoritativeWorldMutator.journaledSinkFor(timelineMutationJournal, executor, world);
+	}
+
+	private boolean restoreTimelineMutationSnapshot() {
+		if (timelineMutationJournal.isEmpty()) return true;
+		if (!shouldRestoreTimelineMutations()) {
+			timelineMutationJournal.discard();
+			return true;
 		}
-		timelineMutationSnapshot.clear();
-		timelineMutationWorldKey = null;
+		if (exportBridge.isIsolated()) {
+			boolean restored = BeatBlockAuthoritativeWorldMutator.restoreJournalAndAwait(
+				timelineMutationJournal,
+				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
+			);
+			return restored;
+		}
+		BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
+		return true;
 	}
 
 	private boolean shouldRestoreTimelineMutations() {

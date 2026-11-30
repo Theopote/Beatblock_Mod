@@ -88,14 +88,15 @@ public class BeatBlockUIScreen extends Screen {
 
 		ImGuiRenderer renderer = ImGuiRenderer.getInstance();
 		renderer.updateDisplaySize();
-		renderer.beginFrame();
+		if (!renderer.beginFrame()) return;
 		try {
 			PerformanceMonitor.markFrame();
 			uiManager.render();
 		} catch (Exception e) {
 			LOGGER.error("BeatBlock UI 渲染异常", e);
+		} finally {
+			renderer.endFrame();
 		}
-		renderer.endFrame();
 
 		// 与 ChronoBlocks 一致：不调用 super.render()，避免默认 Screen 绘制（如暗角/遮罩）覆盖场景
 		// ImGui 实际 GL 绘制在 RenderSystemMixin.flipFrame(HEAD) 中执行
@@ -108,7 +109,7 @@ public class BeatBlockUIScreen extends Screen {
 		BeatBlockClientDriver.stopPlayback();
 		CameraRuntime.getInstance().endBeatBlockSession();
 		restoreVanillaBackgroundMusic(client);
-		BeatBlockInputSystem.clearCache();
+		BeatBlockInputSystem.resetInputState();
 		BeatBlockWorldPick.clear();
 		BeatBlockSelectionManager.get().reset();
 		// 仅当关闭后没有其他 Screen 时恢复锁定（回到游戏视角）

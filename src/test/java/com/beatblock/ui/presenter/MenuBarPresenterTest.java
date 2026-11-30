@@ -1,10 +1,13 @@
 package com.beatblock.ui.presenter;
 
 import com.beatblock.audio.AudioLoader;
+import com.beatblock.audio.AudioPathPolicy;
+import com.beatblock.audio.PreparedAudio;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.WaveformData;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.command.AddTimelineAnimationEventCommand;
 import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
@@ -16,6 +19,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import javax.sound.sampled.AudioFormat;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
@@ -23,6 +28,8 @@ import java.util.function.Supplier;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MenuBarPresenterTest {
@@ -132,9 +139,9 @@ class MenuBarPresenterTest {
 	}
 
 	@Test
-	void defaultSaveProjectPathReadsMetadata() {
+	void defaultSaveProjectPathIgnoresUnconfirmedMetadata() {
 		timeline.setMetadata("projectPath", "D:/proj/show.osc");
-		assertEquals("D:/proj/show.osc", presenter.defaultSaveProjectPath());
+		assertEquals("", presenter.defaultSaveProjectPath());
 	}
 
 	@Test
@@ -163,19 +170,70 @@ class MenuBarPresenterTest {
 	}
 
 	@Test
-	void openProjectReportsAudioLoadFailure(@TempDir Path tempDir) throws Exception {
+	void openProjectSoftFailsUnsafeEmbeddedAudio(@TempDir Path tempDir) throws Exception {
 		Path file = tempDir.resolve("audio-failure.osc");
-		timeline.setMetadata("audioPath", "C:/missing/audio.wav");
+		Path outsideAudio = tempDir.resolveSibling("outside.wav");
+		timeline.setMetadata("audioPath", outsideAudio.toString());
 		OscProjectStore.save(file, timeline);
-		audioLoader.nextResult = false;
 
 		var result = presenter.openProject(file.toString());
 
 		assertTrue(result.ok());
 		assertEquals(com.beatblock.ui.i18n.BBTexts.get(
 			"beatblock.message.project_opened_audio_failed"), result.messageOrEmpty());
-		assertEquals("C:/missing/audio.wav", audioLoader.lastPath);
+		assertNull(audioLoader.lastPath);
+		assertNull(timeline.getMetadata("audioPath"));
 		assertFalse(presenter.isDirty());
+	}
+
+	@Test
+	void openProjectPreparesAudioAgainstOpenedFileParent(@TempDir Path tempDir) throws Exception {
+		Path projectDir = Files.createDirectory(tempDir.resolve("opened"));
+		Path file = projectDir.resolve("demo.osc");
+		Files.write(projectDir.resolve("song.wav"), new byte[]{1});
+		timeline.setMetadata("audioPath", "song.wav");
+		OscProjectStore.save(file, timeline);
+
+		var result = presenter.openProject(file.toString());
+
+		assertTrue(result.ok());
+		assertEquals("song.wav", audioLoader.lastPreparedPath);
+		assertEquals(projectDir, audioLoader.lastPreparedRoot);
+		assertEquals(1, audioLoader.commitAttempts);
+	}
+
+	@Test
+	void postCommitAudioFailureRestoresDocumentSessionAndAudio(@TempDir Path tempDir) throws Exception {
+		Path file = tempDir.resolve("demo.osc");
+		Files.write(tempDir.resolve("song.wav"), new byte[]{1});
+		timeline.setMetadata("audioPath", "song.wav");
+		OscProjectStore.save(file, timeline);
+
+		timeline.setName("PriorLiveDocument");
+		timeline.setDurationSeconds(42.0);
+		WaveformData priorWaveform = new WaveformData(new float[]{0.25f}, 42.0, 10);
+		timeline.setWaveform(priorWaveform);
+		timeline.setMetadata("projectId", "prior-id");
+		timeline.setMetadata("projectPath", tempDir.resolve("prior.osc").toString());
+		timeline.setMetadata("audioPath", "prior.wav");
+		timeline.setMetadata("audioProjectRoot", tempDir.toString());
+		ProjectSessionState.get().syncIdentity("prior-id", timeline.getMetadata("projectPath").toString());
+		com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
+		assertTrue(presenter.isDirty());
+		audioLoader.failCommit = true;
+
+		var result = presenter.openProject(file.toString());
+
+		assertFalse(result.ok());
+		assertEquals("PriorLiveDocument", timeline.getName());
+		assertEquals(42.0, timeline.getDurationSeconds(), 1e-9);
+		assertSame(priorWaveform, timeline.getWaveform());
+		assertEquals("prior-id", timeline.getMetadata("projectId"));
+		assertEquals("prior.wav", timeline.getMetadata("audioPath"));
+		assertEquals(tempDir.toString(), timeline.getMetadata("audioProjectRoot"));
+		assertEquals("prior-id", ProjectSessionState.get().projectId());
+		assertTrue(presenter.isDirty());
+		assertTrue(audioLoader.audioRestored);
 	}
 
 	@Test
@@ -240,12 +298,50 @@ class MenuBarPresenterTest {
 
 	private static final class RecordingAudioLoader extends AudioLoader {
 		String lastPath;
+		String lastPreparedPath;
+		Path lastPreparedRoot;
 		boolean nextResult;
+		boolean failCommit;
+		boolean audioRestored;
+		int commitAttempts;
 
 		@Override
 		public boolean load(String path) {
 			lastPath = path;
 			return nextResult;
+		}
+
+		@Override
+		public PreparedProjectAudio prepareProjectAudio(String rawPath, Path projectRoot) throws IOException {
+			lastPreparedPath = rawPath;
+			lastPreparedRoot = projectRoot;
+			Path resolved = AudioPathPolicy.resolveEmbedded(rawPath, projectRoot);
+			AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
+			PreparedAudio playback = new PreparedAudio(resolved, new byte[]{0, 0}, format, 1.0, null);
+			return PreparedProjectAudio.playbackOnly(playback);
+		}
+
+		@Override
+		public boolean commitPreparedProjectAudio(PreparedProjectAudio prepared) {
+			commitAttempts++;
+			if (failCommit) throw new IllegalStateException("forced audio commit failure");
+			return true;
+		}
+
+		@Override
+		public AudioSnapshot captureAudioState() {
+			return new AudioSnapshot(null, 3.0, 10.0, false, false);
+		}
+
+		@Override
+		public boolean restoreAudioState(AudioSnapshot snapshot) {
+			audioRestored = true;
+			return true;
+		}
+
+		@Override
+		public boolean clearAudio() {
+			return true;
 		}
 	}
 }

@@ -2,16 +2,31 @@ package com.beatblock.timeline.project;
 
 import com.beatblock.BeatBlock;
 import com.beatblock.audio.AudioLoader;
+import com.beatblock.audio.AudioPathPolicy;
+import com.beatblock.client.BeatBlockAuthoritativeWorldMutator;
+import com.beatblock.client.layer.BuildLayerWorldStore;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.BuildLayerWorldWritePlan;
 import com.beatblock.stage.StageManager;
+import com.beatblock.timeline.FeatureEvent;
+import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.WaveformData;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.PresenterResult;
+import com.google.gson.JsonObject;
+import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
+import java.io.IOException;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Supplier;
 
 /**
@@ -19,6 +34,8 @@ import java.util.function.Supplier;
  * MenuBar is UI; dirty gates use {@link UnsavedChangesCoordinator}.
  */
 public final class ProjectSessionController {
+
+	private static final Duration LAYER_RESTORE_TIMEOUT = Duration.ofSeconds(10);
 
 	public enum SaveRoute {
 		/** Wrote to current projectPath. */
@@ -52,14 +69,15 @@ public final class ProjectSessionController {
 	private final UnsavedChangesCoordinator unsaved;
 	private final ProjectRuntimeResetService runtimeReset;
 	private final Supplier<Timeline> timeline;
-	private final Supplier<TimelineEditor> timelineEditor;
+	private final Supplier<@Nullable TimelineEditor> timelineEditor;
 	private final Supplier<BuildLayerManager> layerManager;
 	private final Supplier<AudioLoader> audioLoader;
 	private final Supplier<@Nullable StageManager> stageManager;
+	private @Nullable BuildLayerWorldWritePlan pendingWorldWritePlan;
 
 	public ProjectSessionController(
 		Supplier<Timeline> timeline,
-		Supplier<TimelineEditor> timelineEditor,
+		Supplier<@Nullable TimelineEditor> timelineEditor,
 		Supplier<BuildLayerManager> layerManager,
 		Supplier<AudioLoader> audioLoader,
 		Supplier<@Nullable StageManager> stageManager
@@ -70,7 +88,7 @@ public final class ProjectSessionController {
 	public ProjectSessionController(
 		ProjectSessionState session,
 		Supplier<Timeline> timeline,
-		Supplier<TimelineEditor> timelineEditor,
+		Supplier<@Nullable TimelineEditor> timelineEditor,
 		Supplier<BuildLayerManager> layerManager,
 		Supplier<AudioLoader> audioLoader,
 		Supplier<@Nullable StageManager> stageManager
@@ -106,13 +124,6 @@ public final class ProjectSessionController {
 	}
 
 	public String defaultSaveProjectPath() {
-		Timeline current = timeline.get();
-		if (current != null) {
-			Object path = current.getMetadata("projectPath");
-			if (path != null && !String.valueOf(path).isBlank()) {
-				return String.valueOf(path);
-			}
-		}
 		return session.projectPathString();
 	}
 
@@ -176,10 +187,18 @@ public final class ProjectSessionController {
 			return PresenterResult.failure(BBTexts.get("beatblock.message.timeline_unavailable"));
 		}
 		String newId = UUID.randomUUID().toString();
+		pendingWorldWritePlan = null;
+		BuildLayerManager layers = layerManager.get();
+		boolean[] restoreStarted = {false};
+		boolean[] documentCommitted = {false};
 		try {
+			BuildLayerWorldStore.onProjectSwitchStarted();
 			runtimeReset.reset(ProjectRuntimeResetService.Mode.PREPARE_SWITCH);
-			BuildLayerManager layers = layerManager.get();
-			ProjectDocumentLoader.newProjectTransactional(current, layers, newId);
+			ProjectDocumentLoader.newProjectTransactional(current, layers, newId, () -> {
+				restoreStarted[0] = true;
+				restoreLayersBeforeSwap(layers);
+			});
+			documentCommitted[0] = true;
 			StageManager stages = stageManager.get();
 			if (stages != null) {
 				try {
@@ -191,15 +210,21 @@ public final class ProjectSessionController {
 			}
 			runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
 			session.markNewProject(newId);
+			BuildLayerWorldStore.onProjectReady();
 			return PresenterResult.success(BBTexts.get("beatblock.message.project_new"));
 		} catch (Exception e) {
+			if (restoreStarted[0] && !documentCommitted[0] && layers != null) {
+				layers.reapplyHiddenLayersAfterFailedSwap();
+			}
+			BuildLayerWorldStore.onProjectReady();
 			return PresenterResult.failure(BBTexts.get("beatblock.message.new_project_failed", e.getMessage()));
 		}
 	}
 
 	/**
-	 * Transactional open. Audio missing after document commit remains a soft warning.
-	 * Undo / runtime clear only after successful commit.
+	 * Transactional open. Required audio preparation happens before the live document
+	 * swap. Unsafe embedded paths soft-fail with a re-import warning; preparation or
+	 * commit failures restore the prior document, session identity and audio.
 	 */
 	public PresenterResult openProject(String rawPath) {
 		String path = rawPath != null ? rawPath.trim() : "";
@@ -210,30 +235,83 @@ public final class ProjectSessionController {
 		if (current == null) {
 			return PresenterResult.failure(BBTexts.get("beatblock.message.timeline_unavailable"));
 		}
+		BuildLayerManager layers = layerManager.get();
+		boolean[] restoreStarted = {false};
+		boolean[] documentCommitted = {false};
+		boolean[] audioCommitAttempted = {false};
+		JsonObject previousRoot = null;
+		LiveDocumentSnapshot previousDocument = null;
+		AudioLoader.AudioSnapshot previousAudioState = null;
+		BuildLayerWorldWritePlan previousPendingWorldWritePlan = pendingWorldWritePlan;
+		String previousSessionPath = session.projectPathString();
+		String previousProjectId = session.projectId();
+		boolean previouslyDirty = session.isDirty();
 		try {
-			// Cancel live gesture before commit, but do not clear Undo until success.
-			TimelineEditor editor = timelineEditor.get();
-			if (editor != null) {
-				editor.cancelLiveDocumentPreview();
+			BuildLayerWorldStore.onProjectSwitchStarted();
+			pendingWorldWritePlan = null;
+			Path opened = Path.of(path).toAbsolutePath().normalize();
+			JsonObject candidate = OscProjectStore.readRoot(opened);
+			String referencedAudio = candidate.has("audioPath") && !candidate.get("audioPath").isJsonNull()
+				? candidate.get("audioPath").getAsString()
+				: "";
+			Path projectRoot = opened.getParent();
+			if (projectRoot == null) {
+				throw new IllegalStateException("工程文件没有父目录");
 			}
-			BuildLayerManager layers = layerManager.get();
-			var open = ProjectDocumentLoader.openTransactional(Path.of(path), current, layers);
-			OscProjectStore.LoadedProject loaded = open.loaded();
-			runtimeReset.reset(ProjectRuntimeResetService.Mode.PREPARE_SWITCH);
-			applyLoadedIdentity(current, loaded);
-			boolean audioLoadFailed = loadReferencedAudio(loaded.getAudioPath());
-			runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
-			if (layers != null) {
+
+			previousRoot = OscProjectStore.toRoot(current, layers,
+				stringMeta(current, "projectPath"), stringMeta(current, "projectId"));
+			previousDocument = captureLiveDocument(current);
+			AudioLoader loader = audioLoader.get();
+			if (loader != null) previousAudioState = loader.captureAudioState();
+
+			AudioLoader.PreparedProjectAudio preparedAudio = null;
+			boolean audioSoftFailure = false;
+			if (loader != null && !referencedAudio.isBlank()) {
 				try {
-					layers.applyPersistedWorldState(BuildLayerManager.currentWorld());
-				} catch (Throwable error) {
-					BeatBlock.LOGGER.debug("Skip applyPersistedWorldState after project open", error);
+					preparedAudio = loader.prepareProjectAudio(referencedAudio, projectRoot);
+				} catch (AudioPathPolicy.PolicyException unsafe) {
+					audioSoftFailure = true;
+					BeatBlock.LOGGER.warn("BeatBlock: refused unsafe embedded audio path={} project={} reason={}",
+						referencedAudio, opened, unsafe.getMessage());
 				}
 			}
-			Path opened = Path.of(path).toAbsolutePath().normalize();
+
+			runtimeReset.reset(ProjectRuntimeResetService.Mode.PREPARE_SWITCH);
+			var open = ProjectDocumentLoader.openTransactional(opened, current, layers, () -> {
+				restoreStarted[0] = true;
+				restoreLayersBeforeSwap(layers);
+			});
+			documentCommitted[0] = true;
+			OscProjectStore.LoadedProject loaded = open.loaded();
+			applyLoadedIdentity(current, loaded);
+			current.setMetadata(AudioPathPolicy.PROJECT_AUDIO_ROOT_METADATA, projectRoot.toString());
+			current.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, null);
+			if (audioSoftFailure || referencedAudio.isBlank()) {
+				audioCommitAttempted[0] = true;
+				if (loader != null && !loader.clearAudio()) {
+					throw new IllegalStateException("MusicPlayer 不可用，无法清理上一个工程音频");
+				}
+				if (audioSoftFailure) current.setMetadata("audioPath", null);
+			} else if (preparedAudio != null) {
+				audioCommitAttempted[0] = true;
+				if (!loader.commitPreparedProjectAudio(preparedAudio)) {
+					throw new IllegalStateException("工程音频提交失败");
+				}
+			}
+
+			runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
+			World world = BuildLayerManager.currentWorld();
+			pendingWorldWritePlan = layers != null
+				? layers.previewPersistedWorldState(world)
+				: null;
+			if (pendingWorldWritePlan != null && pendingWorldWritePlan.isEmpty()) {
+				pendingWorldWritePlan = null;
+			}
 			session.syncIdentity(loaded.getProjectId(), opened.toString());
 			session.markOpened(opened);
-			if (audioLoadFailed) {
+			BuildLayerWorldStore.onProjectReady();
+			if (audioSoftFailure) {
 				return PresenterResult.success(BBTexts.get("beatblock.message.project_opened_audio_failed"));
 			}
 			if (loaded.hasBrokenReferences()) {
@@ -242,13 +320,154 @@ public final class ProjectSessionController {
 					loaded.getTargetIntegrity().danglingReferenceCount()));
 			}
 			return PresenterResult.success(BBTexts.get("beatblock.message.project_opened"));
-		} catch (Exception e) {
+		} catch (IOException | RuntimeException e) {
+			if (documentCommitted[0] && previousRoot != null) {
+				try {
+					OscProjectStore.applyRoot(OscProjectStore.copyRoot(previousRoot), layers, current);
+				} catch (IOException | RuntimeException restoreFailure) {
+					e.addSuppressed(restoreFailure);
+				}
+			}
+			if (restoreStarted[0] && previousDocument != null) {
+				try {
+					restoreLiveDocument(current, previousDocument);
+				} catch (RuntimeException restoreFailure) {
+					e.addSuppressed(restoreFailure);
+				}
+			}
+			if (layers != null && restoreStarted[0]) {
+				layers.reapplyHiddenLayersAfterFailedSwap();
+			}
+			if (audioCommitAttempted[0]) {
+				AudioLoader loader = audioLoader.get();
+				try {
+					if (loader != null && !loader.restoreAudioState(previousAudioState)) {
+						throw new IllegalStateException("无法恢复上一个工程音频");
+					}
+				} catch (RuntimeException restoreFailure) {
+					e.addSuppressed(restoreFailure);
+				}
+			}
+			pendingWorldWritePlan = previousPendingWorldWritePlan;
+			session.syncIdentity(previousProjectId, previousSessionPath.isBlank() ? null : previousSessionPath);
+			if (previouslyDirty) {
+				session.markDocumentEdited();
+			} else {
+				session.markClean();
+			}
+			BuildLayerWorldStore.onProjectReady();
 			return PresenterResult.failure(BBTexts.get("beatblock.message.open_failed", e.getMessage()));
+		}
+	}
+
+	private record LiveDocumentSnapshot(
+		Map<String, Object> metadata,
+		@Nullable WaveformData waveform,
+		Map<String, FeatureTrack> featureTracks,
+		Map<String, WaveformData> stemWaveforms
+	) {}
+
+	private static LiveDocumentSnapshot captureLiveDocument(Timeline timeline) {
+		Map<String, FeatureTrack> features = new LinkedHashMap<>();
+		for (FeatureTrack track : timeline.getFeatureTracks().values()) {
+			FeatureTrack copy = new FeatureTrack(track.getKey(), track.getLabel());
+			for (FeatureEvent event : track.getEvents()) {
+				copy.addEvent(new FeatureEvent(event.getTimeSeconds(), event.getEnergy()));
+			}
+			features.put(track.getKey(), copy);
+		}
+		Map<String, WaveformData> stemWaveforms = new LinkedHashMap<>();
+		for (String key : timeline.getStemWaveformKeys()) {
+			stemWaveforms.put(key, timeline.getStemWaveform(key));
+		}
+		return new LiveDocumentSnapshot(
+			new LinkedHashMap<>(timeline.getMetadata()),
+			timeline.getWaveform(),
+			features,
+			stemWaveforms
+		);
+	}
+
+	private static void restoreLiveDocument(Timeline timeline, LiveDocumentSnapshot snapshot) {
+		for (String key : timeline.getMetadata().keySet()) {
+			timeline.setMetadata(key, null);
+		}
+		for (Map.Entry<String, Object> entry : snapshot.metadata().entrySet()) {
+			timeline.setMetadata(entry.getKey(), entry.getValue());
+		}
+		timeline.setWaveform(snapshot.waveform());
+		timeline.clearFeatureTracks();
+		for (FeatureTrack track : snapshot.featureTracks().values()) {
+			for (FeatureEvent event : track.getEvents()) {
+				timeline.addFeatureEvent(track.getKey(), track.getLabel(),
+					new FeatureEvent(event.getTimeSeconds(), event.getEnergy()));
+			}
+		}
+		for (String key : timeline.getStemWaveformKeys()) {
+			if (!snapshot.stemWaveforms().containsKey(key)) timeline.setStemWaveform(key, null);
+		}
+		for (Map.Entry<String, WaveformData> entry : snapshot.stemWaveforms().entrySet()) {
+			timeline.setStemWaveform(entry.getKey(), entry.getValue());
+		}
+		timeline.sortAll();
+	}
+
+	private void restoreLayersBeforeSwap(@Nullable BuildLayerManager layers) {
+		if (layers == null) return;
+		try {
+			BeatBlockAuthoritativeWorldMutator.awaitFutureOrThrow(
+				layers.restoreHiddenLayersForProjectSwitch(),
+				LAYER_RESTORE_TIMEOUT,
+				"layer-project-switch"
+			);
+		} catch (InterruptedException e) {
+			Thread.currentThread().interrupt();
+			throw new IllegalStateException("Interrupted while restoring hidden build layers before project switch", e);
+		} catch (TimeoutException | ExecutionException e) {
+			throw new IllegalStateException("Failed to restore hidden build layers before project switch", e);
+		}
+	}
+
+	public @Nullable BuildLayerWorldWritePlan pendingWorldWritePlan() {
+		return pendingWorldWritePlan;
+	}
+
+	public PresenterResult confirmPendingWorldWrite() {
+		BuildLayerWorldWritePlan preview = pendingWorldWritePlan;
+		if (preview == null) {
+			return PresenterResult.failure(BBTexts.get("beatblock.message.world_write_not_pending"));
+		}
+		BuildLayerManager layers = layerManager.get();
+		World world = BuildLayerManager.currentWorld();
+		if (layers == null || world == null || !layers.confirmPersistedWorldState(world, preview)) {
+			pendingWorldWritePlan = null;
+			return PresenterResult.failure(BBTexts.get("beatblock.message.world_write_scope_changed"));
+		}
+		try {
+			if (!layers.applyPersistedWorldState(world)) {
+				layers.clearPersistedWorldStateConfirmation();
+				return PresenterResult.failure(BBTexts.get("beatblock.message.world_write_scope_changed"));
+			}
+			pendingWorldWritePlan = null;
+			return PresenterResult.success(BBTexts.get("beatblock.message.world_write_applied"));
+		} catch (RuntimeException e) {
+			layers.clearPersistedWorldStateConfirmation();
+			pendingWorldWritePlan = null;
+			return PresenterResult.failure(BBTexts.get("beatblock.message.world_write_failed", e.getMessage()));
+		}
+	}
+
+	public void cancelPendingWorldWrite() {
+		pendingWorldWritePlan = null;
+		BuildLayerManager layers = layerManager.get();
+		if (layers != null) {
+			layers.clearPersistedWorldStateConfirmation();
 		}
 	}
 
 	/** Close BeatBlock after unsaved gate: shared runtime cleanup then UI callback. */
 	public void closeBeatBlock(Runnable onCloseUi) {
+		pendingWorldWritePlan = null;
 		runtimeReset.reset(ProjectRuntimeResetService.Mode.CLOSE_UI);
 		if (onCloseUi != null) {
 			onCloseUi.run();
@@ -267,31 +486,18 @@ public final class ProjectSessionController {
 		current.setMarkers(loaded.getMarkers());
 	}
 
-	private boolean loadReferencedAudio(String audioPath) {
-		if (audioPath == null || audioPath.isBlank()) {
-			return false;
-		}
-		if (!isLoadableLocalAudioPath(audioPath)) {
-			return true;
-		}
-		AudioLoader loader = audioLoader.get();
-		return loader == null || !loader.load(audioPath);
-	}
-
 	private static String stringMeta(Timeline timeline, String key) {
 		Object v = timeline.getMetadata(key);
 		return v != null ? String.valueOf(v).trim() : "";
 	}
 
-	/** 仅尝试加载本地/可解码音频；跳过 golden:// 等测试占位 scheme。 */
+	/** 仅接受可转换的本地路径或本地 file: URI；UNC/远程 scheme 由中央策略拒绝。 */
 	public static boolean isLoadableLocalAudioPath(String path) {
-		if (path == null || path.isBlank()) return false;
-		String trimmed = path.trim();
-		int scheme = trimmed.indexOf("://");
-		if (scheme > 0) {
-			String schemeName = trimmed.substring(0, scheme).toLowerCase();
-			return "file".equals(schemeName);
+		try {
+			AudioPathPolicy.parseLocalPath(path);
+			return true;
+		} catch (AudioPathPolicy.PolicyException | RuntimeException ex) {
+			return false;
 		}
-		return true;
 	}
 }

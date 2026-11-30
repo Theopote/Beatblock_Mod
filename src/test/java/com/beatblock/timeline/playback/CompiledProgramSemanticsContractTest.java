@@ -186,11 +186,11 @@ class CompiledProgramSemanticsContractTest {
 				) {}
 
 				@Override
-				public void captureTimelineMutationOriginalState(
-					net.minecraft.world.World world,
-					BlockPos pos,
-					net.minecraft.block.BlockState currentState
-				) {}
+				public com.beatblock.engine.WorldMutationSink worldMutationSink(
+					net.minecraft.world.World world, boolean exportIsolated
+				) {
+					return com.beatblock.engine.WorldMutationSink.NO_OP;
+				}
 			},
 			() -> false
 		);
@@ -200,6 +200,62 @@ class CompiledProgramSemanticsContractTest {
 			java.util.Set.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0)),
 			scheduledBlocks(engine)
 		);
+	}
+
+	@Test
+	void stageEventDispatcherBuildUsesCompiledBlockCountAfterLiveMutation() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"build-target", "Build Target", List.of(
+				new BlockPos(0, 64, 0), new BlockPos(1, 64, 0))));
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 2.0, "build", "build-target", 1f,
+			Map.of("actionMode", "BUILD", "buildMode", "wall")));
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compileForPlayback(
+			timeline, engine, engine.getBuildLayerManager());
+		CompiledStageEvent compiled = snapshot.compiledStageEvents().getFirst();
+		engine.getStageObjectSystem().clear();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"build-target", "Replacement", List.of(new BlockPos(9, 64, 9))));
+
+		com.beatblock.runtime.BeatBlockContext context = com.beatblock.runtime.BeatBlockContext.builder()
+			.blockAnimationEngine(engine)
+			.build();
+		int[] reportedBlocks = {-1};
+		var dispatcher = new com.beatblock.client.StageEventDispatcher(
+			new com.beatblock.client.StageEventDispatcher.Host() {
+				@Override
+				public com.beatblock.runtime.BeatBlockContext ctx() {
+					return context;
+				}
+
+				@Override
+				public CompiledStageEvent resolveCompiled(TimelineAnimationEvent event) {
+					return compiled;
+				}
+
+				@Override
+				public void recordActionReport(
+					TimelineAnimationEvent event, int mutationCount, String status, String detail
+				) {
+					reportedBlocks[0] = mutationCount;
+				}
+
+				@Override
+				public com.beatblock.engine.WorldMutationSink worldMutationSink(
+					net.minecraft.world.World world, boolean exportIsolated
+				) {
+					return com.beatblock.engine.WorldMutationSink.NO_OP;
+				}
+			},
+			() -> false
+		);
+
+		dispatcher.apply(compiled.event(), compiled, true,
+			snapshot.referenceBeatTimesSeconds(), snapshot.bpm());
+		assertEquals(2, reportedBlocks[0]);
+		assertEquals(2, engine.getBuildSequencer().getActiveInstances().getFirst().getTotalBlocks());
 	}
 
 	private static java.util.Set<BlockPos> scheduledBlocks(BlockAnimationEngine engine) {

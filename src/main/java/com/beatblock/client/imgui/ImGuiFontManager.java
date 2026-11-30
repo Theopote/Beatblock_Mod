@@ -49,7 +49,6 @@ public final class ImGuiFontManager {
 	/** 模组内置字体（系统字体不可用时） */
 	private static final String[] BUNDLED_FONT_PATHS = {
 		"/assets/beatblock/fonts/NotoSansSC-Regular.ttf",
-		"/assets/beatblock/fonts/SimHei.ttf",
 	};
 
 	private static final String ICON_FONT_PATH = "/assets/beatblock/fonts/BeatBlock.ttf";

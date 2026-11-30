@@ -12,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 class BeatmapAnalysisCacheTest {
 	@TempDir Path tempDir;
@@ -23,6 +24,25 @@ class BeatmapAnalysisCacheTest {
 		BeatmapAnalysisCache.cleanupDemucsStemArtifacts(
 			beatmapWithStem("../outside.wav"), cacheDir.resolve("song.beatmap"));
 		assertTrue(Files.exists(outside));
+	}
+
+	@Test
+	void cleanupRefusesEscapingSymlink() throws Exception {
+		Path cacheDir = Files.createDirectory(tempDir.resolve("cache"));
+		Path outside = Files.writeString(tempDir.resolve("outside.wav"), "content");
+		Path link = cacheDir.resolve("stem.wav");
+		try {
+			Files.createSymbolicLink(link, outside);
+		} catch (UnsupportedOperationException | java.io.IOException | SecurityException ex) {
+			assumeTrue(false, "symbolic links are unavailable: " + ex.getMessage());
+			return;
+		}
+
+		BeatmapAnalysisCache.cleanupDemucsStemArtifacts(
+			beatmapWithStem("stem.wav"), cacheDir.resolve("song.beatmap"));
+
+		assertTrue(Files.exists(outside));
+		assertTrue(Files.exists(link));
 	}
 
 	@Test

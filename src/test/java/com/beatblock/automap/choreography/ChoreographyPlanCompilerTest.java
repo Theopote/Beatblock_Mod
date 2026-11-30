@@ -3,6 +3,10 @@ package com.beatblock.automap.choreography;
 import com.beatblock.automap.AutoMapConfig;
 import com.beatblock.automap.AutoMapRule;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.BuildSequenceMode;
+import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.timeline.CameraKeyframe;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.GlobalEvent;
@@ -13,15 +17,39 @@ import com.beatblock.timeline.playback.GlobalEventPayload;
 import com.beatblock.timeline.playback.GlobalEventPayloadCodec;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.project.golden.GoldenProjectEventCounts;
+import com.beatblock.timeline.generation.PacingMode;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @WithBeatBlockContext
 class ChoreographyPlanCompilerTest {
+
+	@Test
+	void compileAllThreadsLayerManagerIntoBuildCompilation() {
+		StageObjectSystem stages = new StageObjectSystem();
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		var layer = layers.createFromSelection("Reveal", List.of(new BlockPos(0, 64, 0)));
+		assertNotNull(layer);
+		BuildSequencePlan sequence = new BuildSequencePlan(
+			layer.getId(), layer.getStageObjectId(), 1.0, 5.0,
+			BuildSequenceMode.WALL, PacingMode.FIXED_INTERVAL, false);
+		ChoreographyPlan plan = ChoreographyPlan.empty().withBuildSequences(List.of(sequence));
+		Timeline timeline = Timeline.createDefault();
+
+		var result = ChoreographyPlanCompiler.compileAll(
+			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+
+		assertEquals(1, result.buildEvents());
+		assertEquals(1, timeline.getBuildReverseEvents().size());
+		assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
+		assertNotNull(layer.getBoundClipId());
+	}
 
 	@Test
 	void compilesPerFeatureTargetsFromPlanStageRoles() {

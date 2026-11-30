@@ -157,7 +157,7 @@ class BuildSequencerTest {
 	}
 
 	@Test
-	void advancesPlacedCountEvenWhenChunksNotLoaded() {
+	void queuesPlacementsWhenChunksNotLoaded() {
 		sequencer.setExecutionPolicy(BuildExecutionPolicy.REALTIME);
 		BlockPos p0 = new BlockPos(0, 64, 0);
 		BlockPos p1 = new BlockPos(1, 64, 0);
@@ -170,7 +170,8 @@ class BuildSequencerTest {
 
 		assertEquals(2, instance.getPlacedCount());
 		assertTrue(instance.isFinished());
-		assertTrue(frame.getWorldMutations().isEmpty());
+		assertEquals(2, frame.getWorldMutations().size());
+		assertEquals(Blocks.STONE.getDefaultState(), frame.getWorldMutations().getFirst().toState());
 		assertTrue(sequencer.getActiveInstances().isEmpty());
 	}
 

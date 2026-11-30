@@ -69,10 +69,6 @@ public final class CameraViewCaptureService {
 		if (pose == null) {
 			return CaptureResult.fail(BBTexts.get("beatblock.camera.no_camera"));
 		}
-		CommandManager commands = editor.getCommandManager();
-		if (commands == null) {
-			return CaptureResult.fail(BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
-		}
 		double playhead = editor.getClock().getCurrentTimeSeconds();
 		return createPathClipWithKeyframe(timeline, editor, playhead, pose);
 	}
@@ -90,10 +86,6 @@ public final class CameraViewCaptureService {
 		}
 		if (pose == null) {
 			return CaptureResult.fail(BBTexts.get("beatblock.camera.no_camera"));
-		}
-		CommandManager commands = editor.getCommandManager();
-		if (commands == null) {
-			return CaptureResult.fail(BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
 		}
 		Clip selected = resolveSelectedCameraClip(timeline, editor.getSelectionState());
 		if (selected == null) {

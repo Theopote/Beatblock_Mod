@@ -1,7 +1,15 @@
 package com.beatblock.audio;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import javax.sound.sampled.AudioFormat;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -13,6 +21,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MusicPlayerTest {
 
+	@TempDir
+	Path temp;
+
 	@Test
 	void loadAudioRejectsBlankPath() {
 		MusicPlayer player = new MusicPlayer();
@@ -21,6 +32,119 @@ class MusicPlayerTest {
 		assertFalse(player.loadAudio("  "));
 		assertEquals("未提供音频路径", player.getLastLoadError());
 		assertNull(player.getLoadedAudioPath());
+	}
+
+	@Test
+	void embeddedAudioRequiresProjectRoot() {
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> {});
+
+		assertFalse(player.loadEmbeddedAudio("audio.wav", null));
+		assertEquals("工程音频目录不可用", player.getLastLoadError());
+		assertTrue(workers.isEmpty());
+		assertNull(player.getLoadedAudioPath());
+	}
+
+	@Test
+	void staleAsyncCompletionCannotReplaceNewerRequest() throws Exception {
+		Path first = Files.write(temp.resolve("first.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("second.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		List<Path> installed = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> installed.add(audio.path()));
+
+		assertTrue(player.loadAudio(first.toString()));
+		assertTrue(player.loadAudio(second.toString()));
+		workers.remove(0).run();
+		assertTrue(installed.isEmpty());
+		assertTrue(player.isLoading());
+		workers.remove(0).run();
+
+		assertEquals(List.of(second), installed);
+		assertEquals(second.toString(), player.getLoadedAudioPath());
+	}
+
+	@Test
+	void failedPreparationPreservesCurrentlyInstalledAudio() throws Exception {
+		Path first = Files.write(temp.resolve("first.wav"), new byte[]{1});
+		Path broken = Files.write(temp.resolve("broken.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AtomicInteger installs = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> {
+				if (path.equals(broken)) throw new IOException("decode failed");
+				return prepared(path);
+			});
+		MusicPlayer player = new MusicPlayer(service, audio -> installs.incrementAndGet());
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		PreparedAudio current = player.getPreparedAudio();
+		assertTrue(player.loadAudio(broken.toString()));
+		workers.remove(0).run();
+
+		assertEquals(1, installs.get());
+		assertEquals(first, player.getLoadedAudioPath() != null ? Path.of(player.getLoadedAudioPath()) : null);
+		assertEquals(current, player.getPreparedAudio());
+		assertEquals("decode failed", player.getLastLoadError());
+	}
+
+	@Test
+	void playAndSeekQueueWorkWithoutDecodingOnCallerThread() throws Exception {
+		Path audio = Files.write(temp.resolve("audio.wav"), new byte[]{1});
+		List<Runnable> workers = new ArrayList<>();
+		AtomicInteger decodes = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> {
+				decodes.incrementAndGet();
+				return prepared(path);
+			});
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadEmbeddedAudio("audio.wav", temp));
+		player.setDurationSeconds(10.0);
+		player.setCurrentTimeSeconds(4.0);
+		player.play();
+
+		assertEquals(0, decodes.get());
+		assertEquals(1, workers.size());
+		assertTrue(player.isLoading());
+		workers.remove(0).run();
+		assertEquals(1, decodes.get());
+		assertEquals(4.0, player.getCurrentTimeSeconds(), 1e-6);
+		assertTrue(player.isPlaying());
+	}
+
+	@Test
+	void backendInstallFailurePreservesPreparedAudio() throws Exception {
+		Path first = Files.write(temp.resolve("first.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("second.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AtomicInteger installs = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> {
+			if (installs.incrementAndGet() > 1) throw new IllegalStateException("backend failed");
+		});
+
+		player.loadAudio(first.toString());
+		workers.remove(0).run();
+		PreparedAudio current = player.getPreparedAudio();
+		player.loadAudio(second.toString());
+		workers.remove(0).run();
+
+		assertEquals(current, player.getPreparedAudio());
+		assertEquals(Path.of(first.toString()), Path.of(player.getLoadedAudioPath()));
+		assertTrue(player.getLastLoadError().contains("backend failed"));
+	}
+
+	private static PreparedAudio prepared(Path path) {
+		AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
+		return new PreparedAudio(path, new byte[]{0, 0}, format, 10.0, null);
 	}
 
 	@Test

@@ -71,9 +71,7 @@ public record BuildProgressDigest(
 	) {
 		TimelineAnimationEvent event = compiled.event();
 		CompiledStageTarget target = compiled.target();
-		List<BlockPos> blocks = target != null ? target.blocks() : List.of();
-		int total = blocks.size();
-		if (total <= 0) {
+		if (target == null || target.blocks().isEmpty()) {
 			return new BuildProgressDigest(
 				event.getTargetObjectId(),
 				event.getEventId(),
@@ -82,26 +80,8 @@ public record BuildProgressDigest(
 				"empty"
 			);
 		}
-
-		String buildModeRaw = "wall";
-		boolean dissolve = false;
-		var payload = event.getPayload();
-		if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
-			buildModeRaw = build.buildMode();
-			dissolve = build.dissolve();
-		}
-
-		List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
-			blocks,
-			BuildSequenceMode.fromValue(buildModeRaw),
-			target.center(),
-			event,
-			target.id()
-		);
-		if (dissolve) {
-			ordered = new java.util.ArrayList<>(ordered);
-			java.util.Collections.reverse(ordered);
-		}
+		List<BlockPos> ordered = orderedBlocksForBuild(compiled);
+		int total = ordered.size();
 
 		double start = event.getTimeSeconds();
 		double end = start + Math.max(0.05, event.getDurationSeconds());
@@ -118,6 +98,33 @@ public record BuildProgressDigest(
 		completed = Math.max(0, Math.min(total, completed));
 		String hash = hashVisiblePrefix(ordered, completed);
 		return new BuildProgressDigest(event.getTargetObjectId(), event.getEventId(), completed, total, hash);
+	}
+
+	private static List<BlockPos> orderedBlocksForBuild(CompiledStageEvent compiled) {
+		if (!compiled.orderedBlocks().isEmpty()) {
+			return compiled.orderedBlocks();
+		}
+		TimelineAnimationEvent event = compiled.event();
+		CompiledStageTarget target = compiled.target();
+		if (target == null) return List.of();
+		String buildModeRaw = "wall";
+		boolean dissolve = false;
+		if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
+			buildModeRaw = build.buildMode();
+			dissolve = build.dissolve();
+		}
+		List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
+			target.blocks(),
+			BuildSequenceMode.fromValue(buildModeRaw),
+			target.center(),
+			event,
+			target.id()
+		);
+		if (dissolve) {
+			ordered = new java.util.ArrayList<>(ordered);
+			java.util.Collections.reverse(ordered);
+		}
+		return ordered;
 	}
 
 	static String hashVisiblePrefix(List<BlockPos> ordered, int completed) {

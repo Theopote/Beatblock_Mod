@@ -2,6 +2,8 @@ package com.beatblock.timeline.rendering;
 
 import com.beatblock.BeatBlock;
 import com.beatblock.runtime.BeatBlockContext;
+import com.beatblock.audio.AudioPathPolicy;
+import com.beatblock.audio.StemMixer;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.generation.AnimationDropTargetResolver;
@@ -17,8 +19,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.nio.file.Path;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -381,45 +386,47 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 	 */
 	private void bindStemAudioIfDemucsInternal(com.beatblock.audio.beatmap.Beatmap beatmap) {
 		if (ctx().stemMixer() == null) return;
-		Objects.requireNonNull(ctx().stemMixer()).clearStems();
-
-		if (beatmap == null || !beatmap.meta.hasStemSeparation()) return;
+		StemMixer mixer = Objects.requireNonNull(ctx().stemMixer());
+		if (beatmap == null || !beatmap.meta.hasStemSeparation()) {
+			mixer.clearStems();
+			return;
+		}
 		if (beatmap.beatmapFilePath == null || beatmap.meta.stems() == null) return;
 
-		java.nio.file.Path beatmapDir = beatmap.beatmapFilePath.getParent();
+		Path beatmapDir = beatmap.beatmapFilePath.getParent();
 		if (beatmapDir == null) return;
 
-		var stems = beatmap.meta.stems();
-		boolean anyLoaded = false;
-		int loadedCount = 0;
-		for (java.util.Map.Entry<String, String> entry : stems.entrySet()) {
+		// Validate every path before any mixer state is destroyed. Real-path checks
+		// reject escaping symlinks/junctions as well as lexical ../ traversal.
+		Map<String, Path> resolvedStems = new LinkedHashMap<>();
+		for (Map.Entry<String, String> entry : beatmap.meta.stems().entrySet()) {
 			String stemKey = entry.getKey();
-			if (stemKey == null) continue;
 			String relativePath = entry.getValue();
-			if (relativePath == null || relativePath.isBlank()) continue;
-			java.nio.file.Path stemPath = beatmapDir.resolve(relativePath).normalize();
-			if (java.nio.file.Files.isRegularFile(stemPath)) {
-				if (Objects.requireNonNull(ctx().stemMixer()).loadStem(stemKey, stemPath)) {
-					anyLoaded = true;
-					loadedCount++;
-				}
-			} else {
-				LOGGER.warn("BeatBlock TimelineRenderer: stem WAV not found key={} path={}", stemKey, stemPath);
+			if (stemKey == null || relativePath == null || relativePath.isBlank()) {
+				LOGGER.warn("BeatBlock TimelineRenderer: invalid stem metadata key={} path={}", stemKey, relativePath);
+				return;
+			}
+			try {
+				resolvedStems.put(stemKey, AudioPathPolicy.resolveStem(relativePath, beatmapDir));
+			} catch (Exception ex) {
+				LOGGER.warn("BeatBlock TimelineRenderer: refused stem key={} path={} reason={}",
+					stemKey, relativePath, ex.getMessage());
+				return;
 			}
 		}
 
-		if (anyLoaded) {
-			LOGGER.info("BeatBlock TimelineRenderer: StemMixer loaded {} stems", loadedCount);
+		mixer.loadStemsAsync(resolvedStems, beatmapDir, loaded -> {
+			if (!loaded) {
+				LOGGER.warn("BeatBlock TimelineRenderer: stem metadata present but no stems were replaced");
+				return;
+			}
+			LOGGER.info("BeatBlock TimelineRenderer: StemMixer loaded {} stems", resolvedStems.size());
 			var musicPlayer = ctx().musicPlayer();
 			if (musicPlayer != null) {
 				double syncTime = musicPlayer.getCurrentTimeSeconds();
-				if (musicPlayer.isPlaying()) {
-					musicPlayer.pause();
-				}
-				Objects.requireNonNull(ctx().stemMixer()).setCurrentTimeSeconds(syncTime);
+				if (musicPlayer.isPlaying()) musicPlayer.pause();
+				mixer.setCurrentTimeSeconds(syncTime);
 			}
-		} else {
-			LOGGER.warn("BeatBlock TimelineRenderer: stem metadata present but no stems were loaded successfully");
-		}
+		});
 	}
 }

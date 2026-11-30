@@ -2,8 +2,11 @@ package com.beatblock.timeline.playback;
 
 import com.beatblock.client.camera.TimelineCameraEvaluator;
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.BlockBuildOrder;
+import com.beatblock.engine.BuildSequenceMode;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.camera.CameraViewMath;
+import com.beatblock.engine.layer.BlockEntitySnapshotCodec;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.EventType;
@@ -11,11 +14,14 @@ import com.beatblock.timeline.GlobalEvent;
 import com.beatblock.timeline.MarkerType;
 import com.beatblock.timeline.ReferenceBeatResolver;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.generation.StepBurstEventFactory;
 import com.beatblock.timeline.payload.StageEventPayload;
+import net.minecraft.block.BlockState;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import org.jspecify.annotations.Nullable;
 
@@ -23,6 +29,7 @@ import java.lang.reflect.Array;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -49,7 +56,7 @@ public final class TimelineCompiler {
 		@Nullable Timeline document,
 		@Nullable BlockAnimationEngine engine
 	) {
-		return compile(document, engine, null);
+		return compile(document, engine, engine != null ? engine.getBuildLayerManager() : null);
 	}
 
 	/**
@@ -170,11 +177,12 @@ public final class TimelineCompiler {
 			compileCameraTrack(document.getTrack(Timeline.TRACK_ID_CAMERA), skipSelection.eventIds());
 		events = expandUnresolvedStepEvents(events, engine, cameraTrack, bpm, referenceBeats);
 
+		List<CompiledBuildLayer> buildLayers = compileBuildLayers(layerManager);
 		CompiledTimelineSnapshot snapshot = new CompiledTimelineSnapshot(
 			events,
-			compileStageEvents(events, engine),
+			compileStageEvents(events, engine, layerManager, buildLayers, policy),
 			cameraTrack,
-			compileBuildLayers(layerManager),
+			buildLayers,
 			compileMarkers(document),
 			compileGlobalEvents(document),
 			compileAudio(document),
@@ -328,31 +336,100 @@ public final class TimelineCompiler {
 
 	private static List<CompiledStageEvent> compileStageEvents(
 		List<TimelineAnimationEvent> events,
-		@Nullable BlockAnimationEngine engine
+		@Nullable BlockAnimationEngine engine,
+		@Nullable BuildLayerManager layerManager,
+		List<CompiledBuildLayer> buildLayers,
+		CompilePolicy policy
 	) {
+		Map<String, CompiledBuildLayer> layersById = new LinkedHashMap<>();
+		for (CompiledBuildLayer layer : buildLayers) {
+			if (layer != null) {
+				layersById.put(layer.layerId(), layer);
+			}
+		}
 		List<CompiledStageEvent> compiled = new ArrayList<>(events.size());
 		long sequence = 0;
 		for (TimelineAnimationEvent event : events) {
 			var definition = engine != null
 				? engine.getAnimationLibrary().get(event.getAnimationTypeId())
 				: null;
-			RuntimeStageObject source = engine != null
-				? engine.getStageObjectSystem().get(event.getTargetObjectId())
-				: null;
-			CompiledStageTarget target = null;
-			if (source != null) {
-				target = new CompiledStageTarget(
-					source.getId(),
-					source.getName(),
-					source.getBlocks(),
-					source.getCenter(),
-					source.getGroupSpec().getSortingStrategy(),
-					source.getGroupSpec().getStaggerDelaySeconds()
-				);
+			StageEventPayload payload = event.getPayload();
+			String layerId = payload instanceof StageEventPayload.Build build ? build.layerId() : null;
+			CompiledBuildLayer frozenLayer = layerId != null ? layersById.get(layerId) : null;
+			RuntimeStageObject source = null;
+			if (layerId != null && layerManager != null) {
+				BuildLayer layer = layerManager.get(layerId);
+				if (layer != null) {
+					source = layer.getStageObject();
+				}
 			}
-			compiled.add(new CompiledStageEvent(event, definition, target, sequence++));
+			if (source == null && engine != null) {
+				source = engine.getStageObjectSystem().get(event.getTargetObjectId());
+			}
+			if (policy == CompilePolicy.STRICT && layerId != null && frozenLayer == null) {
+				throw new TimelineCompilationException(
+					"Missing frozen build layer for event " + event.getEventId() + ": " + layerId);
+			}
+
+			CompiledStageTarget target = compileStageTarget(source);
+			List<BlockPos> orderedBlocks = target != null ? target.blocks() : List.of();
+			if (event.getActionMode() != TimelineAnimationActionMode.ANIMATE
+				&& policy == CompilePolicy.STRICT) {
+				if (target == null) {
+					throw new TimelineCompilationException(
+						"Missing frozen target for event " + event.getEventId()
+							+ " (" + event.getActionMode() + ")");
+				}
+				if (target.blocks().isEmpty()) {
+					throw new TimelineCompilationException(
+						"Empty frozen target for event " + event.getEventId()
+							+ " (" + event.getActionMode() + ")");
+				}
+			}
+
+			if (payload instanceof StageEventPayload.Build build) {
+				BuildSequenceMode mode = BuildSequenceMode.fromValue(build.buildMode());
+				if (frozenLayer != null) {
+					if (policy == CompilePolicy.STRICT) {
+						for (BlockPos pos : frozenLayer.blocks()) {
+							if (pos == null || !frozenLayer.capturedStates().containsKey(pos)) {
+								throw new TimelineCompilationException(
+									"Missing captured block state for build layer " + layerId
+										+ " at " + pos + " (event " + event.getEventId() + ")");
+							}
+						}
+					}
+					if (target != null) {
+						orderedBlocks = BlockBuildOrder.sortBlocks(
+							frozenLayer.blocks(), mode, target.center(), event, target.id());
+					}
+				} else if (target != null) {
+					orderedBlocks = BlockBuildOrder.sortBlocks(
+						target.blocks(), mode, target.center(), event, target.id());
+					if (build.dissolve()) {
+						orderedBlocks = new ArrayList<>(orderedBlocks);
+						Collections.reverse(orderedBlocks);
+					}
+				}
+			}
+			compiled.add(new CompiledStageEvent(
+				event, definition, target, sequence++, frozenLayer, orderedBlocks));
 		}
 		return List.copyOf(compiled);
+	}
+
+	private static @Nullable CompiledStageTarget compileStageTarget(@Nullable RuntimeStageObject source) {
+		if (source == null) {
+			return null;
+		}
+		return new CompiledStageTarget(
+			source.getId(),
+			source.getName(),
+			source.getBlocks(),
+			source.getCenter(),
+			source.getGroupSpec().getSortingStrategy(),
+			source.getGroupSpec().getStaggerDelaySeconds()
+		);
 	}
 
 	private static CompiledCameraTrack compileCameraTrack(@Nullable Track track, Set<String> skipEventIds) {
@@ -398,10 +475,23 @@ public final class TimelineCompiler {
 				continue;
 			}
 			RuntimeStageObject stage = layer.getStageObject();
-			List<net.minecraft.util.math.BlockPos> blocks = stage != null
+			List<BlockPos> blocks = stage != null
 				? List.copyOf(stage.getBlocks())
 				: List.of();
 			String state = layer.getState() != null ? layer.getState().name() : "FREE_VISIBLE";
+			Map<BlockPos, String> encodedNbt = new LinkedHashMap<>();
+			try {
+				for (Map.Entry<BlockPos, net.minecraft.nbt.NbtCompound> entry
+					: layer.getCapturedBlockEntityNbt().entrySet()) {
+					if (entry.getKey() != null && entry.getValue() != null) {
+						encodedNbt.put(entry.getKey().toImmutable(),
+							BlockEntitySnapshotCodec.encode(entry.getValue()));
+					}
+				}
+			} catch (java.io.IOException ex) {
+				throw new TimelineCompilationException(
+					"Unable to freeze block-entity snapshot for build layer " + layer.getId(), ex);
+			}
 			out.add(new CompiledBuildLayer(
 				layer.getId(),
 				layer.getName(),
@@ -409,7 +499,9 @@ public final class TimelineCompiler {
 				layer.getBoundClipId(),
 				state,
 				layer.getGroupId(),
-				blocks
+				blocks,
+				layer.getCapturedStates(),
+				encodedNbt
 			));
 		}
 		out.sort(Comparator.comparing(CompiledBuildLayer::layerId));

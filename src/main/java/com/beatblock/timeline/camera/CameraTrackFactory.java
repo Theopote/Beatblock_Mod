@@ -62,8 +62,9 @@ public final class CameraTrackFactory {
 		Map<String, Object> segment = segmentParams(CameraSegmentKind.PATH, metadata);
 		mergeSemantics(segment, semantics);
 		TimelineOperations.addEvent(clip, start, EventType.CAMERA_SEGMENT, segment);
-		TimelineOperations.addEvent(clip, start, EventType.CAMERA_KEYFRAME,
-			keyframeParams(anchorX, anchorY, anchorZ, yawDeg, pitchDeg, ease));
+		Map<String, Object> keyframe = TimelineGenerationMetadataSupport.apply(
+			keyframeParams(anchorX, anchorY, anchorZ, yawDeg, pitchDeg, ease), metadata);
+		TimelineOperations.addEvent(clip, start, EventType.CAMERA_KEYFRAME, keyframe);
 		extendDuration(timeline, end);
 	}
 

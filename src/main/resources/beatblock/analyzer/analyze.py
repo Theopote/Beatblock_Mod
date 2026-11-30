@@ -28,6 +28,8 @@ import hashlib
 import json
 import sys
 import os
+import platform
+import tempfile
 import traceback
 from datetime import datetime, timezone
 
@@ -436,25 +438,78 @@ def heuristic_label(idx: int, total: int, energy: float,
 
 _DEMUCS_STEMS = ["drums", "bass", "vocals", "other"]
 _DEMUCS_MODEL = None
+_DEMUCS_MODEL_REVISION = "cbc8a9b1a87023b7fd74e7b3412e6321c0eab003"
+_DEMUCS_MODEL_SHA256 = "d9fa14133cfcc034a6758923bb3a8ca9f8dfd0b582134643bbf83f72c17576dd"
+_DEMUCS_MODEL_SIZE = 84_025_440
+
 
 def _ensure_demucs():
     """检查 demucs 是否可用，不可用则报友好错误。"""
     try:
-        from demucs import pretrained
+        import demucs
         from demucs.apply import apply_model
+        from demucs.hf import load_safetensors_model
         import torch
-        return True
+        from huggingface_hub import hf_hub_download
     except ImportError as e:
-        fatal(f"缺少 demucs 依赖：{e}。请运行：pip install demucs torch")
+        fatal(f"缺少 demucs 依赖：{e}。请运行：pip install -r requirements-demucs.txt")
         return False
+    torch_version = tuple(int(part) for part in torch.__version__.split(".")[:2])
+    if demucs.__version__ != "4.1.0" or torch_version < (2, 6):
+        fatal("Demucs 分轨需要 demucs==4.1.0 与 torch>=2.6。请运行：pip install -r requirements-demucs.txt")
+        return False
+    if sys.platform == "darwin" and platform.machine() == "x86_64":
+        fatal("Intel macOS 不支持当前 Demucs 分轨依赖，请使用 Apple Silicon、Windows 或 Linux。")
+        return False
+    return True
+
+
+def _copy_verified_demucs_model(source_path: str) -> str:
+    """复制并校验官方 safetensors，校验通过前不交给模型加载器。"""
+    digest = hashlib.sha256()
+    size = 0
+    verified_path = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="beatblock-htdemucs-", suffix=".safetensors", delete=False) as target:
+            verified_path = target.name
+            with open(source_path, "rb") as source:
+                while chunk := source.read(1024 * 1024):
+                    target.write(chunk)
+                    digest.update(chunk)
+                    size += len(chunk)
+    except Exception:
+        if verified_path is not None:
+            os.unlink(verified_path)
+        raise
+    if size != _DEMUCS_MODEL_SIZE or digest.hexdigest() != _DEMUCS_MODEL_SHA256:
+        os.unlink(verified_path)
+        fatal("Demucs 模型校验失败，已拒绝加载。请删除 Hugging Face 缓存后重试。")
+    return verified_path
 
 
 def _get_demucs_model():
     """懒加载 Demucs 模型，避免单次分析内重复初始化。"""
     global _DEMUCS_MODEL
     if _DEMUCS_MODEL is None:
-        from demucs import pretrained
-        _DEMUCS_MODEL = pretrained.get_model("htdemucs")
+        from demucs.apply import BagOfModels
+        from demucs.hf import load_safetensors_model
+        from huggingface_hub import hf_hub_download
+
+        cached_path = hf_hub_download(
+            "adefossez/HTDemucs",
+            "955717e8.safetensors",
+            revision=_DEMUCS_MODEL_REVISION,
+        )
+        verified_path = _copy_verified_demucs_model(cached_path)
+        try:
+            _DEMUCS_MODEL = BagOfModels(
+                [load_safetensors_model(verified_path)],
+                weights=None,
+                segment=None,
+            )
+            _DEMUCS_MODEL.eval()
+        finally:
+            os.unlink(verified_path)
     return _DEMUCS_MODEL
 
 

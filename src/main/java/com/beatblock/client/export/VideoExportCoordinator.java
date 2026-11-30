@@ -21,6 +21,12 @@ import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
+import java.util.function.Supplier;
 
 /**
  * 客户端视频导出协调器：逐帧 seek 时间线、捕获纯 Minecraft 场景（不含 UI）、写入 ffmpeg pipe。
@@ -37,23 +43,209 @@ public final class VideoExportCoordinator {
 		FINALIZING
 	}
 
-	private Phase phase = Phase.IDLE;
-	private VideoExportSettings settings;
-	private VideoExportService service;
-	private FfmpegVideoEncoder encoder;
-	private Path outputPath;
-	private Path tempOutputPath;
-	private int nextFrameIndex;
-	private int captureWidth;
-	private int captureHeight;
-	private boolean cancelRequested;
-	private int pendingWarmupFrames;
-	private VideoExportFrameState pendingFrameState;
-	private CompiledTimelineSnapshot exportProgram;
-	private ExportRenderTarget exportRenderTarget;
-	private ExportPresentationSession presentationSession;
+	private volatile Phase phase = Phase.IDLE;
+	private final AtomicLong generation = new AtomicLong();
+	private volatile ExportRun activeRun;
+	private final ExportFinalizer finalizer = new ExportFinalizer();
 
 	private VideoExportCoordinator() {}
+
+	private record ProgressContext(
+		long generation,
+		Object token,
+		VideoExportSettings settings,
+		VideoExportService service,
+		IntSupplier frameIndex,
+		AtomicBoolean terminalResultSent
+	) {}
+
+	private static final class ExportRun {
+		private final long generation;
+		private final Object token = new Object();
+		private final VideoExportSettings settings;
+		private final VideoExportService service;
+		private final Path outputPath;
+		private final AtomicBoolean terminalResultSent = new AtomicBoolean();
+		private final ProgressContext progressContext;
+
+		private @Nullable FfmpegVideoEncoder encoder;
+		private @Nullable Path tempOutputPath;
+		private @Nullable ExportRenderTarget exportRenderTarget;
+		private @Nullable ExportPresentationSession presentationSession;
+		private @Nullable CompiledTimelineSnapshot exportProgram;
+		private @Nullable VideoExportFrameState pendingFrameState;
+		private final AtomicInteger nextFrameIndex = new AtomicInteger();
+		private int captureWidth;
+		private int captureHeight;
+		private volatile boolean cancelRequested;
+		private int pendingWarmupFrames = 2;
+
+		private ExportRun(
+			long generation,
+			VideoExportSettings settings,
+			VideoExportService service
+		) {
+			this.generation = generation;
+			this.settings = settings;
+			this.service = service;
+			this.outputPath = settings.outputPath();
+			this.progressContext = new ProgressContext(
+				generation,
+				token,
+				settings,
+				service,
+				nextFrameIndex::get,
+				terminalResultSent
+			);
+		}
+	}
+
+	/**
+	 * Immutable callback snapshot plus an identity/generation gate. The worker and its client
+	 * callback retain this context, never the coordinator's current export fields.
+	 */
+	static final class ExportFinalizer {
+		record Context(
+			long generation,
+			Object token,
+			AutoCloseable encoder,
+			Path tempOutputPath,
+			Path outputPath,
+			VideoExportService service,
+			VideoExportSettings settings,
+			Consumer<VideoExportProgress> progressCallback,
+			int frameIndex,
+			AtomicBoolean terminalResultSent,
+			Runnable cleanup
+		) {
+			private VideoExportProgress progress(VideoExportProgress.State state, String message, int percent) {
+				return new VideoExportProgress(
+					state,
+					settings,
+					percent,
+					message,
+					frameIndex,
+					settings.totalFrames()
+				);
+			}
+		}
+
+		private @Nullable Context activeContext;
+		private long generation;
+
+		void activate(Context context) {
+			activeContext = context;
+			generation = context.generation();
+		}
+
+		@Nullable Context activeContext() {
+			return activeContext;
+		}
+
+		boolean isCurrent(Context context) {
+			return activeContext == context && generation == context.generation();
+		}
+
+		void invalidate(Context context) {
+			if (isCurrent(context)) {
+				activeContext = null;
+				generation++;
+			}
+		}
+
+		void progress(Context context, VideoExportProgress.State state, String message, int percent) {
+			if (!isCurrent(context) || context.terminalResultSent().get()) {
+				return;
+			}
+			context.progressCallback().accept(context.progress(state, message, percent));
+		}
+
+		void start(
+			Context context,
+			Supplier<FfmpegTranscodeOutcome> finalizer,
+			Consumer<Runnable> clientExecutor
+		) {
+			Thread worker = new Thread(() -> {
+				FfmpegTranscodeOutcome outcome;
+				try {
+					outcome = finalizer.get();
+				} catch (RuntimeException e) {
+					outcome = new FfmpegTranscodeOutcome.Failure(e.getMessage());
+				}
+				final FfmpegTranscodeOutcome result = outcome;
+				clientExecutor.accept(() -> onFinalized(context, result));
+			}, "beatblock-video-export-finalize");
+			worker.setDaemon(true);
+			worker.start();
+		}
+
+		void onFinalized(Context context, FfmpegTranscodeOutcome outcome) {
+			if (!isCurrent(context)) {
+				// The cancelled export already owns this path. Never inspect or delete current paths.
+				VideoExportAtomicOutput.deleteQuietly(context.tempOutputPath());
+				return;
+			}
+			if (!context.terminalResultSent().compareAndSet(false, true)) {
+				return;
+			}
+			if (outcome instanceof FfmpegTranscodeOutcome.Success) {
+				try {
+					VideoExportAtomicOutput.promote(context.tempOutputPath(), context.outputPath());
+					terminate(context, true, context.outputPath(), "");
+				} catch (IOException e) {
+					terminate(context, false, null,
+						BBTexts.get("beatblock.export.error.promote_output", e.getMessage()));
+				}
+			} else if (outcome instanceof FfmpegTranscodeOutcome.Failure(String message)) {
+				terminate(context, false, null, message);
+			} else {
+				terminate(context, false, null, BBTexts.get("beatblock.export.error.failed"));
+			}
+		}
+
+		void abort(Context context, String message) {
+			if (!isCurrent(context)) {
+				VideoExportAtomicOutput.deleteQuietly(context.tempOutputPath());
+				return;
+			}
+			if (context.terminalResultSent().compareAndSet(false, true)) {
+				terminate(context, false, null, message);
+			}
+		}
+
+		private void terminate(Context context, boolean success, @Nullable Path output, String message) {
+			if (success) {
+				message = BBTexts.get("beatblock.export.success", context.outputPath().toAbsolutePath());
+			} else {
+				LOGGER.warn("Video export aborted: {}", message);
+			}
+			VideoExportProgress.State state = success
+				? VideoExportProgress.State.SUCCEEDED
+				: VideoExportProgress.State.CANCELLED;
+			int percent = success ? 100 : 0;
+			VideoExportProgress progress = context.progress(state, message, percent);
+			try {
+				context.progressCallback().accept(progress);
+				context.service().onCompleted(new VideoExportService.VideoExportResult(
+					success,
+					output,
+					message,
+					progress
+				));
+				if (success) {
+					ToastNotificationSystem.showSuccess(message);
+				} else {
+					ToastNotificationSystem.showError(message);
+				}
+			} finally {
+				try {
+					context.cleanup().run();
+				} finally {
+					invalidate(context);
+				}
+			}
+		}
+	}
 
 	public static VideoExportCoordinator getInstance() {
 		return INSTANCE;
@@ -77,7 +269,7 @@ public final class VideoExportCoordinator {
 		VideoExportService exportService,
 		@Nullable CompiledTimelineSnapshot preflightProgram
 	) {
-		if (exportSettings == null || exportService == null || phase != Phase.IDLE) {
+		if (exportSettings == null || exportService == null || phase != Phase.IDLE || activeRun != null) {
 			return;
 		}
 		String ffmpeg = FfmpegService.resolveExecutable();
@@ -91,15 +283,10 @@ public final class VideoExportCoordinator {
 			return;
 		}
 
-		this.settings = exportSettings;
-		this.outputPath = exportSettings.outputPath();
-		this.tempOutputPath = null;
-		this.service = exportService;
-		this.nextFrameIndex = 0;
-		this.cancelRequested = false;
-		this.pendingWarmupFrames = 2;
+		ExportRun run = new ExportRun(generation.incrementAndGet(), exportSettings, exportService);
+		this.activeRun = run;
 		this.phase = Phase.PREPARING;
-		this.presentationSession = ExportPresentationSession.begin();
+		run.presentationSession = ExportPresentationSession.begin();
 		BeatBlockClientDriver.stopPlaybackForExport();
 
 		int nativeWidth = Math.max(1, client.getWindow().getFramebufferWidth());
@@ -110,52 +297,44 @@ public final class VideoExportCoordinator {
 			nativeWidth,
 			nativeHeight
 		);
-		this.captureWidth = target[0];
-		this.captureHeight = target[1];
+		run.captureWidth = target[0];
+		run.captureHeight = target[1];
 		boolean explicitResolution = exportSettings.width() > 0 && exportSettings.height() > 0;
-		this.exportRenderTarget = ExportRenderTarget.activate(captureWidth, captureHeight);
-		if (this.exportRenderTarget == null) {
+		run.exportRenderTarget = ExportRenderTarget.activate(run.captureWidth, run.captureHeight);
+		if (run.exportRenderTarget == null) {
 			if (explicitResolution) {
-				failImmediately(exportSettings, exportService,
-					BBTexts.get("beatblock.export.error.render_target_unavailable"));
-				cleanup();
+				failRun(run, BBTexts.get("beatblock.export.error.render_target_unavailable"));
 				return;
 			}
 			LOGGER.warn("ExportRenderTarget unavailable; native export falls back to viewport capture/scale");
 		}
 
-		updateProgress(VideoExportProgress.State.STARTING, BBTexts.get("beatblock.export.progress.preparing"), 0);
+		updateProgress(run, VideoExportProgress.State.STARTING, BBTexts.get("beatblock.export.progress.preparing"), 0);
 		try {
 			Path audioPath = resolveAudioPath(exportSettings);
 			if (exportSettings.includeAudio() && audioPath == null) {
-				failImmediately(exportSettings, exportService, BBTexts.get("beatblock.export.error.audio_unavailable"));
-				cleanup();
+				failRun(run, BBTexts.get("beatblock.export.error.audio_unavailable"));
 				return;
 			}
-			this.tempOutputPath = VideoExportAtomicOutput.createTempOutput(exportSettings.outputPath());
-			this.encoder = new FfmpegVideoEncoder(
+			run.tempOutputPath = VideoExportAtomicOutput.createTempOutput(exportSettings.outputPath());
+			run.encoder = new FfmpegVideoEncoder(
 				ffmpeg,
-				this.tempOutputPath,
-				captureWidth,
-				captureHeight,
+				run.tempOutputPath,
+				run.captureWidth,
+				run.captureHeight,
 				exportSettings.fps(),
 				exportSettings.totalFrames(),
 				audioPath,
 				audioPath != null ? exportSettings.startTimeSeconds() : 0.0,
-				(message, percent) -> updateProgress(VideoExportProgress.State.RUNNING, message, percent)
+				(message, percent) -> scheduleProgress(run.progressContext, message, percent)
 			);
 			var context = BeatBlock.getContext();
-			this.exportProgram = resolveExportProgram(preflightProgram, context);
-			scheduleNextFrame();
+			run.exportProgram = resolveExportProgram(preflightProgram, context);
+			scheduleNextFrame(run);
 		} catch (IOException e) {
-			closeEncoder();
-			cleanup();
-			failImmediately(exportSettings, exportService, BBTexts.get("beatblock.export.error.start_ffmpeg", e.getMessage()));
+			failRun(run, BBTexts.get("beatblock.export.error.start_ffmpeg", e.getMessage()));
 		} catch (RuntimeException e) {
-			closeEncoder();
-			cleanup();
-			failImmediately(exportSettings, exportService,
-				BBTexts.get("beatblock.export.error.timeline_compile", e.getMessage()));
+			failRun(run, BBTexts.get("beatblock.export.error.timeline_compile", e.getMessage()));
 		}
 	}
 
@@ -179,201 +358,311 @@ public final class VideoExportCoordinator {
 	}
 
 	public void cancel() {
-		cancelRequested = true;
+		ExportRun run = activeRun;
+		if (run != null) {
+			run.cancelRequested = true;
+		}
 	}
 
 	public void onClientTick() {
-		if (phase == Phase.IDLE || cancelRequested) {
-			if (cancelRequested && phase != Phase.IDLE) {
-				abort(BBTexts.get("beatblock.export.cancelled"));
-			}
+		ExportRun run = activeRun;
+		if (run == null || phase == Phase.IDLE) {
+			return;
+		}
+		if (run.cancelRequested) {
+			abort(run, BBTexts.get("beatblock.export.cancelled"));
 		}
 	}
 
 	public void onBeforeFlipFrame() {
-		if (phase != Phase.WAITING_FRAME || cancelRequested) {
+		ExportRun run = activeRun;
+		if (run == null || phase != Phase.WAITING_FRAME || run.cancelRequested) {
 			return;
 		}
-		if (pendingWarmupFrames > 0) {
-			pendingWarmupFrames--;
+		if (run.pendingWarmupFrames > 0) {
+			run.pendingWarmupFrames--;
 			return;
 		}
 		try {
-			byte[] rgba = exportRenderTarget != null
-				? exportRenderTarget.readRgbaTopDown()
-				: VideoFrameCapturer.captureRgbaTopDown(captureWidth, captureHeight);
-			if (pendingFrameState != null) {
+			byte[] rgba = run.exportRenderTarget != null
+				? run.exportRenderTarget.readRgbaTopDown()
+				: VideoFrameCapturer.captureRgbaTopDown(run.captureWidth, run.captureHeight);
+			if (run.pendingFrameState != null) {
 				GlobalVisualEffectFrameCompositor.composite(
 					rgba,
-					captureWidth,
-					captureHeight,
-					pendingFrameState.vfxState(),
-					pendingFrameState.timelineTimeSeconds()
+					run.captureWidth,
+					run.captureHeight,
+					run.pendingFrameState.vfxState(),
+					run.pendingFrameState.timelineTimeSeconds()
 				);
 			}
+			FfmpegVideoEncoder encoder = run.encoder;
+			if (encoder == null) {
+				abort(run, BBTexts.get("beatblock.export.error.failed"));
+				return;
+			}
 			encoder.writeFrame(rgba);
-			BeatBlockClientDriver.restoreIsolatedPresentationAfterExportFrame();
-			nextFrameIndex++;
+			if (!BeatBlockClientDriver.restoreIsolatedPresentationAfterExportFrame()) {
+				abort(run, BBTexts.get("beatblock.export.error.world_restore_pending"));
+				return;
+			}
+			int completedFrames = run.nextFrameIndex.incrementAndGet();
 			updateProgress(
+				run,
 				VideoExportProgress.State.RUNNING,
-				BBTexts.get("beatblock.export.progress.rendering_frame", nextFrameIndex, settings.totalFrames()),
-				Math.min(99, (int) Math.round((nextFrameIndex * 100.0) / settings.totalFrames()))
+				BBTexts.get("beatblock.export.progress.rendering_frame", completedFrames, run.settings.totalFrames()),
+				Math.min(99, (int) Math.round((completedFrames * 100.0) / run.settings.totalFrames()))
 			);
-			if (nextFrameIndex >= settings.totalFrames()) {
-				finishEncoding();
+			if (completedFrames >= run.settings.totalFrames()) {
+				finishEncoding(run);
 			} else {
-				scheduleNextFrame();
+				scheduleNextFrame(run);
 			}
 		} catch (IOException e) {
-			abort(BBTexts.get("beatblock.export.error.write_frame", e.getMessage()));
+			abort(run, BBTexts.get("beatblock.export.error.write_frame", e.getMessage()));
 		}
 	}
 
-	private void scheduleNextFrame() {
+	private void scheduleNextFrame(ExportRun run) {
+		if (!isCurrent(run)) {
+			return;
+		}
 		MinecraftClient client = MinecraftClient.getInstance();
 		Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
 		float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
 		float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
 		VideoExportFrameState frameState = VideoExportFrameSampler.sample(
-			exportProgram,
-			settings,
-			nextFrameIndex,
+			run.exportProgram,
+			run.settings,
+			run.nextFrameIndex.get(),
 			anchor,
 			fallbackYaw,
 			fallbackPitch,
 			VideoExportFrameSampler.DEFAULT_AUDIO_SAMPLE_RATE
 		);
-		pendingFrameState = frameState;
+		run.pendingFrameState = frameState;
 		// Stage world apply: Driver seek uses sampler time; logical digest remains frameState.stageState().
-		BeatBlockClientDriver.prepareExportFrameFromSnapshot(exportProgram, frameState.timelineTimeSeconds());
+		BeatBlockClientDriver.prepareExportFrameFromSnapshot(run.exportProgram, frameState.timelineTimeSeconds());
 		TimelineCameraController.getInstance().applyExportSample(frameState.camera());
 		phase = Phase.WAITING_FRAME;
-		pendingWarmupFrames = nextFrameIndex == 0 ? 2 : 1;
+		run.pendingWarmupFrames = run.nextFrameIndex.get() == 0 ? 2 : 1;
 	}
 
-	private void finishEncoding() {
+	private void finishEncoding(ExportRun run) {
+		if (!isCurrent(run)) {
+			return;
+		}
+		FfmpegVideoEncoder encoder = run.encoder;
+		Path tempOutputPath = run.tempOutputPath;
+		if (encoder == null || tempOutputPath == null) {
+			abort(run, BBTexts.get("beatblock.export.error.failed"));
+			return;
+		}
+		ExportFinalizer.Context context = new ExportFinalizer.Context(
+			run.generation,
+			run.token,
+			encoder,
+			tempOutputPath,
+			run.outputPath,
+			run.service,
+			run.settings,
+			progress -> dispatchProgress(run, progress),
+			run.nextFrameIndex.get(),
+			run.terminalResultSent,
+			() -> cleanup(run)
+		);
 		phase = Phase.FINALIZING;
-		updateProgress(VideoExportProgress.State.FINALIZING, BBTexts.get("beatblock.export.progress.finalizing"), 99);
-		Thread finisher = new Thread(() -> {
-			FfmpegTranscodeOutcome outcome = encoder.finishAndAwait();
-			MinecraftClient.getInstance().execute(() -> {
-				if (outcome instanceof FfmpegTranscodeOutcome.Success) {
-					try {
-						VideoExportAtomicOutput.promote(tempOutputPath, outputPath);
-						tempOutputPath = null;
-						completeSuccess(outputPath);
-					} catch (IOException e) {
-						abort(BBTexts.get("beatblock.export.error.promote_output", e.getMessage()));
-					}
-				} else if (outcome instanceof FfmpegTranscodeOutcome.Failure(String message)) {
-					abort(message);
-				} else {
-					abort(BBTexts.get("beatblock.export.error.failed"));
-				}
-			});
-		}, "beatblock-video-export-finalize");
-		finisher.setDaemon(true);
-		finisher.start();
-	}
-
-	private void completeSuccess(Path output) {
-		String message = BBTexts.get("beatblock.export.success", output.toAbsolutePath());
-		updateProgress(VideoExportProgress.State.SUCCEEDED, message, 100);
-		if (service != null) {
-			service.onCompleted(new VideoExportService.VideoExportResult(
-				true,
-				output,
-				message,
-				currentProgress(VideoExportProgress.State.SUCCEEDED, message, 100)
-			));
+		finalizer.activate(context);
+		finalizer.progress(context, VideoExportProgress.State.FINALIZING,
+			BBTexts.get("beatblock.export.progress.finalizing"), 99);
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null) {
+			finalizer.abort(context, BBTexts.get("beatblock.export.error.window_unavailable"));
+			return;
 		}
-		ToastNotificationSystem.showSuccess(message);
-		cleanup();
+		finalizer.start(context, encoder::finishAndAwait, client::execute);
 	}
 
-	private void abort(String message) {
+	private void abort(ExportRun run, String message) {
+		if (!isCurrent(run)) {
+			return;
+		}
+		ExportFinalizer.Context context = finalizer.activeContext();
+		if (context != null && context.token() == run.token) {
+			finalizer.abort(context, message);
+			return;
+		}
+		if (!run.terminalResultSent.compareAndSet(false, true)) {
+			return;
+		}
 		LOGGER.warn("Video export aborted: {}", message);
-		if (encoder != null) {
-			encoder.close();
+		closeEncoder(run);
+		VideoExportProgress progress = currentProgress(
+			run,
+			VideoExportProgress.State.CANCELLED,
+			message,
+			0
+		);
+		try {
+			run.service.onProgressUpdated(progress);
+			run.service.onCompleted(new VideoExportService.VideoExportResult(false, null, message, progress));
+			ToastNotificationSystem.showError(message);
+		} finally {
+			cleanup(run);
 		}
-		updateProgress(VideoExportProgress.State.CANCELLED, message, 0);
-		if (service != null) {
-			service.onCompleted(new VideoExportService.VideoExportResult(
-				false,
-				null,
-				message,
-				currentProgress(VideoExportProgress.State.CANCELLED, message, 0)
-			));
+	}
+
+	private void failRun(ExportRun run, String message) {
+		if (!isCurrent(run) || !run.terminalResultSent.compareAndSet(false, true)) {
+			return;
 		}
-		ToastNotificationSystem.showError(message);
-		cleanup();
+		VideoExportProgress progress = currentProgress(run, VideoExportProgress.State.FAILED, message, 0);
+		try {
+			run.service.onProgressUpdated(progress);
+			run.service.onCompleted(new VideoExportService.VideoExportResult(false, null, message, progress));
+			ToastNotificationSystem.showError(message);
+		} finally {
+			cleanup(run);
+		}
 	}
 
 	private void failImmediately(VideoExportSettings exportSettings, VideoExportService exportService, String message) {
-		VideoExportProgress progress = new VideoExportProgress(
-			VideoExportProgress.State.FAILED,
+		VideoExportProgress progress = currentProgress(
 			exportSettings,
 			0,
+			VideoExportProgress.State.FAILED,
 			message,
-			0,
-			exportSettings != null ? exportSettings.totalFrames() : 0
+			0
 		);
 		exportService.onCompleted(new VideoExportService.VideoExportResult(false, null, message, progress));
 		ToastNotificationSystem.showError(message);
 	}
 
-	private void closeEncoder() {
-		if (encoder != null) {
+	private void closeEncoder(ExportRun run) {
+		FfmpegVideoEncoder encoder = run.encoder;
+		if (encoder == null) {
+			return;
+		}
+		run.encoder = null;
+		try {
 			encoder.close();
+		} catch (RuntimeException e) {
+			LOGGER.warn("Failed to close video export encoder", e);
 		}
 	}
 
-	private void cleanup() {
-		closePresentationSession();
-		if (exportRenderTarget != null) {
-			exportRenderTarget.close();
-			exportRenderTarget = null;
+	private void cleanup(ExportRun run) {
+		if (!isCurrent(run)) {
+			// A stale callback may release only the resources captured by its own export.
+			closeEncoder(run);
+			VideoExportAtomicOutput.deleteQuietly(run.tempOutputPath);
+			run.tempOutputPath = null;
+			return;
 		}
-		closeEncoder();
-		VideoExportAtomicOutput.deleteQuietly(tempOutputPath);
-		tempOutputPath = null;
+		closePresentationSession(run);
+		if (run.exportRenderTarget != null) {
+			try {
+				run.exportRenderTarget.close();
+			} catch (RuntimeException e) {
+				LOGGER.warn("Failed to restore framebuffer after video export", e);
+			} finally {
+				run.exportRenderTarget = null;
+			}
+		}
+		closeEncoder(run);
+		VideoExportAtomicOutput.deleteQuietly(run.tempOutputPath);
+		run.tempOutputPath = null;
+		ExportFinalizer.Context context = finalizer.activeContext();
+		if (context != null && context.token() == run.token) {
+			finalizer.invalidate(context);
+		}
+		run.exportProgram = null;
+		run.pendingFrameState = null;
+		run.cancelRequested = false;
+		activeRun = null;
 		phase = Phase.IDLE;
-		settings = null;
-		service = null;
-		encoder = null;
-		exportProgram = null;
-		pendingFrameState = null;
-		outputPath = null;
-		nextFrameIndex = 0;
-		cancelRequested = false;
+		generation.incrementAndGet();
 	}
 
-	private void closePresentationSession() {
-		if (presentationSession == null) {
+	private void closePresentationSession(ExportRun run) {
+		if (run.presentationSession == null) {
 			return;
 		}
 		try {
-			presentationSession.close();
+			run.presentationSession.close();
 		} catch (RuntimeException e) {
 			LOGGER.warn("Failed to restore editor presentation after video export", e);
 		} finally {
-			presentationSession = null;
+			run.presentationSession = null;
 		}
 	}
 
-	private void updateProgress(VideoExportProgress.State state, String message, int percent) {
-		if (service != null) {
-			service.onProgressUpdated(currentProgress(state, message, percent));
+	private boolean isCurrent(ExportRun run) {
+		return activeRun == run && generation.get() == run.generation;
+	}
+
+	private void updateProgress(ExportRun run, VideoExportProgress.State state, String message, int percent) {
+		if (!isCurrent(run) || run.terminalResultSent.get()) {
+			return;
+		}
+		run.service.onProgressUpdated(currentProgress(run, state, message, percent));
+	}
+
+	private void dispatchProgress(ExportRun run, VideoExportProgress progress) {
+		if (isCurrent(run)) {
+			run.service.onProgressUpdated(progress);
 		}
 	}
 
-	private VideoExportProgress currentProgress(VideoExportProgress.State state, String message, int percent) {
+	private void scheduleProgress(ProgressContext context, String message, int percent) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null) {
+			return;
+		}
+		// Encoder progress is produced by its reader thread; validate the captured context on client.
+		client.execute(() -> updateProgress(context, VideoExportProgress.State.RUNNING, message, percent));
+	}
+
+	private void updateProgress(ProgressContext context, VideoExportProgress.State state, String message, int percent) {
+		ExportRun run = activeRun;
+		if (run == null
+			|| run.token != context.token()
+			|| run.generation != context.generation()
+			|| generation.get() != context.generation()
+			|| context.terminalResultSent().get()) {
+			return;
+		}
+		context.service().onProgressUpdated(currentProgress(
+			context.settings(),
+			context.frameIndex().getAsInt(),
+			state,
+			message,
+			percent
+		));
+	}
+
+	private static VideoExportProgress currentProgress(
+		ExportRun run,
+		VideoExportProgress.State state,
+		String message,
+		int percent
+	) {
+		return currentProgress(run.settings, run.nextFrameIndex.get(), state, message, percent);
+	}
+
+	private static VideoExportProgress currentProgress(
+		VideoExportSettings settings,
+		int frameIndex,
+		VideoExportProgress.State state,
+		String message,
+		int percent
+	) {
 		return new VideoExportProgress(
 			state,
 			settings,
 			percent,
 			message,
-			nextFrameIndex,
+			frameIndex,
 			settings != null ? settings.totalFrames() : 0
 		);
 	}

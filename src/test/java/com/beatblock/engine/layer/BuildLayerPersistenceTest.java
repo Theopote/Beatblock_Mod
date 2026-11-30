@@ -6,6 +6,7 @@ import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.google.gson.JsonArray;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,37 @@ class BuildLayerPersistenceTest {
 		assertEquals("clip-42", loaded.getBoundClipId());
 		assertEquals(List.of(pos), loaded.getStageObject().getBlocks());
 		assertEquals(captured, loaded.getCapturedStates().get(pos));
+	}
+
+	@Test
+	void roundTripsHiddenContainerNbtByValue() {
+		BlockPos pos = new BlockPos(5, 64, -3);
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks("stage-chest", "Chest", List.of(pos));
+		NbtCompound nbt = new NbtCompound();
+		nbt.putString("CustomName", "Original chest");
+		BuildLayer original = new BuildLayer(
+			"layer-chest",
+			"Chest Layer",
+			stage,
+			LayerVisibilityState.FREE_HIDDEN,
+			Map.of(pos, Blocks.CHEST.getDefaultState()),
+			Map.of(pos, nbt),
+			null
+		);
+		nbt.putString("CustomName", "Changed after construction");
+
+		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
+		manager.registerRestored(original);
+		JsonArray json = BuildLayerPersistence.toJson(manager);
+		BuildLayerManager restored = new BuildLayerManager(new StageObjectSystem());
+		BuildLayerPersistence.loadInto(restored, json);
+
+		NbtCompound loadedNbt = restored.getAll().iterator().next().getCapturedBlockEntityNbt().get(pos);
+		assertNotNull(loadedNbt);
+		assertEquals("Original chest", loadedNbt.getString("CustomName").orElseThrow());
+		loadedNbt.putString("CustomName", "Changed through getter");
+		assertEquals("Original chest", restored.getAll().iterator().next()
+			.getCapturedBlockEntityNbt().get(pos).getString("CustomName").orElseThrow());
 	}
 
 	@Test

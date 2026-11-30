@@ -51,6 +51,7 @@ public class MenuBarPanel {
 	private boolean showUnsavedDialog;
 	private boolean requestBindingEditorPopup;
 	private final GenerationReapplyConfirmDialog generationReapplyConfirm = new GenerationReapplyConfirmDialog();
+	private final BuildLayerWorldWriteConfirmDialog worldWriteConfirm = new BuildLayerWorldWriteConfirmDialog();
 	private final ImString importPath = new ImString(IMPORT_PATH_CAPACITY);
 	private final ImString openProjectPath = new ImString(IMPORT_PATH_CAPACITY);
 	private final ImString saveProjectPath = new ImString(IMPORT_PATH_CAPACITY);
@@ -282,6 +283,7 @@ public class MenuBarPanel {
 		renderUnsavedChangesDialog();
 		renderAboutDialog();
 		generationReapplyConfirm.render();
+		worldWriteConfirm.render();
 		if (requestBindingEditorPopup) {
 			ImGui.openPopup(TimelineBindingEditorPopup.POPUP_ID);
 			requestBindingEditorPopup = false;
@@ -484,6 +486,7 @@ public class MenuBarPanel {
 				if (result.ok()) {
 					showOpenProjectDialog = false;
 					showPresenterResult(result);
+					requestPendingWorldWriteConfirmation();
 				}
 			}
 			ImGui.sameLine();
@@ -496,6 +499,18 @@ public class MenuBarPanel {
 			}
 		}
 		ImGui.end();
+	}
+
+	private void requestPendingWorldWriteConfirmation() {
+		var plan = presenter.pendingWorldWritePlan();
+		if (plan == null) {
+			return;
+		}
+		worldWriteConfirm.request(
+			plan,
+			() -> showPresenterResult(presenter.confirmPendingWorldWrite()),
+			presenter::cancelPendingWorldWrite
+		);
 	}
 
 	private void renderSaveProjectDialog() {

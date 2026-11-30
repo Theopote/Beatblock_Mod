@@ -1,2 +1,6 @@
-demucs
-torch
+# Pinned for reproducible installs. Intel macOS is unsupported because Demucs
+# requires Torch <2.3 there, below BeatBlock's minimum safe Torch version.
+demucs==4.1.0
+torch==2.14.0
+huggingface-hub==2.5.0
+safetensors==0.8.0

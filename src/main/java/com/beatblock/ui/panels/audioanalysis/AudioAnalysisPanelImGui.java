@@ -1,5 +1,6 @@
 package com.beatblock.ui.panels.audioanalysis;
 
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.assets.AudioAnalysisMode;
 import com.beatblock.audio.assets.AudioAnalysisPhase;
 import com.beatblock.audio.assets.AudioAnalysisStep;
@@ -16,7 +17,8 @@ import imgui.ImVec4;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiTreeNodeFlags;
 
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 /** 音频解析面板共享常量与 ImGui 辅助方法。 */
@@ -332,16 +334,9 @@ final class AudioAnalysisPanelImGui {
 
 	static String resolveStemDisplayPath(Beatmap bm, String relativePath) {
 		if (bm == null || relativePath == null || relativePath.isBlank()) return relativePath;
-		try {
-			Path p = Path.of(relativePath);
-			if (p.isAbsolute()) return p.normalize().toString();
-			if (bm.beatmapFilePath != null && bm.beatmapFilePath.getParent() != null) {
-				return bm.beatmapFilePath.getParent().resolve(relativePath).normalize().toString();
-			}
-		} catch (RuntimeException e) {
-			com.beatblock.BeatBlock.LOGGER.debug("Unable to resolve stem path '{}', using raw value", relativePath, e);
-		}
-		return relativePath;
+		Path root = bm.beatmapFilePath != null ? bm.beatmapFilePath.getParent() : null;
+		Path displayPath = AudioPathPolicy.resolveStemLexical(relativePath, root);
+		return displayPath != null ? displayPath.toString() : relativePath;
 	}
 
 	static void renderStemDetailRow(AudioAnalysisPanelUiState state, AudioAnalysisPanelHost host,
@@ -356,7 +351,15 @@ final class AudioAnalysisPanelImGui {
 			return;
 		}
 		String path = resolveStemDisplayPath(bm, relativePath);
-		boolean fileExists = new File(path).isFile();
+		boolean fileExists = false;
+		Path root = bm.beatmapFilePath != null ? bm.beatmapFilePath.getParent() : null;
+		try {
+			Path safePath = AudioPathPolicy.resolveStem(relativePath, root);
+			fileExists = Files.isRegularFile(safePath);
+			path = safePath.toString();
+		} catch (IOException | RuntimeException ignored) {
+			// Invalid or escaping metadata is displayed as text only; it is never probed.
+		}
 		detailRowCompact(state, label, fileExists ? BBTexts.get("beatblock.audio.generated") : BBTexts.get("beatblock.audio.path_missing"), color);
 		detailRowCompact(state, BBTexts.get("beatblock.audio.path_for", label), path);
 		renderCopyPathAction(host, path, stemKey, label);

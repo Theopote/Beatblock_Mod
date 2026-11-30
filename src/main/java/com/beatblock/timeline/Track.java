@@ -4,7 +4,6 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -12,12 +11,13 @@ import java.util.List;
  */
 public class Track {
 
-	private String id;
-	private String name;
-	private TrackType type;
-	private final List<Clip> clips = new ArrayList<>();
-	private boolean enabled = true;
-	private @Nullable AudioTrackData audioData;
+	private volatile String id;
+	private volatile String name;
+	private volatile TrackType type;
+	private volatile List<Clip> clips = List.of();
+	private final Object clipsLock = new Object();
+	private volatile boolean enabled = true;
+	private volatile @Nullable AudioTrackData audioData;
 
 	public Track() { this("", "", TrackType.ANIMATION); }
 
@@ -34,9 +34,30 @@ public class Track {
 	public void setName(@Nullable String name) { this.name = name != null ? name : ""; }
 	public @NonNull TrackType getType() { return type; }
 	public void setType(@Nullable TrackType type) { this.type = type != null ? type : TrackType.ANIMATION; }
-	public @NonNull List<Clip> getClips() { return Collections.unmodifiableList(clips); }
-	public void addClip(@Nullable Clip clip) { if (clip != null) clips.add(clip); }
-	public boolean removeClip(@Nullable String clipId) { return clips.removeIf(c -> clipId != null && clipId.equals(c.getId())); }
+	public @NonNull List<Clip> getClips() { return clips; }
+	public void addClip(@Nullable Clip clip) {
+		if (clip == null) return;
+		synchronized (clipsLock) {
+			List<Clip> updated = new ArrayList<>(clips);
+			updated.add(clip);
+			clips = List.copyOf(updated);
+		}
+	}
+	public boolean removeClip(@Nullable String clipId) {
+		synchronized (clipsLock) {
+			List<Clip> updated = new ArrayList<>();
+			boolean removed = false;
+			for (Clip clip : clips) {
+				if (clipId != null && clipId.equals(clip.getId())) {
+					removed = true;
+				} else {
+					updated.add(clip);
+				}
+			}
+			if (removed) clips = List.copyOf(updated);
+			return removed;
+		}
+	}
 	public @Nullable Clip getClip(@Nullable String clipId) {
 		for (Clip c : clips) if (clipId != null && clipId.equals(c.getId())) return c;
 		return null;

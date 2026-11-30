@@ -98,7 +98,7 @@ public final class MusicAnalysisAssetResolver {
 		return TimelineAudioFeatureFillSupport.findAssetByAudioKey(key);
 	}
 
-	private static @Nullable AudioFeatureTimeline firstUsable(AudioFeatureTimeline... candidates) {
+	private static @Nullable AudioFeatureTimeline firstUsable(@Nullable AudioFeatureTimeline... candidates) {
 		if (candidates == null) {
 			return null;
 		}

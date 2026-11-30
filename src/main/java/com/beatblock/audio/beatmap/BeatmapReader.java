@@ -1,10 +1,10 @@
 package com.beatblock.audio.beatmap;
 
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.*;
+import org.jspecify.annotations.Nullable;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -29,6 +29,9 @@ import java.util.Map;
 public final class BeatmapReader {
 
 	private static final int SUPPORTED_VERSION = 1;
+	private static final int MAX_STEMS = 64;
+	private static final int MAX_SAMPLES_PER_SECOND = 1_000_000;
+	private static final BoundedJsonReader.Limits INGESTION_LIMITS = BoundedJsonReader.BEATMAP_LIMITS;
 
 	private BeatmapReader() {}
 
@@ -45,8 +48,15 @@ public final class BeatmapReader {
 	 */
 	public static Beatmap read(Path path)
 		throws IOException, BeatmapParseException, BeatmapVersionException {
-		String json = Files.readString(path, StandardCharsets.UTF_8);
-		Beatmap beatmap = parse(json);
+		JsonObject root = BoundedJsonReader.readObject(path, INGESTION_LIMITS);
+		Beatmap beatmap;
+		try {
+			beatmap = deserialize(root);
+		} catch (BeatmapVersionException | BeatmapParseException e) {
+			throw e;
+		} catch (RuntimeException e) {
+			throw new BeatmapParseException("解析失败：" + e.getMessage(), e);
+		}
 		beatmap.beatmapFilePath = path.toAbsolutePath().normalize();
 		return beatmap;
 	}
@@ -57,11 +67,11 @@ public final class BeatmapReader {
 	public static Beatmap parse(String json)
 		throws BeatmapParseException, BeatmapVersionException {
 		try {
-			JsonObject root = JsonParser.parseString(json).getAsJsonObject();
+			JsonObject root = BoundedJsonReader.parseObject(json, INGESTION_LIMITS);
 			return deserialize(root);
 		} catch (JsonParseException e) {
 			throw new BeatmapParseException("JSON 格式错误：" + e.getMessage(), e);
-		} catch (BeatmapVersionException e) {
+		} catch (BeatmapVersionException | BeatmapParseException e) {
 			throw e;
 		} catch (Exception e) {
 			throw new BeatmapParseException("解析失败：" + e.getMessage(), e);
@@ -80,38 +90,67 @@ public final class BeatmapReader {
 		}
 
 		// ── meta ────────────────────────────────────────────────────────────
-		BeatmapMeta meta = parseMeta(root.getAsJsonObject("meta"));
+		JsonObject metaObject = requireObject(root, "meta");
+		BeatmapMeta meta = parseMeta(metaObject);
 
 		// ── beats ────────────────────────────────────────────────────────────
-		List<BeatEvent> beats = parseBeats(root.getAsJsonArray("beats"));
+		List<BeatEvent> beats = parseBeats(requireCollectionArray(root, "beats"));
 
 		// ── sections ─────────────────────────────────────────────────────────
-		List<MusicSection> sections = parseSections(root.getAsJsonArray("sections"));
+		List<MusicSection> sections = parseSections(requireCollectionArray(root, "sections"));
 
-		// ── waveform_preview（可选）────────────────────────────────────────
-		WaveformPreview waveform = null;
-		if (root.has("waveform_preview") && !root.get("waveform_preview").isJsonNull()) {
-			waveform = parseWaveform(root.getAsJsonObject("waveform_preview"));
+		// Validate every waveform dimension and the aggregate sample budget before allocating any
+		// float[]. This also bounds stem count independently of the generic object-member budget.
+		WaveformBudget waveformBudget = new WaveformBudget(BoundedJsonReader.MAX_WAVEFORM_SAMPLES);
+		JsonElement waveformElement = root.get("waveform_preview");
+		JsonElement stemWaveformsElement = root.get("stem_waveforms");
+		if (waveformElement != null && !waveformElement.isJsonNull()) {
+			validateWaveform(waveformElement, waveformBudget, "waveform_preview");
+		}
+		JsonObject stemWaveformsObject = null;
+		if (stemWaveformsElement != null && !stemWaveformsElement.isJsonNull()) {
+			stemWaveformsObject = requireObjectElement(stemWaveformsElement, "stem_waveforms");
+			if (stemWaveformsObject.size() > MAX_STEMS) {
+				throw new BeatmapParseException("stem_waveforms 数量 " + stemWaveformsObject.size()
+					+ " 超过上限 " + MAX_STEMS, null);
+			}
+			for (var entry : stemWaveformsObject.entrySet()) {
+				if (!entry.getValue().isJsonNull()) {
+					validateWaveform(entry.getValue(), waveformBudget, "stem_waveforms." + entry.getKey());
+				}
+			}
 		}
 
-		// ── stem_waveforms（可选，Demucs 模式）──────────────────────────────
+		WaveformPreview waveform = waveformElement != null && !waveformElement.isJsonNull()
+			? parseValidatedWaveform(waveformElement.getAsJsonObject())
+			: null;
 		Map<String, WaveformPreview> stemWaveforms = null;
-		if (root.has("stem_waveforms") && !root.get("stem_waveforms").isJsonNull()) {
-			stemWaveforms = parseStemWaveforms(root.getAsJsonObject("stem_waveforms"));
+		if (stemWaveformsObject != null) {
+			stemWaveforms = new HashMap<>(Math.min(stemWaveformsObject.size(), 16));
+			for (var entry : stemWaveformsObject.entrySet()) {
+				if (!entry.getValue().isJsonNull()) {
+					stemWaveforms.put(entry.getKey(), parseValidatedWaveform(entry.getValue().getAsJsonObject()));
+				}
+			}
 		}
 
 		return new Beatmap(version, meta, beats, sections, waveform, stemWaveforms);
 	}
 
-	private static BeatmapMeta parseMeta(JsonObject m) {
+	private static BeatmapMeta parseMeta(JsonObject m) throws BeatmapParseException {
 		String style = m.has("style") && !m.get("style").isJsonNull()
 			? m.get("style").getAsString() : null;
 		String separationMode = m.has("separation_mode") && !m.get("separation_mode").isJsonNull()
 			? m.get("separation_mode").getAsString() : null;
 		Map<String, String> stems = null;
 		if (m.has("stems") && m.get("stems").isJsonObject()) {
-			stems = new HashMap<>();
-			for (var entry : m.getAsJsonObject("stems").entrySet()) {
+			JsonObject stemObject = m.getAsJsonObject("stems");
+			if (stemObject.size() > MAX_STEMS) {
+				throw new BeatmapParseException("meta.stems 数量 " + stemObject.size()
+					+ " 超过上限 " + MAX_STEMS, null);
+			}
+			stems = new HashMap<>(Math.min(stemObject.size(), 16));
+			for (var entry : stemObject.entrySet()) {
 				if (!entry.getValue().isJsonNull()) {
 					stems.put(entry.getKey(), entry.getValue().getAsString());
 				}
@@ -169,24 +208,92 @@ public final class BeatmapReader {
 		return list;
 	}
 
-	private static WaveformPreview parseWaveform(JsonObject o) {
-		int sps = getInt(o, "samples_per_second", 100);
-		JsonArray dataArr = o.getAsJsonArray("data");
+	static WaveformPreview parseWaveform(JsonObject object, WaveformBudget budget) throws BeatmapParseException {
+		validateWaveform(object, budget, "waveform_preview");
+		return parseValidatedWaveform(object);
+	}
+
+	private static WaveformPreview parseValidatedWaveform(JsonObject object) {
+		JsonArray dataArr = object.getAsJsonArray("data");
 		float[] data = new float[dataArr.size()];
 		for (int i = 0; i < dataArr.size(); i++) {
 			data[i] = dataArr.get(i).getAsFloat();
 		}
-		return new WaveformPreview(sps, data);
+		return new WaveformPreview(getInt(object, "samples_per_second", 100), data);
 	}
 
-	private static Map<String, WaveformPreview> parseStemWaveforms(JsonObject obj) {
-		Map<String, WaveformPreview> map = new HashMap<>();
-		for (var entry : obj.entrySet()) {
-			if (!entry.getValue().isJsonNull() && entry.getValue().isJsonObject()) {
-				map.put(entry.getKey(), parseWaveform(entry.getValue().getAsJsonObject()));
+	private static void validateWaveform(
+		JsonElement element,
+		WaveformBudget budget,
+		String label
+	) throws BeatmapParseException {
+		JsonObject object = requireObjectElement(element, label);
+		int samplesPerSecond = getInt(object, "samples_per_second", 100);
+		if (samplesPerSecond <= 0 || samplesPerSecond > MAX_SAMPLES_PER_SECOND) {
+			throw new BeatmapParseException(label + ".samples_per_second 必须在 1.."
+				+ MAX_SAMPLES_PER_SECOND + " 之间", null);
+		}
+		JsonElement dataElement = object.get("data");
+		if (dataElement == null || !dataElement.isJsonArray()) {
+			throw new BeatmapParseException(label + ".data 必须是数组", null);
+		}
+		JsonArray data = dataElement.getAsJsonArray();
+		if (data.size() > budget.remainingSamples) {
+			throw new BeatmapParseException(label + ".data 样本数 " + data.size()
+				+ " 超过剩余波形样本上限 " + budget.remainingSamples, null);
+		}
+		for (JsonElement sample : data) {
+			if (sample == null || !sample.isJsonPrimitive()
+				|| !sample.getAsJsonPrimitive().isNumber()) {
+				throw new BeatmapParseException(label + ".data 包含非数值样本", null);
+			}
+			try {
+				if (!Float.isFinite(sample.getAsFloat())) {
+					throw new BeatmapParseException(label + ".data 包含非有限数值样本", null);
+				}
+			} catch (RuntimeException ex) {
+				throw new BeatmapParseException(label + ".data 包含非数值样本", ex);
 			}
 		}
-		return map;
+		budget.remainingSamples -= data.size();
+	}
+
+	static final class WaveformBudget {
+		private long remainingSamples;
+
+		WaveformBudget(long maxSamples) {
+			if (maxSamples < 0) {
+				throw new IllegalArgumentException("maxSamples must not be negative");
+			}
+			this.remainingSamples = maxSamples;
+		}
+	}
+
+	private static JsonObject requireObject(JsonObject root, String key) throws BeatmapParseException {
+		JsonElement element = root.get(key);
+		return requireObjectElement(element, key);
+	}
+
+	private static JsonObject requireObjectElement(JsonElement element, String label)
+		throws BeatmapParseException {
+		if (element == null || !element.isJsonObject()) {
+			throw new BeatmapParseException(label + " 必须是对象", null);
+		}
+		return element.getAsJsonObject();
+	}
+
+	private static JsonArray requireCollectionArray(JsonObject root, String key)
+		throws BeatmapParseException {
+		JsonElement element = root.get(key);
+		if (element == null || !element.isJsonArray()) {
+			throw new BeatmapParseException(key + " 必须是数组", null);
+		}
+		JsonArray array = element.getAsJsonArray();
+		if (array.size() > INGESTION_LIMITS.maxCollectionEntries()) {
+			throw new BeatmapParseException(key + " 元素数量 " + array.size() + " 超过上限 "
+				+ INGESTION_LIMITS.maxCollectionEntries(), null);
+		}
+		return array;
 	}
 
 	// ── JSON 字段安全读取工具 ─────────────────────────────────────────────────
@@ -210,7 +317,7 @@ public final class BeatmapReader {
 	// ── 异常类型 ──────────────────────────────────────────────────────────────
 
 	public static final class BeatmapParseException extends Exception {
-		public BeatmapParseException(String msg, Throwable cause) { super(msg, cause); }
+		public BeatmapParseException(String msg, @Nullable Throwable cause) { super(msg, cause); }
 	}
 
 	public static final class BeatmapVersionException extends Exception {

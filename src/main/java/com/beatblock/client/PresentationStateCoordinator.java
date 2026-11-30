@@ -106,15 +106,17 @@ public final class PresentationStateCoordinator {
 		if (vfx == null) {
 			return;
 		}
-		if (vfx.activeTint() != null
-			&& vfx.activeTint().payload() instanceof GlobalEventPayload.ScreenTint tint) {
+		CompiledGlobalEvent tintEvent = vfx.activeTint();
+		if (tintEvent != null
+			&& tintEvent.payload() instanceof GlobalEventPayload.ScreenTint tint) {
 			GlobalVisualEffectOverlay.syncScreenTint(tint);
 		}
-		if (vfx.activeFlash() != null
-			&& vfx.activeFlash().payload() instanceof GlobalEventPayload.ScreenFlash flash) {
+		CompiledGlobalEvent flashEvent = vfx.activeFlash();
+		if (flashEvent != null
+			&& flashEvent.payload() instanceof GlobalEventPayload.ScreenFlash flash) {
 			GlobalVisualEffectOverlay.syncScreenFlash(
 				flash,
-				vfx.activeFlash().timeSeconds(),
+				flashEvent.timeSeconds(),
 				timelineTimeSeconds
 			);
 		}

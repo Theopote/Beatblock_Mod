@@ -4,6 +4,7 @@ import com.beatblock.BeatBlock;
 import com.beatblock.engine.GroupSortingStrategy;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.block.BlockState;
@@ -47,6 +48,12 @@ public final class BuildLayerPersistence {
 
 	public static void loadInto(BuildLayerManager manager, JsonArray arr, JsonArray groupsArr) {
 		if (manager == null) return;
+		if (arr != null) {
+			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
+		}
+		if (groupsArr != null) {
+			BoundedJsonReader.validateTree(groupsArr, BoundedJsonReader.OSC_LIMITS);
+		}
 		// Must purge (not clear): clear() leaves StageObjectSystem entries orphaned across .osc reload.
 		manager.purgeAllLayers();
 		if (groupsArr != null) {
@@ -93,10 +100,19 @@ public final class BuildLayerPersistence {
 		root.add("blocks", blocks);
 
 		JsonArray captured = new JsonArray();
+		Map<BlockPos, net.minecraft.nbt.NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
 		for (Map.Entry<BlockPos, BlockState> entry : layer.getCapturedStates().entrySet()) {
 			JsonObject item = new JsonObject();
 			item.add("pos", posToJson(entry.getKey()));
 			item.add("state", BlockStateCodec.toJson(entry.getValue()));
+			net.minecraft.nbt.NbtCompound blockEntityNbt = capturedNbt.get(entry.getKey());
+			if (blockEntityNbt != null) {
+				try {
+					item.addProperty("blockEntityNbt", BlockEntitySnapshotCodec.encode(blockEntityNbt));
+				} catch (java.io.IOException e) {
+					throw new IllegalStateException("Failed to encode block-entity snapshot at " + entry.getKey(), e);
+				}
+			}
 			captured.add(item);
 		}
 		root.add("capturedStates", captured);
@@ -136,6 +152,7 @@ public final class BuildLayerPersistence {
 			stageId, name, blocks, GroupSortingStrategy.SEQUENTIAL, 0.0);
 
 		Map<BlockPos, BlockState> captured = new LinkedHashMap<>();
+		Map<BlockPos, net.minecraft.nbt.NbtCompound> capturedNbt = new LinkedHashMap<>();
 		if (root.has("capturedStates")) {
 			JsonArray arr = root.getAsJsonArray("capturedStates");
 			for (int i = 0; i < arr.size(); i++) {
@@ -143,10 +160,18 @@ public final class BuildLayerPersistence {
 				BlockPos pos = posFromJson(item.getAsJsonObject("pos"));
 				BlockState blockState = BlockStateCodec.fromJson(item.getAsJsonObject("state"));
 				if (pos != null && blockState != null) captured.put(pos.toImmutable(), blockState);
+				if (pos != null && item.has("blockEntityNbt") && !item.get("blockEntityNbt").isJsonNull()) {
+					try {
+						capturedNbt.put(pos.toImmutable(), BlockEntitySnapshotCodec.decode(
+							item.get("blockEntityNbt").getAsString()));
+					} catch (java.io.IOException e) {
+						throw new IllegalStateException("Invalid block-entity snapshot at " + pos, e);
+					}
+				}
 			}
 		}
 
-		BuildLayer layer = new BuildLayer(id, name, stageObject, state, captured, boundClipId);
+		BuildLayer layer = new BuildLayer(id, name, stageObject, state, captured, capturedNbt, boundClipId);
 		layer.setGroupId(groupId);
 		layer.setColorArgb(colorArgb);
 		return layer;

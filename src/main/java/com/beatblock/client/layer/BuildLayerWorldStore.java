@@ -22,6 +22,8 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 将建造图层自动保存到当前世界存档（{@code <save>/beatblock/layers/<dimension>.json}）。
@@ -32,11 +34,14 @@ public final class BuildLayerWorldStore {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(BuildLayerWorldStore.class);
 	private static final long SAVE_DEBOUNCE_MS = 1_500L;
+	private static final long LAYER_RETRY_INTERVAL_MS = 250L;
 
 	private static RegistryKey<World> activeDimension;
-	private static int lastSavedHash = Integer.MIN_VALUE;
-	private static long lastChangeAtMs;
-	private static boolean dirty;
+	private static volatile int lastSavedHash = Integer.MIN_VALUE;
+	private static final AtomicLong lastChangeAtMs = new AtomicLong();
+	private static final AtomicLong lastLayerRetryAtMs = new AtomicLong();
+	private static final AtomicBoolean dirty = new AtomicBoolean();
+	private static volatile boolean projectReady;
 
 	private BuildLayerWorldStore() {
 	}
@@ -48,12 +53,30 @@ public final class BuildLayerWorldStore {
 		loadForWorld(client, client.world);
 	}
 
+	public static void onProjectReady() {
+		projectReady = true;
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null || client.world == null) return;
+		BuildLayerManager manager = layerManager();
+		if (manager != null) {
+			reconcileLoadedBindings(manager);
+		}
+	}
+
+	public static void onProjectSwitchStarted() {
+		projectReady = false;
+	}
+
 	public static void onWorldLeft(MinecraftClient client) {
 		flushNow(client);
-		purgeActiveManager();
+		BuildLayerManager manager = layerManager();
+		if (manager != null) {
+			manager.discardLayerWorldMutations();
+			manager.purgeAllLayers();
+		}
 		activeDimension = null;
 		lastSavedHash = Integer.MIN_VALUE;
-		dirty = false;
+		dirty.set(false);
 	}
 
 	public static void onClientTick(MinecraftClient client) {
@@ -73,13 +96,18 @@ public final class BuildLayerWorldStore {
 		if (manager == null) {
 			return;
 		}
-		int hash = hashManager(manager);
 		long now = System.currentTimeMillis();
-		if (hash != lastSavedHash) {
-			dirty = true;
-			lastChangeAtMs = now;
+		long previousRetryAtMs = lastLayerRetryAtMs.get();
+		if (manager.needsLayerWorldRetry()
+			&& now - previousRetryAtMs >= LAYER_RETRY_INTERVAL_MS
+			&& lastLayerRetryAtMs.compareAndSet(previousRetryAtMs, now)) {
+			manager.retryLayerWorldMutations(client.world);
 		}
-		if (dirty && now - lastChangeAtMs >= SAVE_DEBOUNCE_MS) {
+		int hash = hashManager(manager);
+		if (hash != lastSavedHash) {
+			markDirty(now);
+		}
+		if (dirty.get() && now - lastChangeAtMs.get() >= SAVE_DEBOUNCE_MS) {
 			saveForWorld(client, client.world, manager);
 		}
 	}
@@ -91,6 +119,11 @@ public final class BuildLayerWorldStore {
 		}
 		BuildLayerManager manager = layerManager();
 		if (manager != null) {
+			if (manager.captureHiddenLayerStatesForChunk(world, chunk.getPos().x, chunk.getPos().z)) {
+				markDirty();
+			}
+			manager.retryLayerWorldMutations(world);
+			lastLayerRetryAtMs.set(System.currentTimeMillis());
 			manager.applyPersistedWorldStateForChunk(world, chunk.getPos().x, chunk.getPos().z);
 		}
 	}
@@ -106,6 +139,15 @@ public final class BuildLayerWorldStore {
 		saveForDimension(client, activeDimension, manager);
 	}
 
+	private static void markDirty() {
+		markDirty(System.currentTimeMillis());
+	}
+
+	private static void markDirty(long now) {
+		lastChangeAtMs.set(now);
+		dirty.set(true);
+	}
+
 	private static void loadForWorld(MinecraftClient client, World world) {
 		BuildLayerManager manager = layerManager();
 		if (manager == null || world == null) {
@@ -116,7 +158,7 @@ public final class BuildLayerWorldStore {
 			manager.purgeAllLayers();
 			activeDimension = world.getRegistryKey();
 			lastSavedHash = hashManager(manager);
-			dirty = false;
+			dirty.set(false);
 			return;
 		}
 		Path file = BuildLayerWorldPersistence.layerFileForDimension(worldRoot, world.getRegistryKey());
@@ -127,15 +169,16 @@ public final class BuildLayerWorldStore {
 				manager.purgeAllLayers();
 				LOGGER.debug("BeatBlock: no saved build layers at {}", file);
 			}
-			manager.applyPersistedWorldState(world);
-			reconcileLoadedBindings(manager);
+			if (projectReady) {
+				reconcileLoadedBindings(manager);
+			}
 		} catch (IOException e) {
 			LOGGER.warn("BeatBlock: failed to load build layers from {}: {}", file, e.getMessage());
 			manager.purgeAllLayers();
 		}
 		activeDimension = world.getRegistryKey();
 		lastSavedHash = hashManager(manager);
-		dirty = false;
+		dirty.set(false);
 	}
 
 	private static void saveForWorld(MinecraftClient client, World world, BuildLayerManager manager) {
@@ -158,17 +201,10 @@ public final class BuildLayerWorldStore {
 		try {
 			BuildLayerWorldPersistence.save(file, dimension, manager);
 			lastSavedHash = hashManager(manager);
-			dirty = false;
+			dirty.set(false);
 			LOGGER.debug("BeatBlock: saved build layers to {}", file);
 		} catch (IOException e) {
 			LOGGER.warn("BeatBlock: failed to save build layers to {}: {}", file, e.getMessage());
-		}
-	}
-
-	private static void purgeActiveManager() {
-		BuildLayerManager manager = layerManager();
-		if (manager != null) {
-			manager.purgeAllLayers();
 		}
 	}
 
@@ -189,7 +225,7 @@ public final class BuildLayerWorldStore {
 		} catch (IllegalStateException ignored) {
 			// mod context not initialized yet
 		}
-		int adjusted = BuildLayerBindingSupport.reconcileBindings(manager, timeline);
+		int adjusted = BuildLayerBindingSupport.reconcileBindings(manager, timeline, projectReady);
 		if (adjusted > 0) {
 			LOGGER.info("BeatBlock: reconciled {} dangling build-layer binding(s) after world load", adjusted);
 		}
@@ -228,7 +264,9 @@ public final class BuildLayerWorldStore {
 	static void resetForTests() {
 		activeDimension = null;
 		lastSavedHash = Integer.MIN_VALUE;
-		lastChangeAtMs = 0L;
-		dirty = false;
+		lastChangeAtMs.set(0L);
+		lastLayerRetryAtMs.set(0L);
+		dirty.set(false);
+		projectReady = false;
 	}
 }

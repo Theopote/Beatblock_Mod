@@ -8,6 +8,7 @@ import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.timeline.StageObjectReferenceService;
 import com.beatblock.timeline.Timeline;
 import net.minecraft.block.BlockState;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
 
 import org.jspecify.annotations.Nullable;
@@ -28,6 +29,7 @@ public final class MergeLayersCommand implements com.beatblock.timeline.command.
 		RuntimeStageObject stageObject,
 		LayerVisibilityState state,
 		Map<BlockPos, BlockState> capturedStates,
+		Map<BlockPos, NbtCompound> capturedBlockEntityNbt,
 		String boundClipId,
 		String groupId,
 		int colorArgb
@@ -97,6 +99,7 @@ public final class MergeLayersCommand implements com.beatblock.timeline.command.
 				snapshot.stageObject(),
 				snapshot.state(),
 				snapshot.capturedStates(),
+				snapshot.capturedBlockEntityNbt(),
 				snapshot.boundClipId()
 			);
 			restored.setGroupId(snapshot.groupId());
@@ -142,6 +145,7 @@ public final class MergeLayersCommand implements com.beatblock.timeline.command.
 				layer.getStageObject(),
 				layer.getState(),
 				new LinkedHashMap<>(layer.getCapturedStates()),
+				new LinkedHashMap<>(layer.getCapturedBlockEntityNbt()),
 				layer.getBoundClipId(),
 				layer.getGroupId(),
 				layer.getColorArgb()

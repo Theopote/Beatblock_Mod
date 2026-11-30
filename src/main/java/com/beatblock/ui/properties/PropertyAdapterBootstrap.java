@@ -8,26 +8,31 @@ import com.beatblock.ui.properties.adapters.GlobalEventPropertyAdapter;
 
 public final class PropertyAdapterBootstrap {
 
+	private static final Object INITIALIZATION_LOCK = new Object();
 	private static boolean initialized;
 
 	private PropertyAdapterBootstrap() {
 	}
 
-	public static synchronized void initialize() {
-		if (initialized) {
-			return;
+	public static void initialize() {
+		synchronized (INITIALIZATION_LOCK) {
+			if (initialized) {
+				return;
+			}
+			PropertyAdapterRegistry.clear();
+			PropertyAdapterRegistry.registerAdapter(new AnimationEventPropertyAdapter());
+			PropertyAdapterRegistry.registerAdapter(new CameraPropertyAdapter());
+			PropertyAdapterRegistry.registerAdapter(new GlobalEventPropertyAdapter());
+			PropertyAdapterRegistry.registerAdapter(new BuildLayerClipPropertyAdapter());
+			PropertyAdapterRegistry.registerAdapter(new AudioClipPropertyAdapter());
+			initialized = true;
 		}
-		PropertyAdapterRegistry.clear();
-		PropertyAdapterRegistry.registerAdapter(new AnimationEventPropertyAdapter());
-		PropertyAdapterRegistry.registerAdapter(new CameraPropertyAdapter());
-		PropertyAdapterRegistry.registerAdapter(new GlobalEventPropertyAdapter());
-		PropertyAdapterRegistry.registerAdapter(new BuildLayerClipPropertyAdapter());
-		PropertyAdapterRegistry.registerAdapter(new AudioClipPropertyAdapter());
-		initialized = true;
 	}
 
 	static void resetForTests() {
-		initialized = false;
-		PropertyAdapterRegistry.clear();
+		synchronized (INITIALIZATION_LOCK) {
+			initialized = false;
+			PropertyAdapterRegistry.clear();
+		}
 	}
 }

@@ -244,7 +244,6 @@ public final class GridRenderer {
 		float subTickH  = layout.rulerHeight * SUB_TICK_FRAC;
 
 		float textY    = rTop + 2;                          // mm:ss 标签
-		float barTextY = rBot - 13;                         // 小节号标签
 
 		float beatPx = (float) (secondsPerBeat * view.getZoom());
 

@@ -13,11 +13,11 @@ BeatBlock tracks SpotBugs findings with a **fingerprint baseline** (`baseline_fi
 
 | Phase | Max fingerprints | Notes |
 |-------|------------------|-------|
-| Creator Alpha | 180 | Current target phase (`current=creator-alpha`) |
-| Beta | 80 | |
-| 1.0 | 20 | Remaining items must be reviewed suppressions only |
+| Creator Alpha | 180 | Completed phase |
+| Beta | 80 | Completed phase |
+| 1.0 | 20 | Current target phase (`current=release-1.0`) |
 
-Historical reference: baseline was **285**, then **254**, **252**, now **120** (trend must continue downward).
+Historical reference: baseline was **285**, then **254**, **252**, **120**, **99**, now **0** (trend must continue downward).
 
 ## What belongs in baseline vs exclude.xml
 
@@ -25,7 +25,7 @@ Historical reference: baseline was **285**, then **254**, **252**, now **120** (
 - **`exclude.xml`** — Documented, reviewed package/class/pattern suppressions (Mixin, ImGui frame state, Gson DTOs, etc.). Each block must have a comment explaining *why*.
 - **`baseline_fingerprints.txt`** — Known findings not yet fixed. Treat as debt; remove when fixed. Do not add without attempting a fix first.
 
-Absolute zero is not required at 1.0, but anything left must be either fixed or covered by a **reviewed** `exclude.xml` entry (not an silent baseline addition).
+Absolute zero is not required at 1.0, but anything left must be either fixed or covered by a **reviewed** `exclude.xml` entry (not a silent baseline addition).
 
 ## Commands
 
@@ -49,7 +49,7 @@ Absolute zero is not required at 1.0, but anything left must be either fixed or 
 2. Run `./gradlew spotbugsMain` and inspect `build/reports/spotbugs/main/index.html`.
 3. Run `./gradlew spotbugsUpdateBaseline` — count must be **≤** previous `baseline.txt`.
 4. Commit `baseline.txt`, `baseline_fingerprints.txt`, and code/fixes together.
-5. When count reaches `creator-alpha.max`, set `enforcePhaseCap=true` in `milestones.properties`.
+5. Promote `current` to the next phase only after its verified count is at or below that phase's cap; keep `enforcePhaseCap=true`.
 
 ## Reports
 

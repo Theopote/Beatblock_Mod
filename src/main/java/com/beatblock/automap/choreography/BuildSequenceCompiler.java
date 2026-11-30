@@ -15,12 +15,15 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineEventOrigin;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.generation.GenerationSession;
+import com.beatblock.timeline.generation.ContentReplacePolicy;
 import com.beatblock.timeline.generation.TimelineGenerationMetadataSupport;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -59,21 +62,52 @@ public final class BuildSequenceCompiler {
 		@Nullable BuildLayerManager layerManager,
 		@Nullable GenerationSession session
 	) {
-		if (timeline == null || plan == null || plan.buildSequences().isEmpty()) {
+		return compile(timeline, plan, layerManager, session, ContentReplacePolicy.replaceGenerated());
+	}
+
+	public static int compile(
+		Timeline timeline,
+		ChoreographyPlan plan,
+		@Nullable BuildLayerManager layerManager,
+		@Nullable GenerationSession session,
+		@Nullable ContentReplacePolicy replacePolicy
+	) {
+		if (timeline == null || plan == null || layerManager == null) {
 			return 0;
 		}
-		if (layerManager == null) {
-			return 0;
+		ContentReplacePolicy policy = replacePolicy != null
+			? replacePolicy
+			: ContentReplacePolicy.replaceGenerated();
+		Set<String> requestedLayers = new HashSet<>();
+		for (BuildSequencePlan sequence : plan.buildSequences()) {
+			if (sequence != null && sequence.isValid()) {
+				requestedLayers.add(sequence.layerId());
+			}
 		}
+		cleanupObsoleteLayerBindings(timeline, layerManager, requestedLayers, policy);
 		int count = 0;
 		int phraseIndex = 0;
 		for (BuildSequencePlan sequence : plan.buildSequences()) {
 			if (sequence != null && sequence.isValid()
-				&& compileOne(timeline, layerManager, sequence, session, phraseIndex++)) {
+				&& compileOne(timeline, layerManager, sequence, session, phraseIndex++, policy)) {
 				count++;
 			}
 		}
 		return count;
+	}
+
+	private static void cleanupObsoleteLayerBindings(
+		Timeline timeline,
+		BuildLayerManager layerManager,
+		Set<String> requestedLayers,
+		ContentReplacePolicy policy
+	) {
+		for (BuildLayer layer : layerManager.getAll()) {
+			if (layer != null && layer.getState() == LayerVisibilityState.BOUND_TO_TRACK
+				&& !requestedLayers.contains(layer.getId())) {
+				prepareLayerForBind(timeline, layerManager, layer, policy);
+			}
+		}
 	}
 
 	private static boolean compileOne(
@@ -81,14 +115,15 @@ public final class BuildSequenceCompiler {
 		BuildLayerManager layerManager,
 		BuildSequencePlan sequence,
 		@Nullable GenerationSession session,
-		int phraseIndex
+		int phraseIndex,
+		ContentReplacePolicy policy
 	) {
 		BuildLayer layer = layerManager.get(sequence.layerId());
 		if (layer == null) {
 			return false;
 		}
 
-		PrepareResult prepare = prepareLayerForBind(timeline, layerManager, layer);
+		PrepareResult prepare = prepareLayerForBind(timeline, layerManager, layer, policy);
 		if (prepare == PrepareResult.PROTECTED) {
 			return false;
 		}
@@ -154,7 +189,8 @@ public final class BuildSequenceCompiler {
 	private static PrepareResult prepareLayerForBind(
 		Timeline timeline,
 		BuildLayerManager layerManager,
-		BuildLayer layer
+		BuildLayer layer,
+		ContentReplacePolicy policy
 	) {
 		if (layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
 			return PrepareResult.NOT_BOUND;
@@ -170,12 +206,18 @@ public final class BuildSequenceCompiler {
 				continue;
 			}
 			if (TimelineClipOrigin.isProtectedFromGeneration(clip, track)) {
+				if (TimelineClipOrigin.removeMatchingEvents(clip, track.getId(), policy)) {
+					timeline.markAnimationEventsDirty(track.getId());
+				}
 				return PrepareResult.PROTECTED;
 			}
-			layerManager.unbindFromClip(layer);
-			track.removeClip(boundClipId);
-			timeline.markAnimationEventsDirty(track.getId());
-			return PrepareResult.REPLACED;
+			if (TimelineClipOrigin.shouldRemove(clip, track.getId(), policy)) {
+				layerManager.unbindFromClip(layer);
+				track.removeClip(boundClipId);
+				timeline.markAnimationEventsDirty(track.getId());
+				return PrepareResult.REPLACED;
+			}
+			return PrepareResult.PROTECTED;
 		}
 		// Bound id not found on any build track — clear stale bind so compile can continue.
 		layerManager.unbindFromClip(layer);

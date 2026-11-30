@@ -3,9 +3,16 @@ package com.beatblock.client;
 import com.beatblock.engine.BlockControlExecutor;
 import com.beatblock.engine.WorldMutationSink;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.storage.NbtReadView;
+import net.minecraft.util.ErrorReporter;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.slf4j.Logger;
@@ -13,10 +20,13 @@ import org.slf4j.LoggerFactory;
 
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
@@ -63,7 +73,304 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		return mutations -> applyAuthoritativeAndAwait(executor, referenceWorld, mutations, effective);
 	}
 
-	/** 解析权威世界并调度一次写入；referenceWorld 仅用于解析维度，不会被写入。 */
+	public static WorldMutationSink journaledSinkFor(
+		TimelineWorldMutationJournal journal,
+		BlockControlExecutor executor,
+		World referenceWorld
+	) {
+		if (journal == null || executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
+		return mutations -> applyJournaledAsync(journal, executor, referenceWorld, mutations);
+	}
+
+	public static WorldMutationSink awaitingJournaledSinkFor(
+		TimelineWorldMutationJournal journal,
+		BlockControlExecutor executor,
+		World referenceWorld
+	) {
+		return awaitingJournaledSinkFor(journal, executor, referenceWorld, DEFAULT_AWAIT_TIMEOUT);
+	}
+
+	public static WorldMutationSink awaitingJournaledSinkFor(
+		TimelineWorldMutationJournal journal,
+		BlockControlExecutor executor,
+		World referenceWorld,
+		Duration timeout
+	) {
+		if (journal == null || executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
+		Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
+		return mutations -> awaitFuture(
+			applyJournaledAsync(journal, executor, referenceWorld, mutations),
+			effective,
+			"journaled-world-mutation"
+		);
+	}
+
+	public static CompletableFuture<Void> applyJournaledAsync(
+		TimelineWorldMutationJournal journal,
+		BlockControlExecutor executor,
+		World referenceWorld,
+		List<BlockControlExecutor.BlockMutation> mutations
+	) {
+		if (journal == null || executor == null || mutations == null || mutations.isEmpty()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
+		if (serverWorld == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		MinecraftServer server = serverWorld.getServer();
+		if (server == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		Runnable task = () -> journal.apply(worldAccess(serverWorld), mutations);
+		if (server.isOnThread()) {
+			task.run();
+			return CompletableFuture.completedFuture(null);
+		}
+		CompletableFuture<Void> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				task.run();
+				future.complete(null);
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	public static CompletableFuture<Void> retryJournaledAsync(
+		TimelineWorldMutationJournal journal,
+		World referenceWorld
+	) {
+		if (journal == null || referenceWorld == null || !journal.needsRetry()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
+		if (serverWorld == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		MinecraftServer server = serverWorld.getServer();
+		if (server == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		Runnable task = () -> journal.retry(worldAccess(serverWorld));
+		if (server.isOnThread()) {
+			task.run();
+			return CompletableFuture.completedFuture(null);
+		}
+		CompletableFuture<Void> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				task.run();
+				future.complete(null);
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	public static CompletableFuture<Void> restoreJournalPositionsAsync(
+		TimelineWorldMutationJournal journal,
+		World referenceWorld,
+		Collection<BlockPos> positions
+	) {
+		if (journal == null || referenceWorld == null || positions == null || positions.isEmpty()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
+		if (serverWorld == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		MinecraftServer server = serverWorld.getServer();
+		if (server == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		Runnable task = () -> {
+			TimelineWorldMutationJournal.WorldAccess access = worldAccess(serverWorld);
+			journal.restorePositions(access, positions);
+			if (journal.hasLoadedRestores(access)) {
+				throw new IllegalStateException("Failed to restore tracked block entities");
+			}
+		};
+		if (server.isOnThread()) {
+			task.run();
+			return CompletableFuture.completedFuture(null);
+		}
+		CompletableFuture<Void> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				task.run();
+				future.complete(null);
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	public static CompletableFuture<Void> restoreSnapshotsAsync(
+		World referenceWorld,
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots
+	) {
+		if (referenceWorld == null || snapshots == null || snapshots.isEmpty()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
+		if (serverWorld == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		MinecraftServer server = serverWorld.getServer();
+		if (server == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> requested =
+			new LinkedHashMap<>(snapshots);
+		Runnable task = () -> {
+			for (var entry : requested.entrySet()) {
+				if (!serverWorld.isChunkLoaded(entry.getKey())) {
+					throw new IllegalStateException("Chunk unloaded before restoring block snapshot at " + entry.getKey());
+				}
+				if (!restoreSnapshot(serverWorld, entry.getKey(), entry.getValue())) {
+					throw new IllegalStateException("Failed to restore block snapshot at " + entry.getKey());
+				}
+			}
+		};
+		if (server.isOnThread()) {
+			task.run();
+			return CompletableFuture.completedFuture(null);
+		}
+		CompletableFuture<Void> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				task.run();
+				future.complete(null);
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	public static CompletableFuture<Void> restoreJournalAsync(TimelineWorldMutationJournal journal) {
+		if (journal == null || journal.isEmpty()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		MinecraftClient mc = MinecraftClient.getInstance();
+		MinecraftServer server = mc != null ? mc.getServer() : null;
+		if (server == null) {
+			return CompletableFuture.completedFuture(null);
+		}
+		Runnable task = () -> {
+			journal.beginRestore();
+			for (var dimension : journal.dimensions()) {
+				ServerWorld world = server.getWorld(dimension);
+				if (world != null) {
+					TimelineWorldMutationJournal.WorldAccess access = worldAccess(world);
+					journal.restoreLoaded(access);
+					if (journal.hasLoadedRestores(access)) {
+						throw new IllegalStateException("Failed to restore journaled world state in " + dimension);
+					}
+				}
+			}
+		};
+		if (server.isOnThread()) {
+			task.run();
+			return CompletableFuture.completedFuture(null);
+		}
+		CompletableFuture<Void> future = new CompletableFuture<>();
+		server.execute(() -> {
+			try {
+				task.run();
+				future.complete(null);
+			} catch (Throwable t) {
+				future.completeExceptionally(t);
+			}
+		});
+		return future;
+	}
+
+	public static boolean restoreJournalAndAwait(
+		TimelineWorldMutationJournal journal,
+		Duration timeout
+	) {
+		try {
+			awaitFutureOrThrow(
+				restoreJournalAsync(journal),
+				timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT,
+				"journaled-world-restore"
+			);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			return false;
+		} catch (TimeoutException | ExecutionException ex) {
+			return false;
+		}
+		return journal == null || journal.isEmpty();
+	}
+
+	private static TimelineWorldMutationJournal.WorldAccess worldAccess(ServerWorld world) {
+		return new TimelineWorldMutationJournal.WorldAccess() {
+			@Override
+			public RegistryKey<World> dimension() {
+				return world.getRegistryKey();
+			}
+
+			@Override
+			public boolean isChunkLoaded(BlockPos pos) {
+				return world.isChunkLoaded(pos);
+			}
+
+			@Override
+			public BlockState getBlockState(BlockPos pos) {
+				return world.getBlockState(pos);
+			}
+
+			@Override
+			public @org.jspecify.annotations.Nullable NbtCompound captureBlockEntityNbt(BlockPos pos) {
+				BlockEntity blockEntity = world.getBlockEntity(pos);
+				return blockEntity != null ? blockEntity.createNbt(world.getRegistryManager()) : null;
+			}
+
+			@Override
+			public boolean writeBlockState(BlockPos pos, BlockState state) {
+				return world.setBlockState(pos, state, 3);
+			}
+
+			@Override
+			public boolean restoreBlockEntityNbt(BlockPos pos, NbtCompound nbt) {
+				return BeatBlockAuthoritativeWorldMutator.restoreBlockEntityNbt(world, pos, nbt);
+			}
+		};
+	}
+
+	private static boolean restoreSnapshot(
+		ServerWorld world,
+		BlockPos pos,
+		TimelineWorldMutationJournal.OriginalState snapshot
+	) {
+		if (!world.isChunkLoaded(pos)) return true;
+		if (!world.getBlockState(pos).equals(snapshot.state()) && !world.setBlockState(pos, snapshot.state(), 3)) {
+			return false;
+		}
+		return snapshot.blockEntityNbt() == null || restoreBlockEntityNbt(world, pos, snapshot.blockEntityNbt());
+	}
+
+	private static boolean restoreBlockEntityNbt(ServerWorld world, BlockPos pos, NbtCompound nbt) {
+		BlockEntity blockEntity = world.getBlockEntity(pos);
+		if (blockEntity == null) return false;
+		blockEntity.read(NbtReadView.create(ErrorReporter.EMPTY, world.getRegistryManager(), nbt.copy()));
+		blockEntity.markDirty();
+		BlockEntityUpdateS2CPacket packet = BlockEntityUpdateS2CPacket.create(blockEntity);
+		for (ServerPlayerEntity player : world.getPlayers()) {
+			if (player.getBlockPos().isWithinDistance(pos, 64.0)) {
+				player.networkHandler.sendPacket(packet);
+			}
+		}
+		return true;
+	}
+
 	public static void applyAuthoritative(
 		BlockControlExecutor executor,
 		World referenceWorld,
@@ -122,9 +429,27 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		awaitFuture(future, timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT, "world-mutation");
 	}
 
+	/** Wait without swallowing timeout or server-side failures. */
+	public static void awaitFutureOrThrow(
+		CompletableFuture<?> future,
+		Duration timeout,
+		String label
+	) throws TimeoutException, InterruptedException, ExecutionException {
+		if (future == null || future.isDone()) {
+			if (future != null) future.get();
+			return;
+		}
+		Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
+		future.get(Math.max(1L, effective.toMillis()), TimeUnit.MILLISECONDS);
+	}
+
+	public static boolean isAuthoritativeWorldAvailable(World referenceWorld) {
+		return referenceWorld != null && resolveServerWorld(referenceWorld) != null;
+	}
+
 	/** 等待任意已提交的权威 mutation Future。 */
 	public static void awaitFuture(CompletableFuture<?> future, Duration timeout, String label) {
-		if (future == null || future.isDone()) {
+		if (future == null) {
 			return;
 		}
 		Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
@@ -138,66 +463,6 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		} catch (Exception ex) {
 			LOGGER.warn("BeatBlock：等待权威写入失败 ({})", label, ex);
 		}
-	}
-
-	/**
-	 * 解析权威世界并调度一次「逐块恢复到给定状态」。
-	 */
-	public static void restoreAuthoritative(World referenceWorld, Map<BlockPos, BlockState> stateByPos) {
-		restoreAuthoritativeAsync(referenceWorld, stateByPos);
-	}
-
-	public static CompletableFuture<Void> restoreAuthoritativeAsync(
-		World referenceWorld,
-		Map<BlockPos, BlockState> stateByPos
-	) {
-		if (stateByPos == null || stateByPos.isEmpty()) {
-			return CompletableFuture.completedFuture(null);
-		}
-		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
-		if (serverWorld == null) {
-			return CompletableFuture.completedFuture(null);
-		}
-		MinecraftServer server = serverWorld.getServer();
-		if (server == null) {
-			return CompletableFuture.completedFuture(null);
-		}
-		Runnable task = () -> {
-			for (Map.Entry<BlockPos, BlockState> entry : stateByPos.entrySet()) {
-				BlockPos pos = entry.getKey();
-				if (!serverWorld.isChunkLoaded(pos)) continue;
-				BlockState target = entry.getValue();
-				if (!serverWorld.getBlockState(pos).equals(target)) {
-					serverWorld.setBlockState(pos, target, 3);
-				}
-			}
-		};
-		if (server.isOnThread()) {
-			task.run();
-			return CompletableFuture.completedFuture(null);
-		}
-		CompletableFuture<Void> future = new CompletableFuture<>();
-		server.execute(() -> {
-			try {
-				task.run();
-				future.complete(null);
-			} catch (Throwable t) {
-				future.completeExceptionally(t);
-			}
-		});
-		return future;
-	}
-
-	public static void restoreAuthoritativeAndAwait(
-		World referenceWorld,
-		Map<BlockPos, BlockState> stateByPos,
-		Duration timeout
-	) {
-		awaitFuture(
-			restoreAuthoritativeAsync(referenceWorld, stateByPos),
-			timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT,
-			"world-restore"
-		);
 	}
 
 	/** @return 与 referenceWorld 同维度的权威 ServerWorld；联机/无本地集成服务端时返回 null。 */

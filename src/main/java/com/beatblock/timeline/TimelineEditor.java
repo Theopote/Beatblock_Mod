@@ -159,8 +159,8 @@ public final class TimelineEditor {
 	/**
 	 * 将音频资产接入时间线（播放绑定、音频轨片段、分析回填），与拖入时间线行为一致。
 	 */
-	public void connectAudioAsset(@NonNull AudioAsset asset) {
-		TimelineAudioDropHandler.handleDroppedAudioAsset(renderer, timeline, asset, -1);
+	public boolean connectAudioAsset(@NonNull AudioAsset asset) {
+		return TimelineAudioDropHandler.handleDroppedAudioAsset(renderer, timeline, asset, -1);
 	}
 
 	/**

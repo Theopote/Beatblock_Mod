@@ -19,6 +19,7 @@ import com.beatblock.automap.engine.SectionType;
 import com.beatblock.engine.BuildSequenceMode;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.generation.PacingMode;
+import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -47,13 +48,23 @@ public final class ChoreographyPlanPersistence {
 	}
 
 	public static void loadInto(Timeline timeline, @Nullable JsonElement element) {
-		if (timeline == null || element == null || !element.isJsonObject()) return;
-		JsonObject root = element.getAsJsonObject();
-		ChoreographyPlan plan = root.has("plan") ? planFromJson(root.get("plan")) : null;
-		AutoMapConfig config = root.has("config") ? configFromJson(root.get("config")) : null;
-		if (plan != null || config != null) {
-			ChoreographyPlanStore.save(timeline, plan, config);
+		if (timeline == null) return;
+		JsonObject root = element != null && element.isJsonObject()
+			? element.getAsJsonObject()
+			: new JsonObject();
+		if (element != null && element.isJsonObject()) {
+			BoundedJsonReader.validateTree(root, BoundedJsonReader.OSC_LIMITS);
 		}
+		JsonElement planElement = root.get("plan");
+		JsonElement configElement = root.get("config");
+		ChoreographyPlan plan = planElement != null && !planElement.isJsonNull()
+			? planFromJson(planElement)
+			: null;
+		AutoMapConfig config = configElement != null && !configElement.isJsonNull()
+			? configFromJson(configElement)
+			: null;
+		// Always save, including nulls: sparse projects must not retain a previous plan/config.
+		ChoreographyPlanStore.save(timeline, plan, config);
 	}
 
 	private static JsonObject planToJson(ChoreographyPlan plan) {

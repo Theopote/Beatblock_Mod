@@ -16,8 +16,6 @@ import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.ui.notification.ToastNotificationSystem;
 import com.beatblock.ui.i18n.BBTexts;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -29,7 +27,6 @@ import java.util.function.Supplier;
  */
 public final class TimelineTransportPresenter {
 
-	private static final Logger LOGGER = LoggerFactory.getLogger(TimelineTransportPresenter.class);
 	private static final double DEFAULT_FALLBACK_DURATION_SECONDS = 60.0;
 
 	public record TransportViewState(
@@ -369,22 +366,7 @@ public final class TimelineTransportPresenter {
 		if (music == null || editor == null) {
 			return;
 		}
-		Timeline currentTimeline = timeline.get();
-		if (currentTimeline != null) {
-			Object audioPath = currentTimeline.getMetadata("audioPath");
-			if (audioPath instanceof String path && !path.isBlank()) {
-				String loadedPath = music.getLoadedAudioPath();
-				if (!path.equals(loadedPath)) {
-					boolean loaded = music.loadAudio(path);
-					if (loaded) {
-						LOGGER.info("BeatBlock transport: auto-bound timeline audioPath={} before playback", path);
-					} else {
-						LOGGER.warn("BeatBlock transport: failed to auto-bind timeline audioPath={} reason={}",
-							path, music.getLastLoadError());
-					}
-				}
-			}
-		}
+		editor.getPlaybackSession().ensureAudioForPlayback();
 		if (music.getDurationSeconds() > 0) {
 			return;
 		}

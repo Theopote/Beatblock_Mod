@@ -101,6 +101,9 @@ public final class PlaybackEngine {
 		if (program == null) {
 			return;
 		}
+		if (!Double.isFinite(currentTime)) {
+			throw new IllegalArgumentException("currentTime must be finite");
+		}
 		if (currentTime + EVENT_EPSILON < lastTime) {
 			seek(currentTime, SeekMode.JUMP_WITHOUT_REPLAY, null, null);
 			return;

@@ -9,18 +9,33 @@ import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.layer.CreateLayerCommand;
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.layer.BlockEntitySnapshotCodec;
+import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
+import com.beatblock.testutil.MinecraftTestBootstrap;
+import com.beatblock.timeline.TimelineAnimationActionMode;
+import net.minecraft.block.Blocks;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class TimelineCompilerTest {
+
+	@BeforeAll
+	static void bootstrapMinecraft() {
+		MinecraftTestBootstrap.ensureInitialized();
+	}
 
 	@Test
 	@SuppressWarnings("unchecked")
@@ -103,6 +118,98 @@ class TimelineCompilerTest {
             assertEquals(animationId, compiled.animationDefinition().getId());
         }
     }
+
+	@Test
+	void compiledBuildLayerFreezesStatesNbtOrderAndAllControlTargets() throws Exception {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		BlockPos p0 = new BlockPos(0, 64, 0);
+		BlockPos p1 = new BlockPos(1, 64, 0);
+		BlockPos p2 = new BlockPos(2, 64, 0);
+		RuntimeStageObject layerStage = StageObjectSystem.fromBlocks(
+			"layer-stage", "Layer", List.of(p2, p0, p1));
+		Map<BlockPos, net.minecraft.block.BlockState> captured = new LinkedHashMap<>();
+		captured.put(p0, Blocks.STONE.getDefaultState());
+		captured.put(p1, Blocks.GOLD_BLOCK.getDefaultState());
+		captured.put(p2, Blocks.DIAMOND_BLOCK.getDefaultState());
+		NbtCompound blockEntityNbt = new NbtCompound();
+		blockEntityNbt.putString("custom", "frozen");
+		BuildLayer layer = new BuildLayer(
+			"layer-1", "Layer", layerStage, LayerVisibilityState.FREE_HIDDEN,
+			captured, Map.of(p1, blockEntityNbt), null);
+		engine.getBuildLayerManager().registerRestored(layer);
+
+		BlockPos control0 = new BlockPos(10, 64, 0);
+		BlockPos control1 = new BlockPos(11, 64, 0);
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"controls", "Controls", List.of(control0, control1)));
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 2.0, "build", "layer-stage", 1f,
+			Map.of("actionMode", "BUILD", "layerId", "layer-1", "buildMode", "wall")));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"place", 2.0, 0.2, "place", "controls", 1f,
+			Map.of("actionMode", "PLACE", "placeBlockId", "minecraft:stone")));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"clear", 3.0, 0.2, "clear", "controls", 1f,
+			Map.of("actionMode", "CLEAR")));
+
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compile(timeline, engine);
+		engine.getStageObjectSystem().clear();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"controls", "Replacement", List.of(new BlockPos(99, 99, 99))));
+		engine.getBuildLayerManager().dissolveLayer(layer);
+
+		CompiledStageEvent build = compiledEvent(snapshot, "build");
+		assertEquals(List.of(p0, p1, p2), build.orderedBlocks());
+		assertEquals(captured, build.buildLayer().capturedStates());
+		assertEquals(blockEntityNbt,
+			BlockEntitySnapshotCodec.decode(build.buildLayer().capturedBlockEntityNbt().get(p1)));
+		assertEquals(3, engine.getBuildSequencer().schedule(
+			build, snapshot.referenceBeatTimesSeconds(), snapshot.bpm()).getTotalBlocks());
+		assertEquals(List.of(control0, control1), compiledEvent(snapshot, "place").target().blocks());
+		assertEquals(List.of(control0, control1), compiledEvent(snapshot, "clear").target().blocks());
+	}
+
+	@Test
+	void strictCompileRejectsMissingFrozenControlTarget() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"place", 1.0, 0.2, "place", "missing", 1f,
+			Map.of("actionMode", TimelineAnimationActionMode.PLACE.name())));
+
+		assertThrows(TimelineCompilationException.class, () -> TimelineCompiler.compile(timeline, engine));
+	}
+
+	@Test
+	void strictCompileRejectsMissingBuildLayerAndCapturedStates() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		Timeline missingLayer = Timeline.createDefault();
+		missingLayer.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 1.0, "build", "missing", 1f,
+			Map.of("actionMode", "BUILD", "layerId", "missing-layer")));
+		assertThrows(TimelineCompilationException.class,
+			() -> TimelineCompiler.compile(missingLayer, engine));
+
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
+			"uncaptured-stage", "Uncaptured", List.of(new BlockPos(0, 64, 0)));
+		BuildLayer layer = new BuildLayer(
+			"uncaptured", "Uncaptured", stage, LayerVisibilityState.FREE_HIDDEN, Map.of(), null);
+		engine.getBuildLayerManager().registerRestored(layer);
+		Timeline missingState = Timeline.createDefault();
+		missingState.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 1.0, "build", "uncaptured-stage", 1f,
+			Map.of("actionMode", "BUILD", "layerId", "uncaptured")));
+		assertThrows(TimelineCompilationException.class,
+			() -> TimelineCompiler.compile(missingState, engine));
+	}
+
+	private static CompiledStageEvent compiledEvent(CompiledTimelineSnapshot snapshot, String eventId) {
+		return snapshot.compiledStageEvents().stream()
+			.filter(event -> eventId.equals(event.event().getEventId()))
+			.findFirst()
+			.orElseThrow();
+	}
 
 	private static TimelineAnimationEvent event(String id, double time, Map<String, Object> params) {
 		return new TimelineAnimationEvent(id, time, 1.0, id, "stage", 1f, params);
@@ -227,6 +334,23 @@ class TimelineCompilerTest {
 		assertThrows(TimelineCompilationException.class,
 			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.SKIP_INVALID_EVENTS));
 	}
+	@Test
+	void nonFiniteEventTimeIsFatalForEveryCompilePolicy() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"nan-time", Double.NaN, 1.0, "Pulse", "stage", 1f,
+			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+
+		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
+		assertTrue(report.hasFatalErrors());
+		assertTrue(report.problems().stream()
+			.anyMatch(d -> TimelineValidator.RULE_NON_FINITE_EVENT_TIME.equals(d.ruleId())));
+		assertThrows(TimelineCompilationException.class,
+			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.STRICT));
+		assertThrows(TimelineCompilationException.class,
+			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.SKIP_INVALID_EVENTS));
+	}
+
 	@Test
 	void stableSequenceIsAssignedAfterDeterministicSorting() {
 		Timeline timeline = Timeline.createDefault();

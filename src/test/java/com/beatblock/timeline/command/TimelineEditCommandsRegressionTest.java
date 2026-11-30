@@ -279,8 +279,9 @@ class TimelineEditCommandsRegressionTest {
 	@Test
 	void cutSkipsLockedTrackContentInClipboard() {
 		Timeline timeline = Timeline.createDefault();
-		Clip unlocked = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0.0, 4.0);
-		TimelineEvent unlockedEvent = TimelineOperations.addEvent(unlocked, 1.0, EventType.ANIMATION, Map.of("u", 1));
+		Clip unlocked = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_CAMERA, 0.0, 4.0);
+		TimelineEvent unlockedEvent = TimelineOperations.addEvent(
+			unlocked, 1.0, EventType.CAMERA_KEYFRAME, Map.of("u", 1));
 		Clip locked = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, 0.0, 4.0);
 		TimelineEvent lockedEvent = TimelineOperations.addEvent(locked, 1.5, EventType.ANIMATION, Map.of("l", 1));
 
@@ -429,7 +430,7 @@ class TimelineEditCommandsRegressionTest {
 		selection.selectEvent(event.getId());
 
 		TimelineTrackListState trackList = new TimelineTrackListState();
-		trackList.setLocked(com.beatblock.timeline.rendering.TimelineTrackMeta.ROW_ANIM_AUTO, true);
+		trackList.setLocked(com.beatblock.timeline.rendering.TimelineTrackMeta.ROW_ANIM_BLOCK, true);
 
 		assertTrue(!DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, trackList));
 		DuplicateTimelineEventsCommand command = new DuplicateTimelineEventsCommand(

@@ -61,10 +61,10 @@ public final class BuildLayerBindingSupport {
 	/**
 	 * Clears dangling bindings after load:
 	 * <ul>
-	 *   <li>{@code BOUND_TO_TRACK} with missing clip (or no timeline to verify) → unbind</li>
-	 *   <li>non-bound state with leftover {@code boundClipId} → clear only when a timeline is present
-	 *       (layer-only loads may still round-trip orphan clip ids until timeline reconcile)</li>
+	 *   <li>{@code BOUND_TO_TRACK} with missing clip → unbind</li>
+	 *   <li>non-bound state with leftover {@code boundClipId} → clear</li>
 	 * </ul>
+	 * Reconciliation is deferred until the project is ready; a null timeline means unknown, not empty.
 	 *
 	 * @return number of layers adjusted
 	 */
@@ -72,17 +72,25 @@ public final class BuildLayerBindingSupport {
 		@Nullable BuildLayerManager manager,
 		@Nullable Timeline timeline
 	) {
-		if (manager == null) return 0;
+		return reconcileBindings(manager, timeline, true);
+	}
+
+	public static int reconcileBindings(
+		@Nullable BuildLayerManager manager,
+		@Nullable Timeline timeline,
+		boolean projectReady
+	) {
+		if (manager == null || !projectReady || timeline == null) return 0;
 		int adjusted = 0;
 		for (BuildLayer layer : manager.getAll()) {
 			if (layer == null) continue;
 			String clipId = layer.getBoundClipId();
 			if (layer.getState() == LayerVisibilityState.BOUND_TO_TRACK) {
-				if (timeline == null || clipId == null || clipId.isBlank() || !clipExists(timeline, clipId)) {
+				if (clipId == null || clipId.isBlank() || !clipExists(timeline, clipId)) {
 					manager.unbindFromClip(layer);
 					adjusted++;
 				}
-			} else if (timeline != null && clipId != null && !clipId.isBlank()) {
+			} else if (clipId != null && !clipId.isBlank()) {
 				layer.setBoundClipId(null);
 				adjusted++;
 			}

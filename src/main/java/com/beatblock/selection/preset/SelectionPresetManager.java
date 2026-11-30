@@ -218,7 +218,7 @@ public final class SelectionPresetManager {
         long createdTime
     ) {
         public SelectionPreset {
-            blocks = Collections.unmodifiableList(new ArrayList<>(blocks));
+            blocks = blocks.stream().map(BlockPos::toImmutable).toList();
         }
 
         public int getBlockCount() {

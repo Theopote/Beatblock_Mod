@@ -1,12 +1,23 @@
 package com.beatblock.engine;
 
 import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.influence.InfluenceFrame;
+import com.beatblock.engine.layer.BuildLayer;
+import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
+import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.playback.CompiledStageEvent;
+import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
+import com.beatblock.timeline.playback.TimelineCompiler;
 import com.beatblock.testutil.MinecraftTestBootstrap;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -14,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * P0-2：BUILD pacing 只消费冻结 beats/bpm，不读 live Timeline。
@@ -21,6 +33,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class BuildSequencerFrozenBeatsTest {
 
 	private StageObjectSystem stages;
+	private BuildLayerManager layers;
 	private BuildSequencer sequencer;
 
 	@BeforeAll
@@ -41,7 +54,8 @@ class BuildSequencerFrozenBeatsTest {
 				new net.minecraft.util.math.BlockPos(3, 64, 0)
 			)
 		));
-		sequencer = new BuildSequencer(stages, new com.beatblock.engine.layer.BuildLayerManager(stages));
+		layers = new BuildLayerManager(stages);
+		sequencer = new BuildSequencer(stages, layers);
 	}
 
 	@Test
@@ -72,6 +86,78 @@ class BuildSequencerFrozenBeatsTest {
 		BuildSequencer.BuildInstance linear = sequencer.schedule(event, null, 0.0);
 		assertNotNull(linear);
 		assertNull(linear.getBlockTimestamps());
+	}
+
+	@Test
+	void compiledBuildUsesFrozenLayerOrderAndStatesAfterLiveMutation() {
+		BlockPos p0 = new BlockPos(0, 64, 0);
+		BlockPos p1 = new BlockPos(1, 64, 0);
+		BlockPos p2 = new BlockPos(2, 64, 0);
+		RuntimeStageObject layerStage = StageObjectSystem.fromBlocks(
+			"frozen-layer-stage", "Frozen Layer", List.of(p2, p0, p1));
+		Map<BlockPos, net.minecraft.block.BlockState> captured = new LinkedHashMap<>();
+		captured.put(p0, Blocks.STONE.getDefaultState());
+		captured.put(p1, Blocks.GOLD_BLOCK.getDefaultState());
+		captured.put(p2, Blocks.DIAMOND_BLOCK.getDefaultState());
+		BuildLayer layer = new BuildLayer(
+			"frozen-layer", "Frozen Layer", layerStage, LayerVisibilityState.FREE_HIDDEN, captured, null);
+		layers.registerRestored(layer);
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"frozen-build", 0.0, 2.0, "build", "frozen-layer-stage", 1f,
+			Map.of("actionMode", "BUILD", "layerId", "frozen-layer", "buildMode", "wall")));
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compile(timeline, null, layers);
+		CompiledStageEvent compiled = snapshot.compiledStageEvents().getFirst();
+
+		layers.dissolveLayer(layer);
+		stages.clear();
+		BuildSequencer.BuildInstance instance = sequencer.schedule(compiled, null, 120.0);
+		assertNotNull(instance);
+		assertEquals(3, instance.getTotalBlocks());
+		assertEquals(List.of(p0, p1, p2), compiled.orderedBlocks());
+
+		InfluenceFrame frame = new InfluenceFrame();
+		sequencer.contributeExistenceMutations(
+			frame, 2.0, pos -> Blocks.AIR.getDefaultState(), pos -> true);
+		assertEquals(List.of(p0, p1, p2), frame.getWorldMutations().stream()
+			.map(mutation -> mutation.pos()).toList());
+		assertEquals(List.of(
+			Blocks.STONE.getDefaultState(),
+			Blocks.GOLD_BLOCK.getDefaultState(),
+			Blocks.DIAMOND_BLOCK.getDefaultState()
+		), frame.getWorldMutations().stream().map(mutation -> mutation.toState()).toList());
+	}
+
+	@Test
+	void compiledPlaceAndClearPlansUseFrozenPositionsAfterRegistryMutation() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		BlockPos p0 = new BlockPos(20, 64, 0);
+		BlockPos p1 = new BlockPos(21, 64, 0);
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"frozen-controls", "Frozen Controls", List.of(p0, p1)));
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"place", 1.0, 0.2, "place", "frozen-controls", 1f,
+			Map.of("actionMode", "PLACE", "placeBlockId", "minecraft:stone")));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"clear", 2.0, 0.2, "clear", "frozen-controls", 1f,
+			Map.of("actionMode", "CLEAR")));
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compile(timeline, engine);
+		engine.getStageObjectSystem().clear();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"frozen-controls", "Replacement", List.of(new BlockPos(99, 64, 99))));
+
+		BlockControlExecutor executor = engine.getBlockControlExecutor();
+		var place = executor.plan(snapshot.compiledStageEvents().get(0),
+			pos -> Blocks.AIR.getDefaultState(), pos -> true);
+		var clear = executor.plan(snapshot.compiledStageEvents().get(1),
+			pos -> Blocks.STONE.getDefaultState(), pos -> true);
+		assertEquals(List.of(p0, p1), place.mutations().stream().map(mutation -> mutation.pos()).toList());
+		assertEquals(List.of(p0, p1), clear.mutations().stream().map(mutation -> mutation.pos()).toList());
+		assertTrue(place.mutations().stream().allMatch(
+			mutation -> Blocks.STONE.getDefaultState().equals(mutation.toState())));
+		assertTrue(clear.mutations().stream().allMatch(
+			mutation -> Blocks.AIR.getDefaultState().equals(mutation.toState())));
 	}
 
 	@Test
