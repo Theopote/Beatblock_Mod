@@ -1,0 +1,155 @@
+package com.beatblock.engine;
+
+import com.beatblock.client.StagePlaybackCoordinator;
+import com.beatblock.engine.influence.InfluenceFrame;
+import com.beatblock.runtime.BeatBlockContext;
+import com.beatblock.testutil.MinecraftTestBootstrap;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineAnimationActionMode;
+import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.playback.CompiledGlobalEvent;
+import com.beatblock.timeline.playback.CompiledStageEvent;
+import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
+import com.beatblock.timeline.playback.CompilePolicy;
+import com.beatblock.timeline.playback.TimelineCompiler;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class StagePlaybackCoordinatorTest {
+
+	@BeforeAll
+	static void bootstrapMinecraft() {
+		MinecraftTestBootstrap.ensureInitialized();
+	}
+
+	@Test
+	void reconstructSettlesBuildPrefixBeforeLaterClear() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		timeline.setMetadata("audioPath", "test.wav");
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		List<BlockPos> blocks = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			blocks.add(new BlockPos(i, 64, 0));
+		}
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks("stage", "Stage", blocks));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 0.0, 10.0, "Pulse", "stage", 1f,
+			Map.of("actionMode", "BUILD", "buildMode", "wall", "targetObject", "stage", "placeBlockId", "minecraft:stone")));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"clear", 5.0, 0.1, "Pulse", "stage", 1f,
+			Map.of("actionMode", "CLEAR", "targetObject", "stage")));
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		Map<BlockPos, BlockState> world = new HashMap<>();
+		TestHost host = new TestHost(engine, world, blocks);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+
+		coordinator.reconstructFormalAt(7.0);
+		host.advanceStageMutationsTo(7.0, false);
+
+		List<BlockPos> ordered = program.compiledStageEvents().getFirst().orderedBlocks();
+		assertEquals(ordered.subList(5, 7), new ArrayList<>(world.keySet()));
+		assertEquals(Blocks.STONE.getDefaultState(), world.get(ordered.get(5)));
+		assertEquals(Blocks.STONE.getDefaultState(), world.get(ordered.get(6)));
+	}
+
+	private static final class TestHost implements StagePlaybackCoordinator.Host {
+		private final BeatBlockContext context;
+		private final Map<BlockPos, BlockState> world;
+		private final List<BlockPos> blocks;
+
+		private TestHost(BlockAnimationEngine engine, Map<BlockPos, BlockState> world, List<BlockPos> blocks) {
+			this.context = BeatBlockContext.builder().blockAnimationEngine(engine).build();
+			this.world = world;
+			this.blocks = blocks;
+		}
+
+		@Override
+		public BeatBlockContext ctx() {
+			return context;
+		}
+
+		@Override
+		public boolean isExportIsolated() {
+			return false;
+		}
+
+		@Override
+		public CompilePolicy drivingCompilePolicy() {
+			return CompilePolicy.STRICT;
+		}
+
+		@Override
+		public void setDrivingCompilePolicy(CompilePolicy policy) {}
+
+		@Override
+		public boolean restoreTimelineMutationSnapshot() {
+			return true;
+		}
+
+		@Override
+		public void clearGlobalVfxPresentation() {}
+
+		@Override
+		public void syncStatefulGlobalVfx(CompiledTimelineSnapshot program, double timeSeconds) {}
+
+		@Override
+		public void applyStageEvent(
+			TimelineAnimationEvent event,
+			CompiledStageEvent compiledHint,
+			boolean previewOnly,
+			double[] referenceBeats,
+			double bpm
+		) {
+			var engine = context.blockAnimationEngine();
+			if (event.getActionMode() == TimelineAnimationActionMode.BUILD) {
+				engine.getBuildSequencer().schedule(compiledHint, referenceBeats, bpm);
+			} else if (event.getActionMode() == TimelineAnimationActionMode.CLEAR) {
+				for (BlockPos block : blocks) {
+					world.remove(block);
+				}
+			}
+		}
+
+		@Override
+		public void advanceStageMutationsTo(double timeSeconds, boolean previewOnly) {
+			var sequencer = context.blockAnimationEngine().getBuildSequencer();
+			sequencer.setExecutionPolicy(previewOnly
+				? BuildExecutionPolicy.PREVIEW
+				: BuildExecutionPolicy.REALTIME);
+			InfluenceFrame frame = new InfluenceFrame();
+			sequencer.contributeExistenceMutations(
+				frame,
+				timeSeconds,
+				pos -> world.getOrDefault(pos, Blocks.AIR.getDefaultState()),
+				pos -> true
+			);
+			for (var mutation : frame.getWorldMutations()) {
+				world.put(mutation.pos(), mutation.toState());
+			}
+		}
+
+		@Override
+		public void onCompiledGlobalEvent(CompiledGlobalEvent event) {}
+
+		@Override
+		public boolean consumePendingWorldReconstruct() {
+			return false;
+		}
+
+		@Override
+		public void resetTimelineAnimationScheduling() {}
+	}
+}

@@ -1,0 +1,812 @@
+二、建议正式把 StageObject 纳入 .osc Project Document
+
+我不建议用 BuildLayer 绕过去。
+
+也不要强迫：
+
+每个 StageObject 必须是 BuildLayer。
+
+因为两者本来就是不同的概念。
+
+应该明确：
+
+Project
+│
+├ StageObjects
+│
+├ BuildLayers
+│
+├ Timeline
+├ Choreography
+└ Audio
+
+例如 .osc 增加：
+
+{
+  "stageObjects": [
+    {
+      "id": "building_1",
+      "name": "Building 1",
+      "blocks": [],
+      "groupSpec": {}
+    }
+  ]
+}
+
+然后：
+
+Load Project
+↓
+restore StageObjectSystem
+↓
+restore BuildLayers
+↓
+restore Timeline
+↓
+reconcile references
+
+这里顺序也很重要。
+
+三、但需要避免重复保存 BuildLayer 的 StageObject
+
+因为现在：
+
+BuildLayer
+    └ StageObject
+
+所以如果我们增加：
+
+stageObjects[]
+
+不能同时让一个 BuildLayer StageObject 出现在两个权威来源。
+
+建议定义：
+
+StageObject 是主实体
+StageObject
+id
+name
+blocks
+groupSpec
+BuildLayer 只引用它
+
+未来数据可以逐步变成：
+
+{
+  "stageObjects": [
+    {
+      "id": "wall_stage",
+      "name": "Wall",
+      "blocks": [...]
+    }
+  ],
+
+  "buildLayers": [
+    {
+      "id": "wall_layer",
+      "stageObjectId": "wall_stage",
+      "capturedStates": [...]
+    }
+  ]
+}
+
+而不是 BuildLayer 再完整复制一遍 blocks。
+
+短期不用立即修改 schema。
+
+可以先：
+
+persistStandaloneStageObjects()
+
+只保存没有属于任何 BuildLayer 的 StageObject。
+
+这样迁移风险最小。
+
+四、另一个 P0：删除普通 StageObject 没有引用保护
+
+这里也很明显。
+
+BuildLayersPresenter.deleteLayer() 已经做得相当完善。
+
+删除 BuildLayer 前会检查：
+
+StageObjectReferenceService
+
+如果 Timeline / Camera / AutoMap / Choreography 仍然引用对应 StageObject：
+
+Delete blocked
+
+或者用户明确允许：
+
+clearReferences = true
+
+系统再负责处理引用。
+
+而普通 StageObject 的删除目前只是：
+
+if (!system.remove(id)) ...
+
+也就是：
+
+StageObject
+  ↓ Delete
+直接 StageObjectSystem.remove()
+
+没有检查：
+
+Animation Events
+Camera
+VFX
+Binding
+ChoreographyPlan
+AutoMap Settings
+这会产生第二种 broken reference
+
+例如：
+
+Building_A
+   ↓
+Bounce Event
+Camera follows Building_A
+SmartAutoMap uses Building_A
+
+用户从 ToolPanel：
+
+Delete Building_A
+
+然后 Timeline 里的这些引用仍然存在。
+
+这和 BuildLayer 的处理明显不一致。
+
+建议
+
+ToolPanelPresenter.removeStageObject() 不应该直接 remove。
+
+应该走统一的：
+
+StageObjectLifecycleService
+
+比如：
+
+deleteStageObject(id, DeletePolicy policy)
+
+其中：
+
+BLOCK_IF_REFERENCED
+CLEAR_REFERENCES
+REMAP_TO(otherId)
+
+这样 BuildLayer 删除、StageObject 删除、Layer Merge 都可以统一复用。
+
+五、StageObjectReferenceService 其实已经非常接近这个中心服务
+
+这一轮我仔细看了它，发现它已经覆盖得比我预期更完整。
+
+它可以扫描：
+
+Animation Events
+Camera Segments
+Binding Rules
+Choreography Plan
+Camera Phrases
+VFX Particle Targets
+AutoMap Config
+AutoMap Settings
+
+而且还能做 reference mutation。
+
+这其实说明一个事情：
+
+你们已经差不多写出了 StageObject 生命周期系统，只是现在它还主要服务 BuildLayer。
+
+所以不用重新设计。
+
+只要把它从：
+
+BuildLayer merge/delete helper
+
+提升成：
+
+StageObject Reference Authority
+
+即可。
+
+六、现在的核心对象关系其实可以整理得非常清楚
+
+我建议以后正式定义五层。
+
+第一层：Selection
+
+Selection 是：
+
+当前玩家在 Minecraft 世界中临时选中的方块。
+
+例如：
+
+Box Select
+Brush
+Connected
+Lasso
+Click
+
+生命周期：
+
+temporary
+
+不应该直接被 Timeline 引用。
+
+第二层：StageObject
+
+StageObject 是：
+
+可以被动画、镜头、VFX 引用的演出对象。
+
+例如：
+
+Main Tower
+Logo
+Floor
+Tree
+Character Platform
+
+生命周期：
+
+project persistent
+
+Timeline 的：
+
+targetObject
+
+永远应该引用 StageObject。
+
+这个应该成为 BeatBlock 最核心的对象实体。
+
+第三层：BuildLayer
+
+BuildLayer 是：
+
+一个支持真实世界显隐 / 建造恢复的 StageObject。
+
+也就是：
+
+StageObject
++
+Captured BlockState
++
+Visibility State
++
+Build Timeline Binding
+
+所以可以理解为：
+
+BuildLayer IS A stage performance object
+WITH world restoration state
+
+这非常合理。
+
+第四层：Layer Group / Collection
+
+现在还有：
+
+BuildLayerGroup
+
+它实际上是组织层级：
+
+Tower
+├ Base
+├ Core
+├ Roof
+└ Antenna
+
+它不应该直接参与动画引擎。
+
+它只是：
+
+folder / collection
+
+我甚至建议 UI 未来不要叫：
+
+Group
+
+而叫：
+
+Folder / Collection
+
+否则会跟 GroupSpec 混淆。
+
+第五层：Target
+
+Target 不是一种对象。
+
+只是一个引用：
+
+TimelineEvent
+     ↓
+StageObject ID
+
+所以用户界面上：
+
+Target: Main Tower
+
+就够了。
+
+不要让用户再理解：
+
+TargetObject
+StageObject
+RuntimeStageObject
+BuildLayerTarget
+七、现在还有一个明显的“Group”概念冲突
+
+当前有：
+
+GroupSpec
+GroupSortingStrategy
+BuildLayerGroup
+
+它们名字看起来很接近。
+
+但实际上完全不是一种东西。
+
+BuildLayerGroup 是：
+
+Layer Folder
+
+而 GroupSpec 实际描述的是：
+
+一个 StageObject 内部的方块如何排列/派发动画
+
+例如：
+
+SEQUENTIAL
+RADIAL
+SPIRAL
+RANDOM
+ALL
+
+所以 GroupSpec 这个名字已经不太准确。
+
+我建议未来改名
+
+例如：
+
+GroupSpec
+→ StageDispatchProfile
+
+或者：
+
+BlockDispatchProfile
+
+GroupSortingStrategy：
+
+→ BlockOrder
+
+于是：
+
+BlockOrder.SEQUENTIAL
+BlockOrder.RADIAL
+BlockOrder.SPIRAL
+BlockOrder.RANDOM
+BlockOrder.ALL
+
+这就非常直观。
+
+用户看到的是：
+
+Animation Order:
+Top → Bottom
+Radial
+Random
+Spiral
+All At Once
+
+而不是：
+
+Group Sorting Strategy。
+
+底层暂时不需要立刻 rename class，可以先把 UI 文案改掉。
+
+八、Selection → StageObject 当前存在两套创建逻辑
+
+ToolPanel 当前可以：
+
+Selection
+↓
+Quick Create Stage Object
+
+也可以：
+
+Selection
+↓
+Precise Create
+
+还有：
+
+Corner A
+Corner B
+↓
+Cuboid StageObject
+
+此外 LayerPanel 又可以：
+
+Selection
+↓
+Create Build Layer
+
+用户实际上面对：
+
+我选中了这些方块。
+
+应该：
+Create Stage Object？
+还是 Create Build Layer？
+
+这正是概念问题。
+
+九、建议把“创建 StageObject”和“创建 BuildLayer”统一成一个创建动作
+
+用户不应该一开始就做技术选择。
+
+更自然的是：
+
+Create Object from Selection
+
+点击后：
+
+Name: Main Tower
+
+Purpose:
+○ Animate
+○ Build / Reveal
+
+或者更简单：
+
+[ Create Performance Object ]
+
+默认生成普通 StageObject。
+
+如果用户之后需要 Build：
+
+Enable Build / Reveal
+
+系统再给它附加：
+
+CapturedStates
+Visibility
+BuildLayer
+十、甚至可以让 StageObject → BuildLayer 是“升级关系”
+
+比如：
+
+StageObject: Tower
+
+右侧 Inspector：
+
+Tower
+12,456 blocks
+
+Animation Target      ✓
+
+Build / Reveal
+[ Enable ]
+
+点击 Enable：
+
+Capture current block states?
+[ Capture ]
+
+然后：
+
+StageObject Tower
+        ↓
+BuildLayer wrapper
+
+用户不需要重新选择一遍。
+
+这会比现在：
+
+Selection → StageObject
+Selection → BuildLayer
+
+两条并行路径自然得多。
+
+十一、BuildLayer 本身设计得其实不错
+
+这一块不用推翻。
+
+当前它有明确状态：
+
+FREE_VISIBLE
+FREE_HIDDEN
+BOUND_TO_TRACK
+
+并且：
+
+canToggleVisibility()
+canDelete()
+canBindToTrack()
+
+同时 BuildLayerManager 还保证：
+
+同一个 BlockPos 只能属于一个 BuildLayer。
+
+通过：
+
+blockOwnerByPos
+
+做 ownership。
+
+这非常重要。
+
+说明 BUILD 系统底层已经不是临时功能，而是比较完整的资产模型。
+
+十二、BuildLayer 选择已经开始承担“动画对象选择”职责
+
+这是一个很有意思的地方。
+
+BuildLayerManager 已经维护：
+
+selectedLayerIds
+
+并有：
+
+getSelectedStageObjectIds()
+
+Timeline 的动画 preset drop 会优先读取 Layer selection，来确定：
+
+Target StageObject
+
+也就是说当前已经隐约形成：
+
+Object Explorer Selection
+       ↓
+Animation Target
+
+这个方向是对的。
+
+问题只是目前这个 Object Explorer 叫：
+
+LayerPanel
+
+因此它只展示 BuildLayer。
+
+十三、这里应该进化成统一的 Object / Stage Explorer
+
+上一轮我建议左边做 Creator 面板。
+
+这一轮可以更具体一点。
+
+不要再让：
+
+StageObject list
+
+藏在 ToolPanel 底部。
+
+同时：
+
+Build Layers
+
+又单独一个 LayerPanel。
+
+应该统一：
+
+Stage Explorer
+
+比如：
+
+STAGE
+
+▼ Main Building
+   Main Tower
+   Entrance
+   Roof
+
+▼ Build Layers
+   Ground Floor
+   Structure
+   Facade
+   Roof
+
+▼ Other Objects
+   Logo
+   Platform
+
+或者更彻底：
+
+STAGE
+
+● Main Tower
+  animation target
+
+● Entrance
+  animation target
+
+▣ Ground Floor
+  build enabled
+
+▣ Facade
+  build enabled
+
+其中：
+
+● StageObject
+▣ StageObject + BuildLayer
+
+这样用户面对的永远都是：
+
+Object。
+
+不是两个系统。
+
+十四、Quick Start 应该直接创建 Project Object，而不是临时 Runtime Object
+
+这也是这轮非常重要的结论。
+
+现在 Quick Start：
+
+Select blocks
+↓
+RuntimeStageObject
+↓
+AutoMap
+
+应该升级为：
+
+Select blocks
+↓
+Create Project StageObject
+↓
+Persist
+↓
+AutoMap
+↓
+Timeline references object
+
+以后 Quick Start 的 DONE 页面就可以显示：
+
+Created Stage Object
+Main Building
+1,428 blocks
+
+点它：
+
+Open in Stage Explorer
+
+然后继续编辑。
+
+十五、Build Reveal 类型应该直接创建 Build-capable StageObject
+
+我们上一轮定义的：
+
+BUILD REVEAL
+RHYTHM PULSE
+RHYTHM PATH
+DROP IMPACT
+FULL CHOREOGRAPHY
+
+在这里可以进一步明确行为。
+
+如果：
+
+RHYTHM PULSE
+
+则：
+
+Selection
+↓
+StageObject
+
+就够。
+
+如果：
+
+BUILD REVEAL
+
+则应该：
+
+Selection
+↓
+StageObject
++
+BuildLayer / Captured States
+
+也就是 CreationPreset 决定对象能力。
+
+这比后面猜测用户是不是要做建造动画清楚很多。
+
+十六、顺便注意：仓库已经开始落实上一轮的 CreationPreset 思路
+
+我这次重新检查当前 master 时看到 Quick Start 已经不是前一轮的简单：
+
+CreationType
+
+逻辑，而出现了：
+
+creationPreset.wantsCamera()
+creationPreset.wantsVfx()
+
+也就是说你这边近期代码已经在向我们上一轮讨论的：
+
+CreationPreset
+
+统一创作类型体系靠拢。
+
+这是合适的方向。
+
+接下来正好可以继续让 CreationPreset 决定：
+
+stageObjectMode
+buildMode
+cameraMode
+vfxMode
+
+例如：
+
+BUILD_REVEAL
+stageObject = true
+buildLayer = true
+
+RHYTHM_PULSE
+stageObject = true
+buildLayer = false
+
+FULL_CHOREOGRAPHY
+stageObject = true
+buildLayer = optional
+camera = true
+vfx = true
+十七、建议正式建立 StageObjectLifecycleService
+
+这一轮如果只让我选一个架构工作，我会选这个。
+
+例如：
+
+StageObjectLifecycleService
+
+负责：
+
+Create
+Persist
+Rename
+Delete
+Merge
+Remap
+Reference Scan
+Reference Cleanup
+BuildLayer Attachment
+
+而不是现在：
+
+ToolPanelPresenter
+BuildLayerManager
+BuildLayersPresenter
+StageObjectReferenceService
+
+分别管理一部分生命周期。
+
+Presenter 以后只负责：
+
+UI → Service
+十八、P0 修改建议
+
+这轮建议先做 4 件真正影响工程正确性的事。
+
+P0-1：增加 standalone StageObject persistence。
+
+验证用例必须覆盖：
+
+QuickStart
+→ Generate
+→ Save .osc
+→ Clear runtime
+→ Load .osc
+→ target StageObject restored
+→ Compile
+
+P0-2：StageObject 删除必须做引用检查。
+
+把：
+
+StageObjectSystem.remove()
+
+从 UI 

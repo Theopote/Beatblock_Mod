@@ -1,0 +1,25 @@
+BeatBlock icon font provenance
+==============================
+
+Copyright (c) 2026 BeatBlock Team
+Distributed with BeatBlock under the MIT License; see LICENSE_beatblock.
+
+Bundled asset: assets/beatblock/fonts/BeatBlock.ttf
+SHA-256: f507ba1eabe63843bd784fd99d1271e77cccbadba29e19eeb0cc3019ece3f8df
+
+The font was generated with the IcoMoon font-export tool from BeatBlock's own
+bb-* SVG icon set. IcoMoon is the export tool, not the source of a third-party
+icon pack. The export contains 264 consistently named project glyphs.
+
+Provenance evidence:
+- Commit 0ae0367 added 262 matching icons/bb-*.svg source files to this project.
+- Commit 96644ff added the bb-right-expand and bb-left-collapse codepoint
+  mappings used for timeline track expansion and collapse.
+- The retained IcoMoon project JSON contains exactly those 264 glyph names and
+  no imported-pack metadata. All 264 SVG sources are included in
+  META-INF/licenses/sources/BeatBlock-icons-sources.zip.
+
+IcoMoon project JSON SHA-256:
+343b671fac4a1552f5a924099380b77a207044bf5617d0e9165bc365fb121e58
+
+Reviewed on 2026-11-29.

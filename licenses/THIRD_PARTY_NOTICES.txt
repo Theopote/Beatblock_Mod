@@ -1,0 +1,69 @@
+BeatBlock third-party notices
+=============================
+
+BeatBlock itself is licensed under the MIT License; see LICENSE_beatblock in
+this distribution. The following bundled components retain their own licenses.
+
+Gson 2.10.1
+-----------
+Copyright 2008 Google Inc.
+Apache License, Version 2.0
+See META-INF/licenses/Apache-2.0.txt.
+
+JSpecify 1.0.0
+--------------
+Copyright the JSpecify authors.
+Apache License, Version 2.0
+See META-INF/licenses/Apache-2.0.txt.
+
+ImGui Java 1.86.11
+------------------
+Copyright the ImGui Java contributors.
+Apache License, Version 2.0
+Includes binding, LWJGL3 binding, and Windows/Linux/macOS native JARs.
+See META-INF/licenses/Apache-2.0.txt and the license files retained inside the
+bundled ImGui JARs.
+
+JLayer 1.0.1.4, MP3SPI 1.9.5-1, and Tritonus Share 0.3.7-2
+----------------------------------------------------------
+Copyright their respective contributors.
+GNU Library General Public License, Version 2.1
+See META-INF/licenses/LGPL-2.1.txt.
+
+The corresponding source archives for these exact versions are bundled under
+META-INF/licenses/sources/:
+- jlayer-1.0.1.4-sources.jar
+  SHA-256 a02f1ff01ade473e5fd97810154838241f6e3930eafee414673bb474ae6969a2
+- mp3spi-1.9.5-1-sources.jar
+  SHA-256 0077671d5a168a63b13e662a23780865d99483c835be2a587cbffafa07ff28e4
+- tritonus-share-0.3.7-2-sources.jar
+  SHA-256 17f7fc4349c9228492f8216e60545dc28b724728132dc59eb3d6d3a1a8167abb
+
+Noto Sans SC Regular
+--------------------
+Copyright 2014, 2015 Adobe Systems Incorporated.
+SIL Open Font License, Version 1.1.
+See META-INF/licenses/OFL-1.1.txt and the copyright/license metadata embedded
+in assets/beatblock/fonts/NotoSansSC-Regular.ttf.
+
+BeatBlock icon font
+------------------
+Copyright 2026 BeatBlock Team.
+Distributed with BeatBlock under the MIT License; see LICENSE_beatblock.
+Generated from the project's own bb-* SVG glyph set with the IcoMoon export
+tool; no third-party icon pack is bundled. See
+META-INF/licenses/ICON_FONT_PROVENANCE.txt and the corresponding editable SVG
+sources in META-INF/licenses/sources/BeatBlock-icons-sources.zip
+(SHA-256 33b6a9f5c2bd94db27434cf0e4c50857efc8dd93f98c0a136cba7fd271b2a042).
+
+Optional Python analyzer dependencies
+-------------------------------------
+These packages are installed separately by the user and are not bundled in the
+BeatBlock JAR:
+- Demucs 4.1.0 — MIT License
+- PyTorch 2.14.0 — BSD 3-Clause License
+- Hugging Face Hub 2.5.0 — Apache License, Version 2.0
+- safetensors 0.8.0 — Apache License, Version 2.0
+
+The downloaded HTDemucs model is verified against the pinned revision, size,
+and SHA-256 recorded in analyze.py before it is loaded.

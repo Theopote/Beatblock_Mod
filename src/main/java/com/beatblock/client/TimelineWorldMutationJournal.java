@@ -1,0 +1,234 @@
+package com.beatblock.client;
+
+import com.beatblock.engine.BlockControlExecutor;
+import net.minecraft.block.BlockState;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import org.jspecify.annotations.Nullable;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Server-thread journal shared by every authoritative timeline world mutation. */
+public final class TimelineWorldMutationJournal {
+
+	public interface WorldAccess {
+		RegistryKey<World> dimension();
+
+		boolean isChunkLoaded(BlockPos pos);
+
+		BlockState getBlockState(BlockPos pos);
+
+		@Nullable NbtCompound captureBlockEntityNbt(BlockPos pos);
+
+		boolean writeBlockState(BlockPos pos, BlockState state);
+
+		boolean restoreBlockEntityNbt(BlockPos pos, NbtCompound nbt);
+	}
+
+	public record OriginalState(BlockState state, @Nullable NbtCompound blockEntityNbt) {
+		public OriginalState {
+			blockEntityNbt = blockEntityNbt != null ? blockEntityNbt.copy() : null;
+		}
+
+		public @Nullable NbtCompound blockEntityNbt() {
+			return blockEntityNbt != null ? blockEntityNbt.copy() : null;
+		}
+	}
+
+	private record Key(RegistryKey<World> dimension, BlockPos pos) {}
+	private record Entry(OriginalState original) {}
+
+	private final Map<Key, Entry> entries = new LinkedHashMap<>();
+	private final Map<Key, BlockControlExecutor.BlockMutation> pending = new LinkedHashMap<>();
+	private final Set<Key> restoreRequested = new LinkedHashSet<>();
+	private boolean restoring;
+
+	public synchronized int apply(WorldAccess world, List<BlockControlExecutor.BlockMutation> mutations) {
+		if (world == null || mutations == null || mutations.isEmpty()) return 0;
+		if (restoring) {
+			restoreLoaded(world);
+		}
+		int applied = 0;
+		for (BlockControlExecutor.BlockMutation mutation : mutations) {
+			if (applyOne(world, mutation)) {
+				applied++;
+			}
+		}
+		return applied;
+	}
+
+	private boolean applyOne(WorldAccess world, BlockControlExecutor.BlockMutation mutation) {
+		if (mutation == null || mutation.pos() == null || mutation.toState() == null) return false;
+		BlockPos pos = mutation.pos().toImmutable();
+		Key key = new Key(world.dimension(), pos);
+		if (!world.isChunkLoaded(pos)) {
+			pending.put(key, new BlockControlExecutor.BlockMutation(pos, mutation.fromState(), mutation.toState()));
+			return false;
+		}
+		if (restoring && entries.containsKey(key)) {
+			return false;
+		}
+		restoreRequested.remove(key);
+		BlockState current = world.getBlockState(pos);
+		Entry existing = entries.get(key);
+		if (current.equals(mutation.toState())) {
+			pending.remove(key);
+			return false;
+		}
+		Entry entry = existing != null
+			? existing
+			: new Entry(new OriginalState(current, world.captureBlockEntityNbt(pos)));
+		entries.put(key, entry);
+		if (!world.writeBlockState(pos, mutation.toState())) {
+			pending.put(key, new BlockControlExecutor.BlockMutation(pos, current, mutation.toState()));
+			return false;
+		}
+		pending.remove(key);
+		return true;
+	}
+
+	public synchronized int retry(WorldAccess world) {
+		if (world == null) return 0;
+		int restored = 0;
+		if (restoring) {
+			restored = restoreLoaded(world);
+		}
+		restored += restoreRequested(world);
+		List<BlockControlExecutor.BlockMutation> due = new ArrayList<>();
+		for (Map.Entry<Key, BlockControlExecutor.BlockMutation> item : pending.entrySet()) {
+			if (item.getKey().dimension().equals(world.dimension())
+				&& !restoreRequested.contains(item.getKey())) {
+				due.add(item.getValue());
+			}
+		}
+		int applied = 0;
+		for (BlockControlExecutor.BlockMutation mutation : due) {
+			if (applyOne(world, mutation)) {
+				applied++;
+			}
+		}
+		return restored + applied;
+	}
+
+	public synchronized void beginRestore() {
+		pending.clear();
+		restoreRequested.clear();
+		restoring = true;
+	}
+
+	public synchronized int restoreLoaded(WorldAccess world) {
+		if (world == null || !restoring) return 0;
+		int restored = restoreEntries(world, entries.keySet());
+		if (entries.isEmpty()) {
+			restoring = false;
+		}
+		return restored;
+	}
+
+	public synchronized int restorePositions(WorldAccess world, Collection<BlockPos> positions) {
+		if (world == null || positions == null || positions.isEmpty()) return 0;
+		Set<Key> keys = new LinkedHashSet<>();
+		for (BlockPos pos : positions) {
+			if (pos != null) keys.add(new Key(world.dimension(), pos.toImmutable()));
+		}
+		pending.keySet().removeAll(keys);
+		return restoreEntries(world, keys);
+	}
+
+	private int restoreEntries(WorldAccess world, Collection<Key> keys) {
+		int restored = 0;
+		for (Key key : List.copyOf(keys)) {
+			if (!key.dimension().equals(world.dimension())) continue;
+			Entry entry = entries.get(key);
+			if (entry == null) {
+				restoreRequested.remove(key);
+				continue;
+			}
+			BlockPos pos = key.pos();
+			if (!world.isChunkLoaded(pos)) {
+				restoreRequested.add(key);
+				continue;
+			}
+			OriginalState original = entry.original();
+			boolean stateRestored = world.getBlockState(pos).equals(original.state())
+				|| world.writeBlockState(pos, original.state());
+			boolean nbtRestored = stateRestored && (original.blockEntityNbt() == null
+				|| world.restoreBlockEntityNbt(pos, original.blockEntityNbt()));
+			if (stateRestored && nbtRestored) {
+				entries.remove(key);
+				restoreRequested.remove(key);
+				restored++;
+			} else {
+				restoreRequested.add(key);
+			}
+		}
+		return restored;
+	}
+
+	private int restoreRequested(WorldAccess world) {
+		if (restoreRequested.isEmpty()) return 0;
+		return restoreEntries(world, List.copyOf(restoreRequested));
+	}
+
+	public synchronized boolean hasLoadedRestores(WorldAccess world) {
+		if (world == null) return false;
+		for (Key key : restoreRequested) {
+			if (key.dimension().equals(world.dimension()) && world.isChunkLoaded(key.pos())) {
+				return true;
+			}
+		}
+		return restoring && entries.keySet().stream()
+			.anyMatch(key -> key.dimension().equals(world.dimension()) && world.isChunkLoaded(key.pos()));
+	}
+
+	public synchronized boolean tracksPosition(RegistryKey<World> dimension, BlockPos pos) {
+		if (dimension == null || pos == null) return false;
+		Key key = new Key(dimension, pos.toImmutable());
+		return entries.containsKey(key) || pending.containsKey(key);
+	}
+
+	public synchronized @Nullable OriginalState originalStateFor(RegistryKey<World> dimension, BlockPos pos) {
+		if (dimension == null || pos == null) return null;
+		Entry entry = entries.get(new Key(dimension, pos.toImmutable()));
+		return entry != null ? new OriginalState(entry.original().state(), entry.original().blockEntityNbt()) : null;
+	}
+
+	public synchronized boolean needsRetry() {
+		return !pending.isEmpty() || !restoreRequested.isEmpty() || restoring && !entries.isEmpty();
+	}
+
+	public synchronized boolean hasPendingRestores() {
+		return (restoring || !restoreRequested.isEmpty()) && !entries.isEmpty();
+	}
+
+	public synchronized boolean isEmpty() {
+		return entries.isEmpty() && pending.isEmpty();
+	}
+
+	public synchronized int size() {
+		return entries.size() + pending.size();
+	}
+
+	public synchronized Set<RegistryKey<World>> dimensions() {
+		Set<RegistryKey<World>> dimensions = new java.util.LinkedHashSet<>();
+		for (Key key : entries.keySet()) dimensions.add(key.dimension());
+		for (Key key : pending.keySet()) dimensions.add(key.dimension());
+		return Collections.unmodifiableSet(dimensions);
+	}
+
+	public synchronized void discard() {
+		entries.clear();
+		pending.clear();
+		restoreRequested.clear();
+		restoring = false;
+	}
+}
