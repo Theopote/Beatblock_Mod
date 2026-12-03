@@ -22,6 +22,7 @@ public final class OpenAlMusicBackend {
 	private int alBuffer;
 	private int alSource;
 	private double bytesPerSecond;
+	private double playbackSpeed = 1.0;
 	private boolean recovering;
 
 	public OpenAlMusicBackend(Logger logger, RecoveryHandler recoveryHandler) {
@@ -35,6 +36,15 @@ public final class OpenAlMusicBackend {
 
 	public double getBytesPerSecond() {
 		return bytesPerSecond;
+	}
+
+	public double getPlaybackSpeed() {
+		return playbackSpeed;
+	}
+
+	public void setPlaybackSpeed(double speed) {
+		playbackSpeed = PcmSpeedResampler.clampSpeed(speed);
+		applyPitch();
 	}
 
 	public void open(byte[] pcmBytes, AudioFormat pcmFmt) throws LineUnavailableException {
@@ -63,6 +73,7 @@ public final class OpenAlMusicBackend {
 			int src = AL10.alGenSources();
 			AL10.alSourcei(src, AL10.AL_BUFFER, buf);
 			AL10.alSourcef(src, AL10.AL_GAIN, 1.0f);
+			AL10.alSourcef(src, AL10.AL_PITCH, (float) playbackSpeed);
 			AL10.alSourcei(src, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
 			AL10.alSource3f(src, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
 			AL10.alSource3f(src, AL10.AL_VELOCITY, 0.0f, 0.0f, 0.0f);
@@ -122,6 +133,7 @@ public final class OpenAlMusicBackend {
 
 	public void play(boolean restartFromStart, double currentTimeSeconds) {
 		if (!isActive()) return;
+		applyPitch();
 		if (restartFromStart) {
 			try {
 				AL11.alSourcef(alSource, AL11.AL_SEC_OFFSET, 0.0f);
@@ -163,6 +175,7 @@ public final class OpenAlMusicBackend {
 			}
 			AL11.alSourcef(alSource, AL11.AL_SEC_OFFSET, (float) seconds);
 			if (wasPlaying) {
+				applyPitch();
 				AL10.alSourcePlay(alSource);
 			}
 		} catch (Throwable e) {
@@ -186,6 +199,15 @@ public final class OpenAlMusicBackend {
 			AL10.alSourcef(alSource, AL10.AL_GAIN, muted ? 0.0f : 1.0f);
 		} catch (Throwable e) {
 			logger.debug("OpenAL play failed", e);
+		}
+	}
+
+	private void applyPitch() {
+		if (!isActive()) return;
+		try {
+			AL10.alSourcef(alSource, AL10.AL_PITCH, (float) playbackSpeed);
+		} catch (Throwable e) {
+			logger.debug("OpenAL pitch update failed", e);
 		}
 	}
 

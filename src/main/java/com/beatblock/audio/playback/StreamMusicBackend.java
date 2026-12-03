@@ -7,7 +7,7 @@ import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.FloatControl;
 import javax.sound.sampled.SourceDataLine;
 
-/** SourceDataLine 流式 PCM 播放后端。 */
+/** SourceDataLine 流式 PCM 播放后端（支持线性插值倍速重采样与时间同步）。 */
 public final class StreamMusicBackend {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(StreamMusicBackend.class);
@@ -19,6 +19,8 @@ public final class StreamMusicBackend {
 	private volatile int bytePosition;
 	private volatile int startBytePosition;
 	private volatile double durationSeconds;
+	private volatile double playbackSpeed = 1.0;
+	private volatile double activeStreamSpeed = 1.0;
 	private volatile boolean streamRunning;
 
 	public boolean isActive() {
@@ -27,6 +29,14 @@ public final class StreamMusicBackend {
 
 	public double getDurationSeconds() {
 		return durationSeconds;
+	}
+
+	public double getPlaybackSpeed() {
+		return playbackSpeed;
+	}
+
+	public void setPlaybackSpeed(double speed) {
+		this.playbackSpeed = PcmSpeedResampler.clampSpeed(speed);
 	}
 
 	public void load(byte[] pcmBytes, AudioFormat pcmFmt) {
@@ -50,12 +60,14 @@ public final class StreamMusicBackend {
 		double bytesPerSecond = format.getFrameRate() * format.getFrameSize();
 		if (bytesPerSecond <= 0.0) return 0.0;
 		int pos = bytePosition;
-		if (line != null) {
-			long lineFrames = line.getLongFramePosition();
-			int lineBytes = (int) Math.max(0, Math.min(Integer.MAX_VALUE, lineFrames * format.getFrameSize()));
-			pos = Math.max(pos, Math.min(startBytePosition + lineBytes, pcmData.length));
+		SourceDataLine activeLine = line;
+		if (activeLine != null) {
+			long playedOutFrames = activeLine.getLongFramePosition();
+			long sourceFramesAdvanced = Math.round(playedOutFrames * activeStreamSpeed);
+			int lineBytes = (int) Math.max(0L, Math.min(Integer.MAX_VALUE, sourceFramesAdvanced * format.getFrameSize()));
+			pos = Math.max(startBytePosition, Math.min(startBytePosition + lineBytes, pcmData.length));
 		}
-		return Math.max(0, pos / bytesPerSecond);
+		return Math.max(0.0, pos / bytesPerSecond);
 	}
 
 	public int bytePositionForSeconds(double seconds) {
@@ -88,6 +100,7 @@ public final class StreamMusicBackend {
 		int frameSize = Math.max(1, fmt.getFrameSize());
 		startByte -= (startByte % frameSize);
 		final int alignedStartByte = startByte;
+		final double streamSpeed = playbackSpeed;
 		try {
 			SourceDataLine opened = JavaSoundMixerSupport.openSourceDataLineFromAnyMixer(fmt);
 			if (opened == null) {
@@ -101,18 +114,20 @@ public final class StreamMusicBackend {
 			line = opened;
 			startBytePosition = alignedStartByte;
 			bytePosition = alignedStartByte;
+			activeStreamSpeed = streamSpeed;
 			streamRunning = true;
 			Thread t = new Thread(
-				() -> runLoop(opened, data, fmt, alignedStartByte),
+				() -> runLoop(opened, data, fmt, alignedStartByte, streamSpeed),
 				"BeatBlock-AudioStream"
 			);
 			t.setDaemon(true);
 			thread = t;
 			t.start();
 			logger.info(
-				"BeatBlock MusicPlayer: stream playback started path={} time={}s",
+				"BeatBlock MusicPlayer: stream playback started path={} time={}s speed={}x",
 				loadedPath,
-				String.format("%.3f", positionSeconds(0))
+				String.format("%.3f", positionSeconds(0)),
+				String.format("%.2f", streamSpeed)
 			);
 			return true;
 		} catch (Exception e) {
@@ -177,21 +192,24 @@ public final class StreamMusicBackend {
 		return thread != null && thread.isAlive();
 	}
 
-	private void runLoop(SourceDataLine activeLine, byte[] data, AudioFormat fmt, int startByte) {
-		int pos = startByte;
+	private void runLoop(SourceDataLine activeLine, byte[] data, AudioFormat fmt, int startByte, double speed) {
 		int frameSize = Math.max(1, fmt.getFrameSize());
+		int totalFrames = data.length / frameSize;
+		double sourceFrameCursor = (double) startByte / frameSize;
 		byte[] buffer = new byte[8192];
 		try {
 			while (streamRunning && thread == Thread.currentThread()) {
-				if (pos >= data.length) break;
-				int len = Math.min(buffer.length, data.length - pos);
-				len -= (len % frameSize);
-				if (len <= 0) break;
-				System.arraycopy(data, pos, buffer, 0, len);
-				int written = activeLine.write(buffer, 0, len);
+				if (sourceFrameCursor >= totalFrames) break;
+				PcmSpeedResampler.ResampleResult res = PcmSpeedResampler.resample(
+					data, fmt, sourceFrameCursor, speed, buffer);
+				if (res.outputBytesWritten() <= 0) break;
+				int written = activeLine.write(buffer, 0, res.outputBytesWritten());
 				if (written <= 0) break;
-				pos += written;
-				bytePosition = pos;
+				double fractionWritten = (double) written / res.outputBytesWritten();
+				sourceFrameCursor = sourceFrameCursor
+					+ (res.nextSourceFrame() - sourceFrameCursor) * fractionWritten;
+				int posBytes = Math.min(data.length, (int) Math.floor(sourceFrameCursor) * frameSize);
+				bytePosition = Math.max(startByte, posBytes);
 			}
 		} finally {
 			try {
@@ -211,7 +229,8 @@ public final class StreamMusicBackend {
 			if (thread == Thread.currentThread()) {
 				thread = null;
 			}
-			bytePosition = Math.max(0, Math.min(pos, data.length));
+			int finalPos = Math.min(data.length, (int) Math.floor(sourceFrameCursor) * frameSize);
+			bytePosition = Math.max(0, finalPos);
 		}
 	}
 }

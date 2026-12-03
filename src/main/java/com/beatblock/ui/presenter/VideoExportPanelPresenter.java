@@ -7,13 +7,19 @@ import com.beatblock.client.export.VideoExportPreflight;
 import com.beatblock.client.export.VideoExportSummary;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.PerformanceCheckController;
 import com.beatblock.timeline.playback.TimelineCompiler;
+import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.ui.i18n.BBTexts;
+import com.beatblock.ui.util.NativeFileDialogs;
 import com.beatblock.video.VideoExportAudioSource;
 import com.beatblock.video.VideoExportPreferences;
 import com.beatblock.video.VideoExportPresets;
+import com.beatblock.video.VideoExportRangeMode;
+import com.beatblock.video.VideoExportRangeResolver;
 import com.beatblock.video.VideoExportService;
 import com.beatblock.video.VideoExportSettings;
 import net.fabricmc.loader.api.FabricLoader;
@@ -21,6 +27,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 /** 视频导出弹窗业务逻辑。 */
@@ -381,6 +389,83 @@ public final class VideoExportPanelPresenter {
 
 	public @Nullable VideoExportService activeService() {
 		return exportService.get();
+	}
+
+	public boolean hasLoopRange() {
+		TimelineToolbarState toolbar = toolbarStateOrNull();
+		return toolbar != null && toolbar.hasLoopRange();
+	}
+
+	public double loopInSeconds() {
+		TimelineToolbarState toolbar = toolbarStateOrNull();
+		return toolbar != null ? toolbar.getLoopInSeconds() : 0.0;
+	}
+
+	public double loopOutSeconds() {
+		TimelineToolbarState toolbar = toolbarStateOrNull();
+		return toolbar != null ? toolbar.getLoopOutSeconds() : 0.0;
+	}
+
+	public List<VideoExportRangeResolver.MarkerPoint> availableMarkers() {
+		BeatBlockContext ctx = contextSource.get();
+		Timeline timeline = ctx != null ? ctx.timeline() : null;
+		if (timeline == null) {
+			return List.of();
+		}
+		List<TimelineMarker> markers = timeline.getMarkers();
+		if (markers.isEmpty()) {
+			return List.of();
+		}
+		List<VideoExportRangeResolver.MarkerPoint> out = new ArrayList<>(markers.size());
+		for (TimelineMarker marker : markers) {
+			if (marker == null) {
+				continue;
+			}
+			out.add(new VideoExportRangeResolver.MarkerPoint(
+				marker.getId(),
+				marker.getName(),
+				marker.getTimeSeconds()
+			));
+		}
+		return List.copyOf(out);
+	}
+
+	public VideoExportRangeResolver.ResolvedRange resolveRange(
+		VideoExportRangeMode mode,
+		int startMarkerIndex,
+		int endMarkerIndex,
+		double customStartSeconds,
+		double customEndSeconds
+	) {
+		BeatBlockContext ctx = contextSource.get();
+		Timeline timeline = ctx != null ? ctx.timeline() : null;
+		double duration = timeline != null ? Math.max(0.0, timeline.getDurationSeconds()) : 0.0;
+		TimelineToolbarState toolbar = toolbarStateOrNull();
+		boolean hasLoop = toolbar != null && toolbar.hasLoopRange();
+		double loopIn = toolbar != null ? toolbar.getLoopInSeconds() : 0.0;
+		double loopOut = toolbar != null ? toolbar.getLoopOutSeconds() : 0.0;
+		return VideoExportRangeResolver.resolve(
+			mode,
+			duration,
+			hasLoop,
+			loopIn,
+			loopOut,
+			availableMarkers(),
+			startMarkerIndex,
+			endMarkerIndex,
+			customStartSeconds,
+			customEndSeconds
+		);
+	}
+
+	public boolean openOutputFolder(@Nullable Path outputPath) {
+		return NativeFileDialogs.openContainingFolderAsync(outputPath);
+	}
+
+	private @Nullable TimelineToolbarState toolbarStateOrNull() {
+		BeatBlockContext ctx = contextSource.get();
+		TimelineEditor editor = ctx != null ? ctx.timelineEditor() : null;
+		return editor != null ? editor.getToolbarState() : null;
 	}
 
 	private int[] resolveExportSize(int platformPresetIndex, int resolutionPresetIndex) {

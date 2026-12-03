@@ -286,6 +286,7 @@ class PlaybackSessionTest {
 	static final class FakeAudio implements IAudioPlayer {
 		boolean playing;
 		double time;
+		double speed = 1.0;
 
 		@Override
 		public boolean isPlaying() {
@@ -317,5 +318,28 @@ class PlaybackSessionTest {
 			playing = false;
 			time = 0;
 		}
+
+		@Override
+		public double getPlaybackSpeed() {
+			return speed;
+		}
+
+		@Override
+		public void setPlaybackSpeed(double playbackSpeed) {
+			speed = playbackSpeed;
+		}
+	}
+
+	@Test
+	void playbackSpeedPropagatesToActiveStemAudioAndPersistsAcrossPlay() {
+		session.setPlaybackSpeed(0.5);
+		assertEquals(0.5, clock.getPlaybackSpeed(), 1e-6);
+		assertEquals(0.5, audio.getPlaybackSpeed(), 1e-6);
+		assertEquals(0.5, session.getPlaybackSpeed(), 1e-6);
+
+		// Even if stem audio resets before play(), play() re-applies clock speed
+		audio.speed = 1.0;
+		session.play();
+		assertEquals(0.5, audio.getPlaybackSpeed(), 1e-6);
 	}
 }

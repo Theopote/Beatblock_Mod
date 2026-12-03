@@ -173,6 +173,7 @@ public final class PlaybackSession {
 		pauseFullMixIfStem();
 		IAudioPlayer audio = activeAudio();
 		if (audio != null) {
+			audio.setPlaybackSpeed(clock.getPlaybackSpeed());
 			audio.play();
 		}
 		clock.play();
@@ -204,6 +205,10 @@ public final class PlaybackSession {
 	}
 
 	public double getPlaybackSpeed() {
+		IAudioPlayer active = activeAudio();
+		if (active != null && active != musicPlayer) {
+			return active.getPlaybackSpeed();
+		}
 		if (musicPlayer != null) {
 			return musicPlayer.getPlaybackSpeed();
 		}
@@ -214,6 +219,10 @@ public final class PlaybackSession {
 		clock.setPlaybackSpeed(speed);
 		if (musicPlayer != null) {
 			musicPlayer.setPlaybackSpeed(speed);
+		}
+		IAudioPlayer active = activeAudio();
+		if (active != null && active != musicPlayer) {
+			active.setPlaybackSpeed(speed);
 		}
 	}
 

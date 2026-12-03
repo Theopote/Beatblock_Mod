@@ -168,6 +168,27 @@ class MusicPlayerTest {
 	}
 
 	@Test
+	void playbackSpeedClampsAndScalesFallbackClock() {
+		MusicPlayer player = new MusicPlayer();
+		player.setDurationSeconds(20.0);
+		player.setPlaybackSpeed(0.5);
+		assertEquals(0.5, player.getPlaybackSpeed(), 1e-6);
+		player.play();
+		player.tick(2.0);
+		assertEquals(1.0, player.getCurrentTimeSeconds(), 1e-6);
+
+		player.setPlaybackSpeed(2.0);
+		assertEquals(2.0, player.getPlaybackSpeed(), 1e-6);
+		player.tick(2.0);
+		assertEquals(5.0, player.getCurrentTimeSeconds(), 1e-6);
+
+		player.setPlaybackSpeed(10.0);
+		assertEquals(4.0, player.getPlaybackSpeed(), 1e-6);
+		player.setPlaybackSpeed(0.01);
+		assertEquals(0.25, player.getPlaybackSpeed(), 1e-6);
+	}
+
+	@Test
 	void concurrentPlayPauseTickAndSeekStayConsistent() throws Exception {
 		MusicPlayer player = new MusicPlayer();
 		player.setDurationSeconds(30.0);

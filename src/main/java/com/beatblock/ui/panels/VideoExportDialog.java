@@ -4,9 +4,12 @@ import com.beatblock.client.export.VideoExportSummary;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.presenter.VideoExportPanelPresenter;
+import com.beatblock.ui.util.NativeFileDialogs;
 import com.beatblock.video.VideoExportPreferences;
 import com.beatblock.video.VideoExportPresets;
 import com.beatblock.video.VideoExportProgress;
+import com.beatblock.video.VideoExportRangeMode;
+import com.beatblock.video.VideoExportRangeResolver;
 import com.beatblock.video.VideoExportService;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
@@ -14,6 +17,9 @@ import imgui.type.ImBoolean;
 import imgui.type.ImDouble;
 import imgui.type.ImInt;
 import imgui.type.ImString;
+
+import java.util.List;
+import java.util.Locale;
 
 /**
  * 视频导出设置弹窗：输出路径、分辨率、帧率、时间范围、FFmpeg 状态与导出进度。
@@ -28,6 +34,9 @@ public final class VideoExportDialog {
 	private final ImInt platformPresetIndex = new ImInt(VideoExportPreferences.platformPresetIndex());
 	private final ImInt resolutionIndex = new ImInt(VideoExportPreferences.resolutionPresetIndex());
 	private final ImInt fpsIndex = new ImInt(VideoExportPreferences.fpsPresetIndex());
+	private final ImInt rangeModeIndex = new ImInt(VideoExportRangeMode.ENTIRE_TIMELINE.ordinal());
+	private final ImInt startMarkerIndex = new ImInt(0);
+	private final ImInt endMarkerIndex = new ImInt(1);
 	private final ImDouble startSeconds = new ImDouble(0.0);
 	private final ImDouble endSeconds = new ImDouble(60.0);
 	private final ImBoolean includeAudio = new ImBoolean(VideoExportPreferences.includeAudio());
@@ -52,6 +61,10 @@ public final class VideoExportDialog {
 		presenter.refreshPreflight();
 		var state = presenter.dialogState();
 		outputPath.set(state.defaultOutputPath());
+		rangeModeIndex.set(VideoExportRangeMode.ENTIRE_TIMELINE.ordinal());
+		List<VideoExportRangeResolver.MarkerPoint> markers = presenter.availableMarkers();
+		startMarkerIndex.set(0);
+		endMarkerIndex.set(markers.size() >= 2 ? markers.size() - 1 : 0);
 		startSeconds.set(state.defaultStartSeconds());
 		endSeconds.set(state.defaultEndSeconds());
 		platformPresetIndex.set(VideoExportPreferences.platformPresetIndex());
@@ -70,6 +83,20 @@ public final class VideoExportDialog {
 			return;
 		}
 
+		VideoExportRangeMode rangeMode = VideoExportRangeMode.fromIndex(rangeModeIndex.get());
+		List<VideoExportRangeResolver.MarkerPoint> markers = presenter.availableMarkers();
+		VideoExportRangeResolver.ResolvedRange resolvedRange = presenter.resolveRange(
+			rangeMode,
+			startMarkerIndex.get(),
+			endMarkerIndex.get(),
+			startSeconds.get(),
+			endSeconds.get()
+		);
+		if (rangeMode != VideoExportRangeMode.CUSTOM && resolvedRange.valid()) {
+			startSeconds.set(resolvedRange.startSeconds());
+			endSeconds.set(resolvedRange.endSeconds());
+		}
+
 		var state = presenter.dialogState(
 			outputPath.get(),
 			startSeconds.get(),
@@ -81,6 +108,7 @@ public final class VideoExportDialog {
 		);
 		var service = presenter.activeService();
 		boolean exporting = service != null && service.isExporting();
+		boolean effectiveCanExport = state.canExport() && resolvedRange.valid();
 
 		renderExportSummary(state.summary());
 		ImGui.separator();
@@ -88,7 +116,7 @@ public final class VideoExportDialog {
 		if (exporting) {
 			ImGui.beginDisabled();
 		}
-		renderExportSettings(state);
+		renderExportSettings(state, rangeMode, markers, resolvedRange);
 		if (exporting) {
 			ImGui.endDisabled();
 		}
@@ -107,7 +135,7 @@ public final class VideoExportDialog {
 		}
 
 		ImGui.separator();
-		renderActionButtons(service, exporting, state.canExport());
+		renderActionButtons(service, exporting, effectiveCanExport);
 		renderReplaceConfirmPopup();
 
 		ImGui.end();
@@ -148,10 +176,33 @@ public final class VideoExportDialog {
 		}
 	}
 
-	private void renderExportSettings(VideoExportPanelPresenter.ExportDialogState state) {
+	private void renderExportSettings(
+		VideoExportPanelPresenter.ExportDialogState state,
+		VideoExportRangeMode rangeMode,
+		List<VideoExportRangeResolver.MarkerPoint> markers,
+		VideoExportRangeResolver.ResolvedRange resolvedRange
+	) {
 		ImGui.text(BBTexts.get("beatblock.export.output_path"));
-		ImGui.setNextItemWidth(-1);
+		ImGui.setNextItemWidth(-96f);
 		ImGui.inputText("##exportOutputPath", outputPath);
+		ImGui.sameLine();
+		boolean browseBusy = NativeFileDialogs.isDialogOpen();
+		if (browseBusy) {
+			ImGui.beginDisabled();
+		}
+		if (ImGui.button(BBTexts.get("beatblock.audio.browse") + "##exportBrowse", 84f, 0f)) {
+			NativeFileDialogs.saveVideoFileAsync(
+				outputPath.get(),
+				chosen -> {
+					outputPath.set(chosen);
+					statusMessage = "";
+				},
+				err -> statusMessage = err
+			);
+		}
+		if (browseBusy) {
+			ImGui.endDisabled();
+		}
 
 		ImGui.text(BBTexts.get("beatblock.export.preset.section"));
 		ImGui.setNextItemWidth(-1);
@@ -189,14 +240,58 @@ public final class VideoExportDialog {
 		}
 
 		ImGui.text(BBTexts.get("beatblock.export.time_range"));
-		// P2: Entire Timeline / Current Loop / Between Markers / Custom — see docs/video-export.md
-		ImGui.setNextItemWidth(120);
-		ImGui.inputDouble(BBTexts.get("beatblock.export.start_time") + "##start", startSeconds, 0.1, 1.0, "%.2f s");
-		ImGui.sameLine();
-		ImGui.setNextItemWidth(120);
-		ImGui.inputDouble(BBTexts.get("beatblock.export.end") + "##end", endSeconds, 0.1, 1.0, "%.2f s");
-		ImGui.sameLine();
-		ImGui.textDisabled(BBTexts.get("beatblock.export.duration_hint", state.timelineDurationSeconds()));
+		ImGui.setNextItemWidth(-1);
+		if (ImGui.combo("##exportRangeMode", rangeModeIndex, rangeModeLabels())) {
+			VideoExportRangeMode nextMode = VideoExportRangeMode.fromIndex(rangeModeIndex.get());
+			if (nextMode == VideoExportRangeMode.BETWEEN_MARKERS && markers.size() >= 2
+				&& endMarkerIndex.get() <= startMarkerIndex.get()) {
+				startMarkerIndex.set(0);
+				endMarkerIndex.set(markers.size() - 1);
+			}
+		}
+
+		switch (rangeMode) {
+			case ENTIRE_TIMELINE -> ImGui.textDisabled(BBTexts.get(
+				"beatblock.export.range_mode.entire_hint",
+				0.0,
+				state.timelineDurationSeconds()
+			));
+			case CURRENT_LOOP -> {
+				if (resolvedRange.valid()) {
+					ImGui.textDisabled(BBTexts.get(
+						"beatblock.export.range_mode.loop_hint",
+						resolvedRange.startSeconds(),
+						resolvedRange.endSeconds()
+					));
+				} else if (resolvedRange.unavailableReasonKey() != null) {
+					ImGui.textColored(0.95f, 0.55f, 0.25f, 1f, BBTexts.get(resolvedRange.unavailableReasonKey()));
+				}
+			}
+			case BETWEEN_MARKERS -> {
+				if (markers.size() >= 2) {
+					String[] labels = markerLabels(markers);
+					if (startMarkerIndex.get() >= labels.length) startMarkerIndex.set(0);
+					if (endMarkerIndex.get() >= labels.length) endMarkerIndex.set(labels.length - 1);
+					ImGui.setNextItemWidth(220f);
+					ImGui.combo(BBTexts.get("beatblock.export.start_time") + "##startMarker", startMarkerIndex, labels);
+					ImGui.sameLine();
+					ImGui.setNextItemWidth(220f);
+					ImGui.combo(BBTexts.get("beatblock.export.end") + "##endMarker", endMarkerIndex, labels);
+				}
+				if (!resolvedRange.valid() && resolvedRange.unavailableReasonKey() != null) {
+					ImGui.textColored(0.95f, 0.55f, 0.25f, 1f, BBTexts.get(resolvedRange.unavailableReasonKey()));
+				}
+			}
+			case CUSTOM -> {
+				ImGui.setNextItemWidth(120);
+				ImGui.inputDouble(BBTexts.get("beatblock.export.start_time") + "##start", startSeconds, 0.1, 1.0, "%.2f s");
+				ImGui.sameLine();
+				ImGui.setNextItemWidth(120);
+				ImGui.inputDouble(BBTexts.get("beatblock.export.end") + "##end", endSeconds, 0.1, 1.0, "%.2f s");
+				ImGui.sameLine();
+				ImGui.textDisabled(BBTexts.get("beatblock.export.duration_hint", state.timelineDurationSeconds()));
+			}
+		}
 
 		ImGui.spacing();
 		ImGui.textDisabled(BBTexts.get("beatblock.export.scene_only_hint"));
@@ -309,6 +404,11 @@ public final class VideoExportDialog {
 		ImGui.separator();
 		if (lastResult.success()) {
 			ImGui.textColored(0.2f, 0.85f, 0.35f, 1f, lastResult.message());
+			if (lastResult.outputPath() != null) {
+				if (ImGui.button(BBTexts.get("beatblock.export.open_folder") + "##exportOpenFolder")) {
+					presenter.openOutputFolder(lastResult.outputPath());
+				}
+			}
 		} else {
 			ImGui.textColored(0.95f, 0.35f, 0.35f, 1f, lastResult.message());
 		}
@@ -401,5 +501,24 @@ public final class VideoExportDialog {
 			"beatblock.export.fps.30",
 			"beatblock.export.fps.60"
 		);
+	}
+
+	private static String[] rangeModeLabels() {
+		VideoExportRangeMode[] modes = VideoExportRangeMode.values();
+		String[] labels = new String[modes.length];
+		for (int i = 0; i < modes.length; i++) {
+			labels[i] = BBTexts.get(modes[i].labelKey());
+		}
+		return labels;
+	}
+
+	private static String[] markerLabels(List<VideoExportRangeResolver.MarkerPoint> markers) {
+		String[] labels = new String[markers.size()];
+		for (int i = 0; i < markers.size(); i++) {
+			VideoExportRangeResolver.MarkerPoint m = markers.get(i);
+			String name = m.name().isBlank() ? "#" + (i + 1) : m.name();
+			labels[i] = String.format(Locale.ROOT, "%.2fs - %s", m.timeSeconds(), name);
+		}
+		return labels;
 	}
 }

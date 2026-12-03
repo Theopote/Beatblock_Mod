@@ -10,4 +10,11 @@ public interface IAudioPlayer {
 	void play();
 	void pause();
 	void stop();
+
+	default double getPlaybackSpeed() {
+		return 1.0;
+	}
+
+	default void setPlaybackSpeed(double playbackSpeed) {
+	}
 }

@@ -451,8 +451,22 @@ public class MenuBarPanel {
 		ImGui.setNextWindowSize(400, 0);
 		if (ImGui.begin(BBTexts.get("beatblock.dialog.import_music"), ImGuiWindowFlags.AlwaysAutoResize)) {
 			ImGui.text(BBTexts.get("beatblock.dialog.wav_path"));
-			ImGui.setNextItemWidth(-1);
+			ImGui.setNextItemWidth(-96f);
 			ImGui.inputText("##path", importPath);
+			ImGui.sameLine();
+			boolean browseBusy = com.beatblock.ui.util.NativeFileDialogs.isDialogOpen();
+			if (browseBusy) ImGui.beginDisabled();
+			if (ImGui.button(BBTexts.get("beatblock.audio.browse") + "##importBrowse", 84f, 0f)) {
+				com.beatblock.ui.util.NativeFileDialogs.openAudioFileAsync(
+					importPath.get(),
+					chosen -> {
+						importPath.set(chosen);
+						importDialogMessage = "";
+					},
+					err -> importDialogMessage = err
+				);
+			}
+			if (browseBusy) ImGui.endDisabled();
 			if (ImGui.button(BBTexts.get("beatblock.common.import"))) {
 				var result = presenter.importAudio(importPath.get());
 				importDialogMessage = result.messageOrEmpty();
@@ -478,8 +492,22 @@ public class MenuBarPanel {
 		ImGui.setNextWindowSize(460, 0);
 		if (ImGui.begin(BBTexts.get("beatblock.dialog.open_project"), ImGuiWindowFlags.AlwaysAutoResize)) {
 			ImGui.text(BBTexts.get("beatblock.dialog.project_path"));
-			ImGui.setNextItemWidth(-1);
+			ImGui.setNextItemWidth(-96f);
 			ImGui.inputText("##openOscPath", openProjectPath);
+			ImGui.sameLine();
+			boolean browseBusy = com.beatblock.ui.util.NativeFileDialogs.isDialogOpen();
+			if (browseBusy) ImGui.beginDisabled();
+			if (ImGui.button(BBTexts.get("beatblock.audio.browse") + "##openOscBrowse", 84f, 0f)) {
+				com.beatblock.ui.util.NativeFileDialogs.openProjectFileAsync(
+					openProjectPath.get(),
+					chosen -> {
+						openProjectPath.set(chosen);
+						projectDialogMessage = "";
+					},
+					err -> projectDialogMessage = err
+				);
+			}
+			if (browseBusy) ImGui.endDisabled();
 			if (ImGui.button(BBTexts.get("beatblock.common.open"))) {
 				var result = presenter.openProject(openProjectPath.get());
 				projectDialogMessage = result.messageOrEmpty();
@@ -518,8 +546,22 @@ public class MenuBarPanel {
 		ImGui.setNextWindowSize(460, 0);
 		if (ImGui.begin(BBTexts.get("beatblock.dialog.save_project"), ImGuiWindowFlags.AlwaysAutoResize)) {
 			ImGui.text(BBTexts.get("beatblock.dialog.save_path"));
-			ImGui.setNextItemWidth(-1);
+			ImGui.setNextItemWidth(-96f);
 			ImGui.inputText("##saveOscPath", saveProjectPath);
+			ImGui.sameLine();
+			boolean browseBusy = com.beatblock.ui.util.NativeFileDialogs.isDialogOpen();
+			if (browseBusy) ImGui.beginDisabled();
+			if (ImGui.button(BBTexts.get("beatblock.audio.browse") + "##saveOscBrowse", 84f, 0f)) {
+				com.beatblock.ui.util.NativeFileDialogs.saveProjectFileAsync(
+					saveProjectPath.get(),
+					chosen -> {
+						saveProjectPath.set(chosen);
+						projectDialogMessage = "";
+					},
+					err -> projectDialogMessage = err
+				);
+			}
+			if (browseBusy) ImGui.endDisabled();
 			if (ImGui.button(BBTexts.get("beatblock.common.save"))) {
 				var result = presenter.saveAs(saveProjectPath.get());
 				projectDialogMessage = result.messageOrEmpty();

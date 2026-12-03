@@ -59,13 +59,21 @@ final class AudioAnalysisToolbarControls {
 		if (!ImGui.beginPopup("##AddAudioPopup")) return;
 
 		ImGui.text(BBTexts.get("beatblock.audio.select_file"));
+		boolean dialogBusy = com.beatblock.ui.util.NativeFileDialogs.isDialogOpen();
+		if (dialogBusy) {
+			ImGui.beginDisabled();
+		}
 		if (ImGui.button(BBTexts.get("beatblock.audio.browse") + "##browseAudio", 120f, 0f)) {
-			String chosenPath = host.chooseAudioFilePath();
-			if (chosenPath != null && !chosenPath.isBlank()) {
-				state.importPath().set(chosenPath);
-				host.handleIncomingAudioPath(chosenPath);
-				ImGui.closeCurrentPopup();
-			}
+			host.chooseAudioFilePathAsync(chosenPath -> {
+				if (chosenPath != null && !chosenPath.isBlank()) {
+					state.importPath().set(chosenPath);
+					host.handleIncomingAudioPath(chosenPath);
+				}
+			});
+			ImGui.closeCurrentPopup();
+		}
+		if (dialogBusy) {
+			ImGui.endDisabled();
 		}
 
 		ImGui.spacing();

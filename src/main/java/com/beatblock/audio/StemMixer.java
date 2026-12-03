@@ -1,5 +1,6 @@
 package com.beatblock.audio;
 
+import com.beatblock.audio.playback.PcmSpeedResampler;
 import com.beatblock.timeline.IAudioPlayer;
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.openal.AL10;
@@ -53,6 +54,7 @@ public final class StemMixer implements IAudioPlayer {
 	private volatile boolean playing = false;
 	private volatile double durationSeconds   = 0.0;
 	private volatile double lastKnownTimeSeconds = 0.0;
+	private volatile double playbackSpeed = 1.0;
 	private volatile boolean recoveringOpenAl = false;
 	private long stemGeneration;
 	// ── 公共 API ─────────────────────────────────────────────────────────────
@@ -194,6 +196,7 @@ public final class StemMixer implements IAudioPlayer {
 			try {
 				AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
 				AL10.alSourcef(source, AL10.AL_GAIN, 1.0f);
+				AL10.alSourcef(source, AL10.AL_PITCH, (float) playbackSpeed);
 				AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
 				AL10.alSource3f(source, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
 				AL10.alSource3f(source, AL10.AL_VELOCITY, 0.0f, 0.0f, 0.0f);
@@ -371,10 +374,37 @@ public final class StemMixer implements IAudioPlayer {
 		lastKnownTimeSeconds = 0.0;
 	}
 
+	@Override
+	public synchronized double getPlaybackSpeed() {
+		return playbackSpeed;
+	}
+
+	@Override
+	public synchronized void setPlaybackSpeed(double speed) {
+		double clamped = PcmSpeedResampler.clampSpeed(speed);
+		this.playbackSpeed = clamped;
+		if (stems.isEmpty() || !ensureOpenAlBackendReady()) {
+			return;
+		}
+		applyPitchAll();
+	}
+
 	// ── 内部：OpenAL 操作 ─────────────────────────────────────────────────────
+
+	private void applyPitchAll() {
+		float pitch = (float) playbackSpeed;
+		for (StemTrack t : stems.values()) {
+			try {
+				AL10.alSourcef(t.alSource, AL10.AL_PITCH, pitch);
+			} catch (Throwable e) {
+				LOGGER.debug("OpenAL pitch update failed for stem={}", t.key, e);
+			}
+		}
+	}
 
 	private void playAll() {
 		if (!ensureOpenAlBackendReady()) return;
+		applyPitchAll();
 		for (StemTrack t : stems.values()) {
 			try {
 				AL10.alSourcePlay(t.alSource);

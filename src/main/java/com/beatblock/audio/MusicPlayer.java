@@ -2,6 +2,7 @@ package com.beatblock.audio;
 
 import com.beatblock.audio.playback.JavaSoundMixerSupport;
 import com.beatblock.audio.playback.OpenAlMusicBackend;
+import com.beatblock.audio.playback.PcmSpeedResampler;
 import com.beatblock.audio.playback.StreamMusicBackend;
 import com.beatblock.timeline.IAudioPlayer;
 import com.beatblock.ui.i18n.BBTexts;
@@ -228,12 +229,69 @@ public class MusicPlayer implements IAudioPlayer {
 		this.durationSeconds = Math.max(0, durationSeconds);
 	}
 
+	@Override
 	public synchronized double getPlaybackSpeed() {
 		return playbackSpeed;
 	}
 
+	@Override
 	public synchronized void setPlaybackSpeed(double playbackSpeed) {
-		this.playbackSpeed = Math.max(0.25, Math.min(4.0, playbackSpeed));
+		double clamped = PcmSpeedResampler.clampSpeed(playbackSpeed);
+		if (Math.abs(this.playbackSpeed - clamped) <= 1e-6) {
+			return;
+		}
+		this.playbackSpeed = clamped;
+		streamBackend.setPlaybackSpeed(clamped);
+		openAlBackend.setPlaybackSpeed(clamped);
+		if (audioClip != null && !PcmSpeedResampler.isUnitySpeed(clamped) && preparedAudio != null) {
+			migrateClipToVariableSpeedBackend();
+			return;
+		}
+		if (streamBackend.isActive() && playing) {
+			double pos = streamBackend.positionSeconds(currentTimeSeconds);
+			currentTimeSeconds = pos;
+			streamBackend.setBytePosition(streamBackend.bytePositionForSeconds(pos));
+			streamBackend.setStreamRunning(false);
+			streamBackend.stopPlayback(false);
+			streamBackend.setStreamRunning(true);
+			if (!startStreamPlayback()) {
+				playing = false;
+			} else {
+				applyOutputGain();
+			}
+		} else if (openAlBackend.isActive()) {
+			if (ensureOpenAlBackendReady()) {
+				openAlBackend.setPlaybackSpeed(clamped);
+			}
+		}
+	}
+
+	private void migrateClipToVariableSpeedBackend() {
+		PreparedAudio audio = preparedAudio;
+		if (audio == null) return;
+		boolean wasPlaying = playing;
+		double resumeTime = clipPositionSeconds();
+		try {
+			openPcmAsPlaybackBackend(audio.pcmForPlayback(), audio.format());
+			currentTimeSeconds = Math.max(0.0, Math.min(resumeTime, durationSeconds));
+			applyOutputGain();
+			if (streamBackend.isActive()) {
+				streamBackend.setBytePosition(streamBackend.bytePositionForSeconds(currentTimeSeconds));
+				if (wasPlaying) {
+					streamBackend.setStreamRunning(true);
+					if (!startStreamPlayback()) {
+						playing = false;
+					} else {
+						applyOutputGain();
+					}
+				}
+			} else if (openAlBackend.isActive()) {
+				openAlBackend.setPlaybackSpeed(playbackSpeed);
+				openAlBackend.seek(currentTimeSeconds, wasPlaying);
+			}
+		} catch (Throwable error) {
+			LOGGER.warn("BeatBlock MusicPlayer: failed to switch Clip to variable-speed backend: {}", error.toString());
+		}
 	}
 
 	/**
@@ -597,23 +655,25 @@ public class MusicPlayer implements IAudioPlayer {
 		}
 		long frameLength = pcmBytes.length / Math.max(1, pcmFmt.getFrameSize());
 
-		try (AudioInputStream pcmStream = new AudioInputStream(new ByteArrayInputStream(pcmBytes), pcmFmt, frameLength)) {
-			Clip candidate = null;
-			try {
-				candidate = JavaSoundMixerSupport.acquireClipFromAnyMixer(pcmFmt);
-				candidate.open(pcmStream);
-			} catch (Throwable error) {
-				if (candidate != null) {
-					try { candidate.close(); } catch (Throwable ignored) {}
+		if (PcmSpeedResampler.isUnitySpeed(playbackSpeed)) {
+			try (AudioInputStream pcmStream = new AudioInputStream(new ByteArrayInputStream(pcmBytes), pcmFmt, frameLength)) {
+				Clip candidate = null;
+				try {
+					candidate = JavaSoundMixerSupport.acquireClipFromAnyMixer(pcmFmt);
+					candidate.open(pcmStream);
+				} catch (Throwable error) {
+					if (candidate != null) {
+						try { candidate.close(); } catch (Throwable ignored) {}
+					}
+					LOGGER.warn("BeatBlock MusicPlayer: Clip backend failed ({}), trying SourceDataLine", error.getMessage());
 				}
-				LOGGER.warn("BeatBlock MusicPlayer: Clip backend failed ({}), trying SourceDataLine", error.getMessage());
-			}
-			if (candidate != null) {
-				closeAudioClip();
-				audioClip = candidate;
-				LOGGER.info("BeatBlock MusicPlayer: using Clip backend for {}Hz/{}ch",
-					(int) pcmFmt.getSampleRate(), pcmFmt.getChannels());
-				return;
+				if (candidate != null) {
+					closeAudioClip();
+					audioClip = candidate;
+					LOGGER.info("BeatBlock MusicPlayer: using Clip backend for {}Hz/{}ch",
+						(int) pcmFmt.getSampleRate(), pcmFmt.getChannels());
+					return;
+				}
 			}
 		}
 
@@ -621,16 +681,18 @@ public class MusicPlayer implements IAudioPlayer {
 		if (probe != null) {
 			probe.close();
 			StreamMusicBackend candidate = new StreamMusicBackend();
+			candidate.setPlaybackSpeed(playbackSpeed);
 			candidate.load(pcmBytes, pcmFmt);
 			closeAudioClip();
 			streamBackend = candidate;
-			LOGGER.info("BeatBlock MusicPlayer: using SourceDataLine stream backend for {}Hz/{}ch",
-				(int) pcmFmt.getSampleRate(), pcmFmt.getChannels());
+			LOGGER.info("BeatBlock MusicPlayer: using SourceDataLine stream backend for {}Hz/{}ch speed={}x",
+				(int) pcmFmt.getSampleRate(), pcmFmt.getChannels(), String.format("%.2f", playbackSpeed));
 			return;
 		}
 
 		LOGGER.info("BeatBlock MusicPlayer: JavaSound unavailable (0 mixers), using OpenAL backend");
 		OpenAlMusicBackend candidate = new OpenAlMusicBackend(LOGGER, this::recoverOpenAlBackend);
+		candidate.setPlaybackSpeed(playbackSpeed);
 		candidate.open(pcmBytes, pcmFmt);
 		closeAudioClip();
 		openAlBackend = candidate;

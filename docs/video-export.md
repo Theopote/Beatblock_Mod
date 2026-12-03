@@ -95,20 +95,18 @@ P2（非 blocker）：舞台世界 apply 进一步直接消费 `state.stageState
 
 预设：`VideoExportPresets`（YouTube / TikTok 等）。
 
-### Range UX（P2，未实现）
+### Range UX（`VideoExportRangeMode` / `VideoExportRangeResolver`）
 
-当前仅为 Custom：两个 `inputDouble`（start / end）。
-
-Creator 高频路径应改为模式选择（复用已成熟的 Marker / Loop）：
+导出对话框支持四种范围模式（复用已成熟的 Marker / Loop，引擎侧仍只消费解析后的 `[start, end)`）：
 
 | 模式 | 语义 |
 |------|------|
 | Entire Timeline | `[0, duration)` |
 | Current Loop | `[loopIn, loopOut)`（工具栏 loop 区） |
 | Between Markers | 两枚 Marker 之间（半开） |
-| Custom Range | 手填起止（现状） |
+| Custom Range | 手填起止秒数 |
 
-尤其 **Export Current Loop** 预期会非常高频。引擎侧仍只消费 `start/end`；模式只负责填这两个数。
+输出路径旁支持异步原生保存框选择 `.mp4` 路径；导出成功后支持一键打开所在文件夹。
 
 ### 编码器 MVP（冻结）
 

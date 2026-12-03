@@ -23,6 +23,18 @@ public final class AudioFilePicker {
 	private AudioFilePicker() {
 	}
 
+	/** 推荐入口：在后台线程弹出原生文件对话框，选定后切回客户端主线程回调，不阻塞渲染循环。 */
+	public static boolean chooseAsync(
+		ImString importPath,
+		Consumer<String> onSelected,
+		Consumer<String> onError
+	) {
+		String seed = importPath != null ? importPath.get() : null;
+		return NativeFileDialogs.openAudioFileAsync(seed, onSelected, onError);
+	}
+
+	/** @deprecated 请优先使用 {@link #chooseAsync(ImString, Consumer, Consumer)} 以避免阻塞渲染线程。 */
+	@Deprecated
 	public static String choose(ImString importPath, Consumer<String> onError) {
 		try {
 			String nativePath = openNativeDialog(importPath);

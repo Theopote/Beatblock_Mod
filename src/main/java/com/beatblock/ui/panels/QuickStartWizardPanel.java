@@ -267,11 +267,23 @@ public final class QuickStartWizardPanel {
 		ImGui.setNextItemWidth(-120f);
 		ImGui.inputText("##wizardMusicPath", musicPath);
 		ImGui.sameLine();
+		boolean browseBusy = com.beatblock.ui.util.NativeFileDialogs.isDialogOpen();
+		if (browseBusy) {
+			ImGui.beginDisabled();
+		}
 		if (ImGui.button(BBTexts.get("beatblock.wizard.browse") + "##wizardBrowse")) {
-			String chosen = AudioFilePicker.choose(musicPath, msg -> presenter.goToStep(QuickStartWizardPresenter.Step.IMPORT));
-			if (chosen != null && !chosen.isBlank()) {
-				musicPath.set(chosen);
-			}
+			AudioFilePicker.chooseAsync(
+				musicPath,
+				chosen -> {
+					if (chosen != null && !chosen.isBlank()) {
+						musicPath.set(chosen);
+					}
+				},
+				msg -> ToastNotificationSystem.showError(msg)
+			);
+		}
+		if (browseBusy) {
+			ImGui.endDisabled();
 		}
 
 		ImGui.spacing();

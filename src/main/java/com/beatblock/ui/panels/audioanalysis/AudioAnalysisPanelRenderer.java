@@ -115,4 +115,15 @@ public final class AudioAnalysisPanelRenderer {
 		return AudioAnalysisFilePicker.choose(host.uiState().importPath(),
 			msg -> host.uiState().setPanelHint(msg, true));
 	}
+
+	public static void chooseFilePathAsync(
+		AudioAnalysisPanelHost host,
+		java.util.function.Consumer<String> onSelected
+	) {
+		AudioAnalysisFilePicker.chooseAsync(
+			host.uiState().importPath(),
+			onSelected,
+			msg -> host.uiState().setPanelHint(msg, true)
+		);
+	}
 }

@@ -92,5 +92,10 @@ public final class AudioAnalysisPanel implements AudioAnalysisPanelHost {
 	@Override
 	public String chooseAudioFilePath() {
 		return AudioAnalysisPanelRenderer.chooseFilePath(this);
-    }
+	}
+
+	@Override
+	public void chooseAudioFilePathAsync(java.util.function.Consumer<String> onSelected) {
+		AudioAnalysisPanelRenderer.chooseFilePathAsync(this, onSelected);
+	}
 }
