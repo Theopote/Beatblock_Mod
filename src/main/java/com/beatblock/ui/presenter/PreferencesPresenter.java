@@ -19,6 +19,21 @@ public final class PreferencesPresenter {
 		return UiPreferences.theme();
 	}
 
+	public int animatedBlockRenderBudget() {
+		return UiPreferences.animatedBlockRenderBudget();
+	}
+
+	public PresenterResult applyAnimatedBlockRenderBudget(int budget) {
+		boolean saved = UiPreferences.setAnimatedBlockRenderBudget(budget);
+		if (saved) {
+			return PresenterResult.success(BBTexts.get(
+				"beatblock.preferences.render_budget.applied",
+				UiPreferences.animatedBlockRenderBudget()
+			));
+		}
+		return PresenterResult.failure(BBTexts.get("beatblock.preferences.save_failed_session_only"));
+	}
+
 	public Map<BeatBlockShortcutId, String> allShortcuts() {
 		return UiPreferences.allShortcuts();
 	}

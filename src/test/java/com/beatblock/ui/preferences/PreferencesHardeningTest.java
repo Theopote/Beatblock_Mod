@@ -136,6 +136,27 @@ class PreferencesHardeningTest {
 		assertTrue(UiPreferences.isCreatorHomeDismissed());
 	}
 
+	@Test
+	void animatedBlockRenderBudgetClampsAndPersists() {
+		PreferencesPresenter presenter = new PreferencesPresenter();
+		assertEquals(UiPreferences.DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET, presenter.animatedBlockRenderBudget());
+
+		assertTrue(presenter.applyAnimatedBlockRenderBudget(4096).ok());
+		assertEquals(4096, UiPreferences.animatedBlockRenderBudget());
+
+		UiPreferences.resetForTests();
+		assertEquals(4096, UiPreferences.animatedBlockRenderBudget());
+
+		assertTrue(presenter.applyAnimatedBlockRenderBudget(50).ok());
+		assertEquals(UiPreferences.MIN_ANIMATED_BLOCK_RENDER_BUDGET, UiPreferences.animatedBlockRenderBudget());
+
+		assertTrue(presenter.applyAnimatedBlockRenderBudget(999999).ok());
+		assertEquals(UiPreferences.MAX_ANIMATED_BLOCK_RENDER_BUDGET, UiPreferences.animatedBlockRenderBudget());
+
+		assertTrue(presenter.resetAppearanceAndShortcuts().ok());
+		assertEquals(UiPreferences.DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET, UiPreferences.animatedBlockRenderBudget());
+	}
+
 	private static EnumMap<BeatBlockShortcutId, String> defaults() {
 		EnumMap<BeatBlockShortcutId, String> drafts = new EnumMap<>(BeatBlockShortcutId.class);
 		for (BeatBlockShortcutId id : BeatBlockShortcutId.values()) {

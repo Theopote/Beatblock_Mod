@@ -1,6 +1,8 @@
 package com.beatblock.ui.performance;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.client.render.AnimatedBlockRenderPlanner;
+import com.beatblock.client.render.BeatBlockAnimatedBlocksRenderer;
 import com.beatblock.engine.AnimationPlayer;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.StageObjectSystem;
@@ -70,6 +72,7 @@ public final class PerformanceMonitor {
 		int animatedBlocks = player != null ? player.getCurrentFrameBlocks().size() : 0;
 		int stageObjectCount = stageObjects != null ? stageObjects.getAll().size() : 0;
 		double duration = timeline != null ? timeline.getDurationSeconds() : 0.0;
+		AnimatedBlockRenderPlanner.RenderStats renderStats = BeatBlockAnimatedBlocksRenderer.getLastRenderStats();
 
 		return new Snapshot(
 			getFps(),
@@ -80,6 +83,10 @@ public final class PerformanceMonitor {
 			autoEvents,
 			activeInstances,
 			animatedBlocks,
+			renderStats.renderedCount(),
+			renderStats.frustumCulled(),
+			renderStats.budgetTruncated(),
+			renderStats.maxDrawBudget(),
 			stageObjectCount,
 			duration
 		);
@@ -94,6 +101,10 @@ public final class PerformanceMonitor {
 		int autoAnimationEvents,
 		int activeAnimationInstances,
 		int animatedBlocksThisFrame,
+		int animatedBlocksRendered,
+		int animatedBlocksFrustumCulled,
+		int animatedBlocksTruncated,
+		int animatedBlockRenderBudget,
 		int stageObjectCount,
 		double timelineDurationSeconds
 	) {}

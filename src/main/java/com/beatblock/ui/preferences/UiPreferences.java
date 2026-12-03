@@ -30,6 +30,11 @@ public final class UiPreferences {
 	private static final String QUICK_START_WIZARD_ACKNOWLEDGED_KEY = "quickStartWizardAcknowledged";
 	private static final String CREATOR_HOME_DISMISSED_KEY = "creatorHomeDismissed";
 	private static final String CREATOR_TIMELINE_VIEW_KEY = "creatorTimelineView";
+	private static final String ANIMATED_BLOCK_RENDER_BUDGET_KEY = "animatedBlockRenderBudget";
+
+	public static final int DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET = 2048;
+	public static final int MIN_ANIMATED_BLOCK_RENDER_BUDGET = 256;
+	public static final int MAX_ANIMATED_BLOCK_RENDER_BUDGET = 16384;
 
 	private static UiTheme theme = UiTheme.DARK;
 	private static final EnumMap<BeatBlockShortcutId, String> shortcuts = new EnumMap<>(BeatBlockShortcutId.class);
@@ -37,6 +42,7 @@ public final class UiPreferences {
 	private static boolean quickStartWizardAcknowledged;
 	private static boolean creatorHomeDismissed;
 	private static boolean creatorTimelineView = true;
+	private static int animatedBlockRenderBudget = DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET;
 	private static boolean loaded;
 	/** When load failed or file was corrupt — next save writes a fresh root. */
 	private static boolean corruptRecovered;
@@ -52,6 +58,7 @@ public final class UiPreferences {
 		quickStartWizardAcknowledged = false;
 		creatorHomeDismissed = false;
 		creatorTimelineView = true;
+		animatedBlockRenderBudget = DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET;
 		loaded = false;
 		corruptRecovered = false;
 	}
@@ -119,12 +126,35 @@ public final class UiPreferences {
 		return save();
 	}
 
-	/** Theme + shortcuts back to defaults (acknowledgements unchanged). */
+	/** Theme + shortcuts + render budget back to defaults (acknowledgements unchanged). */
 	public static boolean resetAppearanceAndShortcuts() {
 		ensureLoaded();
 		theme = UiTheme.DARK;
 		shortcuts.clear();
+		animatedBlockRenderBudget = DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET;
 		return save();
+	}
+
+	public static int animatedBlockRenderBudget() {
+		ensureLoaded();
+		return animatedBlockRenderBudget;
+	}
+
+	public static boolean setAnimatedBlockRenderBudget(int budget) {
+		ensureLoaded();
+		int clamped = clampAnimatedBlockRenderBudget(budget);
+		if (animatedBlockRenderBudget == clamped) {
+			return true;
+		}
+		animatedBlockRenderBudget = clamped;
+		return save();
+	}
+
+	public static int clampAnimatedBlockRenderBudget(int budget) {
+		if (budget < MIN_ANIMATED_BLOCK_RENDER_BUDGET) {
+			return MIN_ANIMATED_BLOCK_RENDER_BUDGET;
+		}
+		return Math.min(budget, MAX_ANIMATED_BLOCK_RENDER_BUDGET);
 	}
 
 	public static boolean isPythonSetupAcknowledged() {
@@ -260,6 +290,11 @@ public final class UiPreferences {
 		if (root.has(CREATOR_TIMELINE_VIEW_KEY)) {
 			creatorTimelineView = root.get(CREATOR_TIMELINE_VIEW_KEY).getAsBoolean();
 		}
+		if (root.has(ANIMATED_BLOCK_RENDER_BUDGET_KEY) && root.get(ANIMATED_BLOCK_RENDER_BUDGET_KEY).isJsonPrimitive()) {
+			animatedBlockRenderBudget = clampAnimatedBlockRenderBudget(
+				root.get(ANIMATED_BLOCK_RENDER_BUDGET_KEY).getAsInt()
+			);
+		}
 	}
 
 	/**
@@ -280,6 +315,7 @@ public final class UiPreferences {
 			root.addProperty(QUICK_START_WIZARD_ACKNOWLEDGED_KEY, quickStartWizardAcknowledged);
 			root.addProperty(CREATOR_HOME_DISMISSED_KEY, creatorHomeDismissed);
 			root.addProperty(CREATOR_TIMELINE_VIEW_KEY, creatorTimelineView);
+			root.addProperty(ANIMATED_BLOCK_RENDER_BUDGET_KEY, animatedBlockRenderBudget);
 			AtomicConfigFiles.writeAtomically(path, GSON.toJson(root));
 			corruptRecovered = false;
 			return true;

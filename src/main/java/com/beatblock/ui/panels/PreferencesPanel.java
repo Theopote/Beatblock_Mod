@@ -5,6 +5,7 @@ import com.beatblock.ui.layout.BeatBlockDockPanelBegin;
 import com.beatblock.ui.layout.BeatBlockDockSpaceLayoutBuilder;
 import com.beatblock.ui.notification.ToastNotificationSystem;
 import com.beatblock.ui.preferences.BeatBlockShortcutId;
+import com.beatblock.ui.preferences.UiPreferences;
 import com.beatblock.ui.preferences.UiTheme;
 import com.beatblock.ui.presenter.PreferencesPresenter;
 import com.beatblock.ui.presenter.PresenterFactories;
@@ -26,6 +27,7 @@ public final class PreferencesPanel {
 
 	private final PreferencesPresenter presenter;
 	private final ImInt themeIndex = new ImInt(0);
+	private final ImInt renderBudget = new ImInt(UiPreferences.DEFAULT_ANIMATED_BLOCK_RENDER_BUDGET);
 	private final EnumMap<BeatBlockShortcutId, ImString> shortcutBuffers = new EnumMap<>(BeatBlockShortcutId.class);
 	private boolean buffersInitialized;
 
@@ -78,6 +80,7 @@ public final class PreferencesPanel {
 
 	private void reloadFromStore() {
 		themeIndex.set(themeToIndex(presenter.theme()));
+		renderBudget.set(presenter.animatedBlockRenderBudget());
 		Map<BeatBlockShortcutId, String> all = presenter.allShortcuts();
 		for (BeatBlockShortcutId id : BeatBlockShortcutId.values()) {
 			shortcutBuffers.get(id).set(all.getOrDefault(id, id.defaultChord()));
@@ -95,6 +98,25 @@ public final class PreferencesPanel {
 		ImGui.setNextItemWidth(-1f);
 		if (ImGui.combo(BBTexts.get("beatblock.preferences.theme.label") + "##uiTheme", themeIndex, labels)) {
 			showResult(presenter.applyTheme(indexToTheme(themeIndex.get())));
+		}
+		ImGui.spacing();
+		ImGui.separator();
+		ImGui.spacing();
+		ImGui.text(BBTexts.get("beatblock.preferences.render_budget.label"));
+		ImGui.textDisabled(BBTexts.get("beatblock.preferences.render_budget.desc"));
+		ImGui.setNextItemWidth(-1f);
+		if (ImGui.sliderInt(
+			"##animatedBlockRenderBudget",
+			renderBudget.getData(),
+			UiPreferences.MIN_ANIMATED_BLOCK_RENDER_BUDGET,
+			UiPreferences.MAX_ANIMATED_BLOCK_RENDER_BUDGET,
+			"%d"
+		)) {
+			int snapped = Math.round(renderBudget.get() / 256.0f) * 256;
+			renderBudget.set(UiPreferences.clampAnimatedBlockRenderBudget(snapped));
+		}
+		if (ImGui.isItemDeactivatedAfterEdit()) {
+			showResult(presenter.applyAnimatedBlockRenderBudget(renderBudget.get()));
 		}
 		ImGui.spacing();
 		if (ImGui.button(BBTexts.get("beatblock.preferences.reset_defaults") + "##resetPrefs")) {

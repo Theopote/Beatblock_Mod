@@ -41,6 +41,25 @@ public final class PerformanceMonitorPanel {
 			ImGui.text(BBTexts.get("beatblock.performance.stage_objects", snap.stageObjectCount()));
 			ImGui.text(BBTexts.get("beatblock.performance.active_instances", snap.activeAnimationInstances()));
 			ImGui.text(BBTexts.get("beatblock.performance.animated_blocks", snap.animatedBlocksThisFrame()));
+			ImGui.textDisabled(BBTexts.get(
+				"beatblock.performance.animated_blocks_render_detail",
+				snap.animatedBlocksRendered(),
+				snap.animatedBlockRenderBudget(),
+				snap.animatedBlocksFrustumCulled()
+			));
+			if (snap.animatedBlocksTruncated() > 0) {
+				ImGui.textColored(
+					0.98f,
+					0.68f,
+					0.22f,
+					1.0f,
+					BBTexts.get(
+						"beatblock.performance.animated_blocks_truncated",
+						snap.animatedBlocksTruncated(),
+						snap.animatedBlockRenderBudget()
+					)
+				);
+			}
 			ImGui.spacing();
 			renderTimelineActionDiagnostics();
 		} finally {
