@@ -1854,6 +1854,7 @@
   "beatblock.export.progress.section": "导出进度",
   "beatblock.export.progress.percent": "%d%%",
   "beatblock.export.progress.frames": "帧 %d / %d",
+  "beatblock.export.progress.throughput": "%.1f fps · 预计剩余 %s",
   "beatblock.export.cancel_export": "取消导出",
   "beatblock.export.close": "关闭",
   "beatblock.track.default.audio_clips": "音频片段",

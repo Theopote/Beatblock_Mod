@@ -1854,6 +1854,7 @@
   "beatblock.export.progress.section": "Export progress",
   "beatblock.export.progress.percent": "%d%%",
   "beatblock.export.progress.frames": "Frame %d / %d",
+  "beatblock.export.progress.throughput": "%.1f fps · ETA %s",
   "beatblock.export.cancel_export": "Cancel export",
   "beatblock.export.close": "Close",
   "beatblock.track.default.audio_clips": "Audio clips",

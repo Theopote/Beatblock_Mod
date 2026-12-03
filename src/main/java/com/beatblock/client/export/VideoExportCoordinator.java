@@ -69,12 +69,14 @@ public final class VideoExportCoordinator {
 		private final ProgressContext progressContext;
 
 		private @Nullable FfmpegVideoEncoder encoder;
+		private @Nullable AsyncVideoFramePipeline framePipeline;
 		private @Nullable Path tempOutputPath;
 		private @Nullable ExportRenderTarget exportRenderTarget;
 		private @Nullable ExportPresentationSession presentationSession;
 		private @Nullable CompiledTimelineSnapshot exportProgram;
 		private @Nullable VideoExportFrameState pendingFrameState;
 		private final AtomicInteger nextFrameIndex = new AtomicInteger();
+		private final ExportThroughputTracker throughputTracker = new ExportThroughputTracker(System.nanoTime());
 		private int captureWidth;
 		private int captureHeight;
 		private volatile boolean cancelRequested;
@@ -328,6 +330,7 @@ public final class VideoExportCoordinator {
 				audioPath != null ? exportSettings.startTimeSeconds() : 0.0,
 				(message, percent) -> scheduleProgress(run.progressContext, message, percent)
 			);
+			run.framePipeline = new AsyncVideoFramePipeline(run.encoder::writeFrame);
 			var context = BeatBlock.getContext();
 			run.exportProgram = resolveExportProgram(preflightProgram, context);
 			scheduleNextFrame(run);
@@ -387,21 +390,17 @@ public final class VideoExportCoordinator {
 			byte[] rgba = run.exportRenderTarget != null
 				? run.exportRenderTarget.readRgbaTopDown()
 				: VideoFrameCapturer.captureRgbaTopDown(run.captureWidth, run.captureHeight);
-			if (run.pendingFrameState != null) {
-				GlobalVisualEffectFrameCompositor.composite(
-					rgba,
-					run.captureWidth,
-					run.captureHeight,
-					run.pendingFrameState.vfxState(),
-					run.pendingFrameState.timelineTimeSeconds()
-				);
-			}
-			FfmpegVideoEncoder encoder = run.encoder;
-			if (encoder == null) {
+			AsyncVideoFramePipeline pipeline = run.framePipeline;
+			if (pipeline == null || run.encoder == null) {
 				abort(run, BBTexts.get("beatblock.export.error.failed"));
 				return;
 			}
-			encoder.writeFrame(rgba);
+			ExportVfxState vfxState = run.pendingFrameState != null ? run.pendingFrameState.vfxState() : null;
+			double timelineTime = run.pendingFrameState != null ? run.pendingFrameState.timelineTimeSeconds() : 0.0;
+			if (!pipeline.submit(rgba, run.captureWidth, run.captureHeight, vfxState, timelineTime)) {
+				abort(run, BBTexts.get("beatblock.export.cancelled"));
+				return;
+			}
 			if (!BeatBlockClientDriver.restoreIsolatedPresentationAfterExportFrame()) {
 				abort(run, BBTexts.get("beatblock.export.error.world_restore_pending"));
 				return;
@@ -453,6 +452,7 @@ public final class VideoExportCoordinator {
 			return;
 		}
 		FfmpegVideoEncoder encoder = run.encoder;
+		AsyncVideoFramePipeline pipeline = run.framePipeline;
 		Path tempOutputPath = run.tempOutputPath;
 		if (encoder == null || tempOutputPath == null) {
 			abort(run, BBTexts.get("beatblock.export.error.failed"));
@@ -480,7 +480,18 @@ public final class VideoExportCoordinator {
 			finalizer.abort(context, BBTexts.get("beatblock.export.error.window_unavailable"));
 			return;
 		}
-		finalizer.start(context, encoder::finishAndAwait, client::execute);
+		finalizer.start(context, () -> {
+			if (pipeline != null) {
+				try {
+					pipeline.drainAndClose();
+				} catch (IOException e) {
+					return new FfmpegTranscodeOutcome.Failure(
+						BBTexts.get("beatblock.export.error.write_frame", e.getMessage())
+					);
+				}
+			}
+			return encoder.finishAndAwait();
+		}, client::execute);
 	}
 
 	private void abort(ExportRun run, String message) {
@@ -539,6 +550,11 @@ public final class VideoExportCoordinator {
 	}
 
 	private void closeEncoder(ExportRun run) {
+		AsyncVideoFramePipeline pipeline = run.framePipeline;
+		if (pipeline != null) {
+			run.framePipeline = null;
+			pipeline.cancelNow();
+		}
 		FfmpegVideoEncoder encoder = run.encoder;
 		if (encoder == null) {
 			return;
@@ -647,7 +663,21 @@ public final class VideoExportCoordinator {
 		String message,
 		int percent
 	) {
-		return currentProgress(run.settings, run.nextFrameIndex.get(), state, message, percent);
+		int completed = run.nextFrameIndex.get();
+		int total = run.settings != null ? run.settings.totalFrames() : 0;
+		ExportThroughputTracker.Snapshot throughput = state == VideoExportProgress.State.RUNNING
+			? run.throughputTracker.sample(completed, total, System.nanoTime())
+			: ExportThroughputTracker.Snapshot.UNKNOWN;
+		return new VideoExportProgress(
+			state,
+			run.settings,
+			percent,
+			message,
+			completed,
+			total,
+			throughput.renderFps(),
+			throughput.etaSeconds()
+		);
 	}
 
 	private static VideoExportProgress currentProgress(

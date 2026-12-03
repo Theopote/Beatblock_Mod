@@ -48,12 +48,14 @@ ExportRenderTarget (main framebuffer resized to export WxH)
     ↓
 Minecraft world render @ export resolution
     ↓
-ScreenshotRecorder / ExportRenderTarget.readRgbaTopDown
-    ↓
+ScreenshotRecorder / ExportRenderTarget.readRgbaTopDown   (Client render thread)
+    ↓  AsyncVideoFramePipeline (bounded 4-frame queue → background worker)
 GlobalVisualEffectFrameCompositor.composite(…, state.vfx, state.timelineTime)
     ↓
 FfmpegVideoEncoder
 ```
+
+`AsyncVideoFramePipeline` 将 CPU 侧屏幕 VFX 合成与 ffmpeg 管道写入移至有界后台单消费线程（默认容量 4 帧，封顶内存），并在导出弹窗通过 `ExportThroughputTracker` 展示实时渲染 fps 与预计剩余时间（ETA）；取消导出时立即清空队列并中断后台线程。
 
 `VideoExportFrameSampler` 是导出**语义权威**：Camera / Stage digest / VFX / Audio 对齐时刻由它一次采样；Coordinator 只应用该 `VideoExportFrameState`。舞台世界写入仍走 Driver seek（与 digest 同源时间）；勿在生产链再独立 `TimelineCameraEvaluator` / `ExportVfxState.resolve`。
 

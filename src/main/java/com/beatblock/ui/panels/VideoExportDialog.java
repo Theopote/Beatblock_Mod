@@ -1,5 +1,6 @@
 package com.beatblock.ui.panels;
 
+import com.beatblock.client.export.ExportThroughputTracker;
 import com.beatblock.client.export.VideoExportSummary;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.PresenterFactories;
@@ -388,6 +389,14 @@ public final class VideoExportDialog {
 				"beatblock.export.progress.frames",
 				progress.currentFrame(),
 				progress.totalFrames()
+			));
+		}
+		if (progress.renderFps() > 0.0) {
+			ImGui.sameLine();
+			ImGui.textDisabled(BBTexts.get(
+				"beatblock.export.progress.throughput",
+				progress.renderFps(),
+				ExportThroughputTracker.formatEta(progress.etaSeconds())
 			));
 		}
 	}
