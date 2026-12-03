@@ -66,5 +66,11 @@ class BlockInfluenceOrchestratorTest {
 
 		orchestrator.tick(2.5, player, null, null, WorldMutationSink.NO_OP);
 		assertEquals(1, orchestrator.getLastFrame().getAnimatedBlocks().size());
+
+		// After animation ends, idle fast-path must clear stale frame blocks
+		orchestrator.tick(4.0, player, null, null, WorldMutationSink.NO_OP);
+		assertTrue(player.getActiveInstances().isEmpty());
+		assertTrue(player.getCurrentFrameBlocks().isEmpty());
+		assertTrue(orchestrator.getLastFrame().isEmpty());
 	}
 }

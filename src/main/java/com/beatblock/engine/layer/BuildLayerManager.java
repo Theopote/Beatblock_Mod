@@ -1,61 +1,43 @@
 package com.beatblock.engine.layer;
 
-import com.beatblock.client.BeatBlockAuthoritativeWorldMutator;
-import com.beatblock.client.TimelineWorldMutationJournal;
-import com.beatblock.engine.BlockControlExecutor;
+import com.beatblock.engine.GroupSortingStrategy;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
 import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
-import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 管理所有 {@link BuildLayer} 及其世界写入（隐藏/显示/释放）。
+ * <p>
+ * 选择态、分组管理与世界同步分别委托给 {@link BuildLayerSelectionState}、
+ * {@link BuildLayerGroupCoordinator} 与 {@link BuildLayerWorldSyncService}。
  */
 public final class BuildLayerManager {
 
 	private final StageObjectSystem stageObjectSystem;
 	private final Map<String, BuildLayer> layers = new LinkedHashMap<>();
-	private final Map<String, BuildLayerGroup> groups = new LinkedHashMap<>();
 	/** 方块 → 所属图层 id，保证同一 BlockPos 只能归属一个图层。 */
 	private final Map<BlockPos, String> blockOwnerByPos = new HashMap<>();
-	/**
-	 * UI layer selection (shared with Animation Library drop target resolution).
-	 * Order is insertion/selection order; invalid ids are pruned on read.
-	 */
-	private final LinkedHashSet<String> selectedLayerIds = new LinkedHashSet<>();
-	private String selectionAnchorLayerId;
-	/** Standalone RuntimeStageObject ids (not owned by a BuildLayer). */
-	private final LinkedHashSet<String> selectedStandaloneStageObjectIds = new LinkedHashSet<>();
-	private String selectionAnchorStandaloneId;
-	private @Nullable BuildLayerWorldWritePlan confirmedWorldWritePlan;
-	private TimelineWorldMutationJournal layerWorldJournal = new TimelineWorldMutationJournal();
-	private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
-	private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
-		new ConcurrentHashMap<>();
 
-	private record RestoreKey(RegistryKey<World> dimension, BlockPos pos) {}
+	private final BuildLayerSelectionState selectionState = new BuildLayerSelectionState();
+	private final BuildLayerGroupCoordinator groupCoordinator = new BuildLayerGroupCoordinator();
+	private final BuildLayerWorldSyncService worldSyncService = new BuildLayerWorldSyncService();
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
@@ -69,35 +51,8 @@ public final class BuildLayerManager {
 		return List.copyOf(layers.values());
 	}
 
-	public Collection<BuildLayerGroup> getAllGroups() {
-		return List.copyOf(groups.values());
-	}
-
-	public BuildLayerGroup getGroup(String groupId) {
-		return groupId != null ? groups.get(groupId) : null;
-	}
-
-	public List<BuildLayer> getLayersInGroup(String groupId) {
-		if (groupId == null || groupId.isBlank()) {
-			return List.of();
-		}
-		List<BuildLayer> result = new ArrayList<>();
-		for (BuildLayer layer : layers.values()) {
-			if (groupId.equals(layer.getGroupId())) {
-				result.add(layer);
-			}
-		}
-		return result;
-	}
-
-	public List<BuildLayer> getUngroupedLayers() {
-		List<BuildLayer> result = new ArrayList<>();
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getGroupId() == null) {
-				result.add(layer);
-			}
-		}
-		return result;
+	public BuildLayer get(String id) {
+		return id != null ? layers.get(id) : null;
 	}
 
 	public List<String> getLayerOrderIds() {
@@ -134,7 +89,7 @@ public final class BuildLayerManager {
 		if (moving == null || target == null) {
 			return false;
 		}
-		if (!java.util.Objects.equals(moving.getGroupId(), target.getGroupId())) {
+		if (!Objects.equals(moving.getGroupId(), target.getGroupId())) {
 			return false;
 		}
 		List<String> ids = new ArrayList<>(layers.keySet());
@@ -152,97 +107,85 @@ public final class BuildLayerManager {
 		return true;
 	}
 
-	public BuildLayer get(String id) {
-		return id != null ? layers.get(id) : null;
+	// ── Groups (delegated to BuildLayerGroupCoordinator) ─────────────────────
+
+	public Collection<BuildLayerGroup> getAllGroups() {
+		return groupCoordinator.getAll();
 	}
 
-	// ── Layer selection (preferred RuntimeStageObject targets for animation drops) ──
+	public BuildLayerGroup getGroup(String groupId) {
+		return groupCoordinator.get(groupId);
+	}
+
+	public List<BuildLayer> getLayersInGroup(String groupId) {
+		return groupCoordinator.getLayersInGroup(groupId, layers.values());
+	}
+
+	public List<BuildLayer> getUngroupedLayers() {
+		return groupCoordinator.getUngroupedLayers(layers.values());
+	}
+
+	public BuildLayerGroup createGroup(String name, List<String> layerIds) {
+		return groupCoordinator.createGroup(name, layerIds, layers);
+	}
+
+	public boolean dissolveGroup(String groupId) {
+		return groupCoordinator.dissolveGroup(groupId, layers.values());
+	}
+
+	public boolean ungroupLayers(List<String> layerIds) {
+		return groupCoordinator.ungroupLayers(layerIds, layers);
+	}
+
+	public boolean renameGroup(BuildLayerGroup group, String newName) {
+		return groupCoordinator.renameGroup(group, newName);
+	}
+
+	public boolean isGroupNameTaken(String name, String excludeGroupId) {
+		return groupCoordinator.isGroupNameTaken(name, excludeGroupId);
+	}
+
+	public void registerGroup(BuildLayerGroup group) {
+		groupCoordinator.register(group);
+	}
+
+	// ── Selection (delegated to BuildLayerSelectionState) ────────────────────
 
 	public Set<String> getSelectedLayerIds() {
-		pruneMissingSelection();
-		return Set.copyOf(selectedLayerIds);
+		return selectionState.getSelectedLayerIds(layers, stageObjectSystem);
 	}
 
 	public @Nullable String getSelectionAnchorLayerId() {
-		pruneMissingSelection();
-		return selectionAnchorLayerId;
+		return selectionState.getSelectionAnchorLayerId(layers, stageObjectSystem);
 	}
 
 	public boolean isLayerSelected(String layerId) {
-		return layerId != null && selectedLayerIds.contains(layerId);
+		return selectionState.isLayerSelected(layerId);
 	}
 
 	public void selectLayer(String layerId, boolean ctrl, boolean shift, List<String> displayOrder) {
-		if (layerId == null || layerId.isBlank() || !layers.containsKey(layerId)) {
-			return;
-		}
-		if (shift && selectionAnchorLayerId != null && displayOrder != null && !displayOrder.isEmpty()) {
-			int anchorIndex = displayOrder.indexOf(selectionAnchorLayerId);
-			int targetIndex = displayOrder.indexOf(layerId);
-			if (anchorIndex >= 0 && targetIndex >= 0) {
-				if (!ctrl) {
-					selectedLayerIds.clear();
-					selectedStandaloneStageObjectIds.clear();
-					selectionAnchorStandaloneId = null;
-				}
-				int from = Math.min(anchorIndex, targetIndex);
-				int to = Math.max(anchorIndex, targetIndex);
-				for (int i = from; i <= to; i++) {
-					String id = displayOrder.get(i);
-					if (id != null && layers.containsKey(id)) {
-						selectedLayerIds.add(id);
-					}
-				}
-				return;
-			}
-		}
-		if (!ctrl && !shift) {
-			selectedLayerIds.clear();
-			selectedStandaloneStageObjectIds.clear();
-			selectionAnchorStandaloneId = null;
-		}
-		if (ctrl && selectedLayerIds.contains(layerId)) {
-			selectedLayerIds.remove(layerId);
-		} else {
-			selectedLayerIds.add(layerId);
-		}
-		selectionAnchorLayerId = layerId;
+		selectionState.selectLayer(layerId, ctrl, shift, displayOrder, layers);
 	}
 
 	/** Replace selection with a single layer (e.g. after create/merge). */
 	public void setSelectionTo(String layerId) {
-		selectedLayerIds.clear();
-		selectedStandaloneStageObjectIds.clear();
-		selectionAnchorLayerId = null;
-		selectionAnchorStandaloneId = null;
-		if (layerId != null && layers.containsKey(layerId)) {
-			selectedLayerIds.add(layerId);
-			selectionAnchorLayerId = layerId;
-		}
+		selectionState.setSelectionTo(layerId, layers);
 	}
 
 	public void removeFromSelection(String layerId) {
-		if (layerId == null) return;
-		selectedLayerIds.remove(layerId);
-		if (layerId.equals(selectionAnchorLayerId)) {
-			selectionAnchorLayerId = selectedLayerIds.isEmpty() ? null : selectedLayerIds.getFirst();
-		}
+		selectionState.removeLayer(layerId);
 	}
 
 	public void clearSelection() {
-		selectedLayerIds.clear();
-		selectionAnchorLayerId = null;
-		selectedStandaloneStageObjectIds.clear();
-		selectionAnchorStandaloneId = null;
+		selectionState.clear();
 	}
 
 	public Set<String> getSelectedStandaloneStageObjectIds() {
-		pruneMissingSelection();
-		return Set.copyOf(selectedStandaloneStageObjectIds);
+		return selectionState.getSelectedStandaloneStageObjectIds(layers, stageObjectSystem);
 	}
 
 	public boolean isStandaloneStageObjectSelected(String stageObjectId) {
-		return stageObjectId != null && selectedStandaloneStageObjectIds.contains(stageObjectId);
+		return selectionState.isStandaloneStageObjectSelected(stageObjectId);
 	}
 
 	public void selectStandaloneStageObject(
@@ -251,40 +194,7 @@ public final class BuildLayerManager {
 		boolean shift,
 		List<String> displayOrder
 	) {
-		if (stageObjectId == null || stageObjectId.isBlank() || stageObjectSystem.get(stageObjectId) == null) {
-			return;
-		}
-		if (shift && selectionAnchorStandaloneId != null && displayOrder != null && !displayOrder.isEmpty()) {
-			int anchorIndex = displayOrder.indexOf(selectionAnchorStandaloneId);
-			int targetIndex = displayOrder.indexOf(stageObjectId);
-			if (anchorIndex >= 0 && targetIndex >= 0) {
-				if (!ctrl) {
-					selectedStandaloneStageObjectIds.clear();
-					selectedLayerIds.clear();
-					selectionAnchorLayerId = null;
-				}
-				int from = Math.min(anchorIndex, targetIndex);
-				int to = Math.max(anchorIndex, targetIndex);
-				for (int i = from; i <= to; i++) {
-					String id = displayOrder.get(i);
-					if (id != null && stageObjectSystem.get(id) != null) {
-						selectedStandaloneStageObjectIds.add(id);
-					}
-				}
-				return;
-			}
-		}
-		if (!ctrl && !shift) {
-			selectedStandaloneStageObjectIds.clear();
-			selectedLayerIds.clear();
-			selectionAnchorLayerId = null;
-		}
-		if (ctrl && selectedStandaloneStageObjectIds.contains(stageObjectId)) {
-			selectedStandaloneStageObjectIds.remove(stageObjectId);
-		} else {
-			selectedStandaloneStageObjectIds.add(stageObjectId);
-		}
-		selectionAnchorStandaloneId = stageObjectId;
+		selectionState.selectStandaloneStageObject(stageObjectId, ctrl, shift, displayOrder, stageObjectSystem);
 	}
 
 	/**
@@ -292,40 +202,19 @@ public final class BuildLayerManager {
 	 * {@code AnimationDropTargetResolver} (Preset + Target + Time).
 	 */
 	public List<String> getSelectedStageObjectIds() {
-		pruneMissingSelection();
-		LinkedHashSet<String> stageIds = new LinkedHashSet<>();
-		for (String layerId : selectedLayerIds) {
-			BuildLayer layer = layers.get(layerId);
-			if (layer == null) continue;
-			String stageId = layer.getStageObjectId();
-			if (stageId != null && !stageId.isBlank()) {
-				stageIds.add(stageId);
-			}
-		}
-		for (String stageObjectId : selectedStandaloneStageObjectIds) {
-			if (stageObjectSystem.get(stageObjectId) != null) {
-				stageIds.add(stageObjectId);
-			}
-		}
-		return new ArrayList<>(stageIds);
+		return selectionState.getSelectedStageObjectIds(layers, stageObjectSystem);
 	}
 
-	private void pruneMissingSelection() {
-		selectedLayerIds.removeIf(id -> id == null || !layers.containsKey(id));
-		if (selectionAnchorLayerId != null && !layers.containsKey(selectionAnchorLayerId)) {
-			selectionAnchorLayerId = selectedLayerIds.isEmpty() ? null : selectedLayerIds.getFirst();
-		}
-		selectedStandaloneStageObjectIds.removeIf(id -> id == null || stageObjectSystem.get(id) == null);
-		if (selectionAnchorStandaloneId != null && stageObjectSystem.get(selectionAnchorStandaloneId) == null) {
-			selectionAnchorStandaloneId = selectedStandaloneStageObjectIds.isEmpty()
-				? null : selectedStandaloneStageObjectIds.getFirst();
-		}
-	}
+	// ── Layer queries & lifecycle ────────────────────────────────────────────
 
 	public BuildLayer getByClipId(String clipId) {
-		if (clipId == null || clipId.isBlank()) return null;
+		if (clipId == null || clipId.isBlank()) {
+			return null;
+		}
 		for (BuildLayer layer : layers.values()) {
-			if (clipId.equals(layer.getBoundClipId())) return layer;
+			if (clipId.equals(layer.getBoundClipId())) {
+				return layer;
+			}
 		}
 		return null;
 	}
@@ -349,8 +238,7 @@ public final class BuildLayerManager {
 		if (stageObject == null || findLayerOwningStageObject(stageObject.getId()) != null) {
 			return null;
 		}
-		List<BlockPos> blocks = stageObject.getBlocks();
-		List<BlockPos> available = filterUnclaimedBlocks(blocks);
+		List<BlockPos> available = filterUnclaimedBlocks(stageObject.getBlocks());
 		if (available.isEmpty()) {
 			return null;
 		}
@@ -364,7 +252,7 @@ public final class BuildLayerManager {
 		Map<BlockPos, NbtCompound> initialNbt = new LinkedHashMap<>();
 		World world = currentWorld();
 		if (world != null) {
-			snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
+			BuildLayerWorldSyncService.snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
 		}
 
 		BuildLayer layer = new BuildLayer(
@@ -372,7 +260,7 @@ public final class BuildLayerManager {
 		layers.put(id, layer);
 		claimBlocks(layer);
 		if (world != null) {
-			applyHiddenBlocks(layer, world);
+			worldSyncService.applyHiddenBlocks(layer, world);
 		}
 		return layer;
 	}
@@ -393,22 +281,26 @@ public final class BuildLayerManager {
 	}
 
 	public BuildLayer createFromSelection(String name, List<BlockPos> blocks) {
-		if (blocks == null || blocks.isEmpty()) return null;
+		if (blocks == null || blocks.isEmpty()) {
+			return null;
+		}
 		List<BlockPos> available = filterUnclaimedBlocks(blocks);
-		if (available.isEmpty()) return null;
+		if (available.isEmpty()) {
+			return null;
+		}
 
 		String layerName = uniqueLayerName(name);
 		String id = uniqueLayerId(layerName);
 		String stageId = id + "_stage";
 		RuntimeStageObject stageObject = StageObjectSystem.fromSelectionSnapshot(
-			stageId, layerName, available, com.beatblock.engine.GroupSortingStrategy.SEQUENTIAL, 0.0);
+			stageId, layerName, available, GroupSortingStrategy.SEQUENTIAL, 0.0);
 		stageObjectSystem.register(stageObject);
 
 		Map<BlockPos, BlockState> initialCapture = new LinkedHashMap<>();
 		Map<BlockPos, NbtCompound> initialNbt = new LinkedHashMap<>();
 		World world = currentWorld();
 		if (world != null) {
-			snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
+			BuildLayerWorldSyncService.snapshotBlocksFromWorld(available, world, initialCapture, initialNbt);
 		}
 
 		BuildLayer layer = new BuildLayer(
@@ -416,63 +308,87 @@ public final class BuildLayerManager {
 		layers.put(id, layer);
 		claimBlocks(layer);
 		if (world != null) {
-			applyHiddenBlocks(layer, world);
+			worldSyncService.applyHiddenBlocks(layer, world);
 		}
 		return layer;
 	}
 
 	/** 选区中已被任意图层占用的方块数量。 */
 	public int countClaimedBlocks(List<BlockPos> blocks) {
-		if (blocks == null || blocks.isEmpty()) return 0;
+		if (blocks == null || blocks.isEmpty()) {
+			return 0;
+		}
 		int count = 0;
 		for (BlockPos pos : blocks) {
-			if (isBlockClaimed(pos)) count++;
+			if (isBlockClaimed(pos)) {
+				count++;
+			}
 		}
 		return count;
 	}
 
 	public boolean isBlockClaimed(BlockPos pos) {
-		if (pos == null) return false;
-		return blockOwnerByPos.containsKey(pos.toImmutable());
+		return pos != null && blockOwnerByPos.containsKey(pos.toImmutable());
 	}
 
 	public BuildLayer getLayerOwningBlock(BlockPos pos) {
-		if (pos == null) return null;
+		if (pos == null) {
+			return null;
+		}
 		String layerId = blockOwnerByPos.get(pos.toImmutable());
 		return layerId != null ? layers.get(layerId) : null;
 	}
 
 	public List<BlockPos> filterUnclaimedBlocks(List<BlockPos> blocks) {
-		if (blocks == null || blocks.isEmpty()) return List.of();
+		if (blocks == null || blocks.isEmpty()) {
+			return List.of();
+		}
 		List<BlockPos> out = new ArrayList<>(blocks.size());
 		for (BlockPos pos : blocks) {
-			if (pos == null || isBlockClaimed(pos)) continue;
+			if (pos == null || isBlockClaimed(pos)) {
+				continue;
+			}
 			out.add(pos.toImmutable());
 		}
 		return out;
 	}
 
 	public boolean renameLayer(BuildLayer layer, String newName) {
-		if (layer == null || newName == null || newName.isBlank()) return false;
+		if (layer == null || newName == null || newName.isBlank()) {
+			return false;
+		}
 		String trimmed = newName.trim();
-		if (trimmed.equals(layer.getName())) return true;
-		if (isNameTaken(trimmed, layer.getId())) return false;
+		if (trimmed.equals(layer.getName())) {
+			return true;
+		}
+		if (isNameTaken(trimmed, layer.getId())) {
+			return false;
+		}
 		layer.setName(trimmed);
 		return true;
 	}
 
 	public boolean isNameTaken(String name, String excludeLayerId) {
-		if (name == null || name.isBlank()) return true;
+		if (name == null || name.isBlank()) {
+			return true;
+		}
+		String trimmed = name.trim();
 		for (BuildLayer layer : layers.values()) {
-			if (excludeLayerId != null && excludeLayerId.equals(layer.getId())) continue;
-			if (layer.getName().equalsIgnoreCase(name.trim())) return true;
+			if (excludeLayerId != null && excludeLayerId.equals(layer.getId())) {
+				continue;
+			}
+			if (layer.getName().equalsIgnoreCase(trimmed)) {
+				return true;
+			}
 		}
 		return false;
 	}
 
 	public void registerRestored(BuildLayer layer) {
-		if (layer == null) return;
-		confirmedWorldWritePlan = null;
+		if (layer == null) {
+			return;
+		}
+		worldSyncService.clearConfirmation();
 		layers.put(layer.getId(), layer);
 		if (layer.getStageObject() != null) {
 			stageObjectSystem.register(layer.getStageObject());
@@ -480,71 +396,10 @@ public final class BuildLayerManager {
 		claimBlocks(layer);
 	}
 
-	public boolean hideLayer(BuildLayer layer, World world) {
-		if (layer == null || world == null || !layer.canToggleVisibility()) return false;
-		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN) return true;
-
-		Map<BlockPos, BlockState> captured = new LinkedHashMap<>(layer.getCapturedStates());
-		Map<BlockPos, NbtCompound> capturedNbt = new LinkedHashMap<>(layer.getCapturedBlockEntityNbt());
-		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) continue;
-			BlockPos immutable = pos.toImmutable();
-			if (isBlockPosInLoadedChunk(world, pos)) {
-				BlockState current = world.getBlockState(pos);
-				captured.put(immutable, current);
-				NbtCompound nbt = captureBlockEntityNbt(world, immutable);
-				if (nbt != null) {
-					capturedNbt.put(immutable, nbt);
-				} else {
-					capturedNbt.remove(immutable);
-				}
-				if (!current.isAir()) {
-					mutations.add(new BlockControlExecutor.BlockMutation(immutable, current, Blocks.AIR.getDefaultState()));
-				}
-			} else {
-				mutations.add(new BlockControlExecutor.BlockMutation(
-					immutable, Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
-			}
-		}
-		layer.mutableCapturedStates().clear();
-		layer.mutableCapturedStates().putAll(captured);
-		layer.mutableCapturedBlockEntityNbt().clear();
-		layer.mutableCapturedBlockEntityNbt().putAll(capturedNbt);
-		layer.setState(LayerVisibilityState.FREE_HIDDEN);
-		applyLayerMutations(world, mutations);
-		return true;
-	}
-
-	public boolean showLayer(BuildLayer layer, World world) {
-		if (layer == null || world == null || !layer.canToggleVisibility()) return false;
-		if (layer.getState() == LayerVisibilityState.FREE_VISIBLE) return true;
-
-		List<BlockPos> positions = new ArrayList<>();
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
-		Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) continue;
-			BlockPos immutable = pos.toImmutable();
-			positions.add(immutable);
-			if (isPositionTracked(world.getRegistryKey(), immutable)) continue;
-			BlockState target = layer.getCapturedStates().get(immutable);
-			if (target != null) {
-				snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
-					target, capturedNbt.get(immutable)));
-			}
-		}
-		layer.setState(LayerVisibilityState.FREE_VISIBLE);
-		List<CompletableFuture<Void>> restores = new ArrayList<>();
-		restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
-			layerWorldJournal, world, positions));
-		restores.add(restoreLayerSnapshots(world, snapshots));
-		CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
-		return true;
-	}
-
 	public boolean deleteLayer(BuildLayer layer, World world) {
-		if (layer == null || !layer.canDelete()) return false;
+		if (layer == null || !layer.canDelete()) {
+			return false;
+		}
 		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN && world != null) {
 			showLayer(layer, world);
 		}
@@ -557,13 +412,17 @@ public final class BuildLayerManager {
 	}
 
 	public void bindToClip(BuildLayer layer, String clipId) {
-		if (layer == null || !layer.canBindToTrack()) return;
+		if (layer == null || !layer.canBindToTrack()) {
+			return;
+		}
 		layer.setBoundClipId(clipId);
 		layer.setState(LayerVisibilityState.BOUND_TO_TRACK);
 	}
 
 	public void unbindFromClip(BuildLayer layer) {
-		if (layer == null) return;
+		if (layer == null) {
+			return;
+		}
 		layer.setBoundClipId(null);
 		if (layer.getState() == LayerVisibilityState.BOUND_TO_TRACK) {
 			layer.setState(LayerVisibilityState.FREE_HIDDEN);
@@ -571,15 +430,17 @@ public final class BuildLayerManager {
 	}
 
 	public void restoreBinding(BuildLayer layer, String clipId, LayerVisibilityState state) {
-		if (layer == null) return;
+		if (layer == null) {
+			return;
+		}
 		layer.setBoundClipId(clipId);
 		layer.setState(state != null ? state : LayerVisibilityState.FREE_HIDDEN);
 	}
 
 	public void clear() {
-		confirmedWorldWritePlan = null;
+		worldSyncService.clearConfirmation();
 		layers.clear();
-		groups.clear();
+		groupCoordinator.clear();
 		blockOwnerByPos.clear();
 	}
 
@@ -592,104 +453,14 @@ public final class BuildLayerManager {
 		clearSelection();
 	}
 
-	public BuildLayerGroup createGroup(String name, List<String> layerIds) {
-		if (layerIds == null) {
-			return null;
-		}
-		List<String> uniqueLayerIds = layerIds.stream().distinct().toList();
-		if (uniqueLayerIds.isEmpty()) return null;
-		List<BuildLayer> members = new ArrayList<>();
-		Set<String> previousGroupIds = new HashSet<>();
-		for (String layerId : uniqueLayerIds) {
-			BuildLayer layer = layers.get(layerId);
-			if (layer == null) {
-				return null;
-			}
-			members.add(layer);
-			if (layer.getGroupId() != null) previousGroupIds.add(layer.getGroupId());
-		}
-		String groupName = name != null && !name.isBlank() ? name.trim() : "group";
-		String groupId = uniqueGroupId(groupName);
-		BuildLayerGroup group = new BuildLayerGroup(groupId, groupName, 0);
-		groups.put(groupId, group);
-		for (BuildLayer layer : members) {
-			layer.setGroupId(groupId);
-		}
-		removeEmptyGroups(previousGroupIds);
-		return group;
-	}
-
-	public boolean dissolveGroup(String groupId) {
-		if (groupId == null || !groups.containsKey(groupId)) {
-			return false;
-		}
-		groups.remove(groupId);
-		for (BuildLayer layer : layers.values()) {
-			if (groupId.equals(layer.getGroupId())) {
-				layer.setGroupId(null);
-			}
-		}
-		return true;
-	}
-
-	public boolean ungroupLayers(List<String> layerIds) {
-		if (layerIds == null || layerIds.isEmpty()) {
-			return false;
-		}
-		Set<String> affectedGroups = new HashSet<>();
-		for (String layerId : layerIds) {
-			BuildLayer layer = layers.get(layerId);
-			if (layer == null || layer.getGroupId() == null) {
-				continue;
-			}
-			affectedGroups.add(layer.getGroupId());
-			layer.setGroupId(null);
-		}
-		for (String groupId : affectedGroups) {
-			boolean anyLeft = layers.values().stream().anyMatch(layer -> groupId.equals(layer.getGroupId()));
-			if (!anyLeft) {
-				groups.remove(groupId);
-			}
-		}
-		return true;
-	}
-
-	public boolean renameGroup(BuildLayerGroup group, String newName) {
-		if (group == null || newName == null || newName.isBlank()) {
-			return false;
-		}
-		String trimmed = newName.trim();
-		if (trimmed.equals(group.getName())) {
-			return true;
-		}
-		if (isGroupNameTaken(trimmed, group.getId())) {
-			return false;
-		}
-		group.setName(trimmed);
-		return true;
-	}
-
-	public boolean isGroupNameTaken(String name, String excludeGroupId) {
-		if (name == null || name.isBlank()) {
-			return true;
-		}
-		for (BuildLayerGroup group : groups.values()) {
-			if (excludeGroupId != null && excludeGroupId.equals(group.getId())) {
-				continue;
-			}
-			if (group.getName().equalsIgnoreCase(name.trim())) {
-				return true;
-			}
-		}
-		return false;
-	}
-
 	public BuildLayer mergeLayers(List<String> layerIds, String requestedName) {
 		if (layerIds == null) {
 			return null;
 		}
 		List<String> uniqueLayerIds = layerIds.stream().distinct().toList();
-		if (uniqueLayerIds.size() < 2) return null;
+		if (uniqueLayerIds.size() < 2) {
+			return null;
+		}
 		List<BuildLayer> sources = new ArrayList<>(uniqueLayerIds.size());
 		for (String layerId : uniqueLayerIds) {
 			BuildLayer layer = layers.get(layerId);
@@ -719,13 +490,13 @@ public final class BuildLayerManager {
 			mergedBlocks.addAll(layer.getStageObject().getBlocks());
 			mergedCapture.putAll(layer.getCapturedStates());
 			mergedNbt.putAll(layer.getCapturedBlockEntityNbt());
-			allInSameGroup &= java.util.Objects.equals(commonGroupId, layer.getGroupId());
+			allInSameGroup &= Objects.equals(commonGroupId, layer.getGroupId());
 			if (layer.getColorArgb() != 0) {
 				mergedColor = layer.getColorArgb();
 			}
 		}
 
-		BuildLayerGroup commonGroup = allInSameGroup ? groups.get(commonGroupId) : null;
+		BuildLayerGroup commonGroup = allInSameGroup ? groupCoordinator.get(commonGroupId) : null;
 		for (BuildLayer layer : sources) {
 			dissolveLayer(layer);
 		}
@@ -736,11 +507,11 @@ public final class BuildLayerManager {
 		String layerName = uniqueLayerName(baseName);
 		String id = uniqueLayerId(layerName);
 		RuntimeStageObject stageObject = StageObjectSystem.fromSelectionSnapshot(
-			id + "_stage", layerName, mergedBlocks, com.beatblock.engine.GroupSortingStrategy.SEQUENTIAL, 0.0);
+			id + "_stage", layerName, mergedBlocks, GroupSortingStrategy.SEQUENTIAL, 0.0);
 		stageObjectSystem.register(stageObject);
 		BuildLayer merged = new BuildLayer(id, layerName, stageObject, state, mergedCapture, mergedNbt, null);
 		if (commonGroup != null) {
-			groups.putIfAbsent(commonGroupId, commonGroup);
+			groupCoordinator.putIfAbsent(commonGroupId, commonGroup);
 			merged.setGroupId(commonGroupId);
 		}
 		merged.setColorArgb(mergedColor);
@@ -749,53 +520,101 @@ public final class BuildLayerManager {
 		return merged;
 	}
 
-	public void registerGroup(BuildLayerGroup group) {
-		if (group != null) {
-			groups.put(group.getId(), group);
-		}
-	}
-
 	public void dissolveLayer(BuildLayer layer) {
 		if (layer == null) {
 			return;
 		}
-		confirmedWorldWritePlan = null;
+		worldSyncService.clearConfirmation();
 		String groupId = layer.getGroupId();
 		String id = layer.getId();
 		layers.remove(id);
 		removeFromSelection(id);
 		releaseBlocks(layer);
 		stageObjectSystem.remove(layer.getStageObjectId());
-		if (groupId != null) {
-			boolean anyLeft = layers.values().stream().anyMatch(candidate -> groupId.equals(candidate.getGroupId()));
-			if (!anyLeft) {
-				groups.remove(groupId);
+		groupCoordinator.pruneIfEmpty(groupId, layers.values());
+	}
+
+	// ── World synchronization (delegated to BuildLayerWorldSyncService) ──────
+
+	public boolean hideLayer(BuildLayer layer, World world) {
+		return worldSyncService.hideLayer(layer, world);
+	}
+
+	public boolean showLayer(BuildLayer layer, World world) {
+		return worldSyncService.showLayer(layer, world);
+	}
+
+	/** Build a reviewable scope without reading chunks or mutating the world. */
+	public @Nullable BuildLayerWorldWritePlan previewPersistedWorldState(World world) {
+		return worldSyncService.previewPersistedWorldState(world, layers.values());
+	}
+
+	/** Bind automatic writes to the exact scope approved by the user. */
+	public boolean confirmPersistedWorldState(World world, @Nullable BuildLayerWorldWritePlan preview) {
+		return worldSyncService.confirmPersistedWorldState(world, preview, layers.values());
+	}
+
+	public void clearPersistedWorldStateConfirmation() {
+		worldSyncService.clearConfirmation();
+	}
+
+	/** Apply only a previously confirmed, still-current scope. */
+	public boolean applyPersistedWorldState(World world) {
+		return worldSyncService.applyPersistedWorldState(world, layers.values(), this::getLayerOwningBlock);
+	}
+
+	/** 区块延迟加载后，仅重新应用已确认范围内的该区块隐藏方块。 */
+	public void applyPersistedWorldStateForChunk(World world, int chunkX, int chunkZ) {
+		worldSyncService.applyPersistedWorldStateForChunk(world, chunkX, chunkZ, this::getLayerOwningBlock);
+	}
+
+	/** Restore loaded blocks now and retain unloaded restorations across the document swap. */
+	public CompletableFuture<Void> restoreHiddenLayersForProjectSwitch() {
+		return worldSyncService.restoreHiddenLayersForProjectSwitch(currentWorld(), layers.values());
+	}
+
+	/** Re-hide the restored live document when the transactional swap itself fails. */
+	public void reapplyHiddenLayersAfterFailedSwap() {
+		worldSyncService.reapplyHiddenLayersAfterFailedSwap(currentWorld(), layers.values());
+	}
+
+	public boolean captureHiddenLayerStatesForChunk(World world, int chunkX, int chunkZ) {
+		return worldSyncService.captureHiddenLayerStatesForChunk(world, chunkX, chunkZ, layers.values());
+	}
+
+	public void retryLayerWorldMutations(World world) {
+		worldSyncService.retryLayerWorldMutations(world);
+	}
+
+	public boolean needsLayerWorldRetry() {
+		return worldSyncService.needsLayerWorldRetry();
+	}
+
+	public void discardLayerWorldMutations() {
+		worldSyncService.discardLayerWorldMutations();
+	}
+
+	// ── Internal helpers ─────────────────────────────────────────────────────
+
+	private void claimBlocks(BuildLayer layer) {
+		if (layer == null || layer.getStageObject() == null) {
+			return;
+		}
+		for (BlockPos pos : layer.getStageObject().getBlocks()) {
+			if (pos != null) {
+				blockOwnerByPos.put(pos.toImmutable(), layer.getId());
 			}
 		}
 	}
 
-	private void removeEmptyGroups(Collection<String> groupIds) {
-		if (groupIds == null) return;
-		for (String groupId : groupIds) {
-			if (groupId == null) continue;
-			boolean hasMembers = layers.values().stream()
-				.anyMatch(layer -> groupId.equals(layer.getGroupId()));
-			if (!hasMembers) groups.remove(groupId);
-		}
-	}
-
-	private void claimBlocks(BuildLayer layer) {
-		if (layer == null || layer.getStageObject() == null) return;
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) continue;
-			blockOwnerByPos.put(pos.toImmutable(), layer.getId());
-		}
-	}
-
 	private void releaseBlocks(BuildLayer layer) {
-		if (layer == null || layer.getStageObject() == null) return;
+		if (layer == null || layer.getStageObject() == null) {
+			return;
+		}
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) continue;
+			if (pos == null) {
+				continue;
+			}
 			BlockPos immutable = pos.toImmutable();
 			String owner = blockOwnerByPos.get(immutable);
 			if (layer.getId().equals(owner)) {
@@ -804,370 +623,29 @@ public final class BuildLayerManager {
 		}
 	}
 
-	/** Build a reviewable scope without reading chunks or mutating the world. */
-	public @Nullable BuildLayerWorldWritePlan previewPersistedWorldState(World world) {
-		if (world == null) return null;
-		List<BlockPos> candidates = new ArrayList<>();
-		int layerCount = 0;
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
-				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
-				continue;
-			}
-			layerCount++;
-			if (layer.getStageObject() == null) continue;
-			for (BlockPos pos : layer.getStageObject().getBlocks()) {
-				if (pos != null) candidates.add(pos.toImmutable());
-			}
-		}
-		return BuildLayerWorldWritePlan.create(
-			world.getRegistryKey(),
-			candidates,
-			layerCount,
-			world.getBottomY(),
-			world.getBottomY() + world.getHeight() - 1,
-			world.getWorldBorder()::contains
-		);
-	}
-
-	/** Bind automatic writes to the exact scope approved by the user. */
-	public boolean confirmPersistedWorldState(World world, @Nullable BuildLayerWorldWritePlan preview) {
-		if (world == null || preview == null || !preview.canConfirm()) return false;
-		BuildLayerWorldWritePlan current = previewPersistedWorldState(world);
-		if (current == null || !current.canConfirm() || !current.sameScope(preview)) return false;
-		confirmedWorldWritePlan = current;
-		return true;
-	}
-
-	public void clearPersistedWorldStateConfirmation() {
-		confirmedWorldWritePlan = null;
-	}
-
-	/** Apply only a previously confirmed, still-current scope. */
-	public boolean applyPersistedWorldState(World world) {
-		BuildLayerWorldWritePlan confirmed = confirmedWorldWritePlan;
-		if (world == null || confirmed == null || !confirmed.dimension().equals(world.getRegistryKey())) {
-			return false;
-		}
-		BuildLayerWorldWritePlan current = previewPersistedWorldState(world);
-		if (current == null || !current.canConfirm() || !current.sameScope(confirmed)) {
-			confirmedWorldWritePlan = null;
-			return false;
-		}
-		applyConfirmedPlan(world, confirmed, null);
-		return true;
-	}
-
-	/** 区块延迟加载后，仅重新应用已确认范围内的该区块隐藏方块。 */
-	public void applyPersistedWorldStateForChunk(World world, int chunkX, int chunkZ) {
-		BuildLayerWorldWritePlan confirmed = confirmedWorldWritePlan;
-		if (world == null || confirmed == null || !confirmed.dimension().equals(world.getRegistryKey())) {
-			return;
-		}
-		applyConfirmedPlan(world, confirmed, new ChunkPos(chunkX, chunkZ));
-	}
-
-	private void applyConfirmedPlan(
-		World world,
-		BuildLayerWorldWritePlan plan,
-		@Nullable ChunkPos onlyChunk
-	) {
-		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
-		for (BlockPos pos : plan.positions()) {
-			if (onlyChunk != null && (pos.getX() >> 4 != onlyChunk.x || pos.getZ() >> 4 != onlyChunk.z)) continue;
-			if (!isBlockPosInLoadedChunk(world, pos)) continue;
-			if (pos.getY() < world.getBottomY()
-				|| pos.getY() >= world.getBottomY() + world.getHeight()
-				|| !world.getWorldBorder().contains(pos)) {
-				continue;
-			}
-			BuildLayer owner = getLayerOwningBlock(pos);
-			if (owner == null || (owner.getState() != LayerVisibilityState.FREE_HIDDEN
-				&& owner.getState() != LayerVisibilityState.BOUND_TO_TRACK)) {
-				continue;
-			}
-			BlockState current = world.getBlockState(pos);
-			if (!current.isAir()) {
-				owner.mutableCapturedStates().put(pos.toImmutable(), current);
-				NbtCompound nbt = captureBlockEntityNbt(world, pos);
-				if (nbt != null) {
-					owner.mutableCapturedBlockEntityNbt().put(pos.toImmutable(), nbt);
-				} else {
-					owner.mutableCapturedBlockEntityNbt().remove(pos.toImmutable());
-				}
-				mutations.add(new BlockControlExecutor.BlockMutation(
-					pos.toImmutable(), current, Blocks.AIR.getDefaultState()));
-			}
-		}
-		applyLayerMutations(world, mutations);
-	}
-
-	private void applyHiddenBlocks(BuildLayer layer, World world) {
-		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) continue;
-			BlockPos immutable = pos.toImmutable();
-			if (isBlockPosInLoadedChunk(world, immutable)) {
-				BlockState current = world.getBlockState(immutable);
-				if (!current.isAir()) {
-					layer.mutableCapturedStates().put(immutable, current);
-					NbtCompound nbt = captureBlockEntityNbt(world, immutable);
-					if (nbt != null) {
-						layer.mutableCapturedBlockEntityNbt().put(immutable, nbt);
-					} else {
-						layer.mutableCapturedBlockEntityNbt().remove(immutable);
-					}
-					mutations.add(new BlockControlExecutor.BlockMutation(
-						immutable, current, Blocks.AIR.getDefaultState()));
-				}
-			} else {
-				mutations.add(new BlockControlExecutor.BlockMutation(
-					immutable, Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
-			}
-		}
-		applyLayerMutations(world, mutations);
-	}
-
-	private static boolean isBlockPosInLoadedChunk(World world, BlockPos pos) {
-		if (world == null || pos == null) return false;
-		return world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) != null;
-	}
-
-	private void applyLayerMutations(World world, List<BlockControlExecutor.BlockMutation> mutations) {
-		if (mutations == null || mutations.isEmpty()) return;
-		BlockControlExecutor executor = new BlockControlExecutor(null);
-		BeatBlockAuthoritativeWorldMutator.applyJournaledAsync(layerWorldJournal, executor, world, mutations);
-	}
-
-	/** Restore loaded blocks now and retain unloaded restorations across the document swap. */
-	public CompletableFuture<Void> restoreHiddenLayersForProjectSwitch() {
-		World world = currentWorld();
-		if (world == null) return CompletableFuture.completedFuture(null);
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
-		boolean hasHiddenLayers = false;
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
-				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
-				continue;
-			}
-			hasHiddenLayers = true;
-			Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
-			for (BlockPos pos : layer.getStageObject().getBlocks()) {
-				if (pos == null) continue;
-				BlockPos immutable = pos.toImmutable();
-				if (isPositionTracked(world.getRegistryKey(), immutable)) continue;
-				BlockState target = layer.getCapturedStates().get(immutable);
-				if (target == null) {
-					throw new IllegalStateException("Missing captured state for hidden layer position " + immutable);
-				}
-				snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
-					target, capturedNbt.get(immutable)));
-			}
-		}
-		if (!hasHiddenLayers && layerWorldJournal.isEmpty()) {
-			return CompletableFuture.completedFuture(null);
-		}
-		if (!BeatBlockAuthoritativeWorldMutator.isAuthoritativeWorldAvailable(world)) {
-			throw new IllegalStateException("Authoritative server world is unavailable for layer restoration");
-		}
-		restoringLayerWorldJournals.removeIf(TimelineWorldMutationJournal::isEmpty);
-		TimelineWorldMutationJournal previous = layerWorldJournal;
-		layerWorldJournal = new TimelineWorldMutationJournal();
-		restoringLayerWorldJournals.add(previous);
-		previous.beginRestore();
-		return CompletableFuture.allOf(
-			BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(previous),
-			restoreLayerSnapshots(world, snapshots)
-		);
-	}
-
-	/** Re-hide the restored live document when the transactional swap itself fails. */
-	public void reapplyHiddenLayersAfterFailedSwap() {
-		World world = currentWorld();
-		if (world == null) return;
-		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
-				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
-				continue;
-			}
-			for (BlockPos pos : layer.getStageObject().getBlocks()) {
-				if (pos != null) {
-					mutations.add(new BlockControlExecutor.BlockMutation(
-						pos.toImmutable(), Blocks.AIR.getDefaultState(), Blocks.AIR.getDefaultState()));
-				}
-			}
-		}
-		applyLayerMutations(world, mutations);
-	}
-
-	public boolean captureHiddenLayerStatesForChunk(World world, int chunkX, int chunkZ) {
-		if (world == null) return false;
-		boolean changed = false;
-		for (BuildLayer layer : layers.values()) {
-			if (layer.getState() != LayerVisibilityState.FREE_HIDDEN
-				&& layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
-				continue;
-			}
-			for (BlockPos pos : layer.getStageObject().getBlocks()) {
-				if (pos == null || (pos.getX() >> 4) != chunkX || (pos.getZ() >> 4) != chunkZ
-					|| !isBlockPosInLoadedChunk(world, pos)) {
-					continue;
-				}
-				BlockPos immutable = pos.toImmutable();
-				BlockState current = world.getBlockState(immutable);
-				if (current.isAir() && !layer.getCapturedStates().containsKey(immutable)) {
-					TimelineWorldMutationJournal.OriginalState tracked = trackedOriginalState(
-						world.getRegistryKey(), immutable);
-					if (tracked != null) {
-						layer.mutableCapturedStates().put(immutable, tracked.state());
-						if (tracked.blockEntityNbt() != null) {
-							layer.mutableCapturedBlockEntityNbt().put(immutable, tracked.blockEntityNbt());
-						}
-						changed = true;
-						continue;
-					}
-				}
-				if (!current.isAir() || !layer.getCapturedStates().containsKey(immutable)) {
-					if (!current.equals(layer.getCapturedStates().get(immutable))) {
-						changed = true;
-					}
-					layer.mutableCapturedStates().put(immutable, current);
-					NbtCompound nbt = captureBlockEntityNbt(world, immutable);
-					if (nbt != null) {
-						if (!nbt.equals(layer.mutableCapturedBlockEntityNbt().get(immutable))) {
-							changed = true;
-						}
-						layer.mutableCapturedBlockEntityNbt().put(immutable, nbt);
-					} else if (!current.isAir()) {
-						if (layer.mutableCapturedBlockEntityNbt().remove(immutable) != null) {
-							changed = true;
-						}
-					}
-				}
-			}
-		}
-		return changed;
-	}
-
-	public void retryLayerWorldMutations(World world) {
-		if (world == null) return;
-		for (TimelineWorldMutationJournal journal : List.copyOf(restoringLayerWorldJournals)) {
-			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(journal, world);
-			if (journal.isEmpty()) restoringLayerWorldJournals.remove(journal);
-		}
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> due = new LinkedHashMap<>();
-		List<RestoreKey> dueKeys = new ArrayList<>();
-		for (Map.Entry<RestoreKey, TimelineWorldMutationJournal.OriginalState> item : pendingSnapshotRestores.entrySet()) {
-			if (item.getKey().dimension().equals(world.getRegistryKey())
-				&& isBlockPosInLoadedChunk(world, item.getKey().pos())) {
-				due.put(item.getKey().pos(), item.getValue());
-				dueKeys.add(item.getKey());
-			}
-		}
-		if (!due.isEmpty()) {
-			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due)
-				.whenComplete((ignored, error) -> {
-					if (error == null) dueKeys.forEach(pendingSnapshotRestores::remove);
-				});
-		}
-		BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(layerWorldJournal, world);
-	}
-
-	public boolean needsLayerWorldRetry() {
-		if (!pendingSnapshotRestores.isEmpty() || layerWorldJournal.needsRetry()) return true;
-		return restoringLayerWorldJournals.stream().anyMatch(TimelineWorldMutationJournal::needsRetry);
-	}
-
-	public void discardLayerWorldMutations() {
-		layerWorldJournal.discard();
-		restoringLayerWorldJournals.forEach(TimelineWorldMutationJournal::discard);
-		restoringLayerWorldJournals.clear();
-		pendingSnapshotRestores.clear();
-	}
-
-	private boolean isPositionTracked(RegistryKey<World> dimension, BlockPos pos) {
-		if (layerWorldJournal.tracksPosition(dimension, pos)) return true;
-		return restoringLayerWorldJournals.stream().anyMatch(journal -> journal.tracksPosition(dimension, pos));
-	}
-
-	private TimelineWorldMutationJournal.@Nullable OriginalState trackedOriginalState(
-		RegistryKey<World> dimension,
-		BlockPos pos
-	) {
-		TimelineWorldMutationJournal.OriginalState state = layerWorldJournal.originalStateFor(dimension, pos);
-		if (state != null) return state;
-		for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
-			state = journal.originalStateFor(dimension, pos);
-			if (state != null) return state;
-		}
-		return null;
-	}
-
-	private CompletableFuture<Void> restoreLayerSnapshots(
-		World world,
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots
-	) {
-		if (snapshots.isEmpty()) return CompletableFuture.completedFuture(null);
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> loaded = new LinkedHashMap<>();
-		for (Map.Entry<BlockPos, TimelineWorldMutationJournal.OriginalState> item : snapshots.entrySet()) {
-			if (isBlockPosInLoadedChunk(world, item.getKey())) {
-				loaded.put(item.getKey(), item.getValue());
-			} else {
-				pendingSnapshotRestores.put(new RestoreKey(world.getRegistryKey(), item.getKey()), item.getValue());
-			}
-		}
-		return BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, loaded);
-	}
-
-	private static void snapshotBlocksFromWorld(
-		List<BlockPos> blocks,
-		World world,
-		Map<BlockPos, BlockState> target,
-		Map<BlockPos, NbtCompound> blockEntityTarget
-	) {
-		if (blocks == null || world == null || target == null || blockEntityTarget == null) return;
-		for (BlockPos pos : blocks) {
-			if (pos == null || !isBlockPosInLoadedChunk(world, pos)) continue;
-			BlockPos immutable = pos.toImmutable();
-			target.put(immutable, world.getBlockState(immutable));
-			NbtCompound nbt = captureBlockEntityNbt(world, immutable);
-			if (nbt != null) blockEntityTarget.put(immutable, nbt);
-		}
-	}
-
-	private static @Nullable NbtCompound captureBlockEntityNbt(World world, BlockPos pos) {
-		BlockEntity blockEntity = world.getBlockEntity(pos);
-		return blockEntity != null ? blockEntity.createNbt(world.getRegistryManager()) : null;
-	}
-
-	private String uniqueGroupId(String baseName) {
-		String slug = baseName.toLowerCase().replaceAll("[^a-z0-9_\\-]", "_");
-		if (slug.isBlank()) {
-			slug = "group";
-		}
-		String candidate = "group_" + slug;
-		if (!groups.containsKey(candidate)) {
-			return candidate;
-		}
-		return candidate + "_" + UUID.randomUUID().toString().substring(0, 8);
-	}
-
 	private String uniqueLayerName(String requestedName) {
 		String base = requestedName != null && !requestedName.isBlank() ? requestedName.trim() : "layer";
-		if (!isNameTaken(base, null)) return base;
+		if (!isNameTaken(base, null)) {
+			return base;
+		}
 		for (int i = 2; i < 10_000; i++) {
 			String candidate = base + "_" + i;
-			if (!isNameTaken(candidate, null)) return candidate;
+			if (!isNameTaken(candidate, null)) {
+				return candidate;
+			}
 		}
 		return base + "_" + UUID.randomUUID().toString().substring(0, 4);
 	}
 
 	private String uniqueLayerId(String baseName) {
-		String slug = baseName.toLowerCase().replaceAll("[^a-z0-9_\\-]", "_");
-		if (slug.isBlank()) slug = "layer";
+		String slug = baseName.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_\\-]", "_");
+		if (slug.isBlank()) {
+			slug = "layer";
+		}
 		String candidate = "layer_" + slug;
-		if (!layers.containsKey(candidate)) return candidate;
+		if (!layers.containsKey(candidate)) {
+			return candidate;
+		}
 		return candidate + "_" + UUID.randomUUID().toString().substring(0, 8);
 	}
 

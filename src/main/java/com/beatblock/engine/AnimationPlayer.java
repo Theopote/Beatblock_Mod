@@ -3,6 +3,7 @@ package com.beatblock.engine;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -18,6 +19,15 @@ public final class AnimationPlayer {
 
 	public List<EngineAnimationInstance> getActiveInstances() {
 		return new ArrayList<>(activeInstances);
+	}
+
+	public boolean hasActiveInstances() {
+		return !activeInstances.isEmpty();
+	}
+
+	/** Zero-allocation read-only view for per-frame engine orchestration. */
+	public List<EngineAnimationInstance> activeInstancesView() {
+		return Collections.unmodifiableList(activeInstances);
 	}
 
 	public void addInstance(EngineAnimationInstance instance) {

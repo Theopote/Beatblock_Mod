@@ -90,20 +90,10 @@ public final class BlockAnimationEngine {
 	}
 
 	/**
-	 * 每帧调用：根据时间线时间更新动画，移除已结束实例。
+	 * 每帧调用：根据时间线时间更新动画，移除已结束实例（不执行世界写入）。
 	 */
 	public void tick(double timelineTimeSeconds) {
-		tick(timelineTimeSeconds, null);
-	}
-
-	/**
-	 * @deprecated 直接拿 world 当权威世界写入，不保证持久化/线程安全（写的是客户端世界）。
-	 * 优先使用 {@link #tick(double, World, WorldMutationSink)} 并注入权威 sink，
-	 * 例如 {@code com.beatblock.client.BeatBlockAuthoritativeWorldMutator}。
-	 */
-	@Deprecated
-	public void tick(double timelineTimeSeconds, @Nullable World world) {
-		tick(timelineTimeSeconds, world, WorldMutationSink.direct(blockControlExecutor, world));
+		tick(timelineTimeSeconds, null, WorldMutationSink.NO_OP);
 	}
 
 	/**
@@ -111,7 +101,7 @@ public final class BlockAnimationEngine {
 	 * world 仅用于读取当前方块状态（isChunkLoaded/getBlockState 等）；真正的写入通过 sink 完成，
 	 * 由调用方决定写到哪个权威世界、在哪个线程写。
 	 */
-	public void tick(double timelineTimeSeconds, World world, WorldMutationSink sink) {
+	public void tick(double timelineTimeSeconds, @Nullable World world, WorldMutationSink sink) {
 		influenceOrchestrator.setRuntimeCamera(runtimeCameraPosition, runtimeCameraForward);
 		influenceOrchestrator.tick(timelineTimeSeconds, animationPlayer, buildSequencer, world, sink);
 	}
@@ -388,16 +378,6 @@ public final class BlockAnimationEngine {
 			);
 		}
 		return blockControlExecutor.plan(world, event);
-	}
-
-	/**
-	 * @deprecated 直接拿 world 当权威世界写入，不保证持久化/线程安全（写的是客户端世界）。
-	 * 优先使用 {@link #applyControlMutations(List, WorldMutationSink)} 并注入权威 sink。
-	 */
-	@Deprecated
-	public void applyControlMutations(World world, List<BlockControlExecutor.BlockMutation> mutations) {
-		if (world == null || mutations == null || mutations.isEmpty()) return;
-		blockControlExecutor.applyMutations(world, mutations);
 	}
 
 	/** 通过注入的 sink 应用 PLACE/CLEAR mutation；sink 决定写到哪个权威世界、在哪个线程写。 */

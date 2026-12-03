@@ -341,6 +341,10 @@ public final class BuildSequencer {
 		return Collections.unmodifiableList(activeInstances);
 	}
 
+	public boolean hasActiveInstances() {
+		return !activeInstances.isEmpty();
+	}
+
 	public void clear() {
 		activeInstances.clear();
 	}

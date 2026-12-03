@@ -19,12 +19,15 @@ import java.util.Set;
  */
 public final class BlockInfluenceOrchestrator {
 
+	private static final InfluenceFrame EMPTY_FRAME = new InfluenceFrame();
+
 	private final BlockInfluenceEvaluator evaluator = new BlockInfluenceEvaluator();
 	private final AppearancePulseTracker appearanceTracker = new AppearancePulseTracker();
 	private final ImpactVfxTracker impactVfxTracker = new ImpactVfxTracker();
 	private final Map<String, Float> lastProgressByInstance = new HashMap<>();
+	private final Set<String> endingKeysScratch = new HashSet<>();
 
-	private InfluenceFrame lastFrame = new InfluenceFrame();
+	private InfluenceFrame lastFrame = EMPTY_FRAME;
 	private Vec3d runtimeCameraPosition;
 	private Vec3d runtimeCameraForward;
 
@@ -64,38 +67,50 @@ public final class BlockInfluenceOrchestrator {
 		World world,
 		WorldMutationSink sink
 	) {
-		InfluenceFrame frame = new InfluenceFrame();
+		boolean hasAnimations = animationPlayer != null && animationPlayer.hasActiveInstances();
+		boolean hasBuilds = buildSequencer != null && world != null && buildSequencer.hasActiveInstances();
+		if (!hasAnimations && !hasBuilds) {
+			if (animationPlayer != null && !animationPlayer.getCurrentFrameBlocks().isEmpty()) {
+				animationPlayer.replaceCurrentFrameBlocks(Map.of());
+			}
+			lastFrame = EMPTY_FRAME;
+			return 0;
+		}
 
 		// 实例结束（或尚未开始而被移除）时统一清理：lastProgressByInstance 与
 		// appearanceTracker 的闪烁状态都不再需要任何世界写入——闪烁纯粹是渲染层外观覆盖，
 		// 停止设置覆盖、对应 AnimatedBlock 不再出现在下一帧即等于「自动还原」。
-		Set<String> endingKeys = new HashSet<>();
-		if (animationPlayer != null) {
-			for (EngineAnimationInstance instance : animationPlayer.getActiveInstances()) {
+		if (hasAnimations) {
+			endingKeysScratch.clear();
+			for (EngineAnimationInstance instance : animationPlayer.activeInstancesView()) {
 				if (!instance.isActiveAt(timelineTimeSeconds)) {
-					endingKeys.add(InfluenceInstanceKeys.key(instance));
+					endingKeysScratch.add(InfluenceInstanceKeys.key(instance));
 				}
 			}
 			animationPlayer.removeEnded(timelineTimeSeconds);
-			for (String key : endingKeys) {
-				lastProgressByInstance.remove(key);
-				appearanceTracker.clearInstance(key);
-				impactVfxTracker.clearInstance(key);
+			if (!endingKeysScratch.isEmpty()) {
+				for (String key : endingKeysScratch) {
+					lastProgressByInstance.remove(key);
+					appearanceTracker.clearInstance(key);
+					impactVfxTracker.clearInstance(key);
+				}
+				endingKeysScratch.clear();
 			}
 		}
 
-		if (animationPlayer != null) {
-			for (EngineAnimationInstance instance : animationPlayer.getActiveInstances()) {
+		InfluenceFrame frame = new InfluenceFrame();
+		if (animationPlayer != null && animationPlayer.hasActiveInstances()) {
+			for (EngineAnimationInstance instance : animationPlayer.activeInstancesView()) {
 				if (!instance.isActiveAt(timelineTimeSeconds)) continue;
 				contributeAnimation(frame, instance, timelineTimeSeconds, world);
 			}
 		}
-		if (buildSequencer != null && world != null) {
+		if (hasBuilds) {
 			buildSequencer.contributeExistenceMutations(frame, timelineTimeSeconds, world);
 		}
 
 		applyFrame(frame, animationPlayer, sink);
-		lastFrame = frame;
+		lastFrame = frame.isEmpty() ? EMPTY_FRAME : frame;
 		return frame.getWorldMutations().size();
 	}
 
