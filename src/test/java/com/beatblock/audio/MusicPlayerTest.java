@@ -1,5 +1,6 @@
 package com.beatblock.audio;
 
+import com.beatblock.ui.i18n.BBTexts;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -30,7 +31,7 @@ class MusicPlayerTest {
 
 		assertFalse(player.loadAudio(null));
 		assertFalse(player.loadAudio("  "));
-		assertEquals("未提供音频路径", player.getLastLoadError());
+		assertEquals(BBTexts.get("beatblock.audio.player.error.missing_path"), player.getLastLoadError());
 		assertNull(player.getLoadedAudioPath());
 	}
 
@@ -42,7 +43,7 @@ class MusicPlayerTest {
 		MusicPlayer player = new MusicPlayer(service, audio -> {});
 
 		assertFalse(player.loadEmbeddedAudio("audio.wav", null));
-		assertEquals("工程音频目录不可用", player.getLastLoadError());
+		assertEquals(BBTexts.get("beatblock.audio.player.error.project_dir_unavailable"), player.getLastLoadError());
 		assertTrue(workers.isEmpty());
 		assertNull(player.getLoadedAudioPath());
 	}

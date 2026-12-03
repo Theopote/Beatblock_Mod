@@ -4,6 +4,7 @@ import com.beatblock.audio.AnalysisCancelControl;
 import com.beatblock.audio.AnalyzerInstaller;
 import com.beatblock.audio.python.PythonEnvironmentDiagnostics;
 import com.beatblock.audio.python.PythonVirtualEnvironment;
+import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.preferences.UiPreferences;
 
 import java.nio.file.Path;
@@ -127,7 +128,7 @@ public final class EnvironmentSetupPresenter {
 		}
 		Path configDir = diagnostics.beatblockConfigDirOrNull();
 		if (configDir == null) {
-			viewState = withPhase(Phase.INSTALL_FAILED, "无法定位 config/beatblock 目录");
+			viewState = withPhase(Phase.INSTALL_FAILED, BBTexts.get("beatblock.env_setup.error.config_dir_missing"));
 			return;
 		}
 
@@ -199,7 +200,11 @@ public final class EnvironmentSetupPresenter {
 				try {
 					AnalyzerInstaller.ensureInstalled();
 				} catch (AnalyzerInstaller.AnalyzerInstallException e) {
-					viewState = withPhase(Phase.INSTALL_FAILED, "分析脚本解压失败：" + e.getMessage());
+					String detail = e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName();
+					viewState = withPhase(
+						Phase.INSTALL_FAILED,
+						BBTexts.get("beatblock.env_setup.error.extract_failed", detail)
+					);
 					return;
 				}
 

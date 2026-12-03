@@ -232,16 +232,16 @@ final class AudioAnalysisAssetDetailControls {
 			AudioAnalysisPanelImGui.compactGap();
 			float actionW = (ImGui.getContentRegionAvailX() - 6f) * 0.5f;
 			if (ImGui.button(BBTexts.get("beatblock.audio.reanalyze_demucs") + "##detailReanalyzeDemucs", actionW, 26f)) {
-				String result = host.presenter().clearCacheAndReanalyze(asset, AudioAnalysisMode.DEMUCS);
-				state.setPanelHint(result, result.contains("未初始化") || result.contains("无效"));
+				PresenterResult result = host.presenter().clearCacheAndReanalyzeResult(asset, AudioAnalysisMode.DEMUCS);
+				state.setPanelHint(result.messageOrEmpty(), !result.ok());
 			}
 			if (ImGui.isItemHovered()) {
 				ImGui.setTooltip(BBTexts.get("beatblock.audio.reanalyze_demucs.tooltip"));
 			}
 			ImGui.sameLine();
 			if (ImGui.button(BBTexts.get("beatblock.audio.reanalyze_basic") + "##detailReanalyzeBasic", actionW, 26f)) {
-				String result = host.presenter().clearCacheAndReanalyze(asset, AudioAnalysisMode.BASIC);
-				state.setPanelHint(result, result.contains("未初始化") || result.contains("无效"));
+				PresenterResult result = host.presenter().clearCacheAndReanalyzeResult(asset, AudioAnalysisMode.BASIC);
+				state.setPanelHint(result.messageOrEmpty(), !result.ok());
 			}
 			if (ImGui.isItemHovered()) {
 				ImGui.setTooltip(BBTexts.get("beatblock.audio.reanalyze_basic.tooltip"));
@@ -255,8 +255,8 @@ final class AudioAnalysisAssetDetailControls {
 				? BBTexts.get("beatblock.audio.switch_demucs") + "##detailSwitchDemucs"
 				: BBTexts.get("beatblock.audio.switch_basic") + "##detailSwitchBasic";
 			if (ImGui.button(switchLabel, ImGui.getContentRegionAvailX(), 24f)) {
-				String result = host.presenter().clearCacheAndReanalyze(asset, switchMode);
-				state.setPanelHint(result, result.contains("未初始化") || result.contains("无效"));
+				PresenterResult result = host.presenter().clearCacheAndReanalyzeResult(asset, switchMode);
+				state.setPanelHint(result.messageOrEmpty(), !result.ok());
 			}
 			if (ImGui.isItemHovered()) {
 				ImGui.setTooltip(switchMode == AudioAnalysisMode.DEMUCS

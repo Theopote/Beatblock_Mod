@@ -31,6 +31,11 @@ jobs:
           distribution: 'temurin'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: check localization key parity and analyzer syntax
+        if: ${{ !matrix.experimental }}
+        run: |
+          python3 scripts/check_lang_keys.py
+          python3 -m py_compile src/main/resources/beatblock/analyzer/analyze.py
       - name: build
         run: ./gradlew build
         # build → check → test + jacocoTestReport + spotbugsMain + spotbugsCheck + verifyBundledDependencies
@@ -70,7 +75,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-13]
+        os: [ubuntu-24.04, windows-latest, macos-14]
     runs-on: ${{ matrix.os }}
     steps:
       - name: checkout repository

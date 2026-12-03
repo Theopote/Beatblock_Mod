@@ -24,6 +24,7 @@ import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -49,6 +50,7 @@ public final class StageObjectReferenceService {
 		AUTOMAP_FEATURE_TARGET,
 		CAMERA_PHRASE,
 		VFX_TARGET,
+		GLOBAL_VFX_PARTICLE,
 		CAMERA_SEGMENT,
 		AUTOMAP_SETTINGS
 	}
@@ -119,6 +121,26 @@ public final class StageObjectReferenceService {
 		public @NonNull Map<String, Object> previousParameters() { return Map.copyOf(previousParameters); }
 	}
 
+	public static final class GlobalEventPatch {
+		private final @NonNull String clipId;
+		private final @NonNull String eventId;
+		private final @NonNull Map<String, Object> previousParameters;
+
+		public GlobalEventPatch(
+			@NonNull String clipId,
+			@NonNull String eventId,
+			@Nullable Map<String, Object> previousParameters
+		) {
+			this.clipId = clipId != null ? clipId : "";
+			this.eventId = eventId != null ? eventId : "";
+			this.previousParameters = previousParameters != null ? Map.copyOf(previousParameters) : Map.of();
+		}
+
+		public @NonNull String clipId() { return clipId; }
+		public @NonNull String eventId() { return eventId; }
+		public @NonNull Map<String, Object> previousParameters() { return Map.copyOf(previousParameters); }
+	}
+
 	/**
 	 * Undo payload for {@link #remap} / {@link #clear}.
 	 * Nullable snapshot fields mean that store was not mutated.
@@ -126,6 +148,7 @@ public final class StageObjectReferenceService {
 	public static final class MutationResult {
 		private final @NonNull List<EventTargetPatch> eventPatches;
 		private final @NonNull List<CameraSegmentPatch> cameraPatches;
+		private final @NonNull List<GlobalEventPatch> globalEventPatches;
 		private final @Nullable List<Map<String, Object>> previousBindingRulesEncoded;
 		private final @Nullable ChoreographyPlan previousPlan;
 		private final boolean planChanged;
@@ -145,8 +168,35 @@ public final class StageObjectReferenceService {
 			@Nullable List<String> previousAutoMapSettingsTargets,
 			boolean autoMapSettingsChanged
 		) {
+			this(
+				eventPatches,
+				cameraPatches,
+				List.of(),
+				previousBindingRulesEncoded,
+				previousPlan,
+				planChanged,
+				previousConfig,
+				configChanged,
+				previousAutoMapSettingsTargets,
+				autoMapSettingsChanged
+			);
+		}
+
+		public MutationResult(
+			@Nullable List<EventTargetPatch> eventPatches,
+			@Nullable List<CameraSegmentPatch> cameraPatches,
+			@Nullable List<GlobalEventPatch> globalEventPatches,
+			@Nullable List<Map<String, Object>> previousBindingRulesEncoded,
+			@Nullable ChoreographyPlan previousPlan,
+			boolean planChanged,
+			@Nullable AutoMapConfig previousConfig,
+			boolean configChanged,
+			@Nullable List<String> previousAutoMapSettingsTargets,
+			boolean autoMapSettingsChanged
+		) {
 			this.eventPatches = eventPatches != null ? List.copyOf(eventPatches) : List.of();
 			this.cameraPatches = cameraPatches != null ? List.copyOf(cameraPatches) : List.of();
+			this.globalEventPatches = globalEventPatches != null ? List.copyOf(globalEventPatches) : List.of();
 			if (previousBindingRulesEncoded != null) {
 				List<Map<String, Object>> copied = new ArrayList<>(previousBindingRulesEncoded.size());
 				for (Map<String, Object> map : previousBindingRulesEncoded) {
@@ -167,6 +217,7 @@ public final class StageObjectReferenceService {
 
 		public @NonNull List<EventTargetPatch> eventPatches() { return eventPatches; }
 		public @NonNull List<CameraSegmentPatch> cameraPatches() { return cameraPatches; }
+		public @NonNull List<GlobalEventPatch> globalEventPatches() { return globalEventPatches; }
 		public @Nullable List<Map<String, Object>> previousBindingRulesEncoded() {
 			return previousBindingRulesEncoded == null ? null : List.copyOf(previousBindingRulesEncoded);
 		}
@@ -182,6 +233,7 @@ public final class StageObjectReferenceService {
 		public boolean isEmpty() {
 			return eventPatches.isEmpty()
 				&& cameraPatches.isEmpty()
+				&& globalEventPatches.isEmpty()
 				&& previousBindingRulesEncoded == null
 				&& !planChanged
 				&& !configChanged
@@ -205,6 +257,7 @@ public final class StageObjectReferenceService {
 		collectPlanRefs(timeline, ids, refs);
 		collectConfigRefs(timeline, ids, refs);
 		collectCameraSegmentRefs(timeline, ids, refs);
+		collectGlobalEventRefs(timeline, ids, refs);
 		collectAutoMapSettingsRefs(ids, refs);
 		return new ReferenceSummary(refs);
 	}
@@ -232,6 +285,7 @@ public final class StageObjectReferenceService {
 		collectPlanRefs(timeline, null, refs);
 		collectConfigRefs(timeline, null, refs);
 		collectCameraSegmentRefs(timeline, null, refs);
+		collectGlobalEventRefs(timeline, null, refs);
 		collectAutoMapSettingsRefs(null, refs);
 		return new ReferenceSummary(refs);
 	}
@@ -277,6 +331,10 @@ public final class StageObjectReferenceService {
 			if (timeline == null) break;
 			applyCameraSegmentParams(timeline, patch.clipId(), patch.eventId(), patch.previousParameters());
 		}
+		for (GlobalEventPatch patch : result.globalEventPatches()) {
+			if (timeline == null) break;
+			applyGlobalEventParams(timeline, patch.clipId(), patch.eventId(), patch.previousParameters());
+		}
 		List<Map<String, Object>> previousRules = result.previousBindingRulesEncoded();
 		if (timeline != null && previousRules != null) {
 			List<AnimationBindingRule> rules = new ArrayList<>();
@@ -305,6 +363,7 @@ public final class StageObjectReferenceService {
 	private static MutationResult mutate(@Nullable Timeline timeline, Set<String> fromIds, @Nullable String toId) {
 		List<EventTargetPatch> eventPatches = mutateAnimationEvents(timeline, fromIds, toId);
 		List<CameraSegmentPatch> cameraPatches = mutateCameraSegments(timeline, fromIds, toId);
+		List<GlobalEventPatch> globalEventPatches = mutateGlobalEvents(timeline, fromIds, toId);
 		List<Map<String, Object>> previousRules = mutateBindingRules(timeline, fromIds, toId);
 		PlanMutation planMutation = mutatePlan(timeline, fromIds, toId);
 		ConfigMutation configMutation = mutateConfig(timeline, fromIds, toId);
@@ -312,6 +371,7 @@ public final class StageObjectReferenceService {
 		return new MutationResult(
 			eventPatches,
 			cameraPatches,
+			globalEventPatches,
 			previousRules,
 			planMutation.previous(),
 			planMutation.changed(),
@@ -476,6 +536,49 @@ public final class StageObjectReferenceService {
 		}
 	}
 
+	private static void collectGlobalEventRefs(
+		@Nullable Timeline timeline,
+		@Nullable Set<String> ids,
+		List<StageObjectReference> out
+	) {
+		if (timeline == null) return;
+		Track track = timeline.getTrack(Timeline.TRACK_ID_GLOBAL);
+		if (track == null) return;
+		for (Clip clip : track.getClips()) {
+			if (clip == null) continue;
+			for (TimelineEvent event : clip.getEvents()) {
+				if (event == null || event.getType() != EventType.GLOBAL) continue;
+				CameraSubject follow = parseFollowSubject(event.getParameters());
+				if (follow != null && isStageObjectKind(follow.kind()) && matchesTarget(ids, follow.refId())) {
+					out.add(new StageObjectReference(
+						ReferenceType.GLOBAL_VFX_PARTICLE,
+						event.getId(),
+						follow.refId()
+					));
+				}
+			}
+		}
+	}
+
+	private static @Nullable CameraSubject parseFollowSubject(@Nullable Map<String, Object> params) {
+		if (params == null) return null;
+		String kindRaw = stringParam(params.get(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_KIND));
+		if (kindRaw.isBlank()) return null;
+		CameraSubjectKind kind;
+		try {
+			kind = CameraSubjectKind.valueOf(kindRaw.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException ex) {
+			return null;
+		}
+		if (!isStageObjectKind(kind)) {
+			return null;
+		}
+		String ref = stringParam(params.get(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_REF));
+		return kind == CameraSubjectKind.ANIMATED_TARGET
+			? CameraSubject.animatedTarget(ref)
+			: CameraSubject.stageObject(ref);
+	}
+
 	private static void collectAutoMapSettingsRefs(@Nullable Set<String> ids, List<StageObjectReference> out) {
 		AutoMapSettings settings = AutoMapSettingsStore.current();
 		for (String target : settings.getTargetObjectIds()) {
@@ -544,6 +647,39 @@ public final class StageObjectReferenceService {
 				}
 				Map<String, Object> previous = new LinkedHashMap<>(event.getParameters());
 				patches.add(new CameraSegmentPatch(clip.getId(), event.getId(), previous));
+				CameraSubject rewritten = rewriteSubject(follow, fromIds, toId);
+				Map<String, Object> next = new LinkedHashMap<>(previous);
+				next.put(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_KIND, rewritten.kind().name());
+				if (rewritten.refId().isBlank()) {
+					next.remove(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_REF);
+				} else {
+					next.put(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_REF, rewritten.refId());
+				}
+				event.setParameters(next);
+			}
+		}
+		return patches;
+	}
+
+	private static List<GlobalEventPatch> mutateGlobalEvents(
+		@Nullable Timeline timeline,
+		Set<String> fromIds,
+		@Nullable String toId
+	) {
+		if (timeline == null) return List.of();
+		Track track = timeline.getTrack(Timeline.TRACK_ID_GLOBAL);
+		if (track == null) return List.of();
+		List<GlobalEventPatch> patches = new ArrayList<>();
+		for (Clip clip : track.getClips()) {
+			if (clip == null) continue;
+			for (TimelineEvent event : clip.getEvents()) {
+				if (event == null || event.getType() != EventType.GLOBAL) continue;
+				CameraSubject follow = parseFollowSubject(event.getParameters());
+				if (follow == null || !isStageObjectKind(follow.kind()) || !fromIds.contains(follow.refId())) {
+					continue;
+				}
+				Map<String, Object> previous = new LinkedHashMap<>(event.getParameters());
+				patches.add(new GlobalEventPatch(clip.getId(), event.getId(), previous));
 				CameraSubject rewritten = rewriteSubject(follow, fromIds, toId);
 				Map<String, Object> next = new LinkedHashMap<>(previous);
 				next.put(CameraSegmentSemantics.KEY_FOLLOW_SUBJECT_KIND, rewritten.kind().name());
@@ -857,6 +993,21 @@ public final class StageObjectReferenceService {
 		Map<String, Object> parameters
 	) {
 		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		if (track == null) return;
+		Clip clip = track.getClip(clipId);
+		if (clip == null) return;
+		TimelineEvent event = clip.getEvent(eventId);
+		if (event == null) return;
+		event.setParameters(parameters);
+	}
+
+	private static void applyGlobalEventParams(
+		Timeline timeline,
+		String clipId,
+		String eventId,
+		Map<String, Object> parameters
+	) {
+		Track track = timeline.getTrack(Timeline.TRACK_ID_GLOBAL);
 		if (track == null) return;
 		Clip clip = track.getClip(clipId);
 		if (clip == null) return;

@@ -63,11 +63,23 @@ public final class AudioAnalysisPanelPresenter {
 	 * 分析完成后自动回填 beatmap / MusicStructure（含 protected section merge）。
 	 */
 	public String clearCacheAndReanalyze(AudioAsset asset, AudioAnalysisMode mode) {
-		String result = assets().clearCacheAndReanalyze(asset, mode);
-		if (markTimelineAwaitingIfActive(asset)) {
-			return result + " " + BBTexts.get("beatblock.audio.reanalyze_will_apply_timeline");
+		return clearCacheAndReanalyzeResult(asset, mode).messageOrEmpty();
+	}
+
+	/**
+	 * 结构化版本的清缓存并重解析，供 UI 直接按 {@link PresenterResult#ok()} 展示提示样式。
+	 */
+	public PresenterResult clearCacheAndReanalyzeResult(AudioAsset asset, AudioAnalysisMode mode) {
+		AudioAssetManager.ReanalyzeResult result = assets().clearCacheAndReanalyzeResult(asset, mode);
+		if (!result.ok()) {
+			return PresenterResult.failure(result.message());
 		}
-		return result;
+		if (markTimelineAwaitingIfActive(asset)) {
+			return PresenterResult.success(
+				result.message() + " " + BBTexts.get("beatblock.audio.reanalyze_will_apply_timeline")
+			);
+		}
+		return PresenterResult.success(result.message());
 	}
 
 	/**

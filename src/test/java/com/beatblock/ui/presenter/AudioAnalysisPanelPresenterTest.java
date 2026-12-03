@@ -163,9 +163,20 @@ class AudioAnalysisPanelPresenterTest {
 		AudioAsset other = completedAsset(temp.resolve("other.wav"));
 
 		assertTrue(presenter.applyToTimeline(onTimeline).ok());
-		presenter.clearCacheAndReanalyze(other, AudioAnalysisMode.BASIC);
+		PresenterResult unrelated = presenter.clearCacheAndReanalyzeResult(other, AudioAnalysisMode.BASIC);
+		assertTrue(unrelated.ok());
 
 		assertNull(context.timeline().getMetadata("awaitingAnalyzedBeatmap"));
+	}
+
+	@Test
+	void clearCacheAndReanalyzeResultReturnsFailureForInvalidAsset() {
+		BeatBlockContext context = BeatBlock.getContext();
+		AudioAnalysisPanelPresenter presenter = new AudioAnalysisPanelPresenter(() -> context);
+
+		PresenterResult result = presenter.clearCacheAndReanalyzeResult(null, AudioAnalysisMode.BASIC);
+		assertFalse(result.ok());
+		assertEquals(BBTexts.get("beatblock.audio.invalid_asset"), result.messageOrEmpty());
 	}
 
 	@Test

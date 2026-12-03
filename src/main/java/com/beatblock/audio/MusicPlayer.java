@@ -4,6 +4,7 @@ import com.beatblock.audio.playback.JavaSoundMixerSupport;
 import com.beatblock.audio.playback.OpenAlMusicBackend;
 import com.beatblock.audio.playback.StreamMusicBackend;
 import com.beatblock.timeline.IAudioPlayer;
+import com.beatblock.ui.i18n.BBTexts;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -246,7 +247,7 @@ public class MusicPlayer implements IAudioPlayer {
 	/** Queue project-embedded audio, confined to the owning project's real directory. */
 	public synchronized boolean loadEmbeddedAudio(@Nullable String path, @Nullable Path projectRoot) {
 		if (projectRoot == null) {
-			lastLoadError = "工程音频目录不可用";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.project_dir_unavailable");
 			return false;
 		}
 		return requestLoad(path, projectRoot);
@@ -267,7 +268,7 @@ public class MusicPlayer implements IAudioPlayer {
 	public synchronized boolean commitPreparedAudio(@Nullable PreparedAudio audio) {
 		cancelPendingLoad();
 		if (audio == null || audio.sizeBytes() == 0) {
-			lastLoadError = "音频准备结果为空";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.empty_prepared");
 			return false;
 		}
 		try {
@@ -284,7 +285,7 @@ public class MusicPlayer implements IAudioPlayer {
 				loadedAudioPath, String.format("%.3f", durationSeconds));
 			return true;
 		} catch (Throwable error) {
-			lastLoadError = "音频绑定失败: " + error.getMessage();
+			lastLoadError = formatError("beatblock.audio.player.error.bind_failed", error.getMessage());
 			LOGGER.warn("BeatBlock MusicPlayer: failed to install prepared audio path={} reason={}",
 				audio.path(), error.toString());
 			return false;
@@ -322,14 +323,14 @@ public class MusicPlayer implements IAudioPlayer {
 
 	private boolean requestLoad(@Nullable String path, @Nullable Path projectRoot) {
 		if (path == null || path.isBlank()) {
-			lastLoadError = "未提供音频路径";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.missing_path");
 			return false;
 		}
 		Path lexical = projectRoot != null
 			? AudioPathPolicy.resolveEmbeddedLexical(path, projectRoot)
 			: AudioPathPolicy.resolveImportLexical(path);
 		if (lexical == null) {
-			lastLoadError = "非法或不受支持的本地音频路径: " + path;
+			lastLoadError = formatError("beatblock.audio.player.error.unsupported_path", path);
 			return false;
 		}
 		if (isAudioReadyOrPending(path, projectRoot)) {
@@ -362,7 +363,7 @@ public class MusicPlayer implements IAudioPlayer {
 			try {
 				installPreparedAudio(audio);
 			} catch (Throwable error) {
-				lastLoadError = "音频绑定失败: " + error.getMessage();
+				lastLoadError = formatError("beatblock.audio.player.error.bind_failed", error.getMessage());
 				failedRequestKey = requestKey;
 				if (!hasPlaybackBackend()) playing = false;
 				LOGGER.warn("BeatBlock MusicPlayer: failed to install prepared audio path={} reason={}",
@@ -548,7 +549,7 @@ public class MusicPlayer implements IAudioPlayer {
 			return false;
 		}
 		if (loadedAudioPath == null) {
-			lastLoadError = "未加载音频文件";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.no_audio_loaded");
 			return false;
 		}
 		StringBuilder error = new StringBuilder();
@@ -563,7 +564,7 @@ public class MusicPlayer implements IAudioPlayer {
 		PreparedAudio audio = preparedAudio;
 		if (audio == null) {
 			openAlBackend.close();
-			lastLoadError = "OpenAL 设备重建后无法恢复：未保留已解码音频";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.openal_recover_no_pcm");
 			return false;
 		}
 		recoveringOpenAl = true;
@@ -580,7 +581,7 @@ public class MusicPlayer implements IAudioPlayer {
 			LOGGER.info("BeatBlock MusicPlayer: OpenAL backend rebuilt successfully path={}", audio.path());
 			return true;
 		} catch (Throwable error) {
-			lastLoadError = "OpenAL 设备重建失败: " + error.getMessage();
+			lastLoadError = formatError("beatblock.audio.player.error.openal_rebuild_failed", error.getMessage());
 			playing = false;
 			LOGGER.warn("BeatBlock MusicPlayer: OpenAL backend rebuild failed path={} reason={}",
 				audio.path(), error.toString());
@@ -637,7 +638,7 @@ public class MusicPlayer implements IAudioPlayer {
 
 	private boolean startStreamPlayback() {
 		if (loadedAudioPath == null) {
-			lastLoadError = "未加载音频文件";
+			lastLoadError = BBTexts.get("beatblock.audio.player.error.no_audio_loaded");
 			return false;
 		}
 		StringBuilder error = new StringBuilder();
@@ -646,5 +647,10 @@ public class MusicPlayer implements IAudioPlayer {
 			lastLoadError = error.toString();
 		}
 		return started;
+	}
+
+	private static String formatError(String key, @Nullable String detail) {
+		String prefix = BBTexts.get(key);
+		return detail == null || detail.isBlank() ? prefix : prefix + ": " + detail;
 	}
 }

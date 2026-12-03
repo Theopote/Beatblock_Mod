@@ -240,4 +240,71 @@ class StageObjectReferenceServiceTest {
 			outcome.result().messageOrEmpty()
 		);
 	}
+
+	@Test
+	void findClearRemapAndRestoreGlobalVfxParticleReferences() {
+		BuildLayer layer = layerManager.createFromSelection("ParticleAnchor", List.of(new BlockPos(5, 64, 5)));
+		assertNotNull(layer);
+		String stageId = layer.getStageObjectId();
+		String newId = "stage-merged";
+
+		var burst = new com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst(
+			"Spark",
+			"minecraft:end_rod",
+			5.5, 64.5, 5.5,
+			24, 0.5, 0.04,
+			com.beatblock.automap.camera.CameraSubjectKind.STAGE_OBJECT,
+			stageId
+		);
+		Track globalTrack = timeline.getTrack(Timeline.TRACK_ID_GLOBAL);
+		assertNotNull(globalTrack);
+		Clip clip = new Clip("vfx-clip", 2.0, 4.0);
+		TimelineEvent ev = new TimelineEvent(
+			"vfx-ev",
+			2.5,
+			EventType.GLOBAL,
+			com.beatblock.timeline.playback.GlobalEventPayloadCodec.encode(burst)
+		);
+		clip.addEvent(ev);
+		globalTrack.addClip(clip);
+
+		var summary = StageObjectReferenceService.find(timeline, Set.of(stageId));
+		assertEquals(1, summary.countOf(StageObjectReferenceService.ReferenceType.GLOBAL_VFX_PARTICLE));
+		assertTrue(StageObjectReferenceService.collectReferencedStageObjectIds(timeline).contains(stageId));
+
+		// Deleting without clearReferences must be blocked
+		var blocked = presenter.deleteLayer(layer.getId(), false);
+		assertFalse(blocked.result().ok());
+		assertEquals(1, blocked.blockedReferences().countOf(StageObjectReferenceService.ReferenceType.GLOBAL_VFX_PARTICLE));
+
+		// Remap rewrites followSubjectRef and restores cleanly
+		var remap = StageObjectReferenceService.remap(timeline, Set.of(stageId), newId);
+		assertFalse(remap.isEmpty());
+		assertEquals(1, remap.globalEventPatches().size());
+		var remappedPayload = com.beatblock.timeline.playback.GlobalEventPayloadCodec.decode(ev.getParameters());
+		assertTrue(remappedPayload instanceof com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst);
+		var remappedBurst = (com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst) remappedPayload;
+		assertEquals(com.beatblock.automap.camera.CameraSubjectKind.STAGE_OBJECT, remappedBurst.followSubjectKind());
+		assertEquals(newId, remappedBurst.followSubjectRef());
+
+		StageObjectReferenceService.restore(timeline, remap);
+		var restoredBurst = (com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst)
+			com.beatblock.timeline.playback.GlobalEventPayloadCodec.decode(ev.getParameters());
+		assertEquals(stageId, restoredBurst.followSubjectRef());
+
+		// Clear falls back to ALL_STAGE_OBJECTS without dangling ref, and restores on undo
+		var cleared = StageObjectReferenceService.clear(timeline, Set.of(stageId));
+		assertFalse(cleared.isEmpty());
+		var clearedBurst = (com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst)
+			com.beatblock.timeline.playback.GlobalEventPayloadCodec.decode(ev.getParameters());
+		assertEquals(com.beatblock.automap.camera.CameraSubjectKind.ALL_STAGE_OBJECTS, clearedBurst.followSubjectKind());
+		assertEquals("", clearedBurst.followSubjectRef());
+		assertTrue(StageObjectReferenceService.find(timeline, Set.of(stageId)).isEmpty());
+
+		StageObjectReferenceService.restore(timeline, cleared);
+		var undoneBurst = (com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst)
+			com.beatblock.timeline.playback.GlobalEventPayloadCodec.decode(ev.getParameters());
+		assertEquals(com.beatblock.automap.camera.CameraSubjectKind.STAGE_OBJECT, undoneBurst.followSubjectKind());
+		assertEquals(stageId, undoneBurst.followSubjectRef());
+	}
 }

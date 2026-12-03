@@ -740,6 +740,7 @@ public class LayerPanel {
 			case AUTOMAP_FEATURE_TARGET -> BBTexts.get("beatblock.layer.reference.automap_feature_target");
 			case CAMERA_PHRASE -> BBTexts.get("beatblock.layer.reference.camera_phrase");
 			case VFX_TARGET -> BBTexts.get("beatblock.layer.reference.vfx_target");
+			case GLOBAL_VFX_PARTICLE -> BBTexts.get("beatblock.layer.reference.global_vfx_particle");
 			case CAMERA_SEGMENT -> BBTexts.get("beatblock.layer.reference.camera_segment");
 			case AUTOMAP_SETTINGS -> BBTexts.get("beatblock.layer.reference.automap_settings");
 		};

@@ -192,6 +192,13 @@ public final class AudioAssetManager {
 		assets.removeIf(a -> id.equals(a.getId()));
 	}
 
+	/** 结构化重分析结果，避免 UI 依赖本地化文案子串判断成败。 */
+	public record ReanalyzeResult(boolean ok, String message) {
+		public ReanalyzeResult {
+			message = message != null ? message : "";
+		}
+	}
+
 	/**
 	 * 删除当前音频对应的 basic/demucs 缓存后重新分析。
 	 *
@@ -202,15 +209,19 @@ public final class AudioAssetManager {
 		AudioAnalysisMode mode = analyzer != null && analyzer.isUseDemucs()
 			? AudioAnalysisMode.DEMUCS
 			: AudioAnalysisMode.BASIC;
-		return clearCacheAndReanalyze(asset, mode);
+		return clearCacheAndReanalyzeResult(asset, mode).message();
 	}
 
 	public String clearCacheAndReanalyze(AudioAsset asset, AudioAnalysisMode mode) {
-		if (asset == null) return BBTexts.get("beatblock.audio.invalid_asset");
+		return clearCacheAndReanalyzeResult(asset, mode).message();
+	}
+
+	public ReanalyzeResult clearCacheAndReanalyzeResult(AudioAsset asset, AudioAnalysisMode mode) {
+		if (asset == null) return new ReanalyzeResult(false, BBTexts.get("beatblock.audio.invalid_asset"));
 		Path assetPath = asset.getPath();
-		if (assetPath == null) return BBTexts.get("beatblock.audio.invalid_asset");
+		if (assetPath == null) return new ReanalyzeResult(false, BBTexts.get("beatblock.audio.invalid_asset"));
 		AudioAnalysisService service = externalAnalyzer();
-		if (service == null) return BBTexts.get("beatblock.audio.analyzer_uninitialized");
+		if (service == null) return new ReanalyzeResult(false, BBTexts.get("beatblock.audio.analyzer_uninitialized"));
 
 		String assetId = asset.getId();
 		service.cancelAnalysis(assetId);
@@ -225,7 +236,7 @@ public final class AudioAssetManager {
 		AudioAnalysisMode resolvedMode = mode != null ? mode : AudioAnalysisMode.BASIC;
 		int removed = service.clearAllAnalysisCacheForAudio(assetPath);
 		startAnalysis(asset, resolvedMode);
-		return BBTexts.get("beatblock.audio.cache_cleared_reanalyze", removed, resolvedMode.label());
+		return new ReanalyzeResult(true, BBTexts.get("beatblock.audio.cache_cleared_reanalyze", removed, resolvedMode.label()));
 	}
 
 	public int getQueuePosition(String assetId) {
