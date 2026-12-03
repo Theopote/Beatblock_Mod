@@ -12,12 +12,13 @@ import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.PlaybackEngine;
-import com.beatblock.timeline.playback.StageStateResolver;
 import com.beatblock.timeline.playback.TimelineCompilationException;
 import com.beatblock.timeline.playback.TimelineCompiler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.Map;
 
@@ -62,11 +63,16 @@ public final class ExportPlaybackBridge {
 		void tickExportReconstruction(double timeSeconds, @Nullable World world);
 
 		void syncStageEventsFormal(double timeSeconds);
+
+		Map<String, String> lastAppliedStageLabels();
 	}
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(ExportPlaybackBridge.class);
 
 	private final Host host;
 	private volatile boolean isolated;
 	private @Nullable ExportPresentationSnapshot activeSnapshot;
+	private volatile ExportStageStateApplier.@Nullable ApplyVerification lastApplyVerification;
 
 	public ExportPlaybackBridge(Host host) {
 		this.host = host;
@@ -164,22 +170,49 @@ public final class ExportPlaybackBridge {
 		}
 	}
 
+	public ExportStageStateApplier.@Nullable ApplyVerification lastApplyVerification() {
+		return lastApplyVerification;
+	}
+
 	public void prepareFrameFromSnapshot(@Nullable CompiledTimelineSnapshot snapshot, double timeSeconds) {
 		ClientThreadGuard.assertClientThread();
 		if (snapshot == null) {
 			prepareFrame(timeSeconds);
 			return;
 		}
+		prepareFrameFromState(snapshot, ExportStageStateApplier.synthesizeFrameState(snapshot, timeSeconds));
+	}
+
+	/**
+	 * 直接消费权威 {@link VideoExportFrameState} 驱动单帧舞台应用：
+	 * 复用已采样的 {@code requiredBuildBlockPositions}（不重复调用 {@code StageStateResolver}），
+	 * 并在重建后核验实际应用的非瞬态舞台标签与 {@code frameState.stageState()} 零偏差。
+	 */
+	public void prepareFrameFromState(
+		@Nullable CompiledTimelineSnapshot snapshot,
+		VideoExportFrameState frameState
+	) {
+		ClientThreadGuard.assertClientThread();
+		if (frameState == null) {
+			throw new IllegalArgumentException("frameState must not be null");
+		}
+		if (snapshot == null) {
+			prepareFrame(frameState.timelineTimeSeconds());
+			return;
+		}
+		ExportStageStateApplier.ApplyPlan plan = ExportStageStateApplier.plan(snapshot, frameState);
+		double timeSeconds = plan.timelineTimeSeconds();
 		prepareFrameCommon(timeSeconds);
 		host.setCompiledPlayback(snapshot);
 		host.playbackEngine().load(snapshot);
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
+		int preloadedBlocks = 0;
 		if (world != null) {
-			var resolved = StageStateResolver.resolve(snapshot, timeSeconds);
+			preloadedBlocks = plan.requiredBuildBlockPositions().size();
 			ExportChunkPreloader.ensureChunksLoadedAndAwait(
 				world,
-				resolved.requiredBuildBlockPositions(),
+				plan.requiredBuildBlockPositions(),
 				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
 			);
 			host.tickExportReconstruction(timeSeconds, world);
@@ -194,6 +227,21 @@ public final class ExportPlaybackBridge {
 				}
 				engine.tick(timeSeconds, null, WorldMutationSink.NO_OP);
 			}
+		}
+		ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
+			snapshot,
+			frameState,
+			host.lastAppliedStageLabels(),
+			preloadedBlocks
+		);
+		lastApplyVerification = verification;
+		if (!verification.aligned()) {
+			LOGGER.warn(
+				"Export stage apply digest mismatch at frame {} (t={}s): {}",
+				frameState.frameIndex(),
+				timeSeconds,
+				verification.mismatchDetail()
+			);
 		}
 	}
 

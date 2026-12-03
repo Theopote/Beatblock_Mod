@@ -115,5 +115,35 @@ class BeatBlockClientDriverTest {
 		var compiled = BeatBlockClientDriver.compiledPlaybackForTests();
 		assertEquals(1, compiled.stageEvents().size());
 		assertEquals("Pulse", compiled.stageEvents().getFirst().getAnimationTypeId());
+		var verification = BeatBlockClientDriver.lastExportApplyVerificationForTests();
+		assertTrue(verification != null && verification.aligned());
+	}
+
+	@Test
+	void prepareExportFrameFromStateDirectlyAlignsWithSampledDigest() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "Stage", List.of(new BlockPos(0, 64, 0))));
+		context = BeatBlockContext.builder()
+			.timeline(timeline)
+			.timelineEditor(editor)
+			.musicPlayer(musicPlayer)
+			.blockAnimationEngine(engine)
+			.build();
+		BeatBlockClientDriver.install(() -> context);
+
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"frozen", 1.0, 1.0, "Pulse", "stage", 1f, Map.of(
+				"animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+		var frozen = TimelineCompiler.compile(timeline, engine, null);
+		var settings = new com.beatblock.video.VideoExportSettings(
+			java.nio.file.Path.of("out/driver-state.mp4"), 1920, 1080, 60, 0.0, 12.0, false);
+		var frameState = com.beatblock.client.export.VideoExportFrameSampler.sample(frozen, settings, 600);
+
+		BeatBlockClientDriver.prepareExportFrameFromState(frozen, frameState);
+
+		var verification = BeatBlockClientDriver.lastExportApplyVerificationForTests();
+		assertTrue(verification != null && verification.aligned(), "stage apply must match frameState digest");
+		assertEquals(frameState.stageState().stageStates(), verification.appliedStageLabels());
 	}
 }

@@ -10,10 +10,15 @@ import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.CompileResult;
 import com.beatblock.timeline.playback.PerformanceCheckController;
 import com.beatblock.timeline.playback.PlaybackEngine;
+import com.beatblock.timeline.playback.PlaybackSemantics;
+import com.beatblock.timeline.playback.PlaybackStateDigest;
 import com.beatblock.timeline.playback.SeekMode;
 import com.beatblock.timeline.playback.TimelineCompilationException;
 import com.beatblock.timeline.playback.TimelineCompiler;
 import org.jspecify.annotations.Nullable;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Formal / preview compiled playback: owns dual {@link PlaybackEngine} instances and
@@ -58,6 +63,7 @@ public final class StagePlaybackCoordinator {
 	private final Host host;
 	private final PlaybackEngine formalEngine = new PlaybackEngine();
 	private final PlaybackEngine previewEngine = new PlaybackEngine();
+	private final Map<String, String> appliedFormalStageLabels = new LinkedHashMap<>();
 	private @Nullable CompiledTimelineSnapshot formalProgram;
 	private @Nullable CompiledTimelineSnapshot previewProgram;
 	private volatile double lastStageEventTime;
@@ -92,6 +98,11 @@ public final class StagePlaybackCoordinator {
 		return formalEngine.scheduledStageCount();
 	}
 
+	/** 最近一次正式播放/导出重建实际派发的非瞬态舞台目标状态标签（用于与 {@link PlaybackStateDigest} 核验）。 */
+	public Map<String, String> lastAppliedStageLabels() {
+		return Map.copyOf(appliedFormalStageLabels);
+	}
+
 	/** Compile live Timeline into formal program and load (start driving). */
 	public void compileAndLoadFormal(CompilePolicy policy) {
 		CompilePolicy resolved = policy != null ? policy : CompilePolicy.STRICT;
@@ -113,6 +124,7 @@ public final class StagePlaybackCoordinator {
 	public void resetFormal() {
 		formalEngine.reset();
 		formalProgram = null;
+		appliedFormalStageLabels.clear();
 	}
 
 	/**
@@ -160,6 +172,7 @@ public final class StagePlaybackCoordinator {
 			return;
 		}
 		double time = Math.max(0, currentTime);
+		appliedFormalStageLabels.clear();
 		host.clearGlobalVfxPresentation();
 		double[] referenceBeats = formalProgram.referenceBeatTimesSeconds();
 		double bpm = formalProgram.bpm();
@@ -224,6 +237,7 @@ public final class StagePlaybackCoordinator {
 	public void resetSchedulingState() {
 		lastStageEventsGeneration = -1;
 		lastStageEventTime = 0.0;
+		appliedFormalStageLabels.clear();
 		if (formalEngine.isLoaded()) {
 			formalEngine.load(formalProgram);
 		}
@@ -258,6 +272,7 @@ public final class StagePlaybackCoordinator {
 			(compiled, event) -> dispatchStageEvent(
 				event, compiled, false, referenceBeats, bpm, false);
 		if (host.isExportIsolated() || rewinding) {
+			appliedFormalStageLabels.clear();
 			formalEngine.seek(
 				currentTime,
 				SeekMode.RECONSTRUCT_STATE,
@@ -282,6 +297,12 @@ public final class StagePlaybackCoordinator {
 	) {
 		if (reconstructing) {
 			host.advanceStageMutationsTo(event.getTimeSeconds(), previewOnly);
+		}
+		if (!previewOnly && compiled != null && compiled.semantics() != PlaybackSemantics.TRANSIENT) {
+			appliedFormalStageLabels.put(
+				PlaybackStateDigest.stageTargetKey(compiled, event),
+				PlaybackStateDigest.stageStateLabel(event)
+			);
 		}
 		host.applyStageEvent(event, compiled, previewOnly, referenceBeats, bpm);
 	}

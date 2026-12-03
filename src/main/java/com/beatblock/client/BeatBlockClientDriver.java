@@ -208,6 +208,11 @@ public final class BeatBlockClientDriver {
 			public void syncStageEventsFormal(double timeSeconds) {
 				stagePlayback.sync(timeSeconds, false);
 			}
+
+			@Override
+			public Map<String, String> lastAppliedStageLabels() {
+				return stagePlayback.lastAppliedStageLabels();
+			}
 		});
 		this.stageEventDispatcher = new StageEventDispatcher(
 			new StageEventDispatcher.Host() {
@@ -517,6 +522,20 @@ public final class BeatBlockClientDriver {
 	 */
 	public static void prepareExportFrameFromSnapshot(CompiledTimelineSnapshot snapshot, double timeSeconds) {
 		requireInstance().exportBridge.prepareFrameFromSnapshot(snapshot, timeSeconds);
+	}
+
+	/**
+	 * 视频导出专用：直接消费权威 {@link com.beatblock.client.export.VideoExportFrameState} 应用舞台状态并核验 digest 对齐。
+	 */
+	public static void prepareExportFrameFromState(
+		CompiledTimelineSnapshot snapshot,
+		com.beatblock.client.export.VideoExportFrameState frameState
+	) {
+		requireInstance().exportBridge.prepareFrameFromState(snapshot, frameState);
+	}
+
+	static com.beatblock.client.export.ExportStageStateApplier.@org.jspecify.annotations.Nullable ApplyVerification lastExportApplyVerificationForTests() {
+		return instance != null ? instance.exportBridge.lastApplyVerification() : null;
 	}
 
 	/** 导出开始前捕获客户端呈现态（世界 mutation 由 scheduling reset 恢复）。 */

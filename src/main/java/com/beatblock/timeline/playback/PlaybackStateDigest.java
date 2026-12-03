@@ -38,15 +38,22 @@ public record PlaybackStateDigest(
 		return collector.digest(program, timeSeconds);
 	}
 
+	public static String stageTargetKey(CompiledStageEvent compiled, com.beatblock.timeline.TimelineAnimationEvent event) {
+		return event.getTargetObjectId().isBlank()
+			? "event:" + compiled.stableSequence()
+			: event.getTargetObjectId();
+	}
+
+	public static String stageStateLabel(com.beatblock.timeline.TimelineAnimationEvent event) {
+		return event.getActionMode().name() + ":" + event.getAnimationTypeId();
+	}
+
 	private static final class Collector {
 		private final Map<String, String> stages = new LinkedHashMap<>();
 
 		private void stage(CompiledStageEvent compiled, com.beatblock.timeline.TimelineAnimationEvent event) {
 			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) return;
-			String target = event.getTargetObjectId().isBlank()
-				? "event:" + compiled.stableSequence()
-				: event.getTargetObjectId();
-			stages.put(target, event.getActionMode().name() + ":" + event.getAnimationTypeId());
+			stages.put(stageTargetKey(compiled, event), stageStateLabel(event));
 		}
 
 		private PlaybackStateDigest digest(CompiledTimelineSnapshot program, double timeSeconds) {

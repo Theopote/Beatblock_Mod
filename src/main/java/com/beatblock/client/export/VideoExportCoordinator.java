@@ -440,8 +440,8 @@ public final class VideoExportCoordinator {
 			VideoExportFrameSampler.DEFAULT_AUDIO_SAMPLE_RATE
 		);
 		run.pendingFrameState = frameState;
-		// Stage world apply: Driver seek uses sampler time; logical digest remains frameState.stageState().
-		BeatBlockClientDriver.prepareExportFrameFromSnapshot(run.exportProgram, frameState.timelineTimeSeconds());
+		// Stage world apply directly consumes frameState (reusing resolved build blocks and verifying stageState digest).
+		BeatBlockClientDriver.prepareExportFrameFromState(run.exportProgram, frameState);
 		TimelineCameraController.getInstance().applyExportSample(frameState.camera());
 		phase = Phase.WAITING_FRAME;
 		run.pendingWarmupFrames = run.nextFrameIndex.get() == 0 ? 2 : 1;

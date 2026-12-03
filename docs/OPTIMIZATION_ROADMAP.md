@@ -228,7 +228,7 @@ pytest src/test/python
 | M4-3 | 摄像机过渡平滑性、防抖与控制器单测 | `[ ]` 待开始 | P2 |
 | M4-4 | 环境光照与预设在 Runtime / Export 过渡一致性 | `[ ]` 待开始 | P2 |
 | M5-1 | 视频导出 Range 模式（Entire/Loop/Markers/Custom）与文件夹快捷操作 | `[x]` 已完成 | P1；新增 `VideoExportRangeMode`/`VideoExportRangeResolver`、导出浏览按钮与完成打开目录 |
-| M5-2 | 导出有界异步编码队列、PBO 评估与 ETA/fps 展示 | `[ ]` 待开始 | P1 |
+| M5-2 | 导出有界异步编码队列、PBO 评估与 ETA/fps 展示 | `[x]` 已完成 | P1；新增 `AsyncVideoFramePipeline`（有界队列 4 帧封顶 + 后台 VFX 合成/pipe 写入 + 快速取消）与 `ExportThroughputTracker`（实时 fps / ETA 显示） |
 | M5-3 | 导出舞台状态直连 `VideoExportFrameState` 与 `video` 单测补全 | `[ ]` 待开始 | P2 |
 | M6-1 | 统一异步非阻塞跨平台文件选择器 | `[x]` 已完成 | P0；新增 `NativeFileDialogs`（LWJGL `tinyfd` + 后台线程 + 单飞互斥），全量接入音频/工程/导出 |
 | M6-2 | 拆解 `EventPropertiesPresenter` / `QuickStartWizard` / `MenuBarPanel` | `[ ]` 待开始 | P1 |

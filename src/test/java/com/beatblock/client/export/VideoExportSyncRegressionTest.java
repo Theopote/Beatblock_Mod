@@ -70,6 +70,12 @@ class VideoExportSyncRegressionTest {
 		ExportVfxState expectedVfx = ExportVfxState.resolve(program.globalEvents(), TIMELINE_TIME);
 		assertEquals(expectedVfx, frame.vfxState());
 		assertEquals("tint=Chorus Tint;flash=Pre-Drop Flash", frame.vfxState().fingerprint());
+
+		assertNotNull(frame.resolvedStage(), "frame sampler must retain authoritative ResolvedStageState");
+		ExportStageStateApplier.ApplyPlan applyPlan = ExportStageStateApplier.plan(program, frame);
+		assertTrue(applyPlan.reusedResolvedStage(), "stage applier must reuse sampled ResolvedStageState");
+		assertEquals(frame.stageState(), applyPlan.expectedDigest());
+		assertEquals(frame.requiredBuildBlockPositions(), applyPlan.requiredBuildBlockPositions());
 	}
 
 	@Test

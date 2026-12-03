@@ -63,7 +63,8 @@ public final class VideoExportFrameSampler {
 			audioSourceTime,
 			camera,
 			stage.toPlaybackDigest(),
-			stage.vfxState()
+			stage.vfxState(),
+			stage
 		);
 	}
 }
