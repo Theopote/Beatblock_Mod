@@ -51,7 +51,7 @@ public final class UiPreferences {
 	}
 
 	/** Test-only reset of in-memory state. */
-	static void resetForTests() {
+	public static void resetForTests() {
 		theme = UiTheme.DARK;
 		shortcuts.clear();
 		pythonSetupAcknowledged = false;
