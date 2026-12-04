@@ -64,22 +64,87 @@ public final class TimelineCameraController {
 
 	public void onTimelineUiClosed() {
 		stopKeyframePreview();
+		CameraCollisionAdjuster.resetDamping();
 		CameraRuntime.getInstance().reset();
 		LOGGER.debug("[TimelineCameraController] UI 关闭，释放摄像机控制权");
 	}
+
+	boolean isPreviewingKeyframe() {
+		synchronized (stateLock) {
+			return previewingKeyframe;
+		}
+	}
+
+	void resetForTests() {
+		synchronized (stateLock) {
+			contextSource = BeatBlock::getContext;
+			previewingKeyframe = false;
+			keyframeSample = null;
+			keyframePreviewFrames = 0;
+			lastUpdateNanoTime = 0L;
+		}
+		CameraCollisionAdjuster.resetDamping();
+		CameraRuntime.getInstance().reset();
+	}
+
+	/**
+	 * Decoupled camera runtime sink so {@link TimelineCameraController}'s ownership state machine
+	 * can be unit-tested without {@link MinecraftClient}.
+	 */
+	interface CameraTargetSink {
+		boolean isTimelineOwner();
+		void takeTimelineOwnership();
+		void releaseTimelineOwnership();
+		void applyTimelineSample(TimelineCameraEvaluator.CameraSample sample);
+		void tickPlayerLerp(float deltaSeconds);
+	}
+
+	private static final CameraTargetSink RUNTIME_SINK = new CameraTargetSink() {
+		@Override
+		public boolean isTimelineOwner() {
+			return CameraRuntime.getInstance().isTimelineOwner();
+		}
+
+		@Override
+		public void takeTimelineOwnership() {
+			CameraRuntime.getInstance().setOwner(CameraRuntime.Owner.TIMELINE);
+		}
+
+		@Override
+		public void releaseTimelineOwnership() {
+			CameraRuntime runtime = CameraRuntime.getInstance();
+			runtime.cancelPlayerLerp();
+			runtime.setOwner(CameraRuntime.Owner.PLAYER);
+		}
+
+		@Override
+		public void applyTimelineSample(TimelineCameraEvaluator.CameraSample sample) {
+			CameraRuntime.getInstance().applyTimelineSample(sample);
+		}
+
+		@Override
+		public void tickPlayerLerp(float deltaSeconds) {
+			CameraRuntime.getInstance().tickPlayerLerp(deltaSeconds);
+		}
+	};
 
 	/**
 	 * 视频导出：应用 {@link com.beatblock.client.export.VideoExportFrameSampler} 已采样的镜头。
 	 * 生产链不应再独立 evaluate，以免与 FrameSampler 漂移。
 	 */
 	public void applyExportSample(TimelineCameraEvaluator.CameraSample sample) {
-		CameraRuntime runtime = CameraRuntime.getInstance();
+		applyExportSample(sample, RUNTIME_SINK);
+	}
+
+	void applyExportSample(TimelineCameraEvaluator.CameraSample sample, CameraTargetSink sink) {
 		if (!CameraOwnershipPolicy.shouldTakeOwnership(false, false, true, sample != null)) {
-			if (runtime.isTimelineOwner()) runtime.setOwner(CameraRuntime.Owner.PLAYER);
+			if (sink.isTimelineOwner()) sink.releaseTimelineOwnership();
 			return;
 		}
-		runtime.setOwner(CameraRuntime.Owner.TIMELINE);
-		runtime.applyTimelineSample(sample);
+		if (!sink.isTimelineOwner()) {
+			sink.takeTimelineOwnership();
+		}
+		sink.applyTimelineSample(sample);
 	}
 
 	/** 在指定时间采样镜头并应用到 CameraRuntime（非导出权威路径；导出请用 {@link #applyExportSample}）。 */
@@ -144,70 +209,93 @@ public final class TimelineCameraController {
 			? editor.getPlaybackSession().isPlaying()
 			: (musicPlayer != null && musicPlayer.isPlaying());
 
-		if (keyframePreviewFrames > 0 && !playing) {
-			previewingKeyframe = true;
-			keyframePreviewFrames--;
-		} else {
-			previewingKeyframe = false;
-			keyframeSample = null;
-			keyframePreviewFrames = 0;
-		}
-
-		CameraRuntime runtime = CameraRuntime.getInstance();
-
-		// Formal drive: camera comes only from CompiledTimelineSnapshot (never live document).
 		boolean formalDrive = BeatBlockClientDriver.isDriving();
-		var compiledPlayback = BeatBlockClientDriver.compiledPlayback();
+		double timeSeconds = BeatBlockClientDriver.previewTimelineTimeSeconds();
+		MinecraftClient client = MinecraftClient.getInstance();
+		Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
+		float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
+		float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
 
-		boolean hasCameraTrackClips = false;
-		if (formalDrive && compiledPlayback != null) {
-			hasCameraTrackClips = !compiledPlayback.cameraTrack().isEmpty();
-		} else if (!formalDrive && timeline != null) {
-			var track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
-			if (track != null && !track.getClips().isEmpty()) {
-				hasCameraTrackClips = true;
+		tickWithState(
+			playing,
+			formalDrive,
+			timeSeconds,
+			timeline,
+			RUNTIME_SINK,
+			anchor,
+			fallbackYaw,
+			fallbackPitch,
+			deltaSeconds
+		);
+	}
+
+	void tickWithState(
+		boolean playing,
+		boolean formalDrive,
+		double timeSeconds,
+		Timeline timeline,
+		CameraTargetSink sink,
+		Vec3d anchor,
+		float fallbackYaw,
+		float fallbackPitch,
+		float deltaSeconds
+	) {
+		synchronized (stateLock) {
+			if (keyframePreviewFrames > 0 && !playing) {
+				previewingKeyframe = true;
+				keyframePreviewFrames--;
+			} else {
+				previewingKeyframe = false;
+				keyframeSample = null;
+				keyframePreviewFrames = 0;
 			}
-		}
 
-		TimelineCameraEvaluator.CameraSample activeSample = null;
-		if (playing && hasCameraTrackClips) {
-			double timeSeconds = BeatBlockClientDriver.previewTimelineTimeSeconds();
-			MinecraftClient client = MinecraftClient.getInstance();
-			Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
-			float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
-			float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
-			if (formalDrive) {
-				activeSample = compiledPlayback != null
-					? TimelineCameraEvaluator.evaluate(
-						compiledPlayback.cameraTrack(), compiledPlayback.bpm(), timeSeconds,
-						anchor, fallbackYaw, fallbackPitch)
-					: null;
-			} else if (timeline != null) {
-				activeSample = TimelineCameraEvaluator.evaluate(
-					timeline, timeSeconds, anchor, fallbackYaw, fallbackPitch);
+			var compiledPlayback = formalDrive ? BeatBlockClientDriver.compiledPlayback() : null;
+
+			boolean hasCameraTrackClips = false;
+			if (formalDrive && compiledPlayback != null) {
+				hasCameraTrackClips = !compiledPlayback.cameraTrack().isEmpty();
+			} else if (!formalDrive && timeline != null) {
+				var track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+				if (track != null && !track.getClips().isEmpty()) {
+					hasCameraTrackClips = true;
+				}
 			}
-		} else if (previewingKeyframe) {
-			activeSample = keyframeSample;
-		}
 
-		// A camera track elsewhere on the timeline must not lock the view during
-		// gaps or before/after its clips. Ownership follows an actual sample.
-		boolean wantsTimeline = CameraOwnershipPolicy.shouldTakeOwnership(
-			playing, previewingKeyframe, false, activeSample != null);
+			TimelineCameraEvaluator.CameraSample activeSample = null;
+			if (playing && hasCameraTrackClips) {
+				if (formalDrive) {
+					activeSample = compiledPlayback != null
+						? TimelineCameraEvaluator.evaluate(
+							compiledPlayback.cameraTrack(), compiledPlayback.bpm(), timeSeconds,
+							anchor, fallbackYaw, fallbackPitch)
+						: null;
+				} else if (timeline != null) {
+					activeSample = TimelineCameraEvaluator.evaluate(
+						timeline, timeSeconds, anchor, fallbackYaw, fallbackPitch);
+				}
+			} else if (previewingKeyframe) {
+				activeSample = keyframeSample;
+			}
 
-		if (wantsTimeline && !runtime.isTimelineOwner()) {
-			runtime.setOwner(CameraRuntime.Owner.TIMELINE);
-			LOGGER.debug("[CameraController] 接管相机控制");
-		} else if (!wantsTimeline && runtime.isTimelineOwner()) {
-			runtime.cancelPlayerLerp();
-			runtime.setOwner(CameraRuntime.Owner.PLAYER);
-			LOGGER.debug("[CameraController] 恢复玩家控制");
-		}
+			// A camera track elsewhere on the timeline must not lock the view during
+			// gaps or before/after its clips. Ownership follows an actual sample.
+			boolean wantsTimeline = CameraOwnershipPolicy.shouldTakeOwnership(
+				playing, previewingKeyframe, false, activeSample != null);
 
-		if (runtime.isTimelineOwner() && activeSample != null) {
-			runtime.applyTimelineSample(activeSample);
-		} else {
-			runtime.tickPlayerLerp(deltaSeconds);
+			if (wantsTimeline && !sink.isTimelineOwner()) {
+				sink.takeTimelineOwnership();
+				LOGGER.debug("[CameraController] 接管相机控制");
+			} else if (!wantsTimeline && sink.isTimelineOwner()) {
+				sink.releaseTimelineOwnership();
+				LOGGER.debug("[CameraController] 恢复玩家控制");
+			}
+
+			if (sink.isTimelineOwner() && activeSample != null) {
+				sink.applyTimelineSample(activeSample);
+			} else {
+				sink.tickPlayerLerp(deltaSeconds);
+			}
 		}
 	}
 }

@@ -499,10 +499,15 @@ public final class TimelineCameraEvaluator {
 		return a + (b - a) * t;
 	}
 
-	/** 最短路径角度差插值，避免跨 ±180° 时绕长弧旋转。 */
-	private static float lerpAngleDeg(float a, float b, double t) {
+	/** 最短路径角度差插值，避免跨 ±180° 时绕长弧旋转，并将结果规范化至 [-180, 180)。 */
+	static float lerpAngleDeg(float a, float b, double t) {
 		float diff = ((b - a) % 360f + 540f) % 360f - 180f;
-		return a + diff * (float) t;
+		return normalizeAngleDeg(a + diff * (float) t);
+	}
+
+	static float normalizeAngleDeg(float deg) {
+		float wrapped = ((deg + 180f) % 360f + 360f) % 360f - 180f;
+		return wrapped == -0.0f ? 0.0f : wrapped;
 	}
 
 	private static double num(Map<String, Object> p, String key, double def) {
@@ -585,7 +590,7 @@ public final class TimelineCameraEvaluator {
 		);
 	}
 
-	private static CameraSample blendIncomingTransition(
+	static CameraSample blendIncomingTransition(
 		CameraShotTransition transition,
 		double clipStart,
 		double timeSeconds,
@@ -596,14 +601,14 @@ public final class TimelineCameraEvaluator {
 			return current;
 		}
 		double blendSeconds = transition.blendSeconds();
-		if (blendSeconds <= 0.0 || timeSeconds <= clipStart || timeSeconds >= clipStart + blendSeconds) {
+		if (blendSeconds <= 0.0 || timeSeconds < clipStart || timeSeconds >= clipStart + blendSeconds) {
 			return current;
 		}
 		double weight = CameraEasing.apply((timeSeconds - clipStart) / blendSeconds, CameraShotEasing.SMOOTH);
 		return new CameraSample(
-			current.position().lerp(previous.position(), 1.0 - weight),
-			lerpAngleDeg(current.yawDeg(), previous.yawDeg(), 1.0 - weight),
-			(float) lerp(current.pitchDeg(), previous.pitchDeg(), 1.0 - weight)
+			previous.position().lerp(current.position(), weight),
+			lerpAngleDeg(previous.yawDeg(), current.yawDeg(), weight),
+			(float) lerp(previous.pitchDeg(), current.pitchDeg(), weight)
 		);
 	}
 
