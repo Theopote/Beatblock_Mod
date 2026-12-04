@@ -38,6 +38,7 @@ public class MenuBarPanel {
 	private boolean showOpenProjectDialog;
 	private boolean showSaveProjectDialog;
 	private boolean showAboutDialog;
+	private boolean showShortcutsDialog;
 	private boolean showUnsavedDialog;
 	private boolean requestBindingEditorPopup;
 	private final GenerationReapplyConfirmDialog generationReapplyConfirm = new GenerationReapplyConfirmDialog();
@@ -240,6 +241,9 @@ public class MenuBarPanel {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.getting_started"));
 				}
 				ImGui.separator();
+				if (ImGui.menuItem(BBTexts.get("beatblock.menu.shortcuts"))) {
+					showShortcutsDialog = true;
+				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.about"))) {
 					showAboutDialog = true;
 				}
@@ -252,6 +256,7 @@ public class MenuBarPanel {
 		renderOpenProjectDialog();
 		renderSaveProjectDialog();
 		renderUnsavedChangesDialog();
+		renderShortcutsDialog();
 		renderAboutDialog();
 		generationReapplyConfirm.render();
 		worldWriteConfirm.render();
@@ -556,6 +561,44 @@ public class MenuBarPanel {
 			if (!projectDialogMessage.isBlank()) {
 				ImGui.spacing();
 				ImGui.textWrapped(projectDialogMessage);
+			}
+		}
+		ImGui.end();
+	}
+
+	private void renderShortcutsDialog() {
+		if (!showShortcutsDialog) return;
+		ImGui.setNextWindowSize(460, 0);
+		if (ImGui.begin(BBTexts.get("beatblock.dialog.shortcuts"), ImGuiWindowFlags.AlwaysAutoResize)) {
+			var snapshot = com.beatblock.ui.preferences.ShortcutOverviewBuilder.buildCurrent();
+			ImGui.textWrapped(BBTexts.get("beatblock.dialog.shortcuts.hint"));
+			ImGui.spacing();
+			if (snapshot.hasConflicts()) {
+				for (String err : snapshot.conflictMessages()) {
+					ImGui.textColored(1f, 0.45f, 0.45f, 1f, "⚠ " + err);
+				}
+				ImGui.spacing();
+			}
+			if (ImGui.beginChild("##shortcutsList", 0f, 260f, true)) {
+				for (var row : snapshot.rows()) {
+					ImGui.text(row.label());
+					ImGui.sameLine(260f);
+					if (row.customized()) {
+						ImGui.textColored(0.45f, 0.85f, 1f, 1f, row.currentChord());
+					} else {
+						ImGui.textDisabled(row.currentChord());
+					}
+				}
+			}
+			ImGui.endChild();
+			ImGui.spacing();
+			if (ImGui.button(BBTexts.get("beatblock.dialog.shortcuts.customize"))) {
+				showShortcutsDialog = false;
+				panels.preferences.set(true);
+			}
+			ImGui.sameLine();
+			if (ImGui.button(BBTexts.get("beatblock.common.close") + "##shortcutsClose")) {
+				showShortcutsDialog = false;
 			}
 		}
 		ImGui.end();

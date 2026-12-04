@@ -117,24 +117,27 @@ public final class PerformanceCheckDialog {
 						ImGui.sameLine();
 						ImGui.textDisabled(BBTexts.get("beatblock.performance_check.guided_fix"));
 					}
-					boolean canJump = d.hasTime() || d.eventId() != null || d.sourceLocation() != null;
+					boolean canJump = d.hasTime() || d.eventId() != null || d.trackHint() != null || d.sourceLocation() != null;
 					if (canJump) {
 						StringBuilder meta = new StringBuilder();
+						if (d.trackHint() != null) {
+							meta.append(d.trackHint());
+						}
 						if (d.eventId() != null) {
+							if (!meta.isEmpty()) {
+								meta.append(" · ");
+							}
 							meta.append(d.eventId());
 						}
 						if (d.hasTime()) {
-							if (d.eventId() != null) {
+							if (!meta.isEmpty()) {
 								meta.append(" · ");
 							}
 							meta.append(String.format("%.2fs", d.timeSeconds()));
 						}
 						ImGui.sameLine();
 						if (ImGui.smallButton(BBTexts.get("beatblock.performance_check.jump") + "##pcJump" + row)) {
-							PerformanceCheckController.requestJumpTo(
-								d.eventId(),
-								d.hasTime() ? d.timeSeconds() : 0
-							);
+							PerformanceCheckController.requestJumpTo(d);
 						}
 						if (ImGui.isItemHovered()) {
 							ImGui.setTooltip(BBTexts.get("beatblock.performance_check.jump.tooltip") + "\n" + meta);

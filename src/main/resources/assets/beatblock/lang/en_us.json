@@ -2041,5 +2041,14 @@
   "beatblock.wizard.generating.drop": "Creating drop impacts…",
   "beatblock.wizard.generating.finalize": "Finishing up…",
   "beatblock.undo.quick_start_generate": "Create first performance",
-  "beatblock.undo.smart_automap_generate": "Smart AutoMap"
+  "beatblock.undo.smart_automap_generate": "Smart AutoMap",
+  "beatblock.undo.apply_timeline_tracks": "Apply timeline tracks",
+  "beatblock.undo.create_stage_object": "Create stage object",
+  "beatblock.undo.delete_stage_object": "Delete stage object",
+  "beatblock.undo.attach_build_reveal": "Attach build reveal",
+  "beatblock.undo.copy_events": "Copy events",
+  "beatblock.menu.shortcuts": "Keyboard Shortcuts",
+  "beatblock.dialog.shortcuts": "Keyboard Shortcuts",
+  "beatblock.dialog.shortcuts.hint": "Global editor shortcuts active when the scene has focus. Highlighted entries are customized.",
+  "beatblock.dialog.shortcuts.customize": "Customize in Preferences..."
 }

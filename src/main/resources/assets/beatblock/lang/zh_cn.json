@@ -2041,5 +2041,14 @@
   "beatblock.wizard.generating.drop": "正在生成高潮冲击…",
   "beatblock.wizard.generating.finalize": "正在完成…",
   "beatblock.undo.quick_start_generate": "创建首次表演",
-  "beatblock.undo.smart_automap_generate": "Smart AutoMap 生成"
+  "beatblock.undo.smart_automap_generate": "Smart AutoMap 生成",
+  "beatblock.undo.apply_timeline_tracks": "应用时间线轨道",
+  "beatblock.undo.create_stage_object": "创建场景对象",
+  "beatblock.undo.delete_stage_object": "删除场景对象",
+  "beatblock.undo.attach_build_reveal": "附加建造揭示动画",
+  "beatblock.undo.copy_events": "复制事件",
+  "beatblock.menu.shortcuts": "快捷键总览",
+  "beatblock.dialog.shortcuts": "全局快捷键总览",
+  "beatblock.dialog.shortcuts.hint": "在场景获得焦点时生效的全局编辑器快捷键；蓝色条目表示已自定义。",
+  "beatblock.dialog.shortcuts.customize": "前往偏好设置自定义…"
 }

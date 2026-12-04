@@ -233,7 +233,7 @@ pytest src/test/python
 | M6-1 | 统一异步非阻塞跨平台文件选择器 | `[x]` 已完成 | P0；新增 `NativeFileDialogs`（LWJGL `tinyfd` + 后台线程 + 单飞互斥），全量接入音频/工程/导出 |
 | M6-2 | 拆解 `EventPropertiesPresenter`（1,369 → 334 LOC）/ `QuickStartWizardPresenter`（1,079 → 616 LOC）/ `MenuBarPanel` | `[x]` 已完成 | P1；拆出 `EditorNavigationCallbacks`（13 参构造降至 2 参）、5 个属性子 Presenter（`EventPropertiesCommitter`/`Global`/`ClipTiming`/`Camera`/`Animation`）与 `QuickStartGenerationExecutor`，零破坏兼容 |
 | M6-3 | 提升 `ui` 模块 Presenter 单元测试覆盖率（0.28 → **0.451**） | `[x]` 已完成 | P1；新增 27 个单测文件（`ui` 测试文件 42 → 69 / 153 主文件，403 项 UI 用例全绿），全面覆盖未测 Presenter、M6-2 拆分出的 5 个属性子 Presenter / `QuickStartGenerationExecutor` / `EditorNavigationCallbacks` 及偏好/快捷键/Toast/性能监控/模板存储/属性适配器 |
-| M6-4 | Validator 一键跳转定位、快捷键总览与 Undo 文案审计 | `[ ]` 待开始 | P2 |
+| M6-4 | Validator 一键跳转定位、快捷键总览与 Undo 文案审计 | `[x]` 已完成 | P2；`PerformanceCheckController`/`TimelineTransportPresenter` 升级为全轨道事件/片段/轨道联动定位选中；帮助菜单新增「快捷键总览」弹窗（`ShortcutOverviewBuilder` + 冲突高亮 + 跳转偏好）；补全 `CommandDescriptions` 7 类缺失命令与 `CompositeCommand` 自定义标签，新增 3 套单测 |
 | M7-1 | 扩展 `@NullMarked`（17.6% → ≥85%）并收紧 SpotBugs `exclude.xml` | `[ ]` 待开始 | P1 |
 | M7-2 | 清理 72 处 `@Deprecated` 与静态 `BeatBlock.getContext()` 耦合 | `[ ]` 待开始 | P1 |
 | M7-3 | 同步更新 README 与 `docs/` 文档 | `[ ]` 待开始 | P2 |

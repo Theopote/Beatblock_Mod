@@ -165,7 +165,7 @@ public final class TimelineTransportPresenter {
 	}
 
 	/**
-	 * Apply pending jump from Performance check problem list (seek + center view).
+	 * Apply pending jump from Performance check problem list (seek + center view + select event/clip/track).
 	 * Call once per UI frame while the editor is open.
 	 */
 	public void consumePerformanceCheckJump(TimelineEditor editor) {
@@ -174,17 +174,40 @@ public final class TimelineTransportPresenter {
 		}
 		Double time = PerformanceCheckController.consumePendingSeekTime();
 		String eventId = PerformanceCheckController.consumePendingSeekEventId();
-		if (time == null && eventId == null) {
+		String trackHint = PerformanceCheckController.consumePendingSeekTrackHint();
+		if (time == null && eventId == null && trackHint == null) {
 			return;
 		}
 		if (editor == null) {
 			return;
 		}
 		double seek = time != null ? time : 0;
-		// If only event id known, try resolve time from timeline
-		if (time == null && eventId != null) {
-			Timeline tl = timeline.get();
-			if (tl != null) {
+		String resolvedTrackId = trackHint;
+		String resolvedClipId = null;
+
+		Timeline tl = timeline.get();
+		if (tl != null && eventId != null && !eventId.isBlank()) {
+			boolean foundInTracks = false;
+			for (Track track : tl.getTracks()) {
+				if (track == null) continue;
+				for (Clip clip : track.getClips()) {
+					if (clip == null) continue;
+					for (TimelineEvent ev : clip.getEvents()) {
+						if (ev != null && eventId.equals(ev.getId())) {
+							if (time == null) {
+								seek = ev.getTimeSeconds();
+							}
+							resolvedTrackId = track.getId();
+							resolvedClipId = clip.getId();
+							foundInTracks = true;
+							break;
+						}
+					}
+					if (foundInTracks) break;
+				}
+				if (foundInTracks) break;
+			}
+			if (!foundInTracks && time == null) {
 				for (var ev : tl.getStageEvents()) {
 					if (ev != null && eventId.equals(ev.getEventId())) {
 						seek = ev.getTimeSeconds();
@@ -193,6 +216,7 @@ public final class TimelineTransportPresenter {
 				}
 			}
 		}
+
 		seekTo(editor, seek);
 		// Center view around jump time
 		var view = editor.getViewState();
@@ -202,10 +226,20 @@ public final class TimelineTransportPresenter {
 			view.setViewStartTimeSeconds(start);
 			view.setViewEndTimeSeconds(start + span);
 		}
-		// Select event if id present
+		// Select owning track, clip, and event so inspector & timeline highlight immediately
+		var selection = editor.getSelectionState();
 		if (eventId != null && !eventId.isBlank()) {
-			editor.getSelectionState().clearAll();
-			editor.getSelectionState().selectEvent(eventId);
+			selection.clearAll();
+			if (resolvedTrackId != null && !resolvedTrackId.isBlank()) {
+				selection.selectTrack(resolvedTrackId);
+			}
+			if (resolvedClipId != null && !resolvedClipId.isBlank()) {
+				selection.selectClip(resolvedClipId);
+			}
+			selection.selectEvent(eventId);
+		} else if (resolvedTrackId != null && !resolvedTrackId.isBlank()) {
+			selection.clearAll();
+			selection.selectTrack(resolvedTrackId);
 		}
 	}
 

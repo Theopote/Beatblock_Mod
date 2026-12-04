@@ -50,6 +50,10 @@ public final class CommandDescriptions {
 			return BBTexts.get("beatblock.undo.clear_track");
 		}
 		if (command instanceof CompositeCommand composite) {
+			String label = composite.label();
+			if (label != null && !label.isBlank()) {
+				return label;
+			}
 			return BBTexts.get("beatblock.undo.composite", composite.commandCount());
 		}
 		if (command instanceof com.beatblock.timeline.command.layer.CreateLayerCommand) {
@@ -124,6 +128,27 @@ public final class CommandDescriptions {
 		}
 		if (command instanceof ApplyEnvironmentPresetCommand preset) {
 			return BBTexts.get("beatblock.undo.apply_environment_preset", preset.presetDisplayName());
+		}
+		if (command instanceof ApplyTimelineTracksCommand) {
+			return BBTexts.get("beatblock.undo.apply_timeline_tracks");
+		}
+		if (command instanceof CreateStageObjectCommand) {
+			return BBTexts.get("beatblock.undo.create_stage_object");
+		}
+		if (command instanceof com.beatblock.timeline.command.stageobject.DeleteStageObjectCommand) {
+			return BBTexts.get("beatblock.undo.delete_stage_object");
+		}
+		if (command instanceof com.beatblock.timeline.command.layer.AttachBuildRevealCommand) {
+			return BBTexts.get("beatblock.undo.attach_build_reveal");
+		}
+		if (command instanceof CopyEventsCommand) {
+			return BBTexts.get("beatblock.undo.copy_events");
+		}
+		if (command instanceof CutEventsCommand) {
+			return BBTexts.get("beatblock.undo.cut_events");
+		}
+		if (command instanceof PasteEventsCommand) {
+			return BBTexts.get("beatblock.undo.paste_events");
 		}
 		return command.getClass().getSimpleName();
 	}

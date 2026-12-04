@@ -24,6 +24,7 @@ public final class PerformanceCheckController {
 	/** Seek request from problem list (seconds); consumed by transport/UI. */
 	private static @Nullable Double pendingSeekTimeSeconds;
 	private static @Nullable String pendingSeekEventId;
+	private static @Nullable String pendingSeekTrackHint;
 	/** Problem list filter: 0=all, 1=errors only, 2=warnings only. */
 	private static int problemFilterMode;
 
@@ -47,6 +48,7 @@ public final class PerformanceCheckController {
 		blockedPlayAction = null;
 		pendingSeekTimeSeconds = null;
 		pendingSeekEventId = null;
+		pendingSeekTrackHint = null;
 		problemFilterMode = FILTER_ALL;
 		nextCompilePolicy = CompilePolicy.STRICT;
 	}
@@ -205,12 +207,39 @@ public final class PerformanceCheckController {
 	 * Request playhead/view jump to a diagnostic location (problem list click).
 	 */
 	public static void requestJumpTo(@Nullable String eventId, double timeSeconds) {
+		requestJumpTo(eventId, timeSeconds, null);
+	}
+
+	/**
+	 * Request playhead/view jump to a diagnostic location, including optional track hint.
+	 */
+	public static void requestJumpTo(@Nullable String eventId, double timeSeconds, @Nullable String trackHint) {
 		if (!Double.isNaN(timeSeconds) && timeSeconds >= 0) {
 			pendingSeekTimeSeconds = timeSeconds;
 		} else {
 			pendingSeekTimeSeconds = null;
 		}
 		pendingSeekEventId = eventId != null && !eventId.isBlank() ? eventId : null;
+		pendingSeekTrackHint = trackHint != null && !trackHint.isBlank() ? trackHint : null;
+	}
+
+	/**
+	 * Request playhead/view jump from a {@link TimelineDiagnostic}, preserving event, time, and track hint.
+	 */
+	public static void requestJumpTo(@Nullable TimelineDiagnostic diagnostic) {
+		if (diagnostic == null) {
+			return;
+		}
+		String eventId = diagnostic.eventId();
+		if (eventId == null && diagnostic.sourceLocation() != null) {
+			eventId = diagnostic.sourceLocation().eventId();
+		}
+		String trackHint = diagnostic.trackHint();
+		if (trackHint == null && diagnostic.sourceLocation() != null) {
+			trackHint = diagnostic.sourceLocation().trackId();
+		}
+		double time = diagnostic.hasTime() ? diagnostic.timeSeconds() : Double.NaN;
+		requestJumpTo(eventId, time, trackHint);
 	}
 
 	public static @Nullable Double consumePendingSeekTime() {
@@ -225,7 +254,13 @@ public final class PerformanceCheckController {
 		return id;
 	}
 
+	public static @Nullable String consumePendingSeekTrackHint() {
+		String hint = pendingSeekTrackHint;
+		pendingSeekTrackHint = null;
+		return hint;
+	}
+
 	public static boolean hasPendingJump() {
-		return pendingSeekTimeSeconds != null || pendingSeekEventId != null;
+		return pendingSeekTimeSeconds != null || pendingSeekEventId != null || pendingSeekTrackHint != null;
 	}
 }

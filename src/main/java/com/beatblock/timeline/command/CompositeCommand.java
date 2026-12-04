@@ -13,9 +13,15 @@ import java.util.List;
 public final class CompositeCommand implements Command {
 
 	private final List<Command> commands;
+	private final @Nullable String label;
 
 	public CompositeCommand(@Nullable List<Command> commands) {
+		this(commands, null);
+	}
+
+	public CompositeCommand(@Nullable List<Command> commands, @Nullable String label) {
 		this.commands = commands != null ? List.copyOf(commands) : List.of();
+		this.label = label != null && !label.isBlank() ? label.trim() : null;
 	}
 
 	public static @NonNull CompositeCommand of(@Nullable Command... commands) {
@@ -29,6 +35,10 @@ public final class CompositeCommand implements Command {
 
 	public int commandCount() {
 		return commands.size();
+	}
+
+	public @Nullable String label() {
+		return label;
 	}
 
 	@Override
