@@ -146,4 +146,34 @@ class BeatBlockClientDriverTest {
 		assertTrue(verification != null && verification.aligned(), "stage apply must match frameState digest");
 		assertEquals(frameState.stageState().stageStates(), verification.appliedStageLabels());
 	}
+
+	@Test
+	void previewBackwardScrubReusesCompiledSnapshotWhenDocumentUnchanged() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "Stage", List.of(new BlockPos(0, 64, 0))));
+		context = BeatBlockContext.builder()
+			.timeline(timeline)
+			.timelineEditor(editor)
+			.musicPlayer(musicPlayer)
+			.blockAnimationEngine(engine)
+			.build();
+		BeatBlockClientDriver.install(() -> context);
+
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev-1", 1.0, 1.0, "Pulse", "stage", 1f, Map.of(
+				"animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+
+		TimelineCompiler.compileStats().reset();
+		BeatBlockClientDriver.syncPreviewStageForTests(5.0);
+		BeatBlockClientDriver.syncPreviewStageForTests(6.0);
+		// Backward scrub without mutating timeline should hit preview cache instead of recompiling
+		BeatBlockClientDriver.syncPreviewStageForTests(2.0);
+		BeatBlockClientDriver.syncPreviewStageForTests(1.0);
+
+		var stats = TimelineCompiler.compileStats().snapshot();
+		assertEquals(1L, stats.compileCount(), "unchanged timeline must compile only once across forward/backward scrubs");
+		assertEquals(1L, stats.cacheMisses());
+		assertEquals(3L, stats.cacheHits());
+	}
 }

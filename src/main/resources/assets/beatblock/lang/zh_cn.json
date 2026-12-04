@@ -1649,6 +1649,7 @@
   "beatblock.performance.duration": "时长：%.1f 秒",
   "beatblock.performance.manual_events": "手动动画事件：%d",
   "beatblock.performance.auto_events": "自动动画事件：%d",
+  "beatblock.performance.compile_cache": "编译：%d 次 | 最近 %.2f ms | 预览缓存命中 %.0f%%（%d/%d）",
   "beatblock.performance.engine_section": "动画引擎",
   "beatblock.performance.stage_objects": "StageObject：%d",
   "beatblock.performance.active_instances": "活跃实例：%d",

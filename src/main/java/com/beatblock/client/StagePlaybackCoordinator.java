@@ -314,20 +314,29 @@ public final class StagePlaybackCoordinator {
 	) {
 		long documentGeneration = timeline.getDocumentGeneration();
 		int stageGeneration = timeline.getStageEventsGeneration();
+		boolean documentChanged = documentGeneration != lastPreviewDocumentGeneration
+			|| stageGeneration != lastStageEventsGeneration;
 		boolean rewinding = currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
-		if (rewinding
-			|| documentGeneration != lastPreviewDocumentGeneration
-			|| stageGeneration != lastStageEventsGeneration) {
+		if (documentChanged || rewinding) {
+			CompiledTimelineSnapshot reusablePreview = !documentChanged ? previewProgram : null;
 			host.resetTimelineAnimationScheduling();
-			previewProgram = null;
+			if (reusablePreview != null) {
+				previewProgram = reusablePreview;
+				previewEngine.load(reusablePreview);
+			} else {
+				previewProgram = null;
+			}
 			lastPreviewDocumentGeneration = documentGeneration;
 		}
 
 		CompiledTimelineSnapshot playback = previewProgram;
 		if (playback == null) {
+			TimelineCompiler.compileStats().recordCacheMiss(documentGeneration);
 			playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
 			previewProgram = playback;
 			previewEngine.load(playback);
+		} else {
+			TimelineCompiler.compileStats().recordCacheHit(documentGeneration);
 		}
 
 		engine.clear();

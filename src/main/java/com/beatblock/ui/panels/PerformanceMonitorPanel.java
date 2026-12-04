@@ -36,6 +36,14 @@ public final class PerformanceMonitorPanel {
 			ImGui.text(BBTexts.get("beatblock.performance.duration", snap.timelineDurationSeconds()));
 			ImGui.text(BBTexts.get("beatblock.performance.manual_events", snap.manualAnimationEvents()));
 			ImGui.text(BBTexts.get("beatblock.performance.auto_events", snap.autoAnimationEvents()));
+			ImGui.textDisabled(BBTexts.get(
+				"beatblock.performance.compile_cache",
+				snap.compileCount(),
+				snap.lastCompileMs(),
+				snap.previewCompileCacheHitRate(),
+				snap.previewCompileCacheHits(),
+				snap.previewCompileCacheHits() + snap.previewCompileCacheMisses()
+			));
 			ImGui.spacing();
 			ImGui.textDisabled(BBTexts.get("beatblock.performance.engine_section"));
 			ImGui.text(BBTexts.get("beatblock.performance.stage_objects", snap.stageObjectCount()));

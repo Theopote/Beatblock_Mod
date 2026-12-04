@@ -20,6 +20,7 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.layer.DeleteLayerCommand;
+import com.beatblock.timeline.playback.GlobalEventPayload;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.BuildLayersPresenter;
 import net.minecraft.util.math.BlockPos;
@@ -30,13 +31,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class StageObjectReferenceServiceTest {
 
@@ -206,12 +204,13 @@ class StageObjectReferenceServiceTest {
 		assertFalse(mutation.isEmpty());
 
 		ChoreographyPlan remapped = ChoreographyPlanStore.loadPlan(timeline);
-		assertEquals(newId, remapped.stageRoles().getFirst().targetObjectId());
+        assertNotNull(remapped);
+        assertEquals(newId, remapped.stageRoles().getFirst().targetObjectId());
 		assertEquals(List.of(newId, "keep-me"), remapped.choreographyPhrases().getFirst().targets().objectIds());
-		assertEquals(newId, ChoreographyPlanStore.loadConfig(timeline).getTargetByNormalizedFeature().get("low"));
+		assertEquals(newId, Objects.requireNonNull(ChoreographyPlanStore.loadConfig(timeline)).getTargetByNormalizedFeature().get("low"));
 
 		StageObjectReferenceService.restore(timeline, mutation);
-		assertEquals(oldId, ChoreographyPlanStore.loadPlan(timeline).stageRoles().getFirst().targetObjectId());
+		assertEquals(oldId, Objects.requireNonNull(ChoreographyPlanStore.loadPlan(timeline)).stageRoles().getFirst().targetObjectId());
 	}
 
 	@Test
@@ -282,7 +281,7 @@ class StageObjectReferenceServiceTest {
 		assertFalse(remap.isEmpty());
 		assertEquals(1, remap.globalEventPatches().size());
 		var remappedPayload = com.beatblock.timeline.playback.GlobalEventPayloadCodec.decode(ev.getParameters());
-		assertTrue(remappedPayload instanceof com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst);
+        assertInstanceOf(GlobalEventPayload.ParticleBurst.class, remappedPayload);
 		var remappedBurst = (com.beatblock.timeline.playback.GlobalEventPayload.ParticleBurst) remappedPayload;
 		assertEquals(com.beatblock.automap.camera.CameraSubjectKind.STAGE_OBJECT, remappedBurst.followSubjectKind());
 		assertEquals(newId, remappedBurst.followSubjectRef());
@@ -317,7 +316,7 @@ class StageObjectReferenceServiceTest {
 			assertFalse(contributor.supportedTypes().isEmpty(), "contributor must declare at least one ReferenceType");
 			for (var type : contributor.supportedTypes()) {
 				var previous = claimed.put(type, contributor);
-				assertTrue(previous == null, "duplicate contributor for ReferenceType " + type);
+                assertNull(previous, "duplicate contributor for ReferenceType " + type);
 			}
 		}
 		for (var type : StageObjectReferenceService.ReferenceType.values()) {

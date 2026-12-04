@@ -8,6 +8,8 @@ import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.playback.TimelineCompileStats;
+import com.beatblock.timeline.playback.TimelineCompiler;
 
 import org.jspecify.annotations.Nullable;
 
@@ -73,6 +75,7 @@ public final class PerformanceMonitor {
 		int stageObjectCount = stageObjects != null ? stageObjects.getAll().size() : 0;
 		double duration = timeline != null ? timeline.getDurationSeconds() : 0.0;
 		AnimatedBlockRenderPlanner.RenderStats renderStats = BeatBlockAnimatedBlocksRenderer.getLastRenderStats();
+		TimelineCompileStats.Snapshot compileStats = TimelineCompiler.compileStats().snapshot();
 
 		return new Snapshot(
 			getFps(),
@@ -88,7 +91,12 @@ public final class PerformanceMonitor {
 			renderStats.budgetTruncated(),
 			renderStats.maxDrawBudget(),
 			stageObjectCount,
-			duration
+			duration,
+			compileStats.compileCount(),
+			compileStats.lastCompileMs(),
+			compileStats.cacheHits(),
+			compileStats.cacheMisses(),
+			compileStats.cacheHitRate()
 		);
 	}
 
@@ -106,6 +114,11 @@ public final class PerformanceMonitor {
 		int animatedBlocksTruncated,
 		int animatedBlockRenderBudget,
 		int stageObjectCount,
-		double timelineDurationSeconds
+		double timelineDurationSeconds,
+		long compileCount,
+		double lastCompileMs,
+		long previewCompileCacheHits,
+		long previewCompileCacheMisses,
+		double previewCompileCacheHitRate
 	) {}
 }

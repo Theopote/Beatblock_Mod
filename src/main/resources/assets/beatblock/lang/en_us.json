@@ -1649,6 +1649,7 @@
   "beatblock.performance.duration": "Duration: %.1f s",
   "beatblock.performance.manual_events": "Manual animation events: %d",
   "beatblock.performance.auto_events": "Auto animation events: %d",
+  "beatblock.performance.compile_cache": "Compile: %d runs | Last %.2f ms | Preview cache hit %.0f%% (%d/%d)",
   "beatblock.performance.engine_section": "Animation engine",
   "beatblock.performance.stage_objects": "Stage objects: %d",
   "beatblock.performance.active_instances": "Active instances: %d",
