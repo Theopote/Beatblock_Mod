@@ -626,7 +626,18 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		}
 		LinkedHashSet<BlockPos> merged = SelectionMerge.apply(selected, blocks, op);
 		selected.clear();
-		selected.addAll(merged);
+		if (merged.size() <= maxBlocks) {
+			selected.addAll(merged);
+		} else {
+			int added = 0;
+			for (BlockPos pos : merged) {
+				if (added >= maxBlocks) {
+					break;
+				}
+				selected.add(pos);
+				added++;
+			}
+		}
 		if (!quiet) {
 			lastMessage = SelectionFeedback.mergeAfterOperation(mode, brushShape, op, blocks.size(), selected.size());
 		}

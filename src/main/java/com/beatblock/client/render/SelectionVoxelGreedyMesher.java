@@ -1,20 +1,19 @@
 package com.beatblock.client.render;
 
-import java.util.HashMap;
-import java.util.Map;
+import com.beatblock.client.render.SelectionGreedyMeshCache.MergedQuad;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 /**
- * 将方块选区视为体素集合，对暴露表面做贪婪矩形合并后绘制半透明填充与轮廓线，
- * 减少三角面与线段数量（相对逐块立方体）。
+ * 将方块选区视为体素集合，复用 {@link SelectionGreedyMeshCache} 缓存的贪婪合并面片，
+ * 绘制半透明填充与轮廓线，避免每帧重复计算网格。
  */
 public final class SelectionVoxelGreedyMesher {
 
@@ -39,49 +38,9 @@ public final class SelectionVoxelGreedyMesher {
 		if (selected == null || selected.isEmpty()) {
 			return;
 		}
-		int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
-		int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-		for (BlockPos p : selected) {
-			int x = p.getX(), y = p.getY(), z = p.getZ();
-			minX = Math.min(minX, x);
-			minY = Math.min(minY, y);
-			minZ = Math.min(minZ, z);
-			maxX = Math.max(maxX, x);
-			maxY = Math.max(maxY, y);
-			maxZ = Math.max(maxZ, z);
-		}
-		int sx = maxX - minX + 1;
-		int sy = maxY - minY + 1;
-		int sz = maxZ - minZ + 1;
-
-		Map<Integer, boolean[][]> up = new HashMap<>();
-		Map<Integer, boolean[][]> down = new HashMap<>();
-		Map<Integer, boolean[][]> east = new HashMap<>();
-		Map<Integer, boolean[][]> west = new HashMap<>();
-		Map<Integer, boolean[][]> south = new HashMap<>();
-		Map<Integer, boolean[][]> north = new HashMap<>();
-
-		for (BlockPos p : selected) {
-			int x = p.getX(), y = p.getY(), z = p.getZ();
-			int ix = x - minX, iy = y - minY, iz = z - minZ;
-			if (!selected.contains(p.offset(Direction.UP))) {
-				markXZ(up, y + 1, ix, iz, sx, sz);
-			}
-			if (!selected.contains(p.offset(Direction.DOWN))) {
-				markXZ(down, y, ix, iz, sx, sz);
-			}
-			if (!selected.contains(p.offset(Direction.EAST))) {
-				markZY(east, x + 1, iz, iy, sz, sy);
-			}
-			if (!selected.contains(p.offset(Direction.WEST))) {
-				markZY(west, x, iz, iy, sz, sy);
-			}
-			if (!selected.contains(p.offset(Direction.SOUTH))) {
-				markXY(south, z + 1, ix, iy, sx, sy);
-			}
-			if (!selected.contains(p.offset(Direction.NORTH))) {
-				markXY(north, z, ix, iy, sx, sy);
-			}
+		List<MergedQuad> quads = SelectionGreedyMeshCache.getOrBuild(selected);
+		if (quads.isEmpty()) {
+			return;
 		}
 
 		matrices.push();
@@ -89,58 +48,24 @@ public final class SelectionVoxelGreedyMesher {
 		Matrix3f nmat = matrices.peek().getNormalMatrix();
 
 		// 先写完所有线段再写填充，避免 Immediate 模式下 LINES 与 debugFilledBox 交错导致缓冲错误
-		emitMergedFaces(up, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minX, minZ, FaceKind.UP);
-		emitMergedFaces(down, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minX, minZ, FaceKind.DOWN);
-		emitMergedZY(east, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minY, minZ, +1);
-		emitMergedZY(west, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minY, minZ, -1);
-		emitMergedXY(south, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minX, minY, +1);
-		emitMergedXY(north, cam, mat, nmat, lineBuffer, null, false, maxDistSq, outlineArgb, lineWidth,
-				fillR, fillG, fillB, fillA, minX, minY, -1);
-
+		if (lineBuffer != null) {
+			for (MergedQuad q : quads) {
+				emitCachedQuad(q, cam, mat, nmat, lineBuffer, null, false, maxDistSq,
+						outlineArgb, lineWidth, fillR, fillG, fillB, fillA);
+			}
+		}
 		if (wantFill && fillBuffer != null) {
-			emitMergedFaces(up, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minX, minZ, FaceKind.UP);
-			emitMergedFaces(down, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minX, minZ, FaceKind.DOWN);
-			emitMergedZY(east, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minY, minZ, +1);
-			emitMergedZY(west, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minY, minZ, -1);
-			emitMergedXY(south, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minX, minY, +1);
-			emitMergedXY(north, cam, mat, nmat, null, fillBuffer, true, maxDistSq, outlineArgb, lineWidth,
-					fillR, fillG, fillB, fillA, minX, minY, -1);
+			for (MergedQuad q : quads) {
+				emitCachedQuad(q, cam, mat, nmat, null, fillBuffer, true, maxDistSq,
+						outlineArgb, lineWidth, fillR, fillG, fillB, fillA);
+			}
 		}
 
 		matrices.pop();
 	}
 
-	private enum FaceKind {
-		UP, DOWN
-	}
-
-	private static void markXZ(Map<Integer, boolean[][]> map, int key, int ix, int iz, int w, int h) {
-		boolean[][] m = map.computeIfAbsent(key, k -> new boolean[w][h]);
-		m[ix][iz] = true;
-	}
-
-	private static void markZY(Map<Integer, boolean[][]> map, int key, int iz, int iy, int w, int h) {
-		boolean[][] m = map.computeIfAbsent(key, k -> new boolean[w][h]);
-		m[iz][iy] = true;
-	}
-
-	private static void markXY(Map<Integer, boolean[][]> map, int key, int ix, int iy, int w, int h) {
-		boolean[][] m = map.computeIfAbsent(key, k -> new boolean[w][h]);
-		m[ix][iy] = true;
-	}
-
-	private static void emitMergedFaces(
-			Map<Integer, boolean[][]> slices,
+	private static void emitCachedQuad(
+			MergedQuad q,
 			Vec3d cam,
 			Matrix4f mat,
 			Matrix3f nmat,
@@ -150,87 +75,42 @@ public final class SelectionVoxelGreedyMesher {
 			double maxDistSq,
 			int outlineArgb,
 			float lineWidth,
-			float fr, float fg, float fb, float fa,
-			int minX,
-			int minZ,
-			FaceKind kind) {
-		for (Map.Entry<Integer, boolean[][]> e : slices.entrySet()) {
-			int yPlane = e.getKey();
-			boolean[][] mask = e.getValue();
-			int w = mask.length;
-			int h = mask[0].length;
-			greedyMerge(mask, w, h, (i0, j0, rw, rh) -> {
-				double x0w = minX + i0;
-				double z0w = minZ + j0;
-				double x1w = minX + i0 + rw;
-				double z1w = minZ + j0 + rh;
-				double yw = yPlane + (kind == FaceKind.UP ? FACE_EPS : -FACE_EPS);
-				double cx = (x0w + x1w) * 0.5;
-				double cz = (z0w + z1w) * 0.5;
-				if (cam.squaredDistanceTo(cx, yPlane, cz) > maxDistSq) {
-					return;
-				}
-				float x0 = (float) (x0w - cam.x);
-				float x1 = (float) (x1w - cam.x);
-				float z0 = (float) (z0w - cam.z);
-				float z1 = (float) (z1w - cam.z);
-				float y = (float) (yw - cam.y);
-				float nx = 0f;
-				float ny = kind == FaceKind.UP ? 1f : -1f;
-				float nz = 0f;
+			float fr, float fg, float fb, float fa) {
+		switch (q.face()) {
+			case UP, DOWN -> {
+				boolean isUp = q.face() == net.minecraft.util.math.Direction.UP;
+				double cx = (q.u0() + q.u1()) * 0.5;
+				double cz = (q.v0() + q.v1()) * 0.5;
+				if (cam.squaredDistanceTo(cx, q.plane(), cz) > maxDistSq) return;
+				float x0 = (float) (q.u0() - cam.x);
+				float x1 = (float) (q.u1() - cam.x);
+				float z0 = (float) (q.v0() - cam.z);
+				float z1 = (float) (q.v1() - cam.z);
+				float y = (float) (q.plane() + (isUp ? FACE_EPS : -FACE_EPS) - cam.y);
+				float ny = isUp ? 1f : -1f;
 				if (wantFill && fill != null) {
-					if (kind == FaceKind.UP) {
-						emitQuad(fill, mat, nmat, x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, nx, ny, nz, fr, fg, fb, fa);
+					if (isUp) {
+						emitQuad(fill, mat, nmat, x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1, 0f, ny, 0f, fr, fg, fb, fa);
 					} else {
-						emitQuad(fill, mat, nmat, x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, nx, ny, nz, fr, fg, fb, fa);
+						emitQuad(fill, mat, nmat, x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0, 0f, ny, 0f, fr, fg, fb, fa);
 					}
 				}
 				if (lines != null) {
 					emitRectOutline(lines, mat, outlineArgb, lineWidth, x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1);
 				}
-			});
-		}
-	}
-
-	/** EAST (+1) / WEST (-1)：mask 维 (z,y)，平面 x = sliceKey。 */
-	private static void emitMergedZY(
-			Map<Integer, boolean[][]> slices,
-			Vec3d cam,
-			Matrix4f mat,
-			Matrix3f nmat,
-			VertexConsumer lines,
-			VertexConsumer fill,
-			boolean wantFill,
-			double maxDistSq,
-			int outlineArgb,
-			float lineWidth,
-			float fr, float fg, float fb, float fa,
-			int minY,
-			int minZ,
-			int xSign) {
-		for (Map.Entry<Integer, boolean[][]> e : slices.entrySet()) {
-			int xPlane = e.getKey();
-			boolean[][] mask = e.getValue();
-			int w = mask.length;
-			int h = mask[0].length;
-			float nx = xSign > 0 ? 1f : -1f;
-			float xw = xPlane + (xSign > 0 ? FACE_EPS : -FACE_EPS);
-			greedyMerge(mask, w, h, (i0, j0, rw, rh) -> {
-				double z0w = minZ + i0;
-				double y0w = minY + j0;
-				double z1w = minZ + i0 + rw;
-				double y1w = minY + j0 + rh;
-				double cx = xPlane + 0.5 * xSign;
-				double cy = (y0w + y1w) * 0.5;
-				double cz = (z0w + z1w) * 0.5;
-				if (cam.squaredDistanceTo(cx, cy, cz) > maxDistSq) {
-					return;
-				}
-				float x = (float) (xw - cam.x);
-				float z0 = (float) (z0w - cam.z);
-				float z1 = (float) (z1w - cam.z);
-				float y0 = (float) (y0w - cam.y);
-				float y1 = (float) (y1w - cam.y);
+			}
+			case EAST, WEST -> {
+				int xSign = q.face() == net.minecraft.util.math.Direction.EAST ? 1 : -1;
+				double cx = q.plane() + 0.5 * xSign;
+				double cy = (q.v0() + q.v1()) * 0.5;
+				double cz = (q.u0() + q.u1()) * 0.5;
+				if (cam.squaredDistanceTo(cx, cy, cz) > maxDistSq) return;
+				float x = (float) (q.plane() + (xSign > 0 ? FACE_EPS : -FACE_EPS) - cam.x);
+				float z0 = (float) (q.u0() - cam.z);
+				float z1 = (float) (q.u1() - cam.z);
+				float y0 = (float) (q.v0() - cam.y);
+				float y1 = (float) (q.v1() - cam.y);
+				float nx = xSign > 0 ? 1f : -1f;
 				if (wantFill && fill != null) {
 					if (xSign > 0) {
 						emitQuad(fill, mat, nmat, x, y0, z0, x, y0, z1, x, y1, z1, x, y1, z0, nx, 0f, 0f, fr, fg, fb, fa);
@@ -241,49 +121,19 @@ public final class SelectionVoxelGreedyMesher {
 				if (lines != null) {
 					emitRectOutline(lines, mat, outlineArgb, lineWidth, x, y0, z0, x, y0, z1, x, y1, z1, x, y1, z0);
 				}
-			});
-		}
-	}
-
-	/** SOUTH (+Z) / NORTH (-Z)：mask 维 (x,y)，平面 z = sliceKey。 */
-	private static void emitMergedXY(
-			Map<Integer, boolean[][]> slices,
-			Vec3d cam,
-			Matrix4f mat,
-			Matrix3f nmat,
-			VertexConsumer lines,
-			VertexConsumer fill,
-			boolean wantFill,
-			double maxDistSq,
-			int outlineArgb,
-			float lineWidth,
-			float fr, float fg, float fb, float fa,
-			int minX,
-			int minY,
-			int zSign) {
-		for (Map.Entry<Integer, boolean[][]> e : slices.entrySet()) {
-			int zPlane = e.getKey();
-			boolean[][] mask = e.getValue();
-			int w = mask.length;
-			int h = mask[0].length;
-			float nz = zSign > 0 ? 1f : -1f;
-			float zw = zPlane + (zSign > 0 ? FACE_EPS : -FACE_EPS);
-			greedyMerge(mask, w, h, (i0, j0, rw, rh) -> {
-				double x0w = minX + i0;
-				double y0w = minY + j0;
-				double x1w = minX + i0 + rw;
-				double y1w = minY + j0 + rh;
-				double cx = (x0w + x1w) * 0.5;
-				double cy = (y0w + y1w) * 0.5;
-				double cz = zPlane + 0.5 * zSign;
-				if (cam.squaredDistanceTo(cx, cy, cz) > maxDistSq) {
-					return;
-				}
-				float z = (float) (zw - cam.z);
-				float x0 = (float) (x0w - cam.x);
-				float x1 = (float) (x1w - cam.x);
-				float y0 = (float) (y0w - cam.y);
-				float y1 = (float) (y1w - cam.y);
+			}
+			case SOUTH, NORTH -> {
+				int zSign = q.face() == net.minecraft.util.math.Direction.SOUTH ? 1 : -1;
+				double cx = (q.u0() + q.u1()) * 0.5;
+				double cy = (q.v0() + q.v1()) * 0.5;
+				double cz = q.plane() + 0.5 * zSign;
+				if (cam.squaredDistanceTo(cx, cy, cz) > maxDistSq) return;
+				float z = (float) (q.plane() + (zSign > 0 ? FACE_EPS : -FACE_EPS) - cam.z);
+				float x0 = (float) (q.u0() - cam.x);
+				float x1 = (float) (q.u1() - cam.x);
+				float y0 = (float) (q.v0() - cam.y);
+				float y1 = (float) (q.v1() - cam.y);
+				float nz = zSign > 0 ? 1f : -1f;
 				if (wantFill && fill != null) {
 					if (zSign > 0) {
 						emitQuad(fill, mat, nmat, x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z, 0f, 0f, nz, fr, fg, fb, fa);
@@ -294,45 +144,6 @@ public final class SelectionVoxelGreedyMesher {
 				if (lines != null) {
 					emitRectOutline(lines, mat, outlineArgb, lineWidth, x0, y0, z, x1, y0, z, x1, y1, z, x0, y1, z);
 				}
-			});
-		}
-	}
-
-	@FunctionalInterface
-	private interface MergedRectCallback {
-		void accept(int i0, int j0, int rw, int rh);
-	}
-
-	private static void greedyMerge(boolean[][] mask, int w, int h, MergedRectCallback out) {
-		boolean[][] used = new boolean[w][h];
-		for (int j = 0; j < h; j++) {
-			for (int i = 0; i < w; i++) {
-				if (!mask[i][j] || used[i][j]) {
-					continue;
-				}
-				int rw = 0;
-				while (i + rw < w && mask[i + rw][j] && !used[i + rw][j]) {
-					rw++;
-				}
-				int rh = 1;
-				boolean grow = true;
-				while (grow && j + rh < h) {
-					for (int k = 0; k < rw; k++) {
-						if (!mask[i + k][j + rh] || used[i + k][j + rh]) {
-							grow = false;
-							break;
-						}
-					}
-					if (grow) {
-						rh++;
-					}
-				}
-				for (int jj = j; jj < j + rh; jj++) {
-					for (int ii = i; ii < i + rw; ii++) {
-						used[ii][jj] = true;
-					}
-				}
-				out.accept(i, j, rw, rh);
 			}
 		}
 	}

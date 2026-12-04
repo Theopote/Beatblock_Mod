@@ -214,7 +214,7 @@ pytest src/test/python
 | M1-1 | `BeatBlockAnimatedBlocksRenderer` 视锥剔除、零分配与预算优化 | `[x]` 已完成 | P0；新增 `AnimatedBlockRenderPlanner`、可配置预算(256–16384)、性能面板截断告警与单测 |
 | M1-2 | 拆解 `BuildLayerManager`（1,178 → 526 LOC） | `[x]` 已完成 | P1；拆出 `BuildLayerSelectionState` / `BuildLayerGroupCoordinator` / `BuildLayerWorldSyncService`，零破坏兼容 |
 | M1-3 | 清理引擎旧直写 API 与高频帧对象复用 | `[x]` 已完成 | P1；移除两处不安全客户端世界直写重载；`BlockInfluenceOrchestrator` 零分配空闲快路径 + 复写集合 |
-| M1-4 | `selection` 大选区性能与测试补强 | `[ ]` 待开始 | P2 |
+| M1-4 | `selection` 大选区性能与测试补强 | `[x]` 已完成 | P2；新增 `SelectionGreedyMeshCache`（128 位指纹缓存消除每帧重建 + 稀疏大包围盒 OOM 防护）并接入 `SelectionVoxelGreedyMesher`；修复 `BeatBlockSelectionManager.mergeBlockListIntoSelection` 未按 `maxBlocks` 封顶的隐患；新增 `SelectionGreedyMeshCacheTest` 与 `SelectionBoundarySafetyTest`（77 项全绿） |
 | M2-1 | 拆解 `TimelineInteraction`（962 → 315 LOC）交互状态机 | `[x]` 已完成 | P1；拆出 `PlayheadScrubInteraction` / `SectionBoundaryInteraction` / `TimelineContentInteraction`，消除标尺重复逻辑并补齐段落边界 Esc/失焦撤销恢复与状态机单测 |
 | M2-2 | 插件化重构 `StageObjectReferenceService`（1,088 → 306 LOC） | `[x]` 已完成 | P1；新增 `@NullMarked` `timeline.reference` 包与 7 个 `StageObjectReferenceContributor` 实现，单测强校验全部 `ReferenceType` 一一归属 |
 | M2-3 | 拆分 `TimelineCompiler`（658 → 226 LOC）子编译器与编译缓存指标 | `[x]` 已完成 | P1；拆出 `StageEventCompiler` / `CameraTrackCompiler` / `GlobalTrackCompiler` + `TimelineCompileStats`，修复预览反向擦洗重复编译并接入性能面板展示 |
