@@ -5,6 +5,7 @@ import com.beatblock.automap.choreography.ChoreographyLayer;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.automap.choreography.ChoreographyQualityEvaluator;
 import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.choreography.grammar.ChoreographyPhrase;
 import com.beatblock.automap.engine.SectionType;
@@ -81,6 +82,27 @@ class CreatorAlphaShowcaseRegressionTest {
 		assertTrue(hasHero, "showcase must include at least one HERO phrase");
 
 		assertTrue(hasManualEvent(loaded.timeline()), "showcase must keep a MANUAL origin event");
+	}
+
+	@Test
+	void showcaseMeetsChoreographyQualityMetricsGate() throws Exception {
+		Path source = GoldenProjectRegressionHarness.copyResourceTo(tempDir, FILE);
+		GoldenProjectRegressionHarness.LoadedProject loaded =
+			GoldenProjectRegressionHarness.loadProject(source);
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(loaded.timeline());
+		assertNotNull(plan);
+
+		ChoreographyQualityEvaluator.QualityReport report =
+			ChoreographyQualityEvaluator.evaluate(plan, loaded.timeline());
+		System.out.println("[Showcase Quality] " + report.formatReport());
+
+		assertTrue(report.distinctMotifCount() >= 4, "distinct motifs: " + report.formatReport());
+		assertTrue(report.heroCount() >= 1, "hero count: " + report.formatReport());
+		assertTrue(report.whitespaceRatio() > 0.0 && report.whitespaceRatio() < 0.95,
+			"whitespace ratio out of bounds: " + report.formatReport());
+		assertTrue(report.passes(ChoreographyQualityEvaluator.Thresholds.SHOWCASE_DEFAULT),
+			"Showcase failed quality gate: " + report.violations(ChoreographyQualityEvaluator.Thresholds.SHOWCASE_DEFAULT)
+				+ " | " + report.formatReport());
 	}
 
 	@Test

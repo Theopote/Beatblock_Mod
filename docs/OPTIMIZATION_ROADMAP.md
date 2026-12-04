@@ -223,8 +223,8 @@ pytest src/test/python
 | M3-2 | OpenAL 流式环形缓冲与 PCM 内存预算控制 | `[x]` 已完成 | P1；新增 `OpenAlRingStream`（4×64 KB 环形块 + `MemoryUtil.memFree` 确定性释放）全量接入 `OpenAlMusicBackend`/`StemMixer`（4 轨 DirectMemory 峰值降至 ~1.3 MB）；`AudioPreparationService` 收紧为 128 MB LRU 预算并支持 `clearCache()` |
 | M3-3 | 拆分 `PythonEnvironmentDiagnostics`（911 → 384 LOC）与 `AudioAssetManager`（624 → 295 LOC） | `[x]` 已完成 | P1；拆出 `PythonExecutableLocator`/`PythonPackageProbe`/`FfmpegProbe`/`EnvironmentReportFormatter` 与 `AudioAssetQueueCoordinator`/`AudioAssetStepMapper`/`AudioAssetPathNormalizer` 及子模块单测 |
 | M3-4 | `analyze.py` 极端音频边界测试与结构清理 | `[x]` 已完成 | P2；加固 `analyze.py` 静音/超短(<10ms)/空节拍/NumPy2 BPM/96kHz/损坏头防护；新增 `src/test/python/test_analyze_contract.py`（6 项契约测试）并接入 GitHub Actions CI |
-| M4-1 | 编舞质量量化评估器与 Showcase 审美回归提升 | `[ ]` 待开始 | P1 |
-| M4-2 | 拆解 `ChoreographyPlanEditor` 与 `ChoreographyPlanPersistence` | `[ ]` 待开始 | P1 |
+| M4-1 | 编舞质量量化评估器与 Showcase 审美回归提升 | `[x]` 已完成 | P1；新增 `ChoreographyQualityEvaluator`（留白占比/连续 Motif 重复率/Hero 稀缺度/能量加权密度相关度/镜头最短停留时长 + 0–100 综合评分与阈值门禁），已接入 `CreatorAlphaShowcaseRegressionTest` 与 `ChoreographyQualityEvaluatorTest` |
+| M4-2 | 拆解 `ChoreographyPlanEditor`（1,105 → 245 LOC）与 `ChoreographyPlanPersistence`（771 → 142 LOC） | `[x]` 已完成 | P1；拆出 `SectionPlanMutator`/`PhraseOverrideEditor`/`SpatialMotifEditService` 与 `MusicalStructureJsonCodec`/`ChoreographyPhrasesJsonCodec`，零破坏兼容，`automap.*` + `timeline.project.*` 全绿 |
 | M4-3 | 摄像机过渡平滑性、防抖与控制器单测 | `[ ]` 待开始 | P2 |
 | M4-4 | 环境光照与预设在 Runtime / Export 过渡一致性 | `[ ]` 待开始 | P2 |
 | M5-1 | 视频导出 Range 模式（Entire/Loop/Markers/Custom）与文件夹快捷操作 | `[x]` 已完成 | P1；新增 `VideoExportRangeMode`/`VideoExportRangeResolver`、导出浏览按钮与完成打开目录 |
