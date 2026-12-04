@@ -44,8 +44,8 @@ import java.util.function.Consumer;
 public final class AudioPreparationService implements AutoCloseable {
 
 	private static final int MAX_PCM_BYTES = 256 * 1024 * 1024;
-	private static final int CACHE_ENTRIES = 2;
-	private static final long CACHE_MAX_BYTES = 192L * 1024 * 1024;
+	static final int DEFAULT_CACHE_MAX_ENTRIES = 8;
+	static final long DEFAULT_CACHE_MAX_BYTES = 128L * 1024 * 1024;
 	private static final int WORKER_COUNT = 2;
 	private static final int MAX_QUEUED_REQUESTS = 64;
 	private static final int[][] FFMPEG_CANDIDATES = {
@@ -59,24 +59,40 @@ public final class AudioPreparationService implements AutoCloseable {
 
 	private static final class Holder {
 		private static final AudioPreparationService INSTANCE = new AudioPreparationService(
-			makeWorkers(), ClientThreadExecutor::run, AudioPreparationService::decodeFile, true);
+			makeWorkers(),
+			ClientThreadExecutor::run,
+			AudioPreparationService::decodeFile,
+			true,
+			DEFAULT_CACHE_MAX_ENTRIES,
+			DEFAULT_CACHE_MAX_BYTES
+		);
 	}
 
 	private final Executor workerExecutor;
 	private final Executor callbackExecutor;
 	private final Decoder decoder;
 	private final boolean cacheEnabled;
+	private final int maxCacheEntries;
+	private final long maxCacheBytes;
 	private final Map<String, PreparedAudio> cache = new LinkedHashMap<>(16, 0.75f, true);
 	private final Set<String> preloadsInFlight = ConcurrentHashMap.newKeySet();
 	private final LinkedHashSet<String> completedPreloads = new LinkedHashSet<>();
 	private long cacheBytes;
 
-	private AudioPreparationService(Executor workerExecutor, Executor callbackExecutor, Decoder decoder,
-		boolean cacheEnabled) {
+	private AudioPreparationService(
+		Executor workerExecutor,
+		Executor callbackExecutor,
+		Decoder decoder,
+		boolean cacheEnabled,
+		int maxCacheEntries,
+		long maxCacheBytes
+	) {
 		this.workerExecutor = Objects.requireNonNull(workerExecutor);
 		this.callbackExecutor = Objects.requireNonNull(callbackExecutor);
 		this.decoder = Objects.requireNonNull(decoder);
 		this.cacheEnabled = cacheEnabled;
+		this.maxCacheEntries = Math.max(1, maxCacheEntries);
+		this.maxCacheBytes = Math.max(1L, maxCacheBytes);
 	}
 
 	public static AudioPreparationService shared() {
@@ -85,7 +101,43 @@ public final class AudioPreparationService implements AutoCloseable {
 
 	/** Test seam: callers control worker execution and callback dispatch. */
 	AudioPreparationService(Executor workerExecutor, Executor callbackExecutor, Decoder decoder) {
-		this(workerExecutor, callbackExecutor, decoder, false);
+		this(workerExecutor, callbackExecutor, decoder, false, DEFAULT_CACHE_MAX_ENTRIES, DEFAULT_CACHE_MAX_BYTES);
+	}
+
+	/** Test seam with configurable LRU entry and byte budgets. */
+	AudioPreparationService(
+		Executor workerExecutor,
+		Executor callbackExecutor,
+		Decoder decoder,
+		boolean cacheEnabled,
+		int maxCacheEntries,
+		long maxCacheBytes,
+		boolean ignoredTestOverload
+	) {
+		this(workerExecutor, callbackExecutor, decoder, cacheEnabled, maxCacheEntries, maxCacheBytes);
+	}
+
+	/** Explicitly clears cached decoded PCM entries (e.g. when switching projects or unloading audio). */
+	public void clearCache() {
+		synchronized (cache) {
+			cache.clear();
+			completedPreloads.clear();
+			cacheBytes = 0L;
+		}
+	}
+
+	/** Current total bytes retained by the LRU {@link PreparedAudio} cache. */
+	public long cachedBytes() {
+		synchronized (cache) {
+			return cacheBytes;
+		}
+	}
+
+	/** Current number of {@link PreparedAudio} entries retained in the LRU cache. */
+	public int cachedEntryCount() {
+		synchronized (cache) {
+			return cache.size();
+		}
 	}
 
 	public @Nullable PreparedAudio prepareBlocking(@Nullable String rawPath, @Nullable Path containmentRoot)
@@ -221,12 +273,12 @@ public final class AudioPreparationService implements AutoCloseable {
 			synchronized (cache) {
 				PreparedAudio raced = cache.get(key);
 				if (raced != null) return raced;
-				if (normalized.sizeBytes() > CACHE_MAX_BYTES || normalized.sizeBytes() > MAX_PCM_BYTES) {
+				if (normalized.sizeBytes() > maxCacheBytes || normalized.sizeBytes() > MAX_PCM_BYTES) {
 					return normalized;
 				}
 				cache.put(key, normalized);
 				cacheBytes += normalized.sizeBytes();
-				while (cache.size() > CACHE_ENTRIES || cacheBytes > CACHE_MAX_BYTES) {
+				while (cache.size() > maxCacheEntries || cacheBytes > maxCacheBytes) {
 					Map.Entry<String, PreparedAudio> eldest = cache.entrySet().iterator().next();
 					cache.remove(eldest.getKey());
 					cacheBytes -= eldest.getValue().sizeBytes();

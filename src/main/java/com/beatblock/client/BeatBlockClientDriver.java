@@ -351,6 +351,10 @@ public final class BeatBlockClientDriver {
 			if (musicPlayer != null) {
 				musicPlayer.tick(delta);
 			}
+			var stemMixer = ctx().stemMixer();
+			if (stemMixer != null && stemMixer.hasStems()) {
+				stemMixer.tick();
+			}
 			ctx().pauseFullMixIfStemPlayback();
 			double currentTime = ctx().playbackTimeSeconds();
 			tickBlockAnimationEngine(currentTime, PlaybackExecutionMode.REALTIME_PLAYBACK, world);

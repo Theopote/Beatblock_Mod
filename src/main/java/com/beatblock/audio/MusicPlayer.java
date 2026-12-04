@@ -552,6 +552,7 @@ public class MusicPlayer implements IAudioPlayer {
 				playing = false;
 				return;
 			}
+			openAlBackend.poll(playing);
 			currentTimeSeconds = openAlBackend.positionSeconds(currentTimeSeconds);
 			if (playing && openAlBackend.syncPlayingState(true, durationSeconds)) {
 				currentTimeSeconds = durationSeconds;

@@ -1,15 +1,14 @@
 package com.beatblock.audio;
 
+import com.beatblock.audio.playback.OpenAlRingStream;
 import com.beatblock.audio.playback.PcmSpeedResampler;
 import com.beatblock.timeline.IAudioPlayer;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.openal.AL10;
-import org.lwjgl.openal.AL11;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import javax.sound.sampled.LineUnavailableException;
 import java.io.IOException;
-import java.nio.ByteBuffer;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,17 +32,15 @@ public final class StemMixer implements IAudioPlayer {
 		final String key;
 		final Path path;
 		final PreparedAudio audio;
-		final int alSource;
-		final int alBuffer;
+		final OpenAlRingStream stream;
 		volatile boolean muted;
 		volatile float gain = 1.0f;
 
-		StemTrack(String key, PreparedAudio audio, int alSource, int alBuffer) {
+		StemTrack(String key, PreparedAudio audio, OpenAlRingStream stream) {
 			this.key = key;
 			this.audio = audio;
 			this.path = audio.path();
-			this.alSource = alSource;
-			this.alBuffer = alBuffer;
+			this.stream = stream;
 		}
 	}
 
@@ -183,32 +180,16 @@ public final class StemMixer implements IAudioPlayer {
 		if (audio == null || audio.sizeBytes() == 0) throw new IOException("茎 PCM 为空");
 		int channels = audio.format().getChannels();
 		if (channels != 1 && channels != 2) throw new IOException("不支持的茎声道数: " + channels);
-		byte[] pcm = audio.pcmForPlayback();
-		ByteBuffer directBuf = ByteBuffer.allocateDirect(pcm.length);
-		directBuf.put(pcm).flip();
-		int alFormat = channels == 2 ? AL10.AL_FORMAT_STEREO16 : AL10.AL_FORMAT_MONO16;
-		int buffer = AL10.alGenBuffers();
+		OpenAlRingStream stream = new OpenAlRingStream();
 		try {
-			AL10.alBufferData(buffer, alFormat, directBuf, (int) audio.format().getSampleRate());
-			int error = AL10.alGetError();
-			if (error != AL10.AL_NO_ERROR) throw new IOException("alBufferData failed: 0x" + Integer.toHexString(error));
-			int source = AL10.alGenSources();
-			try {
-				AL10.alSourcei(source, AL10.AL_BUFFER, buffer);
-				AL10.alSourcef(source, AL10.AL_GAIN, 1.0f);
-				AL10.alSourcef(source, AL10.AL_PITCH, (float) playbackSpeed);
-				AL10.alSourcei(source, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
-				AL10.alSource3f(source, AL10.AL_POSITION, 0.0f, 0.0f, 0.0f);
-				AL10.alSource3f(source, AL10.AL_VELOCITY, 0.0f, 0.0f, 0.0f);
-				if (AL10.alGetError() != AL10.AL_NO_ERROR) throw new IOException("OpenAL source 配置失败");
-				return new StemTrack(key, audio, source, buffer);
-			} catch (Exception e) {
-				AL10.alDeleteSources(source);
-				throw e;
-			}
-		} catch (Exception e) {
-			AL10.alDeleteBuffers(buffer);
-			throw e;
+			stream.open(audio.pcmForPlayback(), audio.format(), 1.0f, (float) playbackSpeed);
+			return new StemTrack(key, audio, stream);
+		} catch (LineUnavailableException e) {
+			stream.close();
+			throw new IOException("OpenAL 环形流初始化失败: " + e.getMessage(), e);
+		} catch (Throwable e) {
+			stream.close();
+			throw new IOException("OpenAL 环形流初始化失败: " + e.getMessage(), e);
 		}
 	}
 
@@ -248,9 +229,9 @@ public final class StemMixer implements IAudioPlayer {
 		if (t == null) return;
 		t.muted = muted;
 		try {
-			AL10.alSourcef(t.alSource, AL10.AL_GAIN, muted ? 0.0f : t.gain);
+			t.stream.setGain(muted ? 0.0f : t.gain);
 		} catch (Throwable e) {
-			LOGGER.debug("OpenAL alSourcef failed for stem={}", key, e);
+			LOGGER.debug("OpenAL gain update failed for stem={}", key, e);
 		}
 	}
 
@@ -288,26 +269,39 @@ public final class StemMixer implements IAudioPlayer {
 		for (StemTrack track : stems.values()) {
 			if (!master && !track.key.equalsIgnoreCase(key)) continue;
 			track.gain = gain;
-			AL10.alSourcef(track.alSource, AL10.AL_GAIN, track.muted ? 0.0f : gain);
+			track.stream.setGain(track.muted ? 0.0f : gain);
 			applied = true;
 		}
 		return applied;
 	}
+
+	/** 供客户端 tick 周期性续填环形缓冲区，避免长曲目流式欠载。 */
+	public synchronized void tick() {
+		if (stems.isEmpty() || !ensureOpenAlBackendReady()) {
+			return;
+		}
+		pollAll();
+	}
+
 	@Override
 	public synchronized boolean isPlaying() {
 		ensureOpenAlBackendReady();
+		if (playing) {
+			pollAll();
+		}
 		return playing;
 	}
 
 	@Override
 	public synchronized double getCurrentTimeSeconds() {
 		if (!ensureOpenAlBackendReady()) return lastKnownTimeSeconds;
+		pollAll();
 		for (StemTrack t : stems.values()) {
 			try {
-				lastKnownTimeSeconds = AL11.alGetSourcef(t.alSource, AL11.AL_SEC_OFFSET);
+				lastKnownTimeSeconds = t.stream.positionSeconds(lastKnownTimeSeconds);
 				return lastKnownTimeSeconds;
 			} catch (Throwable e) {
-				LOGGER.debug("OpenAL alGetSourcef failed for stem={}", t.key, e);
+				LOGGER.debug("OpenAL position query failed for stem={}", t.key, e);
 			}
 		}
 		return lastKnownTimeSeconds;
@@ -320,13 +314,13 @@ public final class StemMixer implements IAudioPlayer {
 			playing = false;
 			return;
 		}
-		float secs = (float) Math.max(0.0, seconds);
+		double secs = Math.max(0.0, seconds);
 		lastKnownTimeSeconds = secs;
 		boolean wasPlaying = playing;
 		if (wasPlaying) pauseAll();
 		for (StemTrack t : stems.values()) {
 			try {
-				AL11.alSourcef(t.alSource, AL11.AL_SEC_OFFSET, secs);
+				t.stream.seek(secs, false);
 			} catch (Throwable e) {
 				LOGGER.debug("OpenAL seek failed for stem={}", t.key, e);
 			}
@@ -364,8 +358,7 @@ public final class StemMixer implements IAudioPlayer {
 		}
 		for (StemTrack t : stems.values()) {
 			try {
-				AL10.alSourceStop(t.alSource);
-				AL11.alSourcef(t.alSource, AL11.AL_SEC_OFFSET, 0.0f);
+				t.stream.stop();
 			} catch (Throwable e) {
 				LOGGER.debug("OpenAL stop failed for stem={}", t.key, e);
 			}
@@ -391,11 +384,30 @@ public final class StemMixer implements IAudioPlayer {
 
 	// ── 内部：OpenAL 操作 ─────────────────────────────────────────────────────
 
+	private void pollAll() {
+		boolean allEnded = playing && !stems.isEmpty();
+		for (StemTrack t : stems.values()) {
+			try {
+				t.stream.poll(playing);
+				if (allEnded && !t.stream.hasReachedEnd(true)) {
+					allEnded = false;
+				}
+			} catch (Throwable e) {
+				allEnded = false;
+				LOGGER.debug("OpenAL ring poll failed for stem={}", t.key, e);
+			}
+		}
+		if (allEnded && durationSeconds > 0.0) {
+			playing = false;
+			lastKnownTimeSeconds = durationSeconds;
+		}
+	}
+
 	private void applyPitchAll() {
 		float pitch = (float) playbackSpeed;
 		for (StemTrack t : stems.values()) {
 			try {
-				AL10.alSourcef(t.alSource, AL10.AL_PITCH, pitch);
+				t.stream.setPitch(pitch);
 			} catch (Throwable e) {
 				LOGGER.debug("OpenAL pitch update failed for stem={}", t.key, e);
 			}
@@ -407,7 +419,7 @@ public final class StemMixer implements IAudioPlayer {
 		applyPitchAll();
 		for (StemTrack t : stems.values()) {
 			try {
-				AL10.alSourcePlay(t.alSource);
+				t.stream.play(false);
 			} catch (Throwable e) {
 				LOGGER.warn("BeatBlock StemMixer: alSourcePlay failed stem={}: {}", t.key, e.getMessage());
 			}
@@ -418,7 +430,7 @@ public final class StemMixer implements IAudioPlayer {
 		if (!ensureOpenAlBackendReady()) return;
 		for (StemTrack t : stems.values()) {
 			try {
-				AL10.alSourcePause(t.alSource);
+				t.stream.pause();
 			} catch (Throwable e) {
 				LOGGER.debug("OpenAL alSourcePause failed for stem={}", t.key, e);
 			}
@@ -427,16 +439,9 @@ public final class StemMixer implements IAudioPlayer {
 
 	private void releaseTrack(StemTrack t) {
 		try {
-			AL10.alSourceStop(t.alSource);
-			AL10.alSourcei(t.alSource, AL10.AL_BUFFER, 0);
-			AL10.alDeleteSources(t.alSource);
+			t.stream.close();
 		} catch (Throwable e) {
-			LOGGER.debug("OpenAL source release failed for stem={}", t.key, e);
-		}
-		try {
-			AL10.alDeleteBuffers(t.alBuffer);
-		} catch (Throwable e) {
-			LOGGER.debug("OpenAL buffer release failed for stem={}", t.key, e);
+			LOGGER.debug("OpenAL ring stream release failed for stem={}", t.key, e);
 		}
 	}
 
@@ -451,12 +456,7 @@ public final class StemMixer implements IAudioPlayer {
 		if (stems.isEmpty()) return true;
 		try {
 			for (StemTrack t : stems.values()) {
-				AL10.alGetError();
-				boolean sourceValid = AL10.alIsSource(t.alSource);
-				int sourceErr = AL10.alGetError();
-				boolean bufferValid = AL10.alIsBuffer(t.alBuffer);
-				int bufferErr = AL10.alGetError();
-				if (sourceErr != AL10.AL_NO_ERROR || bufferErr != AL10.AL_NO_ERROR || !sourceValid || !bufferValid) {
+				if (!t.stream.isValid()) {
 					return false;
 				}
 			}
@@ -495,7 +495,7 @@ public final class StemMixer implements IAudioPlayer {
 			for (StemTrack track : stems.values()) {
 				track.muted = muted.getOrDefault(track.key, false);
 				track.gain = gains.getOrDefault(track.key, 1.0f);
-				AL10.alSourcef(track.alSource, AL10.AL_GAIN, track.muted ? 0.0f : track.gain);
+				track.stream.setGain(track.muted ? 0.0f : track.gain);
 			}
 			setCurrentTimeSeconds(resumeTime);
 			if (resumePlaying) {
