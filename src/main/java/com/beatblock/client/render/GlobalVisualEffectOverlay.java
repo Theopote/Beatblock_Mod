@@ -18,14 +18,29 @@ public final class GlobalVisualEffectOverlay {
 	 * Neutral lighting clears the wash.
 	 */
 	public static void syncEnvironmentLighting(GlobalEventPayload.@Nullable EnvironmentLighting payload) {
-		if (payload == null || payload.isNeutral()) {
-			environmentLighting = null;
-			return;
+		var color = GlobalScreenEffectAppearance.environmentLighting(payload);
+		environmentLighting = color.map(c -> ColorEffect.solid(c.r(), c.g(), c.b(), c.alpha())).orElse(null);
+	}
+
+	/**
+	 * Timeline-sampled environment lighting with smoothstep transition over {@code payload.transitionSeconds()}.
+	 */
+	public static void syncEnvironmentLighting(
+		GlobalEventPayload.@Nullable EnvironmentLighting payload,
+		double startSeconds,
+		double timelineTimeSeconds
+	) {
+		var color = GlobalScreenEffectAppearance.environmentLighting(payload, startSeconds, timelineTimeSeconds);
+		environmentLighting = color.map(c -> ColorEffect.solid(c.r(), c.g(), c.b(), c.alpha())).orElse(null);
+	}
+
+	public static java.util.Optional<GlobalScreenEffectAppearance.OverlayColor> currentEnvironmentLighting() {
+		ColorEffect effect = environmentLighting;
+		if (effect == null) {
+			return java.util.Optional.empty();
 		}
-		double alpha = ambientAlpha(payload);
-		environmentLighting = alpha > 0
-			? ColorEffect.solid(payload.r(), payload.g(), payload.b(), alpha)
-			: null;
+		return java.util.Optional.of(
+			new GlobalScreenEffectAppearance.OverlayColor(effect.r(), effect.g(), effect.b(), effect.alpha()));
 	}
 
 	public static boolean applyScreenTint(GlobalEventPayload.ScreenTint payload) {
@@ -107,17 +122,11 @@ public final class GlobalVisualEffectOverlay {
 		}
 	}
 
-	/** Ambient strength from sticky lighting — independent of ScreenTint scale. */
+	/** Ambient strength from sticky lighting — delegated to shared {@link GlobalScreenEffectAppearance}. */
 	static double ambientAlpha(GlobalEventPayload.EnvironmentLighting payload) {
-		if (payload == null || payload.isNeutral()) {
-			return 0;
-		}
-		double intensityTerm = Math.min(1.0, Math.abs(payload.intensity() - 1.0) * 0.35);
-		double colorTerm = Math.min(1.0, (
-			Math.abs(payload.r() - 1f) + Math.abs(payload.g() - 1f) + Math.abs(payload.b() - 1f)
-		) / 3.0 * 0.4);
-		double base = Math.max(0.12, intensityTerm + colorTerm);
-		return Math.min(0.4, base * Math.max(0.25, Math.min(1.5, payload.intensity())));
+		return GlobalScreenEffectAppearance.environmentLighting(payload)
+			.map(GlobalScreenEffectAppearance.OverlayColor::alpha)
+			.orElse(0.0);
 	}
 
 	private static void draw(ColorEffect effect, long now, float width, float height) {

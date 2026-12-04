@@ -44,10 +44,23 @@ public final class GlobalVisualEffectFrameCompositor {
 		if (!Double.isFinite(timelineTimeSeconds)) {
 			throw new IllegalArgumentException("timelineTimeSeconds must be finite");
 		}
-		ExportVfxState vfx = vfxState != null ? vfxState : new ExportVfxState(null, null);
+		ExportVfxState vfx = vfxState != null ? vfxState : new ExportVfxState(null, null, null);
+		applyEnvironmentLighting(rgba, vfx.activeEnvironmentLighting(), timelineTimeSeconds);
 		applyTint(rgba, vfx.activeTint());
 		applyFlash(rgba, vfx.activeFlash(), timelineTimeSeconds);
 		return rgba;
+	}
+
+	private static void applyEnvironmentLighting(
+		byte[] rgba,
+		@Nullable CompiledGlobalEvent envEvent,
+		double timelineTimeSeconds
+	) {
+		if (envEvent == null || !(envEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting)) {
+			return;
+		}
+		GlobalScreenEffectAppearance.environmentLighting(lighting, envEvent.timeSeconds(), timelineTimeSeconds)
+			.ifPresent(color -> blend(rgba, color.r(), color.g(), color.b(), color.alpha()));
 	}
 
 	private static void applyTint(byte[] rgba, @Nullable CompiledGlobalEvent tintEvent) {

@@ -74,6 +74,69 @@ public final class GlobalScreenEffectAppearance {
 		return Optional.of(new OverlayColor(flash.r(), flash.g(), flash.b(), FLASH_PEAK_ALPHA));
 	}
 
+	/**
+	 * Steady-state ambient wash for sticky {@link GlobalEventPayload.EnvironmentLighting}.
+	 * Neutral lighting returns empty.
+	 */
+	public static Optional<OverlayColor> environmentLighting(
+		GlobalEventPayload.@Nullable EnvironmentLighting lighting
+	) {
+		if (lighting == null || lighting.isNeutral()) {
+			return Optional.empty();
+		}
+		double alpha = environmentLightingAlpha(lighting);
+		if (alpha <= 0.0) {
+			return Optional.empty();
+		}
+		return Optional.of(new OverlayColor(lighting.r(), lighting.g(), lighting.b(), alpha));
+	}
+
+	/**
+	 * Timeline-sampled {@link GlobalEventPayload.EnvironmentLighting} with smoothstep fade-in
+	 * over {@link GlobalEventPayload.EnvironmentLighting#transitionSeconds()}.
+	 */
+	public static Optional<OverlayColor> environmentLighting(
+		GlobalEventPayload.@Nullable EnvironmentLighting lighting,
+		double startSeconds,
+		double timelineTimeSeconds
+	) {
+		if (lighting == null || lighting.isNeutral()) {
+			return Optional.empty();
+		}
+		if (!Double.isFinite(startSeconds) || !Double.isFinite(timelineTimeSeconds) || timelineTimeSeconds < startSeconds) {
+			return Optional.empty();
+		}
+		double targetAlpha = environmentLightingAlpha(lighting);
+		if (targetAlpha <= 0.0) {
+			return Optional.empty();
+		}
+		double transition = lighting.transitionSeconds();
+		double factor;
+		if (transition <= 0.0 || timelineTimeSeconds >= startSeconds + transition) {
+			factor = 1.0;
+		} else {
+			double t = clamp01((timelineTimeSeconds - startSeconds) / transition);
+			factor = t * t * (3.0 - 2.0 * t);
+		}
+		double alpha = targetAlpha * factor;
+		if (alpha <= 0.0) {
+			return Optional.empty();
+		}
+		return Optional.of(new OverlayColor(lighting.r(), lighting.g(), lighting.b(), alpha));
+	}
+
+	static double environmentLightingAlpha(GlobalEventPayload.EnvironmentLighting payload) {
+		if (payload == null || payload.isNeutral()) {
+			return 0.0;
+		}
+		double intensityTerm = Math.min(1.0, Math.abs(payload.intensity() - 1.0) * 0.35);
+		double colorTerm = Math.min(1.0, (
+			Math.abs(payload.r() - 1f) + Math.abs(payload.g() - 1f) + Math.abs(payload.b() - 1f)
+		) / 3.0 * 0.4);
+		double base = Math.max(0.12, intensityTerm + colorTerm);
+		return Math.min(0.4, base * Math.max(0.25, Math.min(1.5, payload.intensity())));
+	}
+
 	private static double clamp01(double value) {
 		return Math.max(0.0, Math.min(1.0, value));
 	}

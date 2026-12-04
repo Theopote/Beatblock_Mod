@@ -112,6 +112,74 @@ class GlobalScreenEffectAppearanceParityTest {
 		assertEquals(GlobalScreenEffectAppearance.FLASH_PEAK_ALPHA, flashColor.alpha(), 1e-9);
 	}
 
+	@Test
+	void allEnvironmentPresetsMatchBetweenRuntimeAndExportAtTransitionMidpointAndSteadyState() {
+		double startSeconds = 10.0;
+		for (EnvironmentPreset preset : EnvironmentPreset.all()) {
+			GlobalEventPayload.EnvironmentLighting lighting = null;
+			for (GlobalEventPayload component : preset.components()) {
+				if (component instanceof GlobalEventPayload.EnvironmentLighting l) {
+					lighting = l;
+					break;
+				}
+			}
+			if (lighting == null) {
+				// EnvironmentReset clears lighting back to neutral
+				GlobalVisualEffectOverlay.syncEnvironmentLighting(null, startSeconds, startSeconds + 1.0);
+				assertTrue(GlobalVisualEffectOverlay.currentEnvironmentLighting().isEmpty());
+				continue;
+			}
+
+			double transition = lighting.transitionSeconds();
+			double midTime = startSeconds + transition * 0.5;
+			double steadyTime = startSeconds + transition + 1.0;
+
+			// 1. Transition midpoint: smoothstep(0.5) == 0.5 -> half of steady alpha
+			var steadyColor = GlobalScreenEffectAppearance.environmentLighting(lighting).orElseThrow();
+			var midColor = GlobalScreenEffectAppearance.environmentLighting(lighting, startSeconds, midTime).orElseThrow();
+			assertEquals(steadyColor.alpha() * 0.5, midColor.alpha(), 1e-9,
+				"Midpoint smoothstep mismatch for preset " + preset.id());
+
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting, startSeconds, midTime);
+			var runtimeMid = GlobalVisualEffectOverlay.currentEnvironmentLighting().orElseThrow();
+			assertEquals(midColor, runtimeMid, "Runtime overlay mismatch at midpoint for " + preset.id());
+
+			byte[] exportMidFrame = opaqueBlack(1, 1);
+			GlobalVisualEffectFrameCompositor.composite(
+				exportMidFrame, 1, 1,
+				List.of(new CompiledGlobalEvent(lighting.name(), startSeconds, lighting)),
+				midTime
+			);
+			assertPixelMatchesOverlay(exportMidFrame, runtimeMid, preset.id() + "@mid");
+
+			// 2. Steady state: full alpha parity between runtime overlay and export compositor
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting, startSeconds, steadyTime);
+			var runtimeSteady = GlobalVisualEffectOverlay.currentEnvironmentLighting().orElseThrow();
+			assertEquals(steadyColor, runtimeSteady, "Runtime overlay mismatch at steady state for " + preset.id());
+
+			byte[] exportSteadyFrame = opaqueBlack(1, 1);
+			GlobalVisualEffectFrameCompositor.composite(
+				exportSteadyFrame, 1, 1,
+				List.of(new CompiledGlobalEvent(lighting.name(), startSeconds, lighting)),
+				steadyTime
+			);
+			assertPixelMatchesOverlay(exportSteadyFrame, runtimeSteady, preset.id() + "@steady");
+		}
+	}
+
+	private static void assertPixelMatchesOverlay(
+		byte[] rgba,
+		GlobalScreenEffectAppearance.OverlayColor overlay,
+		String label
+	) {
+		int expectedR = (int) Math.round(Math.round(overlay.r() * 255) * overlay.alpha());
+		int expectedG = (int) Math.round(Math.round(overlay.g() * 255) * overlay.alpha());
+		int expectedB = (int) Math.round(Math.round(overlay.b() * 255) * overlay.alpha());
+		assertEquals(expectedR, Byte.toUnsignedInt(rgba[0]), "Red mismatch for " + label);
+		assertEquals(expectedG, Byte.toUnsignedInt(rgba[1]), "Green mismatch for " + label);
+		assertEquals(expectedB, Byte.toUnsignedInt(rgba[2]), "Blue mismatch for " + label);
+	}
+
 	private static byte[] opaqueBlack(int width, int height) {
 		byte[] frame = new byte[width * height * 4];
 		for (int i = 3; i < frame.length; i += 4) {
