@@ -2,5 +2,8 @@
   "uiTheme": "dark",
   "shortcuts": {},
   "pythonSetupAcknowledged": true,
-  "quickStartWizardAcknowledged": false
+  "quickStartWizardAcknowledged": false,
+  "creatorHomeDismissed": false,
+  "creatorTimelineView": true,
+  "animatedBlockRenderBudget": 2048
 }

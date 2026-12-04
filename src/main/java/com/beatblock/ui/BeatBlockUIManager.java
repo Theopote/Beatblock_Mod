@@ -77,12 +77,22 @@ public class BeatBlockUIManager {
 		);
 		this.markerPanel = new MarkerPanel();
 		this.audioAnalysisPanel = new AudioAnalysisPanel(() -> panelVisibility.timeline.set(true));
-		this.menuBarPanel = new MenuBarPanel(onCloseRequest, panelVisibility,
-			() -> toolPanel.setShowAutoMapSettings(true),
-			this::generateRhythmDropFromMenu,
-			this::resetLayoutState, this::saveCurrentLayout, this::loadSavedLayout,
-			this::openQuickStartWizard, this::openVideoExportDialog,
-			this::openEnvironmentSetup, this::openCreatorHome, this::openCreationPresetSelectDialog);
+		this.menuBarPanel = new MenuBarPanel(
+			panelVisibility,
+			EditorNavigationCallbacks.builder()
+				.onCloseRequest(onCloseRequest)
+				.onOpenSmartAutoMap(() -> toolPanel.setShowAutoMapSettings(true))
+				.onGenerateRhythmDrop(this::generateRhythmDropFromMenu)
+				.onResetLayout(this::resetLayoutState)
+				.onSaveLayout(this::saveCurrentLayout)
+				.onLoadLayout(this::loadSavedLayout)
+				.onOpenQuickStartWizard(this::openQuickStartWizard)
+				.onOpenVideoExport(this::openVideoExportDialog)
+				.onOpenEnvironmentSetup(this::openEnvironmentSetup)
+				.onOpenCreatorHome(this::openCreatorHome)
+				.onApplyCreationPresetToTimeline(this::openCreationPresetSelectDialog)
+				.build()
+		);
 		this.creatorHomePanel = new CreatorHomePanel(new CreatorHomePanel.Actions(
 			this::openQuickStartWizard,
                 () -> menuBarPanel.requestOpenProject(),

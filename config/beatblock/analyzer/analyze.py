@@ -33,15 +33,30 @@ import tempfile
 import traceback
 from datetime import datetime, timezone
 
-# ── 依赖检查 ────────────────────────────────────────────────────────────────
+# ── 依赖检查（支持作为模块导入用于契约测试；CLI 运行时强制校验）─────────────
+_MISSING_DEP_ERROR = None
 try:
     import numpy as np
     import librosa
     import soundfile as sf
     import scipy
 except ImportError as e:
-    print(f"ERROR 缺少依赖：{e}，请运行 pip install librosa soundfile numpy scipy", file=sys.stderr)
-    sys.exit(1)
+    _MISSING_DEP_ERROR = e
+    try:
+        import numpy as np  # type: ignore
+    except ImportError:
+        np = None  # type: ignore
+    librosa = None  # type: ignore
+    sf = None  # type: ignore
+    scipy = None  # type: ignore
+
+
+def _ensure_audio_deps():
+    """在执行实际分析前确保核心科学计算依赖已安装。"""
+    if np is None or librosa is None:
+        detail = _MISSING_DEP_ERROR if _MISSING_DEP_ERROR is not None else "librosa/numpy unavailable"
+        print(f"ERROR 缺少依赖：{detail}，请运行 pip install librosa soundfile numpy scipy", file=sys.stderr)
+        sys.exit(1)
 
 ANALYZER_VERSION = "3.1.0"
 SCHEMA_VERSION   = 1
@@ -58,9 +73,81 @@ def fatal(msg: str):
     sys.exit(2)
 
 
+# ── 通用边界安全辅助函数 ─────────────────────────────────────────────────────
+
+def _is_silent(y) -> bool:
+    """判断音频是否为空或近似纯静音。"""
+    return y is None or len(y) == 0 or float(np.max(np.abs(y))) < 1e-7
+
+
+def _load_audio_or_fatal(input_path: str):
+    """安全加载单声道音频，处理缺失文件、损坏头、空样本与非有限值。"""
+    if not os.path.isfile(input_path):
+        fatal(f"文件不存在：{input_path}")
+    try:
+        # mono=True：librosa 内部统一转为单声道用于分析
+        # sr=None：保留原始采样率（含 96kHz 等高采样率）
+        y, sr = librosa.load(input_path, sr=None, mono=True)
+    except Exception as e:
+        fatal(f"无法加载音频：{e}")
+    if y is None or sr is None or int(sr) <= 0 or len(y) == 0:
+        fatal("音频为空或采样率无效")
+    y = np.asarray(y, dtype=np.float32)
+    if not np.all(np.isfinite(y)):
+        y = np.nan_to_num(y, nan=0.0, posinf=0.0, neginf=0.0)
+    duration_ms = max(1, int(len(y) / int(sr) * 1000))
+    return y, int(sr), duration_ms
+
+
+def _extract_scalar_bpm(tempo, default_bpm: float = 120.0) -> float:
+    """兼容 librosa 0.10 / NumPy 2.x 标量或单元素数组返回值，并防御 0/NaN BPM。"""
+    arr = np.asarray(tempo, dtype=np.float64).reshape(-1)
+    if arr.size == 0:
+        return default_bpm
+    val = float(arr[0])
+    if not np.isfinite(val) or val <= 0.0:
+        return default_bpm
+    return val
+
+
+def _detect_bpm_safe(y, sr: int):
+    """在静音、超短音频与正常曲目下确定性地提取 (bpm, bpm_confidence, beat_time_arr)。"""
+    if _is_silent(y) or len(y) < 512:
+        return 120.0, 0.0, np.asarray([], dtype=np.float64)
+    try:
+        tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr, units="frames")
+        bpm = _extract_scalar_bpm(tempo)
+        dtempo = librosa.beat.tempo(y=y, sr=sr, aggregate=None)
+        dtempo_arr = np.asarray(dtempo, dtype=np.float64).reshape(-1)
+        dtempo_arr = dtempo_arr[np.isfinite(dtempo_arr)]
+        bpm_std = float(np.std(dtempo_arr)) if dtempo_arr.size > 1 else 0.0
+        bpm_confidence = float(np.clip(1.0 - bpm_std / 30.0, 0.0, 1.0))
+        beat_time_arr = np.asarray(librosa.frames_to_time(beat_frames, sr=sr), dtype=np.float64)
+        return bpm, bpm_confidence, beat_time_arr
+    except Exception:
+        return 120.0, 0.0, np.asarray([], dtype=np.float64)
+
+
+def _nearest_beat_index(beat_time_arr, t_sec: float) -> int:
+    """安全查找最近节拍索引；当 beat_time_arr 为空（如超短音频）时回退为 0。"""
+    if beat_time_arr is None or len(beat_time_arr) == 0:
+        return 0
+    return int(np.argmin(np.abs(beat_time_arr - t_sec)))
+
+
+def _raw_energy_at(rms_arr, t_sec: float, sr: int, hop: int) -> float:
+    """返回 onset 附近 ±2 帧内的原始 RMS 最大值，防御空数组与越界。"""
+    if rms_arr is None or len(rms_arr) == 0:
+        return 0.0
+    frame = int(librosa.time_to_frames(t_sec, sr=sr, hop_length=hop))
+    lo = max(0, min(len(rms_arr) - 1, frame - 2))
+    hi = max(lo, min(len(rms_arr) - 1, frame + 2))
+    return float(np.max(rms_arr[lo:hi + 1]))
+
+
 # ── 主分析流程 ───────────────────────────────────────────────────────────────
 
-def _detect_style(y: np.ndarray, sr: int) -> str:
+def _detect_style(y, sr: int) -> str:
     """
     通过频谱平坦度（Spectral Flatness）自动判断音乐风格。
 
@@ -71,24 +158,37 @@ def _detect_style(y: np.ndarray, sr: int) -> str:
     阈值 0.3 来自 MPEG-7 标准建议值，实测对 EDM/Trap 上方、
     原声/古典下方的区分准确率约 85%。
     """
-    flatness = librosa.feature.spectral_flatness(y=y)[0]   # 每帧平坦度
-    mean_flatness = float(np.median(flatness))             # 用中位数抗极端帧干扰
+    if _is_silent(y) or len(y) < 32:
+        progress("STYLE_DETECT", 0)
+        return "acoustic"
+    n_fft = min(2048, max(32, len(y)))
+    flatness = librosa.feature.spectral_flatness(y=y, n_fft=n_fft)[0]
+    finite = flatness[np.isfinite(flatness)]
+    mean_flatness = float(np.median(finite)) if len(finite) > 0 else 0.0
     style = "electronic" if mean_flatness > 0.3 else "acoustic"
     print(f"LOG flatness={mean_flatness:.4f} style={style}", file=sys.stderr, flush=True)
     progress("STYLE_DETECT", 0)
     return style
 
 
-def _make_waveform_preview(y: np.ndarray, sr: int, duration_ms: int) -> dict:
-    """为单条音频信号生成波形预览数据（降采样 RMS + 归一化）。"""
+def _make_waveform_preview(y, sr: int, duration_ms: int) -> dict:
+    """为单条音频信号生成波形预览数据（降采样 RMS + 归一化），防御超短与纯静音音频。"""
     samples_per_sec = 100
-    target_len = int(duration_ms / 1000 * samples_per_sec)
+    target_len = max(1, int(max(1, duration_ms) / 1000 * samples_per_sec))
+    if y is None or len(y) == 0:
+        return {"samples_per_second": samples_per_sec, "data": [0.0] * target_len}
     chunk_size = max(1, len(y) // target_len)
     preview = []
     for i in range(target_len):
-        chunk = y[i * chunk_size: (i + 1) * chunk_size]
-        preview.append(round(float(np.sqrt(np.mean(chunk ** 2 + 1e-10))), 4))
-    mx = max(preview) if preview else 1.0
+        start = i * chunk_size
+        chunk = y[start: start + chunk_size]
+        if len(chunk) == 0:
+            preview.append(0.0)
+        else:
+            preview.append(round(float(np.sqrt(np.mean(chunk ** 2))), 6))
+    mx = max(preview) if preview else 0.0
+    if mx <= 1e-12:
+        return {"samples_per_second": samples_per_sec, "data": [0.0] * target_len}
     preview = [round(v / mx, 4) for v in preview]
     return {"samples_per_second": samples_per_sec, "data": preview}
 
@@ -107,38 +207,17 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
             - auto       用频谱平坦度自动判断
     """
 
+    _ensure_audio_deps()
+
     # ── 1. 加载音频 ─────────────────────────────────────────────────────────
     progress("LOAD", 5)
-    if not os.path.isfile(input_path):
-        fatal(f"文件不存在：{input_path}")
-
-    try:
-        # mono=True：librosa 内部统一转为单声道用于分析
-        # sr=None：保留原始采样率
-        y, sr = librosa.load(input_path, sr=None, mono=True)
-    except Exception as e:
-        fatal(f"无法加载音频：{e}")
-
-    duration_ms = int(len(y) / sr * 1000)
+    y, sr, duration_ms = _load_audio_or_fatal(input_path)
     source_file = os.path.basename(input_path)
     progress("LOAD", 10)
 
     # ── 2. BPM 检测 ──────────────────────────────────────────────────────────
     progress("BPM_DETECTION", 15)
-
-    # beat_track 同时返回 tempo 和节拍帧位置
-    # librosa 的 beat_track 基于动态规划，比简单的 onset 更准确
-    tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr, units="frames")
-    bpm = float(tempo)
-
-    # 用 tempo 的中位数进一步验证置信度（多次调用取平均）
-    # dynamic_tempo 返回每帧的局部 tempo
-    dtempo = librosa.beat.tempo(y=y, sr=sr, aggregate=None)
-    bpm_std = float(np.std(dtempo)) if len(dtempo) > 1 else 0.0
-    # 标准差越小说明 BPM 越稳定，置信度越高
-    bpm_confidence = float(np.clip(1.0 - bpm_std / 30.0, 0.0, 1.0))
-
-    beat_times_ms = [int(t * 1000) for t in librosa.frames_to_time(beat_frames, sr=sr)]
+    bpm, bpm_confidence, beat_time_arr = _detect_bpm_safe(y, sr)
     progress("BPM_DETECTION", 30)
 
     # ── 3. 踩点检测（HPSS + 频谱阈值分类）──────────────────────────────────
@@ -151,17 +230,20 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
     if style == "auto":
         resolved_style = _detect_style(y, sr)
     hpss_margin = 1.5 if resolved_style == "electronic" else 3.0
-    y_harmonic, y_percussive = librosa.effects.hpss(y, margin=hpss_margin)
-
-    # 统一检测所有打击 onset。
-    # wait 单位是「帧数」而非样本数：40ms ≈ int(0.04 * sr / hop_length) 帧
     _HOP = 512
-    all_onset_frames = librosa.onset.onset_detect(
-        y=y_percussive, sr=sr, units="frames",
-        backtrack=True, delta=0.05,
-        wait=max(1, int(0.040 * sr / _HOP)),   # 40ms 最小间隔（帧数）
-    )
-    all_onset_times = librosa.frames_to_time(all_onset_frames, sr=sr, hop_length=_HOP)
+    if _is_silent(y) or len(y) < 32:
+        y_percussive = y
+        all_onset_times = np.asarray([], dtype=np.float64)
+    else:
+        _, y_percussive = librosa.effects.hpss(y, margin=hpss_margin)
+        # 统一检测所有打击 onset。
+        # wait 单位是「帧数」而非样本数：40ms ≈ int(0.04 * sr / hop_length) 帧
+        all_onset_frames = librosa.onset.onset_detect(
+            y=y_percussive, sr=sr, units="frames",
+            backtrack=True, delta=0.05,
+            wait=max(1, int(0.040 * sr / _HOP)),   # 40ms 最小间隔（帧数）
+        )
+        all_onset_times = librosa.frames_to_time(all_onset_frames, sr=sr, hop_length=_HOP)
     progress("BEAT_DETECTION", 44)
 
     # ── 为每个 onset 计算频谱重心：[低/中/高 能量占比] ─────────────────────
@@ -242,19 +324,13 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
     # 解决方案：先收集每条轨道的原始 RMS 值，再用该轨道内的最大值做局部归一化，
     # 使每条轨道的能量分布均覆盖 0~1，动态表现力对等。
     _hop_e = 512
-    _rms_raw = librosa.feature.rms(y=y, hop_length=_hop_e)[0]   # 原始 RMS，未归一化
+    _rms_raw = librosa.feature.rms(y=y, hop_length=_hop_e)[0] if not _is_silent(y) else np.asarray([], dtype=np.float32)
 
     def _raw_energy(t_sec: float) -> float:
-        """返回 onset 附近 ±2 帧内的原始 RMS 最大值。"""
-        frame = librosa.time_to_frames(t_sec, sr=sr, hop_length=_hop_e)
-        lo = max(0, frame - 2)
-        hi = min(len(_rms_raw) - 1, frame + 2)
-        return float(np.max(_rms_raw[lo:hi + 1]))
+        return _raw_energy_at(_rms_raw, t_sec, sr, _hop_e)
 
     # ── 5. 构建 beats 列表（逐轨道归一化）───────────────────────────────────
     progress("BEAT_DETECTION", 65)
-
-    beat_time_arr = librosa.frames_to_time(beat_frames, sr=sr)   # 避免循环内重复计算
 
     beats = []
 
@@ -279,7 +355,7 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
             if energy < 0.05:
                 continue
 
-            nearest_beat_idx = int(np.argmin(np.abs(beat_time_arr - t_sec)))
+            nearest_beat_idx = _nearest_beat_index(beat_time_arr, t_sec)
             bar_index   = nearest_beat_idx // 4
             beat_in_bar = nearest_beat_idx % 4
 
@@ -340,7 +416,7 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
 
 # ── 段落识别 ─────────────────────────────────────────────────────────────────
 
-def detect_sections(y: np.ndarray, sr: int, duration_ms: int) -> list:
+def detect_sections(y, sr: int, duration_ms: int) -> list:
     """
     使用 Chroma + Ward 层次聚类识别音乐段落，段数根据时长自动推算。
 
@@ -419,7 +495,7 @@ def heuristic_label(idx: int, total: int, energy: float,
     根据位置和能量启发式推断段落标签。
     这只是粗略分类，实际场景中建议结合人工校对。
     """
-    position = start_ms / duration_ms  # 0~1 的相对位置
+    position = start_ms / max(1, duration_ms)  # 0~1 的相对位置
 
     if idx == 0 and position < 0.15:
         return "intro"
@@ -597,29 +673,17 @@ def analyze_demucs(input_path: str, output_path: str,
     """
     _ensure_demucs()
 
+    _ensure_audio_deps()
+
     # ── 1. 加载原始音频（用于全局 BPM / 段落检测）──────────────────────────
     progress("LOAD", 5)
-    if not os.path.isfile(input_path):
-        fatal(f"文件不存在：{input_path}")
-
-    try:
-        y, sr = librosa.load(input_path, sr=None, mono=True)
-    except Exception as e:
-        fatal(f"无法加载音频：{e}")
-
-    duration_ms = int(len(y) / sr * 1000)
+    y, sr, duration_ms = _load_audio_or_fatal(input_path)
     source_file = os.path.basename(input_path)
     progress("LOAD", 8)
 
     # ── 2. BPM 检测（与 analyze() 相同）──────────────────────────────────────
     progress("BPM_DETECTION", 10)
-    tempo, beat_frames = librosa.beat.beat_track(y=y, sr=sr, units="frames")
-    bpm = float(tempo)
-    dtempo = librosa.beat.tempo(y=y, sr=sr, aggregate=None)
-    bpm_std = float(np.std(dtempo)) if len(dtempo) > 1 else 0.0
-    bpm_confidence = float(np.clip(1.0 - bpm_std / 30.0, 0.0, 1.0))
-    beat_times_ms = [int(t * 1000) for t in librosa.frames_to_time(beat_frames, sr=sr)]
-    beat_time_arr = librosa.frames_to_time(beat_frames, sr=sr)
+    bpm, bpm_confidence, beat_time_arr = _detect_bpm_safe(y, sr)
     progress("BPM_DETECTION", 15)
 
     # ── 3. 风格检测 ──────────────────────────────────────────────────────────
@@ -730,7 +794,7 @@ def analyze_demucs(input_path: str, output_path: str,
                 energy = float(np.clip((raw_e - track_min) / track_range, 0.0, 1.0))
                 if energy < 0.05:
                     continue
-                nearest = int(np.argmin(np.abs(beat_time_arr - t_sec)))
+                nearest = _nearest_beat_index(beat_time_arr, t_sec)
                 anchor = "depart" if band_name.startswith("hihat") else "arrive"
                 beats.append({
                     "time_ms": t_ms, "band": band_name,
@@ -779,7 +843,7 @@ def analyze_demucs(input_path: str, output_path: str,
             energy = float(np.clip((raw_e - track_min) / track_range, 0.0, 1.0))
             if energy < 0.05:
                 continue
-            nearest = int(np.argmin(np.abs(beat_time_arr - t_sec)))
+            nearest = _nearest_beat_index(beat_time_arr, t_sec)
             beats.append({
                 "time_ms": t_ms, "band": stem_name,
                 "energy": round(energy, 4), "anchor": "arrive",

@@ -28,18 +28,8 @@ public class MenuBarPanel {
 	private static final int IMPORT_PATH_CAPACITY = 512;
 
 	private final MenuBarPresenter presenter;
-	private final Runnable onCloseRequest;
 	private final BeatBlockPanelVisibility panels;
-	private final Runnable onOpenSmartAutoMap;
-	private final Runnable onGenerateRhythmDrop;
-	private final Runnable onResetLayout;
-	private final Runnable onSaveLayout;
-	private final Runnable onLoadLayout;
-	private final Runnable onOpenQuickStartWizard;
-	private final Runnable onOpenEnvironmentSetup;
-	private final Runnable onOpenCreatorHome;
-	private final Runnable onApplyCreationPresetToTimeline;
-	private final Runnable onOpenVideoExport;
+	private final EditorNavigationCallbacks callbacks;
 	private final TimelineActionDispatcher timelineActions;
 	private final TimelineToolbarFeedbackPresenter showFeedback;
 	private final TimelineBindingEditorPopup bindingEditorPopup;
@@ -59,33 +49,14 @@ public class MenuBarPanel {
 	private String importDialogMessage = "";
 	private boolean awaitingSaveAsForUnsavedGate;
 
-	public MenuBarPanel(Runnable onCloseRequest, BeatBlockPanelVisibility panels, Runnable onOpenSmartAutoMap,
-			Runnable onGenerateRhythmDrop, Runnable onResetLayout, Runnable onSaveLayout, Runnable onLoadLayout,
-			Runnable onOpenQuickStartWizard, Runnable onOpenVideoExport, Runnable onOpenEnvironmentSetup,
-			Runnable onOpenCreatorHome, Runnable onApplyCreationPresetToTimeline) {
-		this(onCloseRequest, panels, onOpenSmartAutoMap, onGenerateRhythmDrop, onResetLayout, onSaveLayout, onLoadLayout,
-			onOpenQuickStartWizard, onOpenVideoExport, onOpenEnvironmentSetup, onOpenCreatorHome,
-			onApplyCreationPresetToTimeline, PresenterFactories.menuBarPresenter());
+	public MenuBarPanel(BeatBlockPanelVisibility panels, EditorNavigationCallbacks callbacks) {
+		this(panels, callbacks, PresenterFactories.menuBarPresenter());
 	}
 
-	MenuBarPanel(Runnable onCloseRequest, BeatBlockPanelVisibility panels, Runnable onOpenSmartAutoMap,
-			Runnable onGenerateRhythmDrop, Runnable onResetLayout, Runnable onSaveLayout, Runnable onLoadLayout,
-			Runnable onOpenQuickStartWizard, Runnable onOpenVideoExport, Runnable onOpenEnvironmentSetup,
-			Runnable onOpenCreatorHome, Runnable onApplyCreationPresetToTimeline, MenuBarPresenter presenter) {
+	MenuBarPanel(BeatBlockPanelVisibility panels, EditorNavigationCallbacks callbacks, MenuBarPresenter presenter) {
 		this.presenter = presenter;
-		this.onCloseRequest = onCloseRequest;
 		this.panels = panels != null ? panels : new BeatBlockPanelVisibility();
-		this.onOpenSmartAutoMap = onOpenSmartAutoMap != null ? onOpenSmartAutoMap : () -> {};
-		this.onGenerateRhythmDrop = onGenerateRhythmDrop != null ? onGenerateRhythmDrop : () -> {};
-		this.onResetLayout = onResetLayout != null ? onResetLayout : () -> {};
-		this.onSaveLayout = onSaveLayout != null ? onSaveLayout : () -> {};
-		this.onLoadLayout = onLoadLayout != null ? onLoadLayout : () -> {};
-		this.onOpenQuickStartWizard = onOpenQuickStartWizard != null ? onOpenQuickStartWizard : () -> {};
-		this.onOpenEnvironmentSetup = onOpenEnvironmentSetup != null ? onOpenEnvironmentSetup : () -> {};
-		this.onOpenCreatorHome = onOpenCreatorHome != null ? onOpenCreatorHome : () -> {};
-		this.onApplyCreationPresetToTimeline = onApplyCreationPresetToTimeline != null
-			? onApplyCreationPresetToTimeline : () -> {};
-		this.onOpenVideoExport = onOpenVideoExport != null ? onOpenVideoExport : () -> {};
+		this.callbacks = callbacks != null ? callbacks : EditorNavigationCallbacks.empty();
 		this.timelineActions = PresenterFactories.timelineActionDispatcher();
 		this.showFeedback = PresenterFactories.timelineToolbarFeedbackPresenter();
 		this.bindingEditorPopup = new TimelineBindingEditorPopup(
@@ -99,7 +70,7 @@ public class MenuBarPanel {
 		try {
 			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.file"))) {
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.new_music_video"))) {
-					onOpenQuickStartWizard.run();
+					callbacks.onOpenQuickStartWizard().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.new_music_video"));
@@ -121,7 +92,7 @@ public class MenuBarPanel {
 					requestImportMusic();
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.export_video"))) {
-					onOpenVideoExport.run();
+					callbacks.onOpenVideoExport().run();
 				}
 				ImGui.separator();
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.close_beatblock"), "Esc")) {
@@ -168,19 +139,19 @@ public class MenuBarPanel {
 				}
 				ImGui.separator();
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.reset_layout"))) {
-					onResetLayout.run();
+					callbacks.onResetLayout().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.reset_layout"));
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_layout"))) {
-					onSaveLayout.run();
+					callbacks.onSaveLayout().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.save_layout"));
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.load_layout"))) {
-					onLoadLayout.run();
+					callbacks.onLoadLayout().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.load_layout"));
@@ -208,11 +179,11 @@ public class MenuBarPanel {
 			}
 			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.show"))) {
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.smart_auto_map"), BBTexts.get("beatblock.menu.smart_auto_map_shortcut"))) {
-					onOpenSmartAutoMap.run();
+					callbacks.onOpenSmartAutoMap().run();
 				}
 				if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.tooltip.smart_auto_map"));
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.generate_rhythm_drop"), shortcut(BeatBlockShortcutId.GENERATE_RHYTHM_DROP))) {
-					onGenerateRhythmDrop.run();
+					callbacks.onGenerateRhythmDrop().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.generate_rhythm_drop"));
@@ -234,7 +205,7 @@ public class MenuBarPanel {
 					ImGui.endMenu();
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.apply_creation_preset"))) {
-					onApplyCreationPresetToTimeline.run();
+					callbacks.onApplyCreationPresetToTimeline().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.apply_creation_preset"));
@@ -251,19 +222,19 @@ public class MenuBarPanel {
 			}
 			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.help"))) {
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.environment_setup"))) {
-					onOpenEnvironmentSetup.run();
+					callbacks.onOpenEnvironmentSetup().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.environment_setup"));
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.creator_home"))) {
-					onOpenCreatorHome.run();
+					callbacks.onOpenCreatorHome().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.creator_home"));
 				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.getting_started"))) {
-					onOpenQuickStartWizard.run();
+					callbacks.onOpenQuickStartWizard().run();
 				}
 				if (ImGui.isItemHovered()) {
 					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.getting_started"));
@@ -361,7 +332,7 @@ public class MenuBarPanel {
 			showUnsavedDialog = true;
 			return;
 		}
-		presenter.closeBeatBlock(onCloseRequest);
+		presenter.closeBeatBlock(callbacks.onCloseRequest());
 	}
 
 	public void requestSaveProject() {
@@ -394,7 +365,7 @@ public class MenuBarPanel {
 		switch (action) {
 			case NEW_PROJECT -> showPresenterResult(presenter.newProject());
 			case OPEN_PROJECT -> openOpenProjectDialog();
-			case CLOSE_BEATBLOCK -> presenter.closeBeatBlock(onCloseRequest);
+			case CLOSE_BEATBLOCK -> presenter.closeBeatBlock(callbacks.onCloseRequest());
 		}
 	}
 
