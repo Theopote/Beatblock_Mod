@@ -307,4 +307,21 @@ class StageObjectReferenceServiceTest {
 		assertEquals(com.beatblock.automap.camera.CameraSubjectKind.STAGE_OBJECT, undoneBurst.followSubjectKind());
 		assertEquals(stageId, undoneBurst.followSubjectRef());
 	}
+
+	@Test
+	void everyReferenceTypeIsOwnedByExactlyOneContributor() {
+		var claimed = new java.util.EnumMap<StageObjectReferenceService.ReferenceType, com.beatblock.timeline.reference.StageObjectReferenceContributor>(
+			StageObjectReferenceService.ReferenceType.class
+		);
+		for (var contributor : StageObjectReferenceService.contributors()) {
+			assertFalse(contributor.supportedTypes().isEmpty(), "contributor must declare at least one ReferenceType");
+			for (var type : contributor.supportedTypes()) {
+				var previous = claimed.put(type, contributor);
+				assertTrue(previous == null, "duplicate contributor for ReferenceType " + type);
+			}
+		}
+		for (var type : StageObjectReferenceService.ReferenceType.values()) {
+			assertTrue(claimed.containsKey(type), "missing StageObjectReferenceContributor for " + type);
+		}
+	}
 }

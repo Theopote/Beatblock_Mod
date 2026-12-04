@@ -216,7 +216,7 @@ pytest src/test/python
 | M1-3 | 清理引擎旧直写 API 与高频帧对象复用 | `[x]` 已完成 | P1；移除两处不安全客户端世界直写重载；`BlockInfluenceOrchestrator` 零分配空闲快路径 + 复写集合 |
 | M1-4 | `selection` 大选区性能与测试补强 | `[ ]` 待开始 | P2 |
 | M2-1 | 拆解 `TimelineInteraction`（887 LOC）交互状态机 | `[ ]` 待开始 | P1 |
-| M2-2 | 插件化重构 `StageObjectReferenceService`（937 LOC） | `[ ]` 待开始 | P1 |
+| M2-2 | 插件化重构 `StageObjectReferenceService`（1,088 → 306 LOC） | `[x]` 已完成 | P1；新增 `@NullMarked` `timeline.reference` 包与 7 个 `StageObjectReferenceContributor` 实现，单测强校验全部 `ReferenceType` 一一归属 |
 | M2-3 | 拆分 `TimelineCompiler` 子编译器与编译缓存指标 | `[ ]` 待开始 | P1 |
 | M2-4 | `.osc` Schema v5 统一 `StageObject` 真源与迁移 | `[ ]` 待开始 | P2 |
 | M3-1 | 修复 `MusicPlayer` / `StemMixer` 倍速播放音画同步 | `[x]` 已完成 | P0；新增 `PcmSpeedResampler`、OpenAL `AL_PITCH`、Clip 热迁移、`StemMixer`/`PlaybackSession` 倍速传播与单测 |
@@ -229,7 +229,7 @@ pytest src/test/python
 | M4-4 | 环境光照与预设在 Runtime / Export 过渡一致性 | `[ ]` 待开始 | P2 |
 | M5-1 | 视频导出 Range 模式（Entire/Loop/Markers/Custom）与文件夹快捷操作 | `[x]` 已完成 | P1；新增 `VideoExportRangeMode`/`VideoExportRangeResolver`、导出浏览按钮与完成打开目录 |
 | M5-2 | 导出有界异步编码队列、PBO 评估与 ETA/fps 展示 | `[x]` 已完成 | P1；新增 `AsyncVideoFramePipeline`（有界队列 4 帧封顶 + 后台 VFX 合成/pipe 写入 + 快速取消）与 `ExportThroughputTracker`（实时 fps / ETA 显示） |
-| M5-3 | 导出舞台状态直连 `VideoExportFrameState` 与 `video` 单测补全 | `[ ]` 待开始 | P2 |
+| M5-3 | 导出舞台状态直连 `VideoExportFrameState` 与 `video` 单测补全 | `[x]` 已完成 | P2；新增 `ExportStageStateApplier`（复用 `ResolvedStageState` 零二次解析 + digest 对齐核验）、`prepareExportFrameFromState` 及 `video` 全套单测（5/8 测试文件覆盖核心类） |
 | M6-1 | 统一异步非阻塞跨平台文件选择器 | `[x]` 已完成 | P0；新增 `NativeFileDialogs`（LWJGL `tinyfd` + 后台线程 + 单飞互斥），全量接入音频/工程/导出 |
 | M6-2 | 拆解 `EventPropertiesPresenter` / `QuickStartWizard` / `MenuBarPanel` | `[ ]` 待开始 | P1 |
 | M6-3 | 提升 `ui` 模块 Presenter 单元测试覆盖率（0.28 → ≥0.45） | `[ ]` 待开始 | P1 |

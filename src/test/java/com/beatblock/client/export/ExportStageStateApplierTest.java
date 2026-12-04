@@ -114,7 +114,7 @@ class ExportStageStateApplierTest {
 		PlaybackStateDigest staleDigest = new PlaybackStateDigest(
 			sampled.stageState().stageStates(),
 			sampled.stageState().globalStates(),
-			Map.of("stage-main", new BuildProgressDigest("stage-main", 999, 1000, false))
+			Map.of("stage-main", new BuildProgressDigest("stage-main", "ev-stale", 999, 1000, "deadbeef"))
 		);
 		VideoExportFrameState driftedFrame = new VideoExportFrameState(
 			sampled.frameIndex(),
