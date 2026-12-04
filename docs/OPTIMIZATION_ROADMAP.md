@@ -225,7 +225,7 @@ pytest src/test/python
 | M3-4 | `analyze.py` 极端音频边界测试与结构清理 | `[x]` 已完成 | P2；加固 `analyze.py` 静音/超短(<10ms)/空节拍/NumPy2 BPM/96kHz/损坏头防护；新增 `src/test/python/test_analyze_contract.py`（6 项契约测试）并接入 GitHub Actions CI |
 | M4-1 | 编舞质量量化评估器与 Showcase 审美回归提升 | `[x]` 已完成 | P1；新增 `ChoreographyQualityEvaluator`（留白占比/连续 Motif 重复率/Hero 稀缺度/能量加权密度相关度/镜头最短停留时长 + 0–100 综合评分与阈值门禁），已接入 `CreatorAlphaShowcaseRegressionTest` 与 `ChoreographyQualityEvaluatorTest` |
 | M4-2 | 拆解 `ChoreographyPlanEditor`（1,105 → 245 LOC）与 `ChoreographyPlanPersistence`（771 → 142 LOC） | `[x]` 已完成 | P1；拆出 `SectionPlanMutator`/`PhraseOverrideEditor`/`SpatialMotifEditService` 与 `MusicalStructureJsonCodec`/`ChoreographyPhrasesJsonCodec`，零破坏兼容，`automap.*` + `timeline.project.*` 全绿 |
-| M4-3 | 摄像机过渡平滑性、防抖与控制器单测 | `[ ]` 待开始 | P2 |
+| M4-3 | 摄像机过渡平滑性、防抖与控制器单测 | `[x]` 已完成 | P2；`TimelineCameraEvaluator` 规范化 ±180° 最短角并修复 `timeSeconds == clipStart` 首帧闪跳；`CameraCollisionAdjuster` 引入非对称指数阻尼平滑避障；`TimelineCameraController` 抽离 `CameraTargetSink` 并新增 3 套单测（25 项全绿） |
 | M4-4 | 环境光照与预设在 Runtime / Export 过渡一致性 | `[ ]` 待开始 | P2 |
 | M5-1 | 视频导出 Range 模式（Entire/Loop/Markers/Custom）与文件夹快捷操作 | `[x]` 已完成 | P1；新增 `VideoExportRangeMode`/`VideoExportRangeResolver`、导出浏览按钮与完成打开目录 |
 | M5-2 | 导出有界异步编码队列、PBO 评估与 ETA/fps 展示 | `[x]` 已完成 | P1；新增 `AsyncVideoFramePipeline`（有界队列 4 帧封顶 + 后台 VFX 合成/pipe 写入 + 快速取消）与 `ExportThroughputTracker`（实时 fps / ETA 显示） |
