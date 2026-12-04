@@ -1,0 +1,381 @@
+package com.beatblock.timeline.interaction;
+
+import com.beatblock.BeatBlockClient;
+import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.Track;
+import com.beatblock.timeline.camera.CameraPathMetadata;
+import com.beatblock.timeline.editor.HitResult;
+import com.beatblock.timeline.editor.HitType;
+import com.beatblock.timeline.editor.InteractionMode;
+import com.beatblock.timeline.editor.InteractionState;
+import com.beatblock.timeline.editor.SelectionBox;
+import com.beatblock.timeline.editor.SelectionState;
+import com.beatblock.timeline.editor.TimelineClock;
+import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.layer.BuildLayerTrackSupport;
+import com.beatblock.timeline.rendering.TimelineLayout;
+import com.beatblock.timeline.rendering.TimelineToolbarState;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
+import com.beatblock.timeline.rendering.TimelineTrackMeta;
+import imgui.ImGui;
+import imgui.flag.ImGuiKey;
+import imgui.flag.ImGuiMouseCursor;
+import org.jspecify.annotations.Nullable;
+
+import java.util.function.BiConsumer;
+
+import static com.beatblock.timeline.interaction.TimelineInteractionConstants.CAMERA_EDGE_HIT_PX;
+import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_DELETE_CONFIRM;
+import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_EVENT_CONTEXT;
+import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
+import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.build;
+
+/**
+ * Track content area interaction handler: clip drag, event drag, camera clip edge resize,
+ * marquee box selection, keyboard shortcuts, and content right-click context selection.
+ */
+final class TimelineContentInteraction {
+
+	private @Nullable TimelineClipDragSession clipDragSession;
+	private @Nullable TimelineEventDragSession eventDragSession;
+	private TimelineCameraClipResizeHandler.@Nullable Session cameraResizeSession;
+
+	void cancelLiveDocumentPreview(Timeline timeline, InteractionState interactionState) {
+		TimelineGestureLifecycle.cancelLiveDocumentPreview(
+			timeline,
+			interactionState,
+			eventDragSession,
+			clipDragSession,
+			cameraResizeSession,
+			() -> eventDragSession = null,
+			() -> clipDragSession = null,
+			() -> cameraResizeSession = null
+		);
+	}
+
+	void finishOnMouseRelease(
+		Timeline timeline,
+		@Nullable TimelineEditor timelineEditor,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		SelectionState selectionState,
+		@Nullable SelectionBox selectionBox,
+		TimelineLayout layout,
+		float mx,
+		float my
+	) {
+		if (interactionState.getMode() == InteractionMode.RESIZE_CLIP) {
+			TimelineDragCommitSupport.finishResizeClipDrag(
+				timeline,
+				timelineEditor,
+				interactionState,
+				mx,
+				my,
+				cameraResizeSession != null ? cameraResizeSession.undoSnapshot() : null,
+				() -> cameraResizeSession = null
+			);
+		}
+		if (interactionState.getMode() == InteractionMode.DRAG_CLIP && interactionState.getActiveClipId() != null) {
+			TimelineClipDragCoordinator.finishOnMouseRelease(
+				timeline, timelineEditor, clipDragSession, interactionState, selectionState, mx, my
+			);
+			clipDragSession = null;
+		}
+		if (interactionState.getMode() == InteractionMode.DRAG_EVENT && interactionState.getActiveEventId() != null) {
+			TimelineEventDragHandler.finishOnMouseRelease(
+				timeline, timelineEditor, eventDragSession, interactionState, selectionState, mx, my
+			);
+			eventDragSession = null;
+		}
+		if (interactionState.getMode() == InteractionMode.BOX_SELECT
+			&& selectionBox != null && selectionBox.isActive()) {
+			TimelineBoxSelectHandler.applySelection(timeline, layout, viewState, selectionBox, selectionState);
+		}
+		interactionState.setMode(InteractionMode.NONE);
+		interactionState.clearActive();
+		if (selectionBox != null) selectionBox.setActive(false);
+	}
+
+	boolean handleShortcutsAndWheel(
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		TimelineLayout layout,
+		TimelineInteractionPopupState popupState,
+		float mx,
+		float my,
+		boolean alt,
+		Runnable onCopy,
+		Runnable onCut,
+		java.util.function.DoubleConsumer onPasteAt
+	) {
+		if (ImGui.isKeyPressed(ImGuiKey.Delete)
+			&& TimelineInteractionDeleteSupport.hasDeletableSelection(timeline, selectionState, trackListState)) {
+			ImGui.openPopup(POPUP_DELETE_CONFIRM);
+		}
+		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.C)) {
+			onCopy.run();
+		}
+		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.X)) {
+			onCut.run();
+		}
+		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.V)) {
+			double anchor = popupState.contextTimeSeconds;
+			if (layout.contentContains(mx, my)) {
+				float localX = Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth));
+				anchor = viewState.screenToTime(localX);
+			}
+			onPasteAt.accept(anchor);
+		}
+
+		float wheel = ImGui.getIO().getMouseWheel();
+		if (ImGui.getIO().getKeyCtrl() && wheel != 0
+			&& (layout.contentContains(mx, my) || layout.rulerContains(mx, my))) {
+			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
+		}
+		if (trackListState != null && alt && wheel != 0 && layout.contentContains(mx, my)) {
+			int hoveredRow = layout.findRowAtScreenY(my);
+			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
+				trackListState.adjustAudioRowHeight(wheel * 2f);
+			}
+		}
+		if (trackListState != null && alt && ImGui.isMouseClicked(2) && layout.contentContains(mx, my)) {
+			int hoveredRow = layout.findRowAtScreenY(my);
+			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
+				trackListState.resetAudioRowHeight();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	void updateHoverCursors(
+		Timeline timeline,
+		@Nullable TimelineTrackListState trackListState,
+		@Nullable TimelineToolbarState toolbarState,
+		InteractionState interactionState,
+		TimelineViewState viewState,
+		TimelineLayout layout,
+		float mx,
+		float my
+	) {
+		if (trackListState != null
+			&& TimelineRulerHitTest.isMouseOverDivider(mx, my, layout)
+			&& interactionState.getMode() == InteractionMode.NONE) {
+			ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
+		}
+		PlayheadScrubInteraction.updateLoopHandleHoverCursor(toolbarState, interactionState, viewState, layout, mx, my);
+		if (trackListState != null && layout.contentContains(mx, my)
+			&& interactionState.getMode() == InteractionMode.NONE
+			&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
+			int camRow = layout.findRowAtScreenY(my);
+			if (camRow == TimelineTrackMeta.ROW_CAMERA && layout.isRowVisible(camRow)) {
+				float rowSy = layout.getRowScreenY(camRow);
+				float rowH = layout.getRowHeight(camRow);
+				if (CameraTrackHitTest.hitClipEdge(timeline, mx, my, rowSy, rowH,
+					layout.contentLeft, layout.contentWidth, viewState, CAMERA_EDGE_HIT_PX) != null) {
+					ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
+				}
+			}
+		}
+	}
+
+	void handleRightClickContext(
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		TimelineLayout layout,
+		TimelineInteractionPopupState popupState,
+		float mx,
+		float my
+	) {
+		boolean inContent = layout.contentContains(mx, my);
+		boolean inTrackHeader = mx >= layout.trackHeaderLeft && mx < layout.contentLeft
+			&& my >= layout.contentTop && my <= layout.contentTop + layout.contentHeight;
+		if (!inContent && !inTrackHeader) {
+			return;
+		}
+		popupState.contextTimeSeconds = inContent
+			? viewState.screenToTime(Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth)))
+			: popupState.contextTimeSeconds;
+		HitResult hit = inContent
+			? TimelineContentHitTest.hitContentAtMouse(timeline, viewState, layout, mx, my)
+			: HitResult.empty();
+		if (!inContent) {
+			int headerRow = layout.findRowAtScreenY(my);
+			popupState.contextTrackId = TimelineTrackMeta.isBuildLayerSubRow(headerRow)
+				? BuildLayerTrackSupport.trackIdForRow(timeline, headerRow)
+				: null;
+			popupState.contextClipId = null;
+		} else {
+			popupState.contextTrackId = hit.getTrackId();
+			popupState.contextClipId = hit.getClipId();
+		}
+		BeatBlockClient.LOGGER.debug(
+			"[TimelineInteraction.handleMouse] Right-click detected: contextTrackId={}, contextClipId={}, hitTrackId={}, hitClipId={}, hitEventId={}",
+			popupState.contextTrackId, popupState.contextClipId, hit.getTrackId(), hit.getClipId(), hit.getEventId()
+		);
+		if (Timeline.TRACK_ID_CAMERA.equals(hit.getTrackId())) {
+			if (hit.getClipId() != null) {
+				popupState.contextCameraShowPath.set(CameraPathMetadata.isPathVisible(timeline, hit.getClipId()));
+			}
+			if (hit.getEventId() != null) {
+				popupState.contextEventId = hit.getEventId();
+				selectionState.clearEvents();
+				selectionState.selectEvent(hit.getEventId());
+				if (hit.getClipId() != null) selectionState.selectClip(hit.getClipId());
+			} else if (hit.getClipId() != null && !selectionState.isClipSelected(hit.getClipId())) {
+				selectionState.clearEvents();
+				selectionState.clearClips();
+				selectionState.selectClip(hit.getClipId());
+			}
+		} else {
+			if (hit.getClipId() != null && !selectionState.isClipSelected(hit.getClipId())) {
+				selectionState.clearEvents();
+				selectionState.clearClips();
+				selectionState.selectClip(hit.getClipId());
+			}
+			if (hit.getEventId() != null) {
+				popupState.contextEventId = hit.getEventId();
+				if (!selectionState.isEventSelected(hit.getEventId())) {
+					selectionState.selectEvent(hit.getEventId());
+				}
+				if (hit.getClipId() != null) selectionState.selectClip(hit.getClipId());
+			}
+		}
+		ImGui.openPopup(POPUP_EVENT_CONTEXT);
+	}
+
+	void handleActiveDrag(
+		Timeline timeline,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		@Nullable TimelineClock clock,
+		@Nullable SelectionBox selectionBox,
+		@Nullable TimelineTrackListState trackListState,
+		TimelineLayout layout,
+		@Nullable TimelineToolbarState toolbarState,
+		double duration,
+		float mx,
+		float my,
+		BiConsumer<TimelineClock, Double> seeker
+	) {
+		InteractionMode mode = interactionState.getMode();
+		if (mode == InteractionMode.SCRUB_TIME && clock != null) {
+			PlayheadScrubInteraction.applyPlayheadScrub(viewState.screenToTime(mx - layout.contentLeft), duration, clock, seeker);
+			return;
+		}
+		if (mode == InteractionMode.RESIZE_CLIP
+			&& Timeline.TRACK_ID_CAMERA.equals(interactionState.getActiveTrackId())
+			&& interactionState.getActiveClipId() != null
+			&& cameraResizeSession != null) {
+			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) return;
+			TimelineCameraClipResizeHandler.applyDuringDrag(
+				timeline, cameraResizeSession, interactionState, viewState, toolbarState, layout, mx
+			);
+			if (clock != null) seeker.accept(clock, clock.getCurrentTimeSeconds());
+			return;
+		}
+		if (mode == InteractionMode.DRAG_CLIP
+			&& interactionState.getActiveClipId() != null
+			&& interactionState.getActiveTrackId() != null) {
+			TimelineClipDragCoordinator.applyDuringDrag(
+				timeline,
+				clipDragSession,
+				interactionState,
+				viewState,
+				layout,
+				toolbarState,
+				trackListState,
+				mx,
+				clock != null ? () -> seeker.accept(clock, clock.getCurrentTimeSeconds()) : null
+			);
+			return;
+		}
+		if (mode == InteractionMode.DRAG_EVENT) {
+			TimelineEventDragHandler.applyDuringDrag(
+				timeline, eventDragSession, interactionState, trackListState, viewState, layout, toolbarState, mx
+			);
+			return;
+		}
+		if (mode == InteractionMode.BOX_SELECT && selectionBox != null) {
+			TimelineBoxSelectHandler.updateEnd(selectionBox, mx, my);
+		}
+	}
+
+	void handleLeftClick(
+		Timeline timeline,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		SelectionState selectionState,
+		@Nullable TimelineClock clock,
+		@Nullable SelectionBox selectionBox,
+		@Nullable TimelineTrackListState trackListState,
+		TimelineLayout layout,
+		double duration,
+		float mx,
+		float my,
+		boolean ctrl,
+		boolean shift,
+		BiConsumer<TimelineClock, Double> seeker
+	) {
+		if (layout.contentContains(mx, my) && trackListState != null
+			&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
+			TimelineCameraClipResizeHandler.Session session = TimelineCameraClipResizeHandler.tryBeginOnMouseClick(
+				timeline, interactionState, layout, viewState, trackListState, mx, my
+			);
+			if (session != null) {
+				cameraResizeSession = session;
+				return;
+			}
+		}
+		for (InteractiveTrackSlot slot : build(timeline)) {
+			int logicalRow = slot.rowIndex();
+			if (!layout.isRowVisible(logicalRow)) continue;
+			if (trackListState != null && trackListState.isLocked(logicalRow)) continue;
+			float rowScreenY = layout.getRowScreenY(logicalRow);
+			float rowH = layout.getRowHeight(logicalRow);
+			HitResult hit = HitTestSystem.hitTestTrackContent(
+				timeline, slot.trackId(), mx, my,
+				layout.contentLeft, rowScreenY, rowH, layout.contentWidth, viewState
+			);
+			if (hit.isEmpty()) continue;
+			if (hit.getHitType() == HitType.CLIP && hit.getEventId() == null
+				&& (Timeline.TRACK_ID_AUDIO.equals(hit.getTrackId())
+				|| Timeline.TRACK_ID_CAMERA.equals(hit.getTrackId()))) {
+				Track hitTrack = timeline.getTrack(hit.getTrackId());
+				Clip hitClip = hitTrack != null ? hitTrack.getClip(hit.getClipId()) : null;
+				if (hitClip != null) {
+					clipDragSession = TimelineClipDragCoordinator.tryBeginFromClipHit(
+						timeline, hit, hitClip, interactionState, viewState, layout, mx, my
+					);
+					if (clipDragSession != null) {
+						if (!ctrl) selectionState.clearClips();
+						selectionState.selectClip(hit.getClipId());
+					}
+				}
+				return;
+			}
+			if (hit.getHitType() == HitType.EVENT || hit.getHitType() == HitType.CLIP) {
+				eventDragSession = TimelineEventDragHandler.tryBeginFromHit(
+					timeline, hit, interactionState, selectionState, trackListState, mx, my, ctrl, shift
+				);
+				return;
+			}
+		}
+		if (TimelineRulerHitTest.isMouseOverPlayhead(mx, my, layout, viewState, clock)) {
+			double t = viewState.screenToTime(mx - layout.contentLeft);
+			interactionState.setMode(InteractionMode.SCRUB_TIME);
+			interactionState.setMouseStart(mx, my);
+			PlayheadScrubInteraction.applyPlayheadScrub(t, duration, clock, seeker);
+			return;
+		}
+		if (!layout.contentContains(mx, my)) {
+			return;
+		}
+		TimelineBoxSelectHandler.begin(selectionState, selectionBox, interactionState, mx, my, ctrl);
+	}
+}

@@ -1,0 +1,194 @@
+package com.beatblock.timeline.interaction;
+
+import com.beatblock.automap.choreography.ChoreographyCompileOptions;
+import com.beatblock.automap.choreography.ChoreographyPlan;
+import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
+import com.beatblock.automap.choreography.ChoreographyPlanEditor;
+import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.editor.InteractionMode;
+import com.beatblock.timeline.editor.InteractionState;
+import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.marker.SectionMarkerStructureBridge;
+import com.beatblock.timeline.rendering.ChoreographyMusicalStructureRenderer;
+import com.beatblock.timeline.rendering.ChoreographySectionBandRenderer;
+import com.beatblock.timeline.rendering.SectionEditPopupCoordinator;
+import com.beatblock.timeline.rendering.TimelineLayout;
+import imgui.ImGui;
+import imgui.flag.ImGuiHoveredFlags;
+import imgui.flag.ImGuiKey;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Choreography section band & boundary drag interaction handler.
+ * Supports Esc / focus-loss cancellation that cleanly restores the pre-drag boundary time.
+ */
+final class SectionBoundaryInteraction {
+
+	private SectionBoundaryInteraction() {}
+
+	static void begin(Timeline timeline, InteractionState interactionState, int boundaryIndex) {
+		if (interactionState == null || timeline == null || boundaryIndex < 1) return;
+		var plan = ChoreographyPlanStore.loadPlan(timeline);
+		if (plan == null || boundaryIndex >= plan.sections().size()) return;
+		if (!ChoreographyPlanEditor.canMoveBoundary(plan, boundaryIndex)) return;
+		interactionState.setMode(InteractionMode.SECTION_BOUNDARY_DRAG);
+		interactionState.setSectionBoundaryIndex(boundaryIndex);
+		interactionState.setSectionBoundaryDragStartSeconds(plan.sections().get(boundaryIndex).startSeconds());
+	}
+
+	static void handleActiveDrag(
+		Timeline timeline,
+		@Nullable TimelineEditor timelineEditor,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		TimelineLayout layout,
+		float mx
+	) {
+		boolean cancelRequested = ImGui.isKeyPressed(ImGuiKey.Escape)
+			|| (!ImGui.isMouseDown(0) && !ImGui.isMouseReleased(0));
+		update(
+			timeline,
+			timelineEditor,
+			viewState,
+			interactionState,
+			layout,
+			mx,
+			cancelRequested,
+			ImGui.isMouseReleased(0)
+		);
+	}
+
+	static void update(
+		Timeline timeline,
+		@Nullable TimelineEditor timelineEditor,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		TimelineLayout layout,
+		float mx,
+		boolean cancelRequested,
+		boolean mouseReleased
+	) {
+		if (cancelRequested) {
+			cancel(timeline, interactionState);
+			return;
+		}
+		int boundaryIndex = interactionState.getSectionBoundaryIndex();
+		var plan = ChoreographyPlanStore.loadPlan(timeline);
+		if (plan == null || boundaryIndex < 1 || boundaryIndex >= plan.sections().size()) {
+			interactionState.setMode(InteractionMode.NONE);
+			interactionState.clearActive();
+			return;
+		}
+		double newTime = viewState.screenToTime(mx - layout.contentLeft);
+		plan = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, newTime);
+		ChoreographyPlanStore.save(timeline, plan, ChoreographyPlanStore.loadConfig(timeline));
+		if (mouseReleased) {
+			double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
+			double finalTime = plan.sections().get(boundaryIndex).startSeconds();
+			if (Math.abs(finalTime - originalTime) > 1e-6) {
+				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(timeline, originalTime, finalTime);
+				ChoreographyPlanCompiler.compileAll(timeline, plan, ChoreographyCompileOptions.smartAutoMap());
+				if (timelineEditor != null) {
+					timelineEditor.syncClockDuration();
+				}
+			}
+			interactionState.setMode(InteractionMode.NONE);
+			interactionState.clearActive();
+		}
+	}
+
+	/** Reverts an in-progress section boundary drag back to its original timestamp. */
+	static void cancel(@Nullable Timeline timeline, @Nullable InteractionState interactionState) {
+		if (interactionState == null) return;
+		if (timeline != null) {
+			int boundaryIndex = interactionState.getSectionBoundaryIndex();
+			ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
+			if (plan != null && boundaryIndex >= 1 && boundaryIndex < plan.sections().size()) {
+				double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
+				ChoreographyPlan restored = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, originalTime);
+				ChoreographyPlanStore.save(timeline, restored, ChoreographyPlanStore.loadConfig(timeline));
+			}
+		}
+		interactionState.setMode(InteractionMode.NONE);
+		interactionState.clearActive();
+	}
+
+	static void renderHoverAndCursor(
+		Timeline timeline,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		TimelineLayout layout,
+		ChoreographySectionHitTest.Hit sectionHit,
+		float mx,
+		float my
+	) {
+		if (interactionState.getMode() != InteractionMode.NONE) return;
+		int hoverFlags = ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup;
+		if (sectionHit.kind() != ChoreographySectionHitTest.HitKind.NONE) {
+			ChoreographyPlan sectionPlan = ChoreographyPlanStore.loadPlan(timeline);
+			ChoreographySectionBandRenderer.applyHoverCursor(sectionPlan, sectionHit);
+			if (ImGui.isWindowHovered(hoverFlags)) {
+				ChoreographySectionBandRenderer.renderHoverTooltip(timeline, sectionHit);
+			}
+		} else if (layout.rulerContains(mx, my) && ImGui.isWindowHovered(hoverFlags)) {
+			ChoreographyPlan phrasePlan = ChoreographyPlanStore.loadPlan(timeline);
+			if (phrasePlan != null) {
+				ChoreographyMusicalStructureRenderer.applyPhraseHoverCursor(phrasePlan, viewState, layout, mx, my);
+			}
+			ChoreographyMusicalStructureRenderer.renderPhraseHoverTooltip(timeline, viewState, layout, mx, my);
+		}
+	}
+
+	static boolean tryHandleLeftClick(
+		boolean alt,
+		Timeline timeline,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		TimelineLayout layout,
+		ChoreographySectionHitTest.Hit sectionHit,
+		float mx,
+		float my
+	) {
+		if (alt) return false;
+		if (sectionHit.isBoundary()) {
+			begin(timeline, interactionState, sectionHit.boundaryIndex());
+			return true;
+		}
+		if (sectionHit.isBody()) {
+			SectionEditPopupCoordinator.requestOpen(sectionHit.sectionIndex());
+			return true;
+		}
+		int phraseSectionIndex = ChoreographyMusicalStructureRenderer.resolveSectionIndexForPhraseClick(
+			timeline, viewState, layout, mx, my
+		);
+		if (phraseSectionIndex >= 0) {
+			SectionEditPopupCoordinator.requestOpen(phraseSectionIndex);
+			return true;
+		}
+		return false;
+	}
+
+	static boolean tryOpenSectionContextOnRightClick(
+		Timeline timeline,
+		TimelineViewState viewState,
+		TimelineLayout layout,
+		ChoreographySectionHitTest.Hit sectionHit,
+		float mx,
+		float my
+	) {
+		if (sectionHit.isBody()) {
+			SectionEditPopupCoordinator.requestOpen(sectionHit.sectionIndex());
+			return true;
+		}
+		int phraseSectionIndex = ChoreographyMusicalStructureRenderer.resolveSectionIndexForPhraseClick(
+			timeline, viewState, layout, mx, my
+		);
+		if (phraseSectionIndex >= 0) {
+			SectionEditPopupCoordinator.requestOpen(phraseSectionIndex);
+			return true;
+		}
+		return false;
+	}
+}

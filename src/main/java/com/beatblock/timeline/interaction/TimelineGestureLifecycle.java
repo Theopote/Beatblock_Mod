@@ -20,7 +20,8 @@ public final class TimelineGestureLifecycle {
 		return mode == InteractionMode.DRAG_EVENT
 			|| mode == InteractionMode.DRAG_CLIP
 			|| mode == InteractionMode.RESIZE_CLIP
-			|| mode == InteractionMode.MARKER_DRAG;
+			|| mode == InteractionMode.MARKER_DRAG
+			|| mode == InteractionMode.SECTION_BOUNDARY_DRAG;
 	}
 
 	/**
@@ -74,6 +75,9 @@ public final class TimelineGestureLifecycle {
 				timeline.replaceMarker(before);
 			}
 			interactionState.clearAlignmentGuideTimes();
+		} else if (mode == InteractionMode.SECTION_BOUNDARY_DRAG) {
+			SectionBoundaryInteraction.cancel(timeline, interactionState);
+			return;
 		}
 
 		interactionState.setMode(InteractionMode.NONE);

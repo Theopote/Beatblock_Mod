@@ -1,0 +1,209 @@
+package com.beatblock.timeline.interaction;
+
+import com.beatblock.audio.MusicPlayer;
+import com.beatblock.automap.choreography.ChoreographyPlan;
+import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.automap.choreography.DensityCurve;
+import com.beatblock.automap.engine.SectionType;
+import com.beatblock.timeline.MarkerType;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.TimelineMarker;
+import com.beatblock.timeline.editor.InteractionMode;
+import com.beatblock.timeline.editor.InteractionState;
+import com.beatblock.timeline.editor.TimelineClock;
+import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.rendering.TimelineLayout;
+import com.beatblock.timeline.rendering.TimelineToolbarState;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class TimelineInteractionHandlersTest {
+
+	private static TimelineLayout sampleLayout() {
+		TimelineLayout layout = new TimelineLayout();
+		layout.contentLeft = 100f;
+		layout.contentWidth = 800f;
+		layout.rulerLeft = 100f;
+		layout.rulerWidth = 800f;
+		layout.rulerTop = 20f;
+		layout.rulerHeight = 36f;
+		return layout;
+	}
+
+	private static TimelineViewState sampleView() {
+		TimelineViewState view = new TimelineViewState();
+		view.setZoom(20f); // 20 px/sec
+		view.setViewStartTimeSeconds(0.0);
+		view.setViewEndTimeSeconds(40.0);
+		return view;
+	}
+
+	@Test
+	void loopInAndOutDragClampAndMaintainMinimumSpan() {
+		TimelineToolbarState toolbar = new TimelineToolbarState();
+		toolbar.setLoopInSeconds(2.0);
+		toolbar.setLoopOutSeconds(5.0);
+		InteractionState state = new InteractionState();
+		TimelineClock clock = new TimelineClock();
+		clock.setDurationSeconds(30.0);
+
+		state.setMode(InteractionMode.LOOP_IN_DRAG);
+		PlayheadScrubInteraction.applyLoopInDrag(6.0, 30.0, toolbar, clock, true, state, TimelineClock::setCurrentTimeSeconds);
+
+		assertEquals(6.0, toolbar.getLoopInSeconds(), 1e-6);
+		assertEquals(6.1, toolbar.getLoopOutSeconds(), 1e-6);
+		assertEquals(6.0, clock.getCurrentTimeSeconds(), 1e-6);
+		assertEquals(InteractionMode.NONE, state.getMode());
+
+		state.setMode(InteractionMode.LOOP_OUT_DRAG);
+		PlayheadScrubInteraction.applyLoopOutDrag(4.0, 30.0, toolbar, clock, true, state, TimelineClock::setCurrentTimeSeconds);
+
+		assertEquals(6.1, toolbar.getLoopOutSeconds(), 1e-6);
+		assertEquals(InteractionMode.NONE, state.getMode());
+	}
+
+	@Test
+	void playheadScrubClampsToTimelineDuration() {
+		TimelineClock clock = new TimelineClock();
+		clock.setDurationSeconds(15.0);
+
+		PlayheadScrubInteraction.applyPlayheadScrub(-3.0, 15.0, clock, TimelineClock::setCurrentTimeSeconds);
+		assertEquals(0.0, clock.getCurrentTimeSeconds(), 1e-6);
+
+		PlayheadScrubInteraction.applyPlayheadScrub(25.0, 15.0, clock, TimelineClock::setCurrentTimeSeconds);
+		assertEquals(15.0, clock.getCurrentTimeSeconds(), 1e-6);
+	}
+
+	@Test
+	void markerDragCancelRevertsLiveMutationWithoutUndoEntry() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(30.0);
+		TimelineMarker marker = new TimelineMarker("m1", 4.0, "Drop", MarkerType.GENERIC);
+		timeline.addMarker(marker);
+		TimelineEditor editor = new TimelineEditor(timeline, new MusicPlayer());
+		InteractionState state = new InteractionState();
+		TimelineToolbarState toolbar = new TimelineToolbarState();
+		toolbar.setSnapToGrid(false);
+		toolbar.setSnapToBeat(false);
+		toolbar.setMagnetSnap(false);
+		TimelineViewState view = sampleView();
+		TimelineLayout layout = sampleLayout();
+
+		PlayheadScrubInteraction.beginMarkerDrag(state, marker, 180f, 30f);
+		assertEquals(InteractionMode.MARKER_DRAG, state.getMode());
+
+		// Live drag to 10.0s (mx = 100 + 10*20 = 300)
+		PlayheadScrubInteraction.updateMarkerDrag(
+			timeline, editor, view, state, toolbar, editor.getClock(), layout, 30.0,
+			300f, false, false, () -> {}, TimelineClock::setCurrentTimeSeconds
+		);
+		assertEquals(10.0, timeline.getMarkers().getFirst().getTimeSeconds(), 1e-6);
+
+		// Cancel via Esc / lost focus
+		AtomicBoolean cancelCalled = new AtomicBoolean(false);
+		PlayheadScrubInteraction.updateMarkerDrag(
+			timeline, editor, view, state, toolbar, editor.getClock(), layout, 30.0,
+			300f, true, false,
+			() -> {
+				cancelCalled.set(true);
+				TimelineGestureLifecycle.cancelLiveDocumentPreview(
+					timeline, state, null, null, null, null, null, null
+				);
+			},
+			TimelineClock::setCurrentTimeSeconds
+		);
+
+		assertTrue(cancelCalled.get());
+		assertEquals(4.0, timeline.getMarkers().getFirst().getTimeSeconds(), 1e-6);
+		assertEquals(InteractionMode.NONE, state.getMode());
+		assertFalse(editor.getCommandManager().canUndo());
+	}
+
+	@Test
+	void markerDragReleaseCommitsUndoableMoveCommand() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(30.0);
+		TimelineMarker marker = new TimelineMarker("m1", 4.0, "Drop", MarkerType.GENERIC);
+		timeline.addMarker(marker);
+		TimelineEditor editor = new TimelineEditor(timeline, new MusicPlayer());
+		InteractionState state = new InteractionState();
+		TimelineToolbarState toolbar = new TimelineToolbarState();
+		toolbar.setSnapToGrid(false);
+		toolbar.setSnapToBeat(false);
+		toolbar.setMagnetSnap(false);
+		TimelineViewState view = sampleView();
+		TimelineLayout layout = sampleLayout();
+
+		PlayheadScrubInteraction.beginMarkerDrag(state, marker, 180f, 30f);
+		PlayheadScrubInteraction.updateMarkerDrag(
+			timeline, editor, view, state, toolbar, editor.getClock(), layout, 30.0,
+			300f, false, true, () -> {}, TimelineClock::setCurrentTimeSeconds
+		);
+
+		assertEquals(10.0, timeline.getMarkers().getFirst().getTimeSeconds(), 1e-6);
+		assertEquals(InteractionMode.NONE, state.getMode());
+		assertTrue(editor.getCommandManager().canUndo());
+
+		editor.getCommandManager().undo();
+		assertEquals(4.0, timeline.getMarkers().getFirst().getTimeSeconds(), 1e-6);
+	}
+
+	@Test
+	void sectionBoundaryDragCancelRestoresOriginalStartTime() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		ChoreographyPlan plan = new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
+			),
+			List.of(),
+			List.of(),
+			List.of(),
+			List.of(),
+			DensityCurve.uniform(1.0)
+		);
+		ChoreographyPlanStore.save(timeline, plan, null);
+
+		InteractionState state = new InteractionState();
+		TimelineViewState view = sampleView();
+		TimelineLayout layout = sampleLayout();
+
+		SectionBoundaryInteraction.begin(timeline, state, 1);
+		assertEquals(InteractionMode.SECTION_BOUNDARY_DRAG, state.getMode());
+		assertTrue(TimelineGestureLifecycle.isLiveDocumentPreview(state.getMode()));
+
+		// Live drag boundary 1 from 12.0s to 16.0s (mx = 100 + 16*20 = 420)
+		SectionBoundaryInteraction.update(timeline, null, view, state, layout, 420f, false, false);
+		ChoreographyPlan during = ChoreographyPlanStore.loadPlan(timeline);
+		assertNotNull(during);
+		assertEquals(16.0, during.sections().get(1).startSeconds(), 1e-6);
+
+		// Cancel via Esc / focus loss -> must restore 12.0s and return to NONE
+		SectionBoundaryInteraction.update(timeline, null, view, state, layout, 420f, true, false);
+		ChoreographyPlan restored = ChoreographyPlanStore.loadPlan(timeline);
+		assertNotNull(restored);
+		assertEquals(12.0, restored.sections().get(1).startSeconds(), 1e-6);
+		assertEquals(InteractionMode.NONE, state.getMode());
+	}
+
+	@Test
+	void zoomWheelUpdatesZoomAndViewEndTime() {
+		TimelineViewState view = sampleView();
+		TimelineLayout layout = sampleLayout();
+		float beforeZoom = view.getZoom();
+
+		PlayheadScrubInteraction.applyZoomWheel(view, layout, 300f, 1.0f);
+
+		assertTrue(view.getZoom() > beforeZoom);
+		assertEquals(view.screenToTime(layout.contentWidth), view.getViewEndTimeSeconds(), 1e-6);
+	}
+}

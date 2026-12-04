@@ -1,47 +1,31 @@
 package com.beatblock.timeline.interaction;
 
-import com.beatblock.BeatBlockClient;
 import com.beatblock.audio.MusicPlayer;
-import com.beatblock.automap.choreography.ChoreographyPlan;
-import com.beatblock.automap.choreography.ChoreographyCompileOptions;
-import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
-import com.beatblock.automap.choreography.ChoreographyPlanEditor;
-import com.beatblock.automap.choreography.ChoreographyPlanStore;
-import com.beatblock.automap.choreography.SectionPlanSource;
-import com.beatblock.timeline.camera.CameraPathMetadata;
-import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.IAudioPlayer;
 import com.beatblock.timeline.Timeline;
-import org.jspecify.annotations.Nullable;
 import com.beatblock.timeline.TimelineEditor;
-import com.beatblock.timeline.TimelineMarker;
-import com.beatblock.timeline.Track;
-import com.beatblock.timeline.command.MoveMarkerCommand;
-import com.beatblock.timeline.marker.SectionMarkerStructureBridge;
-import com.beatblock.timeline.layer.BuildLayerTrackSupport;
-import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editing.TimelineEditSession;
-import com.beatblock.timeline.editor.*;
-import com.beatblock.timeline.rendering.*;
+import com.beatblock.timeline.editor.InteractionMode;
+import com.beatblock.timeline.editor.InteractionState;
+import com.beatblock.timeline.editor.SelectionBox;
+import com.beatblock.timeline.editor.SelectionState;
+import com.beatblock.timeline.editor.TimelineClock;
+import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.rendering.TimelineLayout;
+import com.beatblock.timeline.rendering.TimelineToolbarState;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
 import imgui.ImGui;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiMouseCursor;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
-import static com.beatblock.timeline.interaction.TimelineInteractionConstants.CAMERA_EDGE_HIT_PX;
-import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_DELETE_CONFIRM;
-import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_EVENT_CONTEXT;
-import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_MARKER_CONTEXT;
-import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_MARKER_CREATE;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.build;
-
 /**
- * 时间线输入：鼠标按下/拖拽/释放，使用 TimelineLayout 四区域做 HitTest，驱动状态与 Clock。
- * 支持：标尺/播放头拖动（SCRUB）、事件拖拽、框选。
+ * 时间线输入路由器：协调标尺/播放头擦洗（{@link PlayheadScrubInteraction}）、
+ * 段落边界拖拽（{@link SectionBoundaryInteraction}）与轨道内容交互（{@link TimelineContentInteraction}）。
  */
 public final class TimelineInteraction implements TimelineInteractionPopupHost {
 
@@ -51,11 +35,11 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	private @Nullable TimelineEditSession editSession;
 	private final List<TimelineInteractionClipboard.ClipboardEvent> clipboardEvents = new ArrayList<>();
 	private final TimelineInteractionPopupState popupState = new TimelineInteractionPopupState();
+	private final TimelineContentInteraction contentInteraction = new TimelineContentInteraction();
 
-	private TimelineClipDragSession clipDragSession;
-	private TimelineEventDragSession eventDragSession;
-
-	private TimelineCameraClipResizeHandler.Session cameraResizeSession;
+	public TimelineInteraction() {
+		popupState.contextTimeSeconds = 0;
+	}
 
 	public void setAudioPlayer(@Nullable IAudioPlayer audioPlayer) {
 		this.audioPlayer = audioPlayer;
@@ -78,20 +62,7 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	 * to the gesture-start snapshot. Safe to call when no gesture is active.
 	 */
 	public void cancelLiveDocumentPreview(Timeline timeline, InteractionState interactionState) {
-		TimelineGestureLifecycle.cancelLiveDocumentPreview(
-			timeline,
-			interactionState,
-			eventDragSession,
-			clipDragSession,
-			cameraResizeSession,
-			() -> eventDragSession = null,
-			() -> clipDragSession = null,
-			() -> cameraResizeSession = null
-		);
-	}
-
-	public TimelineInteraction() {
-		popupState.contextTimeSeconds = 0;
+		contentInteraction.cancelLiveDocumentPreview(timeline, interactionState);
 	}
 
 	@Override
@@ -120,90 +91,37 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		TimelineLayout layout,
 		TimelineToolbarState toolbarState
 	) {
-		if (timeline == null || viewState == null || interactionState == null || selectionState == null || layout == null) return;
-
+		if (timeline == null || viewState == null || interactionState == null || selectionState == null || layout == null) {
+			return;
+		}
 		float mx = ImGui.getMousePosX();
 		float my = ImGui.getMousePosY();
-		double duration = timeline.getDurationSeconds();
-		if (duration <= 0) duration = 60.0;
-		if (layout.contentWidth > 0) {
-			viewState.setViewEndTimeSeconds(viewState.screenToTime(layout.contentWidth));
-		}
+		double duration = resolveDuration(timeline, viewState, layout);
 
 		// 分割线拖动：允许在拖动手势中移出子窗口，仍继续调整宽度
-		if (trackListState != null) {
-			if (interactionState.getMode() == InteractionMode.RESIZE_HEADER) {
-				float startW = interactionState.getResizeStartHeaderWidth();
-				float delta = mx - interactionState.getMouseStartX();
-				trackListState.setTrackHeaderWidth(startW + delta);
-				if (ImGui.isMouseReleased(0)) {
-					interactionState.setMode(InteractionMode.NONE);
-				}
-				return;
-			}
-		}
-
-		if (toolbarState != null && interactionState.getMode() == InteractionMode.LOOP_IN_DRAG) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			toolbarState.setLoopInSeconds(t);
-			if (toolbarState.getLoopOutSeconds() > 0 && toolbarState.getLoopOutSeconds() <= t) {
-				toolbarState.setLoopOutSeconds(t + 0.1);
-			}
-			if (clock != null) seekClockAndMusic(clock, t);
+		if (trackListState != null && interactionState.getMode() == InteractionMode.RESIZE_HEADER) {
+			trackListState.setTrackHeaderWidth(interactionState.getResizeStartHeaderWidth() + (mx - interactionState.getMouseStartX()));
 			if (ImGui.isMouseReleased(0)) {
 				interactionState.setMode(InteractionMode.NONE);
 			}
 			return;
 		}
 
-		if (interactionState.getMode() == InteractionMode.MARKER_DRAG) {
-			handleMarkerDrag(timeline, viewState, interactionState, toolbarState, clock, layout, duration, mx);
-			return;
-		}
-		if (toolbarState != null && interactionState.getMode() == InteractionMode.LOOP_OUT_DRAG) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			double loopIn = toolbarState.getLoopInSeconds();
-			toolbarState.setLoopOutSeconds(Math.max(t, loopIn + 0.1));
-			if (clock != null) seekClockAndMusic(clock, toolbarState.getLoopOutSeconds());
-			if (ImGui.isMouseReleased(0)) {
-				interactionState.setMode(InteractionMode.NONE);
-			}
+		if (PlayheadScrubInteraction.handleActiveRulerDrag(
+			timeline, timelineEditor, viewState, interactionState, toolbarState, clock, layout, duration, mx,
+			() -> cancelLiveDocumentPreview(timeline, interactionState),
+			this::seekClockAndMusic
+		)) {
 			return;
 		}
 
-		// 右键菜单等 popup 必须在 isWindowHovered 检查之前每帧调用，
-		// 否则鼠标移入弹出窗口时 isWindowHovered 返回 false 导致 beginPopup 未被调用，ImGui 会关闭弹窗。
+		// 右键菜单等 popup 必须在 isWindowHovered 检查之前每帧调用，防止鼠标移入弹窗导致 ImGui 关闭它。
 		TimelineInteractionPopups.renderAll(timeline, selectionState, trackListState, clock, this);
 
 		if (ImGui.isMouseReleased(0)) {
-			if (interactionState.getMode() == InteractionMode.RESIZE_CLIP) {
-				TimelineDragCommitSupport.finishResizeClipDrag(
-					timeline,
-					timelineEditor,
-					interactionState,
-					mx,
-					my,
-					cameraResizeSession != null ? cameraResizeSession.undoSnapshot() : null,
-					() -> cameraResizeSession = null
-				);
-			}
-			if (interactionState.getMode() == InteractionMode.DRAG_CLIP && interactionState.getActiveClipId() != null) {
-				TimelineClipDragCoordinator.finishOnMouseRelease(
-					timeline, timelineEditor, clipDragSession, interactionState, selectionState, mx, my);
-				clipDragSession = null;
-			}
-			if (interactionState.getMode() == InteractionMode.DRAG_EVENT && interactionState.getActiveEventId() != null) {
-				TimelineEventDragHandler.finishOnMouseRelease(
-					timeline, timelineEditor, eventDragSession, interactionState, selectionState, mx, my);
-				eventDragSession = null;
-			}
-			if (interactionState.getMode() == InteractionMode.BOX_SELECT
-					&& selectionBox != null && selectionBox.isActive()) {
-				TimelineBoxSelectHandler.applySelection(timeline, layout, viewState, selectionBox, selectionState);
-			}
-			interactionState.setMode(InteractionMode.NONE);
-			interactionState.clearActive();
-			if (selectionBox != null) selectionBox.setActive(false);
+			contentInteraction.finishOnMouseRelease(
+				timeline, timelineEditor, viewState, interactionState, selectionState, selectionBox, layout, mx, my
+			);
 			return;
 		}
 
@@ -215,238 +133,47 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			return;
 		}
 
-		if (!ImGui.isWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup)) return;
+		if (!isHoveredForTimelineInput()) return;
 		boolean alt = ImGui.getIO().getKeyAlt();
 
-		if (ImGui.isKeyPressed(ImGuiKey.Delete)
-				&& TimelineInteractionDeleteSupport.hasDeletableSelection(timeline, selectionState, trackListState)) {
-			ImGui.openPopup(POPUP_DELETE_CONFIRM);
-		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.C)) {
-			copySelectedEvents(timeline, selectionState);
-		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.X)) {
-			cutSelectedEvents(timeline, selectionState, trackListState);
-		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.V)) {
-			double anchor = popupState.contextTimeSeconds;
-			if (layout.contentContains(mx, my)) {
-				float localX = Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth));
-				anchor = viewState.screenToTime(localX);
-			}
-			pasteClipboardEvents(timeline, selectionState, anchor, trackListState);
+		if (contentInteraction.handleShortcutsAndWheel(
+			timeline, viewState, selectionState, trackListState, layout, popupState, mx, my, alt,
+			() -> copySelectedEvents(timeline, selectionState),
+			() -> cutSelectedEvents(timeline, selectionState, trackListState),
+			anchor -> pasteClipboardEvents(timeline, selectionState, anchor, trackListState)
+		)) {
+			return;
 		}
 
-		float wheel = ImGui.getIO().getMouseWheel();
-		if (ImGui.getIO().getKeyCtrl() && wheel != 0
-				&& (layout.contentContains(mx, my) || layout.rulerContains(mx, my))) {
-			float anchorX = mx - layout.contentLeft;
-			anchorX = Math.max(0, Math.min(anchorX, layout.contentWidth));
-			double anchorTime = viewState.screenToTime(anchorX);
-			float zoomFactor = (float) Math.pow(1.15, wheel);
-			float newZoom = viewState.getZoom() * zoomFactor;
-			viewState.zoomAt(anchorTime, anchorX, newZoom);
-			if (layout.contentWidth > 0) {
-				viewState.setViewEndTimeSeconds(viewState.screenToTime(layout.contentWidth));
-			}
-		}
+		contentInteraction.updateHoverCursors(timeline, trackListState, toolbarState, interactionState, viewState, layout, mx, my);
 
-		if (trackListState != null && ImGui.getIO().getKeyAlt() && wheel != 0 && layout.contentContains(mx, my)) {
-			int hoveredRow = layout.findRowAtScreenY(my);
-			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
-				trackListState.adjustAudioRowHeight(wheel * 2f);
-			}
-		}
-		if (trackListState != null && alt && ImGui.isMouseClicked(2) && layout.contentContains(mx, my)) {
-			int hoveredRow = layout.findRowAtScreenY(my);
-			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
-				trackListState.resetAudioRowHeight();
-				return;
-			}
-		}
-
-		// 轨道子窗口内：分割线悬停光标
-		if (trackListState != null) {
-			boolean overDivider = TimelineRulerHitTest.isMouseOverDivider(mx, my, layout);
-			if (overDivider && interactionState.getMode() == InteractionMode.NONE) {
-				ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
-			}
-		}
-		if (toolbarState != null && layout.rulerContains(mx, my) && interactionState.getMode() == InteractionMode.NONE) {
-			if (TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)
-				|| TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState)) {
-				ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
-			}
-		}
-		if (trackListState != null && layout.contentContains(mx, my)
-				&& interactionState.getMode() == InteractionMode.NONE
-				&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
-			int camRow = layout.findRowAtScreenY(my);
-			if (camRow == TimelineTrackMeta.ROW_CAMERA && layout.isRowVisible(camRow)) {
-				float rowSy = layout.getRowScreenY(camRow);
-				float rowH = layout.getRowHeight(camRow);
-				if (CameraTrackHitTest.hitClipEdge(timeline, mx, my, rowSy, rowH,
-						layout.contentLeft, layout.contentWidth, viewState, CAMERA_EDGE_HIT_PX) != null) {
-					ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
-				}
-			}
-		}
-
-		if (alt && toolbarState != null && layout.rulerContains(mx, my) && ImGui.isMouseClicked(1)) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			double loopIn = toolbarState.getLoopInSeconds();
-			toolbarState.setLoopOutSeconds(Math.max(t, loopIn + 0.1));
+		if (PlayheadScrubInteraction.handleAltLoopOutRightClick(alt, toolbarState, viewState, layout, duration, mx, my)) {
 			return;
 		}
 		if (!alt && layout.rulerContains(mx, my) && ImGui.isMouseClicked(1)) {
-			int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-			if (markerIndex >= 0) {
-				popupState.contextMarkerId = timeline.getMarkers().get(markerIndex).getId();
-				TimelineMarker marker = timeline.getMarkers().get(markerIndex);
-				popupState.markerNameBuffer.set(marker.getName());
-				ImGui.openPopup(POPUP_MARKER_CONTEXT);
-			} else {
-				double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-				popupState.contextMarkerId = null;
-				popupState.contextTimeSeconds = t;
-				ImGui.openPopup(POPUP_MARKER_CREATE);
-			}
+			PlayheadScrubInteraction.openMarkerContextOrCreatePopup(
+				timeline, viewState, layout, popupState, duration, mx, my, null
+			);
 		}
-
-		if (!alt && ImGui.isMouseDoubleClicked(0) && layout.rulerContains(mx, my)) {
-			boolean overLoopHandle = toolbarState != null
-				&& (TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)
-					|| TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState));
-			int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-			if (!overLoopHandle && markerIndex < 0) {
-				double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-				TimelineRulerHitTest.addMarkerAtTime(timeline, timelineEditor, t);
-				if (clock != null) seekClockAndMusic(clock, t);
-				return;
-			}
+		if (PlayheadScrubInteraction.handleRulerDoubleClickAddMarker(
+			alt, timeline, timelineEditor, toolbarState, viewState, clock, layout, duration, mx, my, this::seekClockAndMusic
+		)) {
+			return;
 		}
-
 		if (ImGui.isMouseClicked(1)) {
-			boolean inContent = layout.contentContains(mx, my);
-			boolean inTrackHeader = mx >= layout.trackHeaderLeft && mx < layout.contentLeft
-				&& my >= layout.contentTop && my <= layout.contentTop + layout.contentHeight;
-			if (!inContent && !inTrackHeader) {
-				// not timeline track area
-			} else {
-			popupState.contextTimeSeconds = inContent
-				? viewState.screenToTime(Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth)))
-				: popupState.contextTimeSeconds;
-			HitResult hit = inContent
-				? TimelineContentHitTest.hitContentAtMouse(timeline, viewState, layout, mx, my)
-				: HitResult.empty();
-			if (!inContent && inTrackHeader) {
-				int headerRow = layout.findRowAtScreenY(my);
-				if (TimelineTrackMeta.isBuildLayerSubRow(headerRow)) {
-					popupState.contextTrackId = BuildLayerTrackSupport.trackIdForRow(timeline, headerRow);
-                } else {
-					popupState.contextTrackId = null;
-                }
-                popupState.contextClipId = null;
-            } else {
-				popupState.contextTrackId = hit.getTrackId();
-				popupState.contextClipId = hit.getClipId();
-			}
-			BeatBlockClient.LOGGER.debug("[TimelineInteraction.handleMouse] Right-click detected: popupState.contextTrackId={}, popupState.contextClipId={}, hitTrackId={}, hitClipId={}, hitEventId={}", popupState.contextTrackId, popupState.contextClipId, hit.getTrackId(), hit.getClipId(), hit.getEventId());
-			if (Timeline.TRACK_ID_CAMERA.equals(hit.getTrackId())) {
-				if (hit.getClipId() != null) {
-					popupState.contextCameraShowPath.set(CameraPathMetadata.isPathVisible(timeline, hit.getClipId()));
-				}
-				if (hit.getEventId() != null) {
-					popupState.contextEventId = hit.getEventId();
-					selectionState.clearEvents();
-					selectionState.selectEvent(hit.getEventId());
-					if (hit.getClipId() != null) {
-						selectionState.selectClip(hit.getClipId());
-					}
-				} else if (hit.getClipId() != null && !selectionState.isClipSelected(hit.getClipId())) {
-					selectionState.clearEvents();
-					selectionState.clearClips();
-					selectionState.selectClip(hit.getClipId());
-				}
-			} else {
-				if (hit.getClipId() != null && !selectionState.isClipSelected(hit.getClipId())) {
-					BeatBlockClient.LOGGER.debug("[TimelineInteraction.handleMouse] Auto-selecting context clip: {}", hit.getClipId());
-					selectionState.clearEvents();
-					selectionState.clearClips();
-					selectionState.selectClip(hit.getClipId());
-				}
-				if (hit.getEventId() != null) {
-					popupState.contextEventId = hit.getEventId();
-					if (!selectionState.isEventSelected(hit.getEventId())) {
-						selectionState.selectEvent(hit.getEventId());
-					}
-					if (hit.getClipId() != null) {
-						selectionState.selectClip(hit.getClipId());
-					}
-				}
-			}
-			ImGui.openPopup(POPUP_EVENT_CONTEXT);
-			}
+			contentInteraction.handleRightClickContext(timeline, viewState, selectionState, layout, popupState, mx, my);
 		}
 
 		if (ImGui.isMouseDown(0) && interactionState.getMode() != InteractionMode.NONE) {
-			if (interactionState.getMode() == InteractionMode.SCRUB_TIME && clock != null) {
-				double t = viewState.screenToTime(mx - layout.contentLeft);
-				seekClockAndMusic(clock, Math.max(0, Math.min(t, duration)));
-				return;
-			}
-			if (interactionState.getMode() == InteractionMode.RESIZE_CLIP
-					&& Timeline.TRACK_ID_CAMERA.equals(interactionState.getActiveTrackId())
-					&& interactionState.getActiveClipId() != null
-					&& cameraResizeSession != null) {
-				if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) return;
-				TimelineCameraClipResizeHandler.applyDuringDrag(
-					timeline,
-					cameraResizeSession,
-					interactionState,
-					viewState,
-					toolbarState,
-					layout,
-					mx
-				);
-					if (clock != null) {
-						seekClockAndMusic(clock, clock.getCurrentTimeSeconds());
-				}
-				return;
-			}
-			if (interactionState.getMode() == InteractionMode.DRAG_CLIP
-					&& interactionState.getActiveClipId() != null && interactionState.getActiveTrackId() != null) {
-				TimelineClipDragCoordinator.applyDuringDrag(
-					timeline,
-					clipDragSession,
-					interactionState,
-					viewState,
-					layout,
-					toolbarState,
-					trackListState,
-					mx,
-					clock != null ? () -> seekClockAndMusic(clock, clock.getCurrentTimeSeconds()) : null
-				);
-					return;
-				}
-			if (interactionState.getMode() == InteractionMode.DRAG_EVENT) {
-				TimelineEventDragHandler.applyDuringDrag(
-					timeline, eventDragSession, interactionState, trackListState, viewState, layout, toolbarState, mx);
-				return;
-			}
-			if (interactionState.getMode() == InteractionMode.BOX_SELECT && selectionBox != null) {
-				TimelineBoxSelectHandler.updateEnd(selectionBox, mx, my);
-				return;
-			}
+			contentInteraction.handleActiveDrag(
+				timeline, viewState, interactionState, clock, selectionBox, trackListState, layout, toolbarState,
+				duration, mx, my, this::seekClockAndMusic
+			);
 			return;
 		}
 
 		if (ImGui.isMouseClicked(0)) {
-			if (ImGui.getDragDropPayload() != null) {
-				return;
-			}
-			boolean ctrl = ImGui.getIO().getKeyCtrl();
-			boolean shift = ImGui.getIO().getKeyShift();
+			if (ImGui.getDragDropPayload() != null) return;
 			if (trackListState != null && TimelineRulerHitTest.isMouseOverDivider(mx, my, layout)) {
 				interactionState.setMode(InteractionMode.RESIZE_HEADER);
 				interactionState.setMouseStart(mx, my);
@@ -454,90 +181,19 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 				return;
 			}
 			if (layout.rulerContains(mx, my)) {
-				if (toolbarState != null && TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)) {
-					interactionState.setMode(InteractionMode.LOOP_IN_DRAG);
-					interactionState.setMouseStart(mx, my);
-					return;
+				if (!PlayheadScrubInteraction.handleRulerLoopOrMarkerLeftClick(
+					alt, timeline, toolbarState, viewState, interactionState, clock, layout, mx, my, this::seekClockAndMusic
+				)) {
+					PlayheadScrubInteraction.beginLoopInOrScrubOnRulerClick(
+						alt, toolbarState, viewState, interactionState, clock, layout, duration, mx, my, this::seekClockAndMusic
+					);
 				}
-				if (toolbarState != null && TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState)) {
-					interactionState.setMode(InteractionMode.LOOP_OUT_DRAG);
-					interactionState.setMouseStart(mx, my);
-					return;
-				}
-				int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-				if (!alt && markerIndex >= 0 && clock != null) {
-					TimelineMarker marker = timeline.getMarkers().get(markerIndex);
-					seekClockAndMusic(clock, marker.getTimeSeconds());
-					beginMarkerDrag(interactionState, marker, mx, my);
-					return;
-				}
-				if (alt && toolbarState != null) {
-					double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-					toolbarState.setLoopInSeconds(t);
-					if (toolbarState.getLoopOutSeconds() > 0 && toolbarState.getLoopOutSeconds() <= t) {
-						toolbarState.setLoopOutSeconds(t + 0.1);
-					}
-					return;
-				}
-				double t = viewState.screenToTime(mx - layout.contentLeft);
-				interactionState.setMode(InteractionMode.SCRUB_TIME);
-				interactionState.setMouseStart(mx, my);
-				if (clock != null) seekClockAndMusic(clock, Math.max(0, Math.min(t, duration)));
 				return;
 			}
-			if (layout.contentContains(mx, my) && trackListState != null
-					&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
-				TimelineCameraClipResizeHandler.Session session = TimelineCameraClipResizeHandler.tryBeginOnMouseClick(
-					timeline, interactionState, layout, viewState, trackListState, mx, my);
-				if (session != null) {
-					cameraResizeSession = session;
-					return;
-				}
-					}
-			for (InteractiveTrackSlot slot : build(timeline)) {
-				int logicalRow = slot.rowIndex();
-				if (!layout.isRowVisible(logicalRow)) continue;
-				if (trackListState != null && trackListState.isLocked(logicalRow)) continue;
-				float rowScreenY = layout.getRowScreenY(logicalRow);
-				float rowH = layout.getRowHeight(logicalRow);
-				HitResult hit = HitTestSystem.hitTestTrackContent(timeline, slot.trackId(), mx, my,
-					layout.contentLeft, rowScreenY, rowH, layout.contentWidth, viewState);
-				if (hit.isEmpty()) continue;
-				// 音频/摄像机轨上的纯片段命中 → DRAG_CLIP
-				if (hit.getHitType() == HitType.CLIP && hit.getEventId() == null
-						&& (Timeline.TRACK_ID_AUDIO.equals(hit.getTrackId())
-						|| Timeline.TRACK_ID_CAMERA.equals(hit.getTrackId()))) {
-					Track hitTrack = timeline.getTrack(hit.getTrackId());
-					Clip hitClip = hitTrack != null ? hitTrack.getClip(hit.getClipId()) : null;
-					if (hitClip != null) {
-						clipDragSession = TimelineClipDragCoordinator.tryBeginFromClipHit(
-							timeline, hit, hitClip, interactionState, viewState, layout, mx, my);
-						if (clipDragSession != null) {
-						if (!ctrl) selectionState.clearClips();
-						selectionState.selectClip(hit.getClipId());
-					}
-					}
-					return;
-				}
-				if (hit.getHitType() == HitType.EVENT || hit.getHitType() == HitType.CLIP) {
-					eventDragSession = TimelineEventDragHandler.tryBeginFromHit(
-						timeline, hit, interactionState, selectionState, trackListState, mx, my, ctrl, shift);
-					return;
-				}
-			}
-			// 点击播放头竖线也可拖动（与标尺一致的 SCRUB 行为）
-			// 放在片段命中之后，避免音频片段与播放头重叠时误触发播放头拖动。
-			if (TimelineRulerHitTest.isMouseOverPlayhead(mx, my, layout, viewState, clock)) {
-				double t = viewState.screenToTime(mx - layout.contentLeft);
-				interactionState.setMode(InteractionMode.SCRUB_TIME);
-				interactionState.setMouseStart(mx, my);
-				seekClockAndMusic(clock, Math.max(0, Math.min(t, duration)));
-				return;
-			}
-			if (!layout.contentContains(mx, my)) {
-				return;
-			}
-			TimelineBoxSelectHandler.begin(selectionState, selectionBox, interactionState, mx, my, ctrl);
+			contentInteraction.handleLeftClick(
+				timeline, viewState, interactionState, selectionState, clock, selectionBox, trackListState, layout,
+				duration, mx, my, ImGui.getIO().getKeyCtrl(), ImGui.getIO().getKeyShift(), this::seekClockAndMusic
+			);
 		}
 		if (interactionState.getMode() == InteractionMode.BOX_SELECT && ImGui.isMouseDown(0) && selectionBox != null) {
 			TimelineBoxSelectHandler.updateEnd(selectionBox, mx, my);
@@ -545,8 +201,7 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	}
 
 	/**
-	 * 仅处理固定标尺区域交互（主窗口上下文）：Scrub、Loop 句柄、Marker 点击/拖拽/右键菜单。
-	 * 不处理轨道内容区命中与框选，避免与子窗口的完整交互逻辑相互干扰。
+	 * 仅处理固定标尺区域交互（主窗口上下文）：Scrub、Loop 句柄、Marker 与段落边界拖拽。
 	 */
 	public void updateRulerOnly(
 		Timeline timeline,
@@ -557,312 +212,86 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		TimelineLayout layout,
 		TimelineToolbarState toolbarState
 	) {
-		if (timeline == null || viewState == null || interactionState == null || selectionState == null || layout == null) return;
-
+		if (timeline == null || viewState == null || interactionState == null || selectionState == null || layout == null) {
+			return;
+		}
 		float mx = ImGui.getMousePosX();
 		float my = ImGui.getMousePosY();
-		double duration = timeline.getDurationSeconds();
-		if (duration <= 0) duration = 60.0;
-		if (layout.contentWidth > 0) {
-			viewState.setViewEndTimeSeconds(viewState.screenToTime(layout.contentWidth));
-		}
+		double duration = resolveDuration(timeline, viewState, layout);
 
-		if (toolbarState != null && interactionState.getMode() == InteractionMode.LOOP_IN_DRAG) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			toolbarState.setLoopInSeconds(t);
-			if (toolbarState.getLoopOutSeconds() > 0 && toolbarState.getLoopOutSeconds() <= t) {
-				toolbarState.setLoopOutSeconds(t + 0.1);
-			}
-			if (clock != null) seekClockAndMusic(clock, t);
-			if (ImGui.isMouseReleased(0)) {
-				interactionState.setMode(InteractionMode.NONE);
-			}
+		if (PlayheadScrubInteraction.handleActiveRulerDrag(
+			timeline, timelineEditor, viewState, interactionState, toolbarState, clock, layout, duration, mx,
+			() -> cancelLiveDocumentPreview(timeline, interactionState),
+			this::seekClockAndMusic
+		)) {
 			return;
 		}
-
-		if (interactionState.getMode() == InteractionMode.MARKER_DRAG) {
-			handleMarkerDrag(timeline, viewState, interactionState, toolbarState, clock, layout, duration, mx);
-			return;
-		}
-
 		if (interactionState.getMode() == InteractionMode.SECTION_BOUNDARY_DRAG) {
-			handleSectionBoundaryDrag(timeline, viewState, interactionState, layout, mx);
+			SectionBoundaryInteraction.handleActiveDrag(timeline, timelineEditor, viewState, interactionState, layout, mx);
 			return;
 		}
-
-		if (toolbarState != null && interactionState.getMode() == InteractionMode.LOOP_OUT_DRAG) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			double loopIn = toolbarState.getLoopInSeconds();
-			toolbarState.setLoopOutSeconds(Math.max(t, loopIn + 0.1));
-			if (clock != null) seekClockAndMusic(clock, toolbarState.getLoopOutSeconds());
-			if (ImGui.isMouseReleased(0)) {
-				interactionState.setMode(InteractionMode.NONE);
-			}
-			return;
-		}
-
 		if (ImGui.isMouseReleased(0) && interactionState.getMode() == InteractionMode.SCRUB_TIME) {
 			interactionState.setMode(InteractionMode.NONE);
 			interactionState.clearActive();
 			return;
 		}
 
-		if (!ImGui.isWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup)) return;
+		if (!isHoveredForTimelineInput()) return;
 		boolean alt = ImGui.getIO().getKeyAlt();
-
 		float wheel = ImGui.getIO().getMouseWheel();
 		if (ImGui.getIO().getKeyCtrl() && wheel != 0 && layout.rulerContains(mx, my)) {
-			float anchorX = mx - layout.contentLeft;
-			anchorX = Math.max(0, Math.min(anchorX, layout.contentWidth));
-			double anchorTime = viewState.screenToTime(anchorX);
-			float zoomFactor = (float) Math.pow(1.15, wheel);
-			float newZoom = viewState.getZoom() * zoomFactor;
-			viewState.zoomAt(anchorTime, anchorX, newZoom);
-			if (layout.contentWidth > 0) {
-				viewState.setViewEndTimeSeconds(viewState.screenToTime(layout.contentWidth));
-			}
+			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
 		}
 
-		if (toolbarState != null && layout.rulerContains(mx, my) && interactionState.getMode() == InteractionMode.NONE) {
-			if (TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)
-				|| TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState)) {
-				ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
-			}
-		}
-
+		PlayheadScrubInteraction.updateLoopHandleHoverCursor(toolbarState, interactionState, viewState, layout, mx, my);
 		ChoreographySectionHitTest.Hit sectionHit = ChoreographySectionHitTest.hit(timeline, viewState, layout, mx, my);
-		if (interactionState.getMode() == InteractionMode.NONE && sectionHit.kind() != ChoreographySectionHitTest.HitKind.NONE) {
-			ChoreographyPlan sectionPlan = ChoreographyPlanStore.loadPlan(timeline);
-			ChoreographySectionBandRenderer.applyHoverCursor(sectionPlan, sectionHit);
-			if (ImGui.isWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup)) {
-				ChoreographySectionBandRenderer.renderHoverTooltip(timeline, sectionHit);
-			}
-		} else if (interactionState.getMode() == InteractionMode.NONE
-			&& layout.rulerContains(mx, my)
-			&& ImGui.isWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup)) {
-			ChoreographyPlan phrasePlan = ChoreographyPlanStore.loadPlan(timeline);
-			if (phrasePlan != null) {
-				ChoreographyMusicalStructureRenderer.applyPhraseHoverCursor(phrasePlan, viewState, layout, mx, my);
-			}
-			ChoreographyMusicalStructureRenderer.renderPhraseHoverTooltip(timeline, viewState, layout, mx, my);
-		}
+		SectionBoundaryInteraction.renderHoverAndCursor(timeline, viewState, interactionState, layout, sectionHit, mx, my);
 
-		if (alt && toolbarState != null && layout.rulerContains(mx, my) && ImGui.isMouseClicked(1)) {
-			double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-			double loopIn = toolbarState.getLoopInSeconds();
-			toolbarState.setLoopOutSeconds(Math.max(t, loopIn + 0.1));
+		if (PlayheadScrubInteraction.handleAltLoopOutRightClick(alt, toolbarState, viewState, layout, duration, mx, my)) {
 			return;
 		}
 		if (!alt && layout.rulerContains(mx, my) && ImGui.isMouseClicked(1)) {
-			int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-			if (markerIndex >= 0) {
-				popupState.contextMarkerId = timeline.getMarkers().get(markerIndex).getId();
-				TimelineMarker marker = timeline.getMarkers().get(markerIndex);
-				popupState.markerNameBuffer.set(marker.getName());
-				ImGui.openPopup(POPUP_MARKER_CONTEXT);
-			} else if (sectionHit.isBody()) {
-				SectionEditPopupCoordinator.requestOpen(sectionHit.sectionIndex());
-			} else {
-				int phraseSectionIndex = ChoreographyMusicalStructureRenderer.resolveSectionIndexForPhraseClick(
-					timeline, viewState, layout, mx, my);
-				if (phraseSectionIndex >= 0) {
-					SectionEditPopupCoordinator.requestOpen(phraseSectionIndex);
-				} else {
-					double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-					popupState.contextMarkerId = null;
-					popupState.contextTimeSeconds = t;
-					ImGui.openPopup(POPUP_MARKER_CREATE);
+			PlayheadScrubInteraction.openMarkerContextOrCreatePopup(
+				timeline, viewState, layout, popupState, duration, mx, my,
+				() -> {
+					if (!SectionBoundaryInteraction.tryOpenSectionContextOnRightClick(
+						timeline, viewState, layout, sectionHit, mx, my
+					)) {
+						double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
+						popupState.contextMarkerId = null;
+						popupState.contextTimeSeconds = t;
+						ImGui.openPopup(TimelineInteractionConstants.POPUP_MARKER_CREATE);
+					}
 				}
-			}
+			);
 		}
-
-		if (!alt && ImGui.isMouseDoubleClicked(0) && layout.rulerContains(mx, my)) {
-			boolean overLoopHandle = toolbarState != null
-				&& (TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)
-					|| TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState));
-			int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-			if (!overLoopHandle && markerIndex < 0) {
-				double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-				TimelineRulerHitTest.addMarkerAtTime(timeline, timelineEditor, t);
-				if (clock != null) seekClockAndMusic(clock, t);
-				return;
-			}
+		if (PlayheadScrubInteraction.handleRulerDoubleClickAddMarker(
+			alt, timeline, timelineEditor, toolbarState, viewState, clock, layout, duration, mx, my, this::seekClockAndMusic
+		)) {
+			return;
 		}
 
 		TimelineInteractionPopups.renderMarkerOnly(timeline, clock, this);
 
 		if (ImGui.isMouseDown(0) && interactionState.getMode() == InteractionMode.SCRUB_TIME) {
-			if (clock != null) {
-				double t = viewState.screenToTime(mx - layout.contentLeft);
-				seekClockAndMusic(clock, Math.max(0, Math.min(t, duration)));
-			}
+			PlayheadScrubInteraction.applyPlayheadScrub(viewState.screenToTime(mx - layout.contentLeft), duration, clock, this::seekClockAndMusic);
 			return;
 		}
 
-		if (ImGui.isMouseClicked(0)) {
-			if (!layout.rulerContains(mx, my)) return;
-			if (toolbarState != null && TimelineRulerHitTest.isMouseOverLoopInHandle(mx, my, layout, viewState, toolbarState)) {
-				interactionState.setMode(InteractionMode.LOOP_IN_DRAG);
-				interactionState.setMouseStart(mx, my);
+		if (ImGui.isMouseClicked(0) && layout.rulerContains(mx, my)) {
+			if (PlayheadScrubInteraction.handleRulerLoopOrMarkerLeftClick(
+				alt, timeline, toolbarState, viewState, interactionState, clock, layout, mx, my, this::seekClockAndMusic
+			)) {
 				return;
 			}
-			if (toolbarState != null && TimelineRulerHitTest.isMouseOverLoopOutHandle(mx, my, layout, viewState, toolbarState)) {
-				interactionState.setMode(InteractionMode.LOOP_OUT_DRAG);
-				interactionState.setMouseStart(mx, my);
+			if (SectionBoundaryInteraction.tryHandleLeftClick(
+				alt, timeline, viewState, interactionState, layout, sectionHit, mx, my
+			)) {
 				return;
 			}
-			int markerIndex = TimelineRulerHitTest.findMarkerIndexAtMouse(timeline, viewState, layout, mx, my);
-			if (!alt && markerIndex >= 0 && clock != null) {
-				TimelineMarker marker = timeline.getMarkers().get(markerIndex);
-				seekClockAndMusic(clock, marker.getTimeSeconds());
-				beginMarkerDrag(interactionState, marker, mx, my);
-				return;
-			}
-			if (!alt && sectionHit.isBoundary()) {
-				beginSectionBoundaryDrag(timeline, interactionState, sectionHit.boundaryIndex());
-				return;
-			}
-			if (!alt && sectionHit.isBody()) {
-				SectionEditPopupCoordinator.requestOpen(sectionHit.sectionIndex());
-				return;
-			}
-			if (!alt) {
-				int phraseSectionIndex = ChoreographyMusicalStructureRenderer.resolveSectionIndexForPhraseClick(
-					timeline, viewState, layout, mx, my);
-				if (phraseSectionIndex >= 0) {
-					SectionEditPopupCoordinator.requestOpen(phraseSectionIndex);
-					return;
-				}
-			}
-			if (alt && toolbarState != null) {
-				double t = Math.max(0, Math.min(viewState.screenToTime(mx - layout.contentLeft), duration));
-				toolbarState.setLoopInSeconds(t);
-				if (toolbarState.getLoopOutSeconds() > 0 && toolbarState.getLoopOutSeconds() <= t) {
-					toolbarState.setLoopOutSeconds(t + 0.1);
-				}
-				return;
-			}
-			double t = viewState.screenToTime(mx - layout.contentLeft);
-			interactionState.setMode(InteractionMode.SCRUB_TIME);
-			interactionState.setMouseStart(mx, my);
-			if (clock != null) seekClockAndMusic(clock, Math.max(0, Math.min(t, duration)));
-		}
-	}
-
-	private static void beginMarkerDrag(InteractionState interactionState, TimelineMarker marker, float mx, float my) {
-		if (interactionState == null || marker == null) return;
-		if (com.beatblock.timeline.MarkerEditPolicy.isLocked(marker)) {
-			return;
-		}
-		interactionState.setMode(InteractionMode.MARKER_DRAG);
-		interactionState.setMouseStart(mx, my);
-		interactionState.setActiveMarkerId(marker.getId());
-		interactionState.setMarkerDragBefore(marker);
-		interactionState.setMarkerDragStartTimeSeconds(marker.getTimeSeconds());
-		interactionState.setMarkerDragName(marker.getName());
-	}
-
-	private static void beginSectionBoundaryDrag(
-		Timeline timeline,
-		InteractionState interactionState,
-		int boundaryIndex
-	) {
-		if (interactionState == null || timeline == null || boundaryIndex < 1) return;
-		var plan = ChoreographyPlanStore.loadPlan(timeline);
-		if (plan == null || boundaryIndex >= plan.sections().size()) return;
-		if (!ChoreographyPlanEditor.canMoveBoundary(plan, boundaryIndex)) return;
-		interactionState.setMode(InteractionMode.SECTION_BOUNDARY_DRAG);
-		interactionState.setSectionBoundaryIndex(boundaryIndex);
-		interactionState.setSectionBoundaryDragStartSeconds(plan.sections().get(boundaryIndex).startSeconds());
-	}
-
-	private void handleSectionBoundaryDrag(
-		Timeline timeline,
-		TimelineViewState viewState,
-		InteractionState interactionState,
-		TimelineLayout layout,
-		float mx
-	) {
-		int boundaryIndex = interactionState.getSectionBoundaryIndex();
-		var plan = ChoreographyPlanStore.loadPlan(timeline);
-		if (plan == null || boundaryIndex < 1 || boundaryIndex >= plan.sections().size()) {
-			interactionState.setMode(InteractionMode.NONE);
-			interactionState.clearActive();
-			return;
-		}
-		double newTime = viewState.screenToTime(mx - layout.contentLeft);
-		plan = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, newTime);
-		ChoreographyPlanStore.save(timeline, plan, ChoreographyPlanStore.loadConfig(timeline));
-		if (ImGui.isMouseReleased(0)) {
-			double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
-			double finalTime = plan.sections().get(boundaryIndex).startSeconds();
-			if (Math.abs(finalTime - originalTime) > 1e-6) {
-				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
-					timeline, originalTime, finalTime);
-				recompileChoreographyPlan(timeline, plan);
-			}
-			interactionState.setMode(InteractionMode.NONE);
-			interactionState.clearActive();
-		}
-	}
-
-	private void recompileChoreographyPlan(Timeline timeline, ChoreographyPlan plan) {
-		ChoreographyPlanCompiler.compileAll(
-			timeline, plan, ChoreographyCompileOptions.smartAutoMap());
-		if (timelineEditor != null) {
-			timelineEditor.syncClockDuration();
-		}
-	}
-
-	private void handleMarkerDrag(
-		Timeline timeline,
-		TimelineViewState viewState,
-		InteractionState interactionState,
-		TimelineToolbarState toolbarState,
-		TimelineClock clock,
-		TimelineLayout layout,
-		double duration,
-		float mx
-	) {
-		if (ImGui.isKeyPressed(ImGuiKey.Escape)) {
-			cancelLiveDocumentPreview(timeline, interactionState);
-			return;
-		}
-		String markerId = interactionState.getActiveMarkerId();
-		int markerIndex = timeline.findMarkerIndexById(markerId);
-		double rawT = viewState.screenToTime(mx - layout.contentLeft);
-		double t = DragController.computeMarkerDragTime(
-			rawT,
-			markerId,
-			duration,
-			timeline,
-			toolbarState,
-			viewState,
-			interactionState
-		);
-		if (Double.isNaN(t)) {
-			t = Math.max(0, Math.min(rawT, duration));
-		}
-		TimelineMarker before = interactionState.getMarkerDragBefore();
-		if (markerIndex >= 0) {
-			timeline.updateMarkerTimeLive(markerId, t);
-			if (clock != null) seekClockAndMusic(clock, t);
-		}
-		if (ImGui.isMouseReleased(0)) {
-			double oldT = interactionState.getMarkerDragStartTimeSeconds();
-			if (markerId != null && Math.abs(t - oldT) > 1e-6 && timelineEditor != null && before != null) {
-				MoveMarkerCommand command = new MoveMarkerCommand(timeline, before, t);
-				timelineEditor.getCommandManager().execute(command);
-				if (command.wasApplied()) {
-					com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
-				} else {
-					timeline.replaceMarker(before);
-				}
-			} else if (before != null && markerIndex >= 0) {
-				timeline.replaceMarker(before);
-			}
-			interactionState.setMode(InteractionMode.NONE);
-			interactionState.clearActive();
+			PlayheadScrubInteraction.beginLoopInOrScrubOnRulerClick(
+				alt, toolbarState, viewState, interactionState, clock, layout, duration, mx, my, this::seekClockAndMusic
+			);
 		}
 	}
 
@@ -884,7 +313,8 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	@Override
 	public boolean canDeleteContextClip(Timeline timeline, TimelineTrackListState trackListState) {
 		return TimelineInteractionDeleteSupport.canDeleteContextClip(
-			timeline, trackListState, popupState.contextTrackId, popupState.contextClipId);
+			timeline, trackListState, popupState.contextTrackId, popupState.contextClipId
+		);
 	}
 
 	@Override
@@ -905,8 +335,12 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	}
 
 	@Override
-	public void pasteClipboardEvents(Timeline timeline, SelectionState selectionState, double anchorTimeSeconds,
-			TimelineTrackListState trackListState) {
+	public void pasteClipboardEvents(
+		Timeline timeline,
+		SelectionState selectionState,
+		double anchorTimeSeconds,
+		TimelineTrackListState trackListState
+	) {
 		if (editSession != null) {
 			editSession.pasteAt(anchorTimeSeconds);
 			return;
@@ -941,9 +375,10 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	 * 时间线主窗口内、标尺行上的分割线：按下开始拖动轨道头宽度。应在 {@code renderRulerOnly} 之后、{@code beginChild} 之前调用。
 	 */
 	public void tryBeginDividerDragOnRuler(
-			TimelineTrackListState trackListState,
-			InteractionState interactionState,
-			TimelineLayout parentLayout) {
+		TimelineTrackListState trackListState,
+		InteractionState interactionState,
+		TimelineLayout parentLayout
+	) {
 		if (trackListState == null || interactionState == null || parentLayout == null) return;
 		if (!ImGui.isWindowHovered()) return;
 		float mx = ImGui.getMousePosX();
@@ -959,4 +394,18 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		}
 	}
 
+	private static double resolveDuration(Timeline timeline, TimelineViewState viewState, TimelineLayout layout) {
+		double duration = timeline.getDurationSeconds();
+		if (duration <= 0) duration = 60.0;
+		if (layout.contentWidth > 0) {
+			viewState.setViewEndTimeSeconds(viewState.screenToTime(layout.contentWidth));
+		}
+		return duration;
+	}
+
+	private static boolean isHoveredForTimelineInput() {
+		return ImGui.isWindowHovered(
+			ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup
+		);
+	}
 }
