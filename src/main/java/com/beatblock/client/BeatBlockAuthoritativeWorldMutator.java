@@ -496,6 +496,16 @@ public final class BeatBlockAuthoritativeWorldMutator {
 	}
 
 	/**
+	 * 返回当前活跃的权威世界传输模式：单人模式走本地集成服务端快路径，
+	 * 专用多人服由 {@link com.beatblock.network.WorldMutationTransportRegistry} 提供远程传输状态。
+	 */
+	public static com.beatblock.network.WorldMutationTransport.Mode currentTransportMode() {
+		MinecraftClient mc = MinecraftClient.getInstance();
+		boolean hasIntegratedServer = mc != null && mc.getServer() != null;
+		return com.beatblock.network.WorldMutationTransportRegistry.resolveMode(hasIntegratedServer);
+	}
+
+	/**
 	 * 轻量 barrier：累计多个 Future，一次性 await。
 	 * 后续远程 ACK 可复用同一抽象。
 	 */
