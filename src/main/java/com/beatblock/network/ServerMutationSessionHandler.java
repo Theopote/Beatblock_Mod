@@ -29,6 +29,16 @@ public final class ServerMutationSessionHandler {
 		boolean setBlockStateSpec(String dimensionId, int x, int y, int z, String blockStateSpec);
 	}
 
+	@FunctionalInterface
+	private interface StateReader {
+		@Nullable String read(String dimensionId, int x, int y, int z);
+	}
+
+	@FunctionalInterface
+	private interface StateWriter {
+		boolean write(String dimensionId, int x, int y, int z, String blockStateSpec);
+	}
+
 	private static final class SessionState {
 		final String ownerUuid;
 		long lastBatchId = 0L;
@@ -40,15 +50,24 @@ public final class ServerMutationSessionHandler {
 	}
 
 	private final ServerMutationPermissionPolicy permissionPolicy;
-	private final ServerWorldAdapter worldAdapter;
+	private final StateReader stateReader;
+	private final StateWriter stateWriter;
 	private final Map<String, SessionState> sessions = new LinkedHashMap<>();
 
 	public ServerMutationSessionHandler(
 		ServerMutationPermissionPolicy permissionPolicy,
 		ServerWorldAdapter worldAdapter
 	) {
-		this.permissionPolicy = permissionPolicy;
-		this.worldAdapter = worldAdapter;
+		this(permissionPolicy.config(), worldAdapter);
+	}
+
+	public ServerMutationSessionHandler(
+		ServerMutationPermissionPolicy.Config policyConfig,
+		ServerWorldAdapter worldAdapter
+	) {
+		this.permissionPolicy = new ServerMutationPermissionPolicy(policyConfig);
+		this.stateReader = worldAdapter::getBlockStateSpec;
+		this.stateWriter = worldAdapter::setBlockStateSpec;
 	}
 
 	public synchronized WorldMutationBatchCodec.AckPacket handleBatch(
@@ -111,7 +130,7 @@ public final class ServerMutationSessionHandler {
 		for (WorldMutationTransport.WorldMutationRecord mutation : packet.mutations()) {
 			BlockKey key = new BlockKey(packet.dimensionId(), mutation.x(), mutation.y(), mutation.z());
 			if (!session.originalStates.containsKey(key)) {
-				String original = worldAdapter.getBlockStateSpec(
+				String original = stateReader.read(
 					packet.dimensionId(),
 					mutation.x(),
 					mutation.y(),
@@ -123,7 +142,7 @@ public final class ServerMutationSessionHandler {
 				}
 				session.originalStates.put(key, original);
 			}
-			if (worldAdapter.setBlockStateSpec(
+			if (stateWriter.write(
 				packet.dimensionId(),
 				mutation.x(),
 				mutation.y(),
@@ -207,7 +226,7 @@ public final class ServerMutationSessionHandler {
 		int restored = 0;
 		for (Map.Entry<BlockKey, String> entry : entries) {
 			BlockKey k = entry.getKey();
-			if (worldAdapter.setBlockStateSpec(k.dimensionId(), k.x(), k.y(), k.z(), entry.getValue())) {
+			if (stateWriter.write(k.dimensionId(), k.x(), k.y(), k.z(), entry.getValue())) {
 				restored++;
 			}
 		}
