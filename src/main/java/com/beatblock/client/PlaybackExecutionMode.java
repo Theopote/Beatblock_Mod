@@ -19,11 +19,6 @@ public enum PlaybackExecutionMode {
 	/** 导出离线重建：权威世界写入，无预算上限，由导出协调器独占驱动。 */
 	EXPORT_RECONSTRUCTION;
 
-	/** @deprecated 使用 {@link BuildExecutionPolicy#REALTIME_MUTATION_BUDGET_PER_TICK} */
-	@Deprecated
-	public static final int REALTIME_MUTATION_BUDGET_PER_TICK =
-		BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK;
-
 	public boolean isPreviewOnly() {
 		return this == EDITOR_PREVIEW;
 	}

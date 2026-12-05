@@ -35,7 +35,9 @@ BeatBlock 是一个运行在 Minecraft 中的**音乐可视化创作工具**：�
 | **摄像机编排** | 关键帧、路径预览、播放时接管相机 |
 | **音频参考轨** | Python 分析 BPM、节拍点、段落、频段能量；导入后写入时间轴参考数据，可手改 |
 | **Smart Auto Map** | 根据音乐结构自动生成动画、镜头与粒子初稿（编辑时一次性写入，非运行时生成） |
-| **工程持久化** | `.osc` 项目文件保存时间线、音频路径、建造图层等 |
+| **工程持久化** | `.osc` 项目文件（`schemaVersion: 5`）统一保存舞台对象、时间线、音频路径、建造图层与编舞计划 |
+| **视频导出** | 支持 Entire / Loop / Between Markers / Custom 四种 Range 模式、异步有界编码队列与实时 fps / ETA |
+| **快捷键与校验** | 帮助菜单内置「快捷键总览」冲突提示；演出校验告警支持一键跳转并联动选中对应轨道、片段与事件 |
 
 三种典型演出（建筑从无到有、跑酷敲击、镜头跟随下落）是同一抽象的不同参数组合：**舞台对象 + 时刻动作 + 相机运动**。详见 [架构文档](docs/architecture.md)。
 
@@ -162,7 +164,9 @@ python -c "import demucs.hf, huggingface_hub, safetensors, torch; print('ok')"
 
 **跨平台：** ImGui JNI 已包含 Windows / Linux / macOS 三平台 natives，发布包可在对应系统上运行。
 
-**SpotBugs：** 基线 **0**（历史 285 → 254 → 252 → 120 → 99 → 0，只降不升）；当前活动门禁为 **1.0 ≤20**，详见 [config/spotbugs/README.md](config/spotbugs/README.md)。
+**SpotBugs & NullAway：** SpotBugs 基线 **0**（历史 285 → 254 → 252 → 120 → 99 → 0，只降不升，当前门禁 `release-1.0 0/20`），详见 [config/spotbugs/README.md](config/spotbugs/README.md)；JSpecify `@NullMarked` 覆盖 **86.0%（74 / 86 包）**，`./gradlew compileJava -PenableNullaway=true` 保持 0 报错。
+
+**自动化校验脚本：** `python scripts/check_lang_keys.py`（中英文键 100% 同步）、`python scripts/check_docs_links.py`（文档相对路径与标题锚点死链检查）与 `python -m unittest discover -s src/test/python`（`analyze.py` 契约测试）均已接入 GitHub Actions CI。
 
 ---
 
@@ -172,7 +176,7 @@ python -c "import demucs.hf, huggingface_hub, safetensors, torch; print('ok')"
    在创造模式「工具」物品栏中找到 **BeatBlock 控制器**，手持后**右键**打开编辑器；或按 **B** 切换时间轴播放/暂停。
 
 2. **导入音乐**  
-   菜单 **文件 → 导入音乐**（`Ctrl+O`），点击「浏览」或填写本地音频文件路径（WAV 优先；MP3 / OGG / FLAC 等格式依赖 ffmpeg 自动转换）。
+   菜单 **文件 → 导入音乐**（`Ctrl+O`），通过跨平台异步原生文件选择器（`NativeFileDialogs`，不阻塞游戏渲染线程）选择音频文件，或手动填写路径（WAV 优先；MP3 / OGG / FLAC 等格式依赖 ffmpeg 自动转换）。
 
 3. **分析音频（可选）**  
    打开 **视图 → 面板 → 音频解析**，运行分析后将 BPM、节拍点等写入参考轨，便于对齐与自动生成初稿。
@@ -251,7 +255,7 @@ python -c "import demucs.hf, huggingface_hub, safetensors, torch; print('ok')"
 - **删除**：右键行 → 确认删除（已绑定轨道的图层不可删）
 - **拖入时间线**：将图层拖到 **建造还原** 轨，生成 BUILD 片段并绑定
 
-图层数据随 `.osc` 工程 **schemaVersion 4** 持久化（包含隐藏方块的 BlockEntity NBT）；打开工程只恢复定义，隐藏状态写入当前世界前会展示范围并要求明确确认。旧版 legacy `version` 1–4 会在加载时自动链式迁移。
+图层数据随 `.osc` 工程 **schemaVersion 5** 持久化（所有舞台对象统一存于顶层 `stageObjects[]`，`buildLayers[]` 仅保存 `stageObjectId` 引用与含 BlockEntity NBT 的 `capturedStates`）；打开工程只恢复定义，隐藏状态写入当前世界前会展示范围并要求明确确认。旧版 legacy `version` 1–4 与 schema 3–4 会在加载时自动链式迁移。
 
 ---
 
@@ -272,15 +276,16 @@ python -c "import demucs.hf, huggingface_hub, safetensors, torch; print('ok')"
 
 ## 工程文件（.osc）
 
-`.osc` 为 JSON 格式的轻量工程文件（当前稳定 schema **`schemaVersion: 4`**），主要包含：
+`.osc` 为 JSON 格式的轻量工程文件（当前稳定 schema **`schemaVersion: 5`**），主要包含：
 
 - `format` / `schemaVersion`：格式标识与版本号
 - 项目 ID、时间线名称、关联音频路径
+- **stageObjects**：全部舞台对象（含被建造图层引用的对象与独立对象）的统一真源
 - 时间轴轨道、片段、事件、标记
-- **buildLayers** / **buildLayerGroups**：建造图层与分组
+- **buildLayers** / **buildLayerGroups**：建造图层（按 `stageObjectId` 引用顶层 `stageObjects[]`）与分组
 - **animationTracks**、**choreography**（编舞计划与 AutoMap 配置）
 
-**版本迁移：** 加载时由 `OscProjectMigration` 将 legacy `version` 1→2→3→4 链式升级，先经 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `schemaVersion: 3`，再由 `CreatorSchemaV3ToV4Migration` 升级到当前 `schemaVersion: 4`。legacy 与 schema 是两套命名空间；新保存只写 `schemaVersion`。
+**版本迁移：** 加载时由 `OscProjectMigration` 将 legacy `version` 1→2→3→4 链式升级，先经 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `schemaVersion: 3`，再依次经 `CreatorSchemaV3ToV4Migration` 与 `CreatorSchemaV4ToV5Migration` 升级到当前 `schemaVersion: 5`。legacy 与 schema 是两套命名空间；新保存只写 `schemaVersion`。
 
 读写入口：`timeline.project.OscProjectStore`。
 
@@ -362,6 +367,8 @@ beatblock/
 | [docs/camera.md](docs/camera.md) | 摄像机系统 |
 | [docs/project-format.md](docs/project-format.md) | `.osc` 格式与迁移 |
 | [docs/video-export.md](docs/video-export.md) | 视频导出与帧同步 |
+| [docs/multiplayer-sync-protocol.md](docs/multiplayer-sync-protocol.md) | 1.1+ 专用多人服务器同步协议与 `WorldMutationTransport` 架构 |
+| [docs/OPTIMIZATION_ROADMAP.md](docs/OPTIMIZATION_ROADMAP.md) | 架构优化与重构路线图及进度看板 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南 |
 

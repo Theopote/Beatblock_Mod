@@ -407,7 +407,8 @@ public final class AnimationBindingEngine {
 	}
 
 	private static String resolveDefaultTargetObjectId() {
-		var engine = BeatBlock.getContext().blockAnimationEngine();
+		var ctx = BeatBlock.getContextOrNull();
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 		if (engine == null) {
 			return "";
 		}

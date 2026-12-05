@@ -27,11 +27,6 @@ public final class ToastNotificationSystem {
 	}
 
 	public record Toast(String message, Kind kind, long expiresAtMs) {
-		/** @deprecated use {@link #kind()} */
-		@Deprecated
-		public boolean success() {
-			return kind == Kind.SUCCESS;
-		}
 	}
 
 	public static void showSuccess(String message) {

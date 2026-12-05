@@ -23,8 +23,8 @@ public final class BlockInfluencePresets {
 		}
 	}
 
-	public static BlockInfluencePreset get(String id) {
-		return PRESETS.get(id);
+	public static @org.jspecify.annotations.Nullable BlockInfluencePreset get(@org.jspecify.annotations.Nullable String id) {
+		return id != null ? PRESETS.get(id) : null;
 	}
 
 	public static Map<String, BlockInfluencePreset> getAll() {

@@ -15,7 +15,11 @@ public final class ChoreographyPlanStore {
 
 	private ChoreographyPlanStore() {}
 
-	public static void save(Timeline timeline, ChoreographyPlan plan, AutoMapConfig config) {
+	public static void save(
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable ChoreographyPlan plan,
+		@org.jspecify.annotations.Nullable AutoMapConfig config
+	) {
 		if (timeline == null) return;
 		if (plan != null) timeline.setMetadata(KEY_PLAN, plan);
 		else timeline.setMetadata(KEY_PLAN, null);

@@ -95,7 +95,7 @@ public final class QuickStartGenerationTransaction {
 		}
 
 		if (createdStageObjectId != null && toolPanelPresenter != null) {
-			toolPanelPresenter.removeStageObject(createdStageObjectId);
+			toolPanelPresenter.deleteStageObject(createdStageObjectId);
 		}
 	}
 }

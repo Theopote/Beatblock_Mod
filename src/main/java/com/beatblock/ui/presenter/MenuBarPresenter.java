@@ -47,13 +47,7 @@ public final class MenuBarPresenter {
 				timelineEditor,
 				layerManager,
 				audioLoader,
-				() -> {
-					try {
-						return com.beatblock.BeatBlock.getContext().stageManager();
-					} catch (Throwable ignored) {
-						return null;
-					}
-				}
+				() -> null
 			),
 			audioLoader
 		);

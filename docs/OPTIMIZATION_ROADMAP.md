@@ -218,7 +218,7 @@ pytest src/test/python
 | M2-1 | 拆解 `TimelineInteraction`（962 → 315 LOC）交互状态机 | `[x]` 已完成 | P1；拆出 `PlayheadScrubInteraction` / `SectionBoundaryInteraction` / `TimelineContentInteraction`，消除标尺重复逻辑并补齐段落边界 Esc/失焦撤销恢复与状态机单测 |
 | M2-2 | 插件化重构 `StageObjectReferenceService`（1,088 → 306 LOC） | `[x]` 已完成 | P1；新增 `@NullMarked` `timeline.reference` 包与 7 个 `StageObjectReferenceContributor` 实现，单测强校验全部 `ReferenceType` 一一归属 |
 | M2-3 | 拆分 `TimelineCompiler`（658 → 226 LOC）子编译器与编译缓存指标 | `[x]` 已完成 | P1；拆出 `StageEventCompiler` / `CameraTrackCompiler` / `GlobalTrackCompiler` + `TimelineCompileStats`，修复预览反向擦洗重复编译并接入性能面板展示 |
-| M2-4 | `.osc` Schema v5 统一 `StageObject` 真源与迁移 | `[ ]` 待开始 | P2 |
+| M2-4 | `.osc` Schema v5 统一 `StageObject` 真源与迁移 | `[x]` 已完成 | P2；升级 `OscSchemaVersions.CURRENT = 5`，新增 `CreatorSchemaV4ToV5Migration` 与完整 legacy→v5 链式迁移；顶层 `stageObjects[]` 统一存储全部舞台对象，`buildLayers[]` 仅保存 `stageObjectId` 引用 + `capturedStates`，233 项持久化和全套 Golden 回归全绿 |
 | M3-1 | 修复 `MusicPlayer` / `StemMixer` 倍速播放音画同步 | `[x]` 已完成 | P0；新增 `PcmSpeedResampler`、OpenAL `AL_PITCH`、Clip 热迁移、`StemMixer`/`PlaybackSession` 倍速传播与单测 |
 | M3-2 | OpenAL 流式环形缓冲与 PCM 内存预算控制 | `[x]` 已完成 | P1；新增 `OpenAlRingStream`（4×64 KB 环形块 + `MemoryUtil.memFree` 确定性释放）全量接入 `OpenAlMusicBackend`/`StemMixer`（4 轨 DirectMemory 峰值降至 ~1.3 MB）；`AudioPreparationService` 收紧为 128 MB LRU 预算并支持 `clearCache()` |
 | M3-3 | 拆分 `PythonEnvironmentDiagnostics`（911 → 384 LOC）与 `AudioAssetManager`（624 → 295 LOC） | `[x]` 已完成 | P1；拆出 `PythonExecutableLocator`/`PythonPackageProbe`/`FfmpegProbe`/`EnvironmentReportFormatter` 与 `AudioAssetQueueCoordinator`/`AudioAssetStepMapper`/`AudioAssetPathNormalizer` 及子模块单测 |
@@ -234,7 +234,7 @@ pytest src/test/python
 | M6-2 | 拆解 `EventPropertiesPresenter`（1,369 → 334 LOC）/ `QuickStartWizardPresenter`（1,079 → 616 LOC）/ `MenuBarPanel` | `[x]` 已完成 | P1；拆出 `EditorNavigationCallbacks`（13 参构造降至 2 参）、5 个属性子 Presenter（`EventPropertiesCommitter`/`Global`/`ClipTiming`/`Camera`/`Animation`）与 `QuickStartGenerationExecutor`，零破坏兼容 |
 | M6-3 | 提升 `ui` 模块 Presenter 单元测试覆盖率（0.28 → **0.451**） | `[x]` 已完成 | P1；新增 27 个单测文件（`ui` 测试文件 42 → 69 / 153 主文件，403 项 UI 用例全绿），全面覆盖未测 Presenter、M6-2 拆分出的 5 个属性子 Presenter / `QuickStartGenerationExecutor` / `EditorNavigationCallbacks` 及偏好/快捷键/Toast/性能监控/模板存储/属性适配器 |
 | M6-4 | Validator 一键跳转定位、快捷键总览与 Undo 文案审计 | `[x]` 已完成 | P2；`PerformanceCheckController`/`TimelineTransportPresenter` 升级为全轨道事件/片段/轨道联动定位选中；帮助菜单新增「快捷键总览」弹窗（`ShortcutOverviewBuilder` + 冲突高亮 + 跳转偏好）；补全 `CommandDescriptions` 7 类缺失命令与 `CompositeCommand` 自定义标签，新增 3 套单测 |
-| M7-1 | 扩展 `@NullMarked`（17.6% → ≥85%）并收紧 SpotBugs `exclude.xml` | `[ ]` 待开始 | P1 |
-| M7-2 | 清理 72 处 `@Deprecated` 与静态 `BeatBlock.getContext()` 耦合 | `[ ]` 待开始 | P1 |
-| M7-3 | 同步更新 README 与 `docs/` 文档 | `[ ]` 待开始 | P2 |
+| M7-1 | 扩展 `@NullMarked`（17.6% → **86.0%**）并收紧 SpotBugs `exclude.xml` | `[x]` 已完成 | P1；`@NullMarked` 覆盖扩展至 **74 / 86 包（86.0% ≥ 85%）**，补齐全部 `@Nullable` 注解与空保护后 `compileJava -PenableNullaway=true` 0 报错；永久移除 `config/spotbugs/exclude.xml` 中 `timeline.interaction`（`URF_UNREAD_FIELD`）、`audio.python.*` 与 `automap.choreography(\.grammar)?` 3 条包级豁免规则并修复暴露出的 10 处空安全/冗余判空问题，`spotbugsCheck` 维持 `0 bugs / 0 new` |
+| M7-2 | 清理 `@Deprecated` 债务与削减静态 `BeatBlock.getContext()` 耦合 | `[x]` 已完成 | P1；移除 23 处内部死/旧 `@Deprecated` 类与方法（全仓 `@Deprecated` 由路线图基线 72 处降至 **12 处，下降 83.3%**，仅保留 `.osc` 反序列化兼容与必要回退）；新增零异常 `BeatBlock.getContextOrNull()`，为 `GlobalPropertyEditor` 注入 `Supplier<BeatBlockContext>`，消除 `automap.*` / `timeline.*` / `ui.presenter` / `ui.properties.editors` 全部裸 `BeatBlock.getContext()` 与异常控制流（42 → **18**） |
+| M7-3 | 同步更新 README 与 `docs/` 文档 | `[x]` 已完成 | P2；同步更新 `README.md`、`docs/project-format.md`（Schema v5 与 `CreatorSchemaV4ToV5Migration`）与 `docs/automap.md`（`SmartAutoMapEngine` 路径与 `ChoreographyQualityEvaluator`）；新增 `scripts/check_docs_links.py` 校验 17 份活跃 Markdown 文档相对路径与标题锚点（0 死链）并接入 `.github/workflows/build.yml` CI |
 | M7-4 | 专用多人服务器网络同步协议（1.1+ 规划） | `[ ]` 待开始 | P2 |

@@ -1,5 +1,7 @@
 package com.beatblock.automap.engine;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Smart Auto Map 运行时段落：起止时间（秒）、{@link SectionType} 与可选标签。
  * <p>
@@ -10,14 +12,14 @@ public final class StructuralSection {
 	private final double startSeconds;
 	private final double endSeconds;
 	private final SectionType type;
-	private final String label;
+	private final @Nullable String label;
 	private final double confidence;
 
 	public StructuralSection(double startSeconds, double endSeconds, SectionType type) {
 		this(startSeconds, endSeconds, type, null, 1.0);
 	}
 
-	public StructuralSection(double startSeconds, double endSeconds, SectionType type, String label) {
+	public StructuralSection(double startSeconds, double endSeconds, SectionType type, @Nullable String label) {
 		this(startSeconds, endSeconds, type, label, 1.0);
 	}
 
@@ -25,7 +27,7 @@ public final class StructuralSection {
 		double startSeconds,
 		double endSeconds,
 		SectionType type,
-		String label,
+		@Nullable String label,
 		double confidence
 	) {
 		this.startSeconds = Math.max(0, startSeconds);

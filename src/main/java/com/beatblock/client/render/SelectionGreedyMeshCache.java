@@ -43,7 +43,7 @@ public final class SelectionGreedyMeshCache {
 	) {}
 
 	private static final Object CACHE_LOCK = new Object();
-	private static Fingerprint cachedFingerprint;
+	private static @org.jspecify.annotations.Nullable Fingerprint cachedFingerprint;
 	private static List<MergedQuad> cachedQuads = List.of();
 	private static long cacheHits;
 	private static long cacheMisses;

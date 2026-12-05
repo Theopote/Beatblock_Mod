@@ -91,7 +91,7 @@ public final class CreatorTimelineProjection {
 		return BBTexts.get(groupLabelKey(group));
 	}
 
-	public static String creatorDisplayName(
+	public static @Nullable String creatorDisplayName(
 		int rowIndex,
 		@Nullable TimelineTrackListState trackListState,
 		List<TrackDefinition> audioSubTracks,
@@ -141,7 +141,7 @@ public final class CreatorTimelineProjection {
 		return null;
 	}
 
-	public static String creatorTypeLabel(int rowIndex) {
+	public static @Nullable String creatorTypeLabel(int rowIndex) {
 		if (!isEnabled()) {
 			return null;
 		}

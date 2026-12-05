@@ -57,7 +57,7 @@ public final class StructureFeatureExtractor {
 		return DEFAULT_HOP_SECONDS;
 	}
 
-	private static List<Double> buildSampleTimes(double duration, double hop, BeatGrid grid) {
+	private static List<Double> buildSampleTimes(double duration, double hop, @org.jspecify.annotations.Nullable BeatGrid grid) {
 		List<Double> times = new ArrayList<>();
 		if (grid != null && grid.getBpm() > 0) {
 			double beatDur = grid.getBeatDuration();

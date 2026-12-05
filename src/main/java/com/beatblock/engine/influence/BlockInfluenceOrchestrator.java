@@ -28,13 +28,13 @@ public final class BlockInfluenceOrchestrator {
 	private final Set<String> endingKeysScratch = new HashSet<>();
 
 	private InfluenceFrame lastFrame = EMPTY_FRAME;
-	private Vec3d runtimeCameraPosition;
-	private Vec3d runtimeCameraForward;
+	private @org.jspecify.annotations.Nullable Vec3d runtimeCameraPosition;
+	private @org.jspecify.annotations.Nullable Vec3d runtimeCameraForward;
 
 	public BlockInfluenceOrchestrator() {
 	}
 
-	public void setRuntimeCamera(Vec3d cameraPosition, Vec3d cameraForward) {
+	public void setRuntimeCamera(@org.jspecify.annotations.Nullable Vec3d cameraPosition, @org.jspecify.annotations.Nullable Vec3d cameraForward) {
 		this.runtimeCameraPosition = cameraPosition;
 		this.runtimeCameraForward = cameraForward;
 	}

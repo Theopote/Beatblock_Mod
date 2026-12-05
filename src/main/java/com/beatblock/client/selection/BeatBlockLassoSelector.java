@@ -49,7 +49,7 @@ public final class BeatBlockLassoSelector {
 		mgr.commitLassoSelection(blocks, op);
 	}
 
-	private static List<BlockPos> computeBlocksInsidePolygon(
+	private static @org.jspecify.annotations.Nullable List<BlockPos> computeBlocksInsidePolygon(
 			MinecraftClient client, World world, List<double[]> poly) {
 		var mgr = BeatBlockSelectionManager.get();
 		int fbw = client.getWindow().getFramebufferWidth();

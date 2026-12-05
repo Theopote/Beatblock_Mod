@@ -7,12 +7,12 @@ import imgui.type.ImBoolean;
  */
 public final class TimelinePanelVisibility {
 
-	private static ImBoolean timelineProperties;
+	private static @org.jspecify.annotations.Nullable ImBoolean timelineProperties;
 
 	private TimelinePanelVisibility() {
 	}
 
-	public static void bind(BeatBlockPanelVisibility visibility) {
+	public static void bind(@org.jspecify.annotations.Nullable BeatBlockPanelVisibility visibility) {
 		timelineProperties = visibility != null ? visibility.timelineProperties : null;
 	}
 

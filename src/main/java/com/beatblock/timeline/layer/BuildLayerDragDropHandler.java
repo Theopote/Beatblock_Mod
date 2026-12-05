@@ -209,7 +209,7 @@ public final class BuildLayerDragDropHandler {
 		);
 	}
 
-	public static String resolveTrackIdForRow(int rowIndex, List<TrackDefinition> buildLayerTracks) {
+	public static @org.jspecify.annotations.Nullable String resolveTrackIdForRow(int rowIndex, @org.jspecify.annotations.Nullable List<TrackDefinition> buildLayerTracks) {
 		if (!TimelineTrackMeta.isBuildLayerSubRow(rowIndex) || buildLayerTracks == null) {
 			return null;
 		}
@@ -237,7 +237,7 @@ public final class BuildLayerDragDropHandler {
 		return lastSourceLayerId != null ? lastSourceLayerId : "";
 	}
 
-	public static String validateLayerForBind(BuildLayer layer) {
+	public static @org.jspecify.annotations.Nullable String validateLayerForBind(@org.jspecify.annotations.Nullable BuildLayer layer) {
 		if (layer == null) {
 			return BBTexts.get("beatblock.message.layer_not_found");
 		}

@@ -256,7 +256,11 @@ public final class ChoreographyPlanCompiler {
 			layer.scaleEnergy(event.getEnergy()),
 			params
 		);
-		return TimelineDraftWriter.withMetadata(scaled, metadata);
+		if (metadata == null) {
+			return scaled;
+		}
+		TimelineAnimationEvent withMeta = TimelineDraftWriter.withMetadata(scaled, metadata);
+		return withMeta != null ? withMeta : scaled;
 	}
 
 	private static com.beatblock.automap.choreography.grammar.PhraseTriggerContext resolveGrammarPhraseTriggerContext(

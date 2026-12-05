@@ -448,11 +448,6 @@ public final class QuickStartWizardPresenter {
 		startSelecting();
 	}
 
-	@Deprecated
-	public void activateBoxSelectTool() {
-		startSelecting();
-	}
-
 	public void beginGenerate() {
 		if (step == Step.GENERATING) return;
 		if (selectionCount() <= 0) {

@@ -12,10 +12,10 @@ import com.beatblock.ui.properties.editors.CameraPropertyEditor;
  */
 public final class CameraPropertyAdapter implements IPropertyAdapter<TimelinePropertyContext> {
 
-	private CameraPropertyEditor editor;
-	private EventPropertiesPresenter boundPresenter;
+	private @org.jspecify.annotations.Nullable CameraPropertyEditor editor;
+	private @org.jspecify.annotations.Nullable EventPropertiesPresenter boundPresenter;
 
-	private CameraPropertyEditor editor(EventPropertiesPresenter presenter) {
+	private CameraPropertyEditor editor(@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter) {
 		if (editor == null || boundPresenter != presenter) {
 			editor = presenter != null
 				? new CameraPropertyEditor(presenter, BeatBlock::getContext)

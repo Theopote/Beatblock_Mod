@@ -35,6 +35,7 @@ jobs:
         if: ${{ !matrix.experimental }}
         run: |
           python3 scripts/check_lang_keys.py
+          python3 scripts/check_docs_links.py
           python3 -m py_compile src/main/resources/beatblock/analyzer/analyze.py
           python3 -c "import numpy" 2>/dev/null || python3 -m pip install --quiet --user --break-system-packages numpy
           python3 -m unittest discover -s src/test/python -v

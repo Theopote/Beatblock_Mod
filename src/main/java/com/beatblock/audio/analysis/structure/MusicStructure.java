@@ -68,7 +68,11 @@ public final class MusicStructure {
 		return phrases;
 	}
 
-	public static List<Double> collectBeatTimes(BeatGrid grid, List<DetectedBeat> beats, double durationSeconds) {
+	public static List<Double> collectBeatTimes(
+		@org.jspecify.annotations.Nullable BeatGrid grid,
+		@org.jspecify.annotations.Nullable List<DetectedBeat> beats,
+		double durationSeconds
+	) {
 		if (beats != null && !beats.isEmpty()) {
 			return beats.stream().map(DetectedBeat::getTimeSeconds).toList();
 		}

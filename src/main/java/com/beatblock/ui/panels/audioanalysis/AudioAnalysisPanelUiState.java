@@ -10,25 +10,25 @@ import java.util.Set;
 /** 音频解析面板可变 UI 状态（选中项、布局比例、提示文案等）。 */
 public final class AudioAnalysisPanelUiState {
 
-	private AudioAsset selectedAsset;
+	private @org.jspecify.annotations.Nullable AudioAsset selectedAsset;
 	private boolean detailExpanded = true;
 	private float detailRatio = 0.50f;
-	private String panelHintText;
+	private @org.jspecify.annotations.Nullable String panelHintText;
 	private boolean panelHintError;
 	private long panelHintExpireAtMs;
 	private final ImString importPath = new ImString(512);
 	private final ImBoolean demucsToggle = new ImBoolean(false);
 	private final Set<String> expandedDetailRows = new HashSet<>();
 
-	public AudioAsset selectedAsset() {
+	public @org.jspecify.annotations.Nullable AudioAsset selectedAsset() {
 		return selectedAsset;
 	}
 
-	public void setSelectedAsset(AudioAsset selectedAsset) {
+	public void setSelectedAsset(@org.jspecify.annotations.Nullable AudioAsset selectedAsset) {
 		this.selectedAsset = selectedAsset;
 	}
 
-	public void clearSelectedAssetIfMatches(AudioAsset asset) {
+	public void clearSelectedAssetIfMatches(@org.jspecify.annotations.Nullable AudioAsset asset) {
 		if (selectedAsset != null && asset != null && selectedAsset.getId().equals(asset.getId())) {
 			selectedAsset = null;
 		}
@@ -66,7 +66,7 @@ public final class AudioAnalysisPanelUiState {
 		return expandedDetailRows;
 	}
 
-	public String panelHintText() {
+	public @org.jspecify.annotations.Nullable String panelHintText() {
 		prunePanelHint();
 		return panelHintText;
 	}

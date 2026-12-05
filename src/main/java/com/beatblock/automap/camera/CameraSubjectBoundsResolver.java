@@ -119,11 +119,7 @@ public final class CameraSubjectBoundsResolver {
 	}
 
 	private static @Nullable BeatBlockContext tryContext() {
-		try {
-			return BeatBlock.getContext();
-		} catch (IllegalStateException ex) {
-			return null;
-		}
+		return BeatBlock.getContextOrNull();
 	}
 
 	private static @Nullable BuildLayerManager currentLayerManager() {

@@ -366,13 +366,7 @@ public final class CameraCreatorPanelPresenter {
 	}
 
 	private @Nullable BlockAnimationEngine resolveEngine() {
-		BlockAnimationEngine engine = animationEngine.get();
-		if (engine != null) return engine;
-		try {
-			return BeatBlock.getContext().blockAnimationEngine();
-		} catch (Exception ignored) {
-			return null;
-		}
+		return animationEngine.get();
 	}
 
 	public static String framingLabel(CameraShotFraming framing) {

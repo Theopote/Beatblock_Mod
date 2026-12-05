@@ -45,9 +45,10 @@ public final class VfxParticlePositionResolver {
 		@Nullable String anchorRef
 	) {
 		public @Nullable CameraSubject followSubject() {
+			String ref = anchorRef != null ? anchorRef : "";
 			return switch (source) {
-				case STAGE_OBJECT -> CameraSubject.stageObject(anchorRef);
-				case BUILD_LAYER -> CameraSubject.buildLayer(anchorRef);
+				case STAGE_OBJECT -> CameraSubject.stageObject(ref);
+				case BUILD_LAYER -> CameraSubject.buildLayer(ref);
 				case CROSSHAIR, MANUAL -> null;
 			};
 		}

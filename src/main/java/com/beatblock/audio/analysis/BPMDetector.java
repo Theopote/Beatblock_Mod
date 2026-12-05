@@ -44,18 +44,6 @@ public final class BPMDetector {
 	}
 
 	/**
-	 * 从已检测的节拍列表估计 BPM。
-	 *
-	 * @param beats 按时间排序的节拍
-	 * @return 估计的 BPM，若无足够节拍则返回 120
-	 * @deprecated 使用 {@link #estimateBPMWithConfidence(List)} 获取置信度，并据此决定是否信任 BPM。
-	 */
-	@Deprecated(forRemoval = true)
-	public static float estimateBPM(List<DetectedBeat> beats) {
-		return estimateBPMWithConfidence(beats).getBpm();
-	}
-
-	/**
 	 * 从已检测的节拍列表估计 BPM，返回 BPM 和置信度。
 	 *
 	 * @param beats 按时间排序的节拍

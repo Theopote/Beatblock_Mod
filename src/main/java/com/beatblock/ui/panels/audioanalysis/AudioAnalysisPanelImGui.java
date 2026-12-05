@@ -82,11 +82,12 @@ final class AudioAnalysisPanelImGui {
 		return raw.trim();
 	}
 
-	static void centerText(String text) {
-		float textW = ImGui.calcTextSize(text).x;
+	static void centerText(@org.jspecify.annotations.Nullable String text) {
+		String safe = text != null ? text : "";
+		float textW = ImGui.calcTextSize(safe).x;
 		float offsetX = (ImGui.getContentRegionAvailX() - textW) * 0.5f;
 		if (offsetX > 0f) ImGui.setCursorPosX(ImGui.getCursorPosX() + offsetX);
-		ImGui.textDisabled(text);
+		ImGui.textDisabled(safe);
 	}
 
 	static void textDisabledWrapped(String text) {
@@ -148,7 +149,7 @@ final class AudioAnalysisPanelImGui {
 		detailRowCompact(state, key, value, null);
 	}
 
-	static void detailRowCompact(AudioAnalysisPanelUiState state, String key, String value, ImVec4 color) {
+	static void detailRowCompact(AudioAnalysisPanelUiState state, String key, String value, @org.jspecify.annotations.Nullable ImVec4 color) {
 		ImGui.textDisabled(key + "：");
 		ImGui.sameLine();
 		ImGui.setCursorPosX(ImGui.getCursorPosX() + 4f);
@@ -156,7 +157,7 @@ final class AudioAnalysisPanelImGui {
 		renderCollapsedInlineValue(state, value, rowId, color);
 	}
 
-	static void renderCollapsedInlineValue(AudioAnalysisPanelUiState state, String text, String rowId, ImVec4 color) {
+	static void renderCollapsedInlineValue(AudioAnalysisPanelUiState state, @org.jspecify.annotations.Nullable String text, String rowId, @org.jspecify.annotations.Nullable ImVec4 color) {
 		String normalized = text != null ? text : "-";
 		boolean expandable = shouldCollapseValue(normalized);
 		boolean expanded = expandable && state.expandedDetailRows().contains(rowId);
@@ -238,13 +239,13 @@ final class AudioAnalysisPanelImGui {
 		};
 	}
 
-	static String stemStateLabel(Beatmap bm, String stemKey) {
+	static String stemStateLabel(@org.jspecify.annotations.Nullable Beatmap bm, String stemKey) {
 		if (bm == null || bm.meta == null || bm.meta.stems() == null) return BBTexts.get("beatblock.audio.not_generated");
 		String path = bm.meta.stems().get(stemKey);
 		return (path != null && !path.isBlank()) ? BBTexts.get("beatblock.audio.generated") : BBTexts.get("beatblock.audio.not_generated");
 	}
 
-	static String analysisModeLabel(AudioAnalysisMode mode) {
+	static String analysisModeLabel(@org.jspecify.annotations.Nullable AudioAnalysisMode mode) {
 		if (mode == null) return "-";
 		return mode == AudioAnalysisMode.DEMUCS ? BBTexts.get("beatblock.audio.mode.demucs") : BBTexts.get("beatblock.audio.mode.basic");
 	}
@@ -377,7 +378,7 @@ final class AudioAnalysisPanelImGui {
 		}
 	}
 
-	static void renderWaveformPreview(WaveformPreview preview) {
+	static void renderWaveformPreview(@org.jspecify.annotations.Nullable WaveformPreview preview) {
 		if (preview == null || preview.data() == null || preview.data().length == 0) {
 			ImGui.textDisabled(BBTexts.get("beatblock.audio.waveform_unavailable"));
 			return;

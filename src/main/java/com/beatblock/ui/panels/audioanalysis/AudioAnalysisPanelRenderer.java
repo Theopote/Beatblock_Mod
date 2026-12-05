@@ -111,7 +111,7 @@ public final class AudioAnalysisPanelRenderer {
 		AudioAnalysisAssetListControls.renderFooter(host, assets);
 	}
 
-	public static String chooseFilePath(AudioAnalysisPanelHost host) {
+	public static @org.jspecify.annotations.Nullable String chooseFilePath(AudioAnalysisPanelHost host) {
 		return AudioAnalysisFilePicker.choose(host.uiState().importPath(),
 			msg -> host.uiState().setPanelHint(msg, true));
 	}

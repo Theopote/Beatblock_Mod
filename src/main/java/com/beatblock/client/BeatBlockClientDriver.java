@@ -554,21 +554,6 @@ public final class BeatBlockClientDriver {
 		requireInstance().exportBridge.end(snapshot);
 	}
 
-	/** @deprecated 使用 {@link #endExportPresentation(ExportPresentationSnapshot)} */
-	@Deprecated
-	public static void endExportPresentation(double restoreTimelineTimeSeconds) {
-		endExportPresentation(new ExportPresentationSnapshot(
-			restoreTimelineTimeSeconds,
-			EnvironmentLightingRuntime.State.NEUTRAL,
-			0f,
-			0f,
-			Map.of(),
-			CameraRuntime.Owner.PLAYER,
-			null,
-			null
-		));
-	}
-
 	private void seekPreviewClock(double timeSeconds) {
 		if (exportBridge.isIsolated()) {
 			return;

@@ -46,7 +46,7 @@ Alpha 阶段冻结现有 `SpatialMotifId` 集合，**不再增加**新的空间 
 
 ## 相关代码
 
-- `com.beatblock.automap.SmartAutoMapEngine`
-- `com.beatblock.automap.choreography.*`
+- `com.beatblock.automap.engine.SmartAutoMapEngine`
+- `com.beatblock.automap.choreography.*`（含 `ChoreographyQualityEvaluator` 编舞质量量化评估器）
 - `com.beatblock.automap.camera.CameraDirector`
 - `com.beatblock.timeline.generation.TimelineDraftWriter`

@@ -33,7 +33,7 @@ public final class PresetChannelPreview {
 	 * @param treeLabelId ImGui 树节点标签（须含 ## 唯一后缀）
 	 * @param preset      预设；为 null 或无通道时不渲染
 	 */
-	public static void renderCollapsible(String treeLabelId, BlockInfluencePreset preset) {
+	public static void renderCollapsible(String treeLabelId, @Nullable BlockInfluencePreset preset) {
 		if (preset == null || preset.getChannels().isEmpty()) {
 			return;
 		}
@@ -59,7 +59,7 @@ public final class PresetChannelPreview {
 	/**
 	 * 可折叠树节点：仅展示通道列表（树标签由调用方携带预设信息时使用）。
 	 */
-	public static void renderCollapsibleChannelsOnly(String treeLabelId, BlockInfluencePreset preset) {
+	public static void renderCollapsibleChannelsOnly(String treeLabelId, @Nullable BlockInfluencePreset preset) {
 		if (preset == null || preset.getChannels().isEmpty()) {
 			return;
 		}

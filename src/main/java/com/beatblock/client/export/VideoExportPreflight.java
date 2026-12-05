@@ -124,20 +124,6 @@ public final class VideoExportPreflight {
 		}
 	}
 
-	/** @deprecated 仅校验时间线；请用 {@link #evaluate(Request)}。 */
-	@Deprecated
-	public static Status evaluate(
-		@Nullable Timeline timeline,
-		@Nullable BlockAnimationEngine engine,
-		@Nullable BuildLayerManager layers
-	) {
-		return evaluate(new Request(
-			timeline, engine, layers,
-			true, null, 0.0, 1.0, 1920, 1080, 60,
-			false, true
-		));
-	}
-
 	/**
 	 * 仅从已有 validation report 构造状态（不跑 compile）。
 	 * 不要求 {@code compiledSnapshot}；不可用于 Export Ready gate。

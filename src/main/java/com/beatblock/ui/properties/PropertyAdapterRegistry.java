@@ -26,7 +26,7 @@ public final class PropertyAdapterRegistry {
 	}
 
 	@SuppressWarnings("unchecked")
-	public static <T> IPropertyAdapter<T> getAdapterFor(T target) {
+	public static <T> @org.jspecify.annotations.Nullable IPropertyAdapter<T> getAdapterFor(@org.jspecify.annotations.Nullable T target) {
 		if (target == null) {
 			return null;
 		}

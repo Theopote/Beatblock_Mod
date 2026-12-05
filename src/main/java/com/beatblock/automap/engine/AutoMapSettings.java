@@ -20,7 +20,7 @@ public final class AutoMapSettings {
 	private ChoreographyLayerProfile layerProfile;
 	private List<String> targetObjectIds;
 	/** 非空时触发 BUILD_REVEAL：生成 {@link com.beatblock.automap.choreography.BuildSequencePlan}。 */
-	private String buildLayerId;
+	private @Nullable String buildLayerId;
 	private @Nullable PerformanceProfile performanceProfile;
 	private double minGapLow;
 	private double minGapMid;
@@ -60,8 +60,8 @@ public final class AutoMapSettings {
 	public List<String> getTargetObjectIds() { return new ArrayList<>(targetObjectIds); }
 	public void setTargetObjectIds(List<String> ids) { this.targetObjectIds = ids != null ? new ArrayList<>(ids) : new ArrayList<>(); }
 
-	public String getBuildLayerId() { return buildLayerId; }
-	public void setBuildLayerId(String buildLayerId) {
+	public @Nullable String getBuildLayerId() { return buildLayerId; }
+	public void setBuildLayerId(@Nullable String buildLayerId) {
 		this.buildLayerId = buildLayerId != null && !buildLayerId.isBlank() ? buildLayerId.trim() : null;
 	}
 	public boolean hasBuildLayerId() {

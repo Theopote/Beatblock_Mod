@@ -10,11 +10,11 @@ import com.beatblock.ui.presenter.EventPropertiesRef;
  * 时间线属性适配器的渲染上下文：当前选中目标与时间线编辑状态。
  */
 public record TimelinePropertyContext(
-	EventPropertiesRef ref,
-	Timeline timeline,
-	TimelineEditor editor,
-	SelectionState selection,
-	EventPropertiesPresenter presenter
+	@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+	@org.jspecify.annotations.Nullable Timeline timeline,
+	@org.jspecify.annotations.Nullable TimelineEditor editor,
+	@org.jspecify.annotations.Nullable SelectionState selection,
+	@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter
 ) {
 
 	public static TimelinePropertyContext of(

@@ -7,9 +7,9 @@ import org.jspecify.annotations.Nullable;
 
 /** Full-screen editor overlay — appearance from typed payload via {@link GlobalScreenEffectAppearance}. */
 public final class GlobalVisualEffectOverlay {
-	private static volatile ColorEffect environmentLighting;
-	private static volatile ColorEffect screenTint;
-	private static volatile ColorEffect flash;
+	private static volatile @Nullable ColorEffect environmentLighting;
+	private static volatile @Nullable ColorEffect screenTint;
+	private static volatile @Nullable ColorEffect flash;
 
 	private GlobalVisualEffectOverlay() {}
 
@@ -129,7 +129,7 @@ public final class GlobalVisualEffectOverlay {
 			.orElse(0.0);
 	}
 
-	private static void draw(ColorEffect effect, long now, float width, float height) {
+	private static void draw(@Nullable ColorEffect effect, long now, float width, float height) {
 		if (effect == null) return;
 		double alpha = effect.alpha();
 		if (effect.wallClockFade()) {

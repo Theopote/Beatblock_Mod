@@ -8,13 +8,13 @@ import com.beatblock.ui.properties.editors.GlobalPropertyEditor;
 
 public final class GlobalEventPropertyAdapter implements IPropertyAdapter<TimelinePropertyContext> {
 
-	private GlobalPropertyEditor editor;
-	private EventPropertiesPresenter boundPresenter;
+	private @org.jspecify.annotations.Nullable GlobalPropertyEditor editor;
+	private @org.jspecify.annotations.Nullable EventPropertiesPresenter boundPresenter;
 
-	private GlobalPropertyEditor editor(EventPropertiesPresenter presenter) {
+	private GlobalPropertyEditor editor(@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter) {
 		if (editor == null || boundPresenter != presenter) {
 			editor = presenter != null
-				? new GlobalPropertyEditor(presenter)
+				? new GlobalPropertyEditor(presenter, com.beatblock.BeatBlock::getContext)
 				: new GlobalPropertyEditor();
 			boundPresenter = presenter;
 		}

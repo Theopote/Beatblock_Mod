@@ -1,6 +1,7 @@
 package com.beatblock.engine.influence;
 
 import com.beatblock.timeline.playback.PlaybackSemantics;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -16,7 +17,7 @@ public final class BlockInfluencePreset {
 	private final String displayName;
 	private final float defaultDurationSeconds;
 	private final List<ChannelSpec> channels;
-	private final PlaybackSemantics playbackSemantics;
+	private final @Nullable PlaybackSemantics playbackSemantics;
 
 	public BlockInfluencePreset(
 		String id,
@@ -32,7 +33,7 @@ public final class BlockInfluencePreset {
 		String displayName,
 		float defaultDurationSeconds,
 		List<ChannelSpec> channels,
-		PlaybackSemantics playbackSemantics
+		@Nullable PlaybackSemantics playbackSemantics
 	) {
 		this.id = id != null ? id : "unknown";
 		this.displayName = displayName != null ? displayName : this.id;
@@ -85,7 +86,7 @@ public final class BlockInfluencePreset {
 		private final String displayName;
 		private float defaultDurationSeconds = 1f;
 		private final List<ChannelSpec> channels = new ArrayList<>();
-		private PlaybackSemantics playbackSemantics;
+		private @Nullable PlaybackSemantics playbackSemantics;
 
 		private Builder(String id, String displayName) {
 			this.id = id;
@@ -97,7 +98,7 @@ public final class BlockInfluencePreset {
 			return this;
 		}
 
-		public Builder playbackSemantics(PlaybackSemantics semantics) {
+		public Builder playbackSemantics(@Nullable PlaybackSemantics semantics) {
 			this.playbackSemantics = semantics;
 			return this;
 		}

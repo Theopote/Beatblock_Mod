@@ -1,5 +1,7 @@
 package com.beatblock.stage;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -11,15 +13,15 @@ import java.util.Optional;
 public class StageManager {
 
 	private final List<StageZone> zones = new ArrayList<>();
-	private StageZone currentStage;
+	private @Nullable StageZone currentStage;
 
-	public void addZone(StageZone zone) {
+	public void addZone(@Nullable StageZone zone) {
 		if (zone != null && !zones.contains(zone)) {
 			zones.add(zone);
 		}
 	}
 
-	public void removeZone(StageZone zone) {
+	public void removeZone(@Nullable StageZone zone) {
 		zones.remove(zone);
 		if (currentStage == zone) {
 			currentStage = zones.isEmpty() ? null : zones.getFirst();
@@ -30,7 +32,7 @@ public class StageManager {
 		return Collections.unmodifiableList(zones);
 	}
 
-	public void setCurrentStage(StageZone zone) {
+	public void setCurrentStage(@Nullable StageZone zone) {
 		this.currentStage = zone;
 	}
 

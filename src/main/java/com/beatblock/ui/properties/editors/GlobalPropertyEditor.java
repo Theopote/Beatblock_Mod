@@ -29,7 +29,7 @@ public final class GlobalPropertyEditor {
 
 	private static final int INPUT_BUFFER_SIZE = 128;
 
-	private String boundRefKey;
+	private @org.jspecify.annotations.Nullable String boundRefKey;
 	private GlobalEventPayload payloadTemplate = new GlobalEventPayload.ScreenTint("", 0.65, 1f, 1f, 1f, 2.0);
 	private final ImString timeBuffer = new ImString(INPUT_BUFFER_SIZE);
 	private final ImString nameBuffer = new ImString(INPUT_BUFFER_SIZE);
@@ -52,20 +52,33 @@ public final class GlobalPropertyEditor {
 	private String particleAnchorRef = "";
 	private final ImString audioChannel = new ImString(32);
 	private final float[] audioVolume = new float[]{1f};
-	private String validationError;
+	private @org.jspecify.annotations.Nullable String validationError;
 
 	private final EventPropertiesPresenter presenter;
+	private final java.util.function.Supplier<com.beatblock.runtime.BeatBlockContext> context;
 
 	public GlobalPropertyEditor() {
-		this(PresenterFactories.eventPropertiesPresenter());
+		this(PresenterFactories.eventPropertiesPresenter(), BeatBlock::getContext);
 	}
 
 	public GlobalPropertyEditor(EventPropertiesPresenter presenter) {
-		this.presenter = presenter;
+		this(presenter, BeatBlock::getContext);
 	}
 
-	public void renderBody(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
-		if (ref == null || ref.event() == null) {
+	public GlobalPropertyEditor(
+		EventPropertiesPresenter presenter,
+		java.util.function.Supplier<com.beatblock.runtime.BeatBlockContext> context
+	) {
+		this.presenter = presenter;
+		this.context = context;
+	}
+
+	public void renderBody(
+		@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable TimelineEditor editor
+	) {
+		if (ref == null || ref.event() == null || timeline == null || editor == null) {
 			return;
 		}
 
@@ -74,7 +87,7 @@ public final class GlobalPropertyEditor {
 			bindBuffers(ref);
 		}
 
-		double bpm = MusicalDurationUnit.effectiveBpm(timeline != null ? timeline.getBpm() : 0.0);
+		double bpm = MusicalDurationUnit.effectiveBpm(timeline.getBpm());
 
 		ImGui.textDisabled(BBTexts.get("beatblock.event.track"));
 		ImGui.sameLine();
@@ -415,26 +428,28 @@ public final class GlobalPropertyEditor {
 		}
 	}
 
-	private static @Nullable BuildLayerManager layerManagerOrNull() {
+	private @Nullable BuildLayerManager layerManagerOrNull() {
 		try {
-			return BeatBlock.getContext().buildLayerManager();
+			var ctx = context.get();
+			return ctx != null ? ctx.buildLayerManager() : null;
 		} catch (Exception ignored) {
 		}
 		return null;
 	}
 
-	private static @Nullable StageObjectSystem stageObjectSystemOrNull() {
+	private @Nullable StageObjectSystem stageObjectSystemOrNull() {
 		try {
-			var engine = BeatBlock.getContext().blockAnimationEngine();
+			var ctx = context.get();
+			var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 			return engine != null ? engine.getStageObjectSystem() : null;
 		} catch (Exception ignored) {
 		}
 		return null;
 	}
 
-	private static double resolveBpm() {
+	private double resolveBpm() {
 		try {
-			var ctx = BeatBlock.getContext();
+			var ctx = context.get();
 			if (ctx != null && ctx.timeline() != null) {
 				return MusicalDurationUnit.effectiveBpm(ctx.timeline().getBpm());
 			}

@@ -15,7 +15,7 @@ import net.minecraft.util.Identifier;
  */
 public final class BeatBlockItems {
 
-	private static Item BEATBLOCK_CONTROLLER;
+	private static @org.jspecify.annotations.Nullable Item BEATBLOCK_CONTROLLER;
 
 	private static Item register(Item item, String id) {
 		Identifier identifier = BeatBlock.id(id);

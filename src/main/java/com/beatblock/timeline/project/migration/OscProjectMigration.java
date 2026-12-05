@@ -29,7 +29,8 @@ public final class OscProjectMigration {
 	);
 
 	private static final List<CreatorSchemaMigration> CREATOR_SCHEMA_CHAIN = List.of(
-		new CreatorSchemaV3ToV4Migration()
+		new CreatorSchemaV3ToV4Migration(),
+		new CreatorSchemaV4ToV5Migration()
 	);
 
 	private static final Map<Integer, ProjectMigration> LEGACY_BY_FROM = indexByFrom(LEGACY_FORMAT_CHAIN);
@@ -81,7 +82,27 @@ public final class OscProjectMigration {
 			BeatBlock.LOGGER.info("Migrating .osc: {}", step.describeStep());
 			current = step.migrate(current);
 		}
-		return current;
+		return migrateCreatorSchemaToCurrent(current);
+	}
+
+	private static JsonObject migrateCreatorSchemaToCurrent(JsonObject source) throws IOException {
+		JsonObject current = source;
+		while (true) {
+			int schemaVersion = readInt(current, "schemaVersion", 0);
+			if (schemaVersion > OscSchemaVersions.CURRENT) {
+				throw unsupportedVersion(schemaVersion, OscSchemaVersions.CURRENT, true);
+			}
+			if (schemaVersion == OscSchemaVersions.CURRENT) {
+				return current;
+			}
+			CreatorSchemaMigration step = SCHEMA_BY_FROM.get(schemaVersion);
+			if (step == null) {
+				throw new IOException("不支持的 .osc schemaVersion: " + schemaVersion
+					+ "（当前支持 <= " + OscSchemaVersions.CURRENT + "，且缺少对应迁移）");
+			}
+			BeatBlock.LOGGER.info("Migrating .osc: {}", step.describeStep());
+			current = step.migrate(current);
+		}
 	}
 
 	static int readLegacyVersion(JsonObject root) {

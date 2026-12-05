@@ -39,7 +39,7 @@ public final class RhythmClassifier {
 		return out;
 	}
 
-	private static FrequencyBands findClosestBands(List<FrequencyBands> bands, double time) {
+	private static @org.jspecify.annotations.Nullable FrequencyBands findClosestBands(List<FrequencyBands> bands, double time) {
 		FrequencyBands best = null;
 		double bestDiff = Double.POSITIVE_INFINITY;
 		for (FrequencyBands b : bands) {

@@ -133,7 +133,7 @@ public final class BeatBlockSelectionRenderer {
 				new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ), BeatBlockSelectionRenderer.BRUSH_PREVIEW_ARGB, lineWidth);
 	}
 
-	private static BlockHitResult raycastForPreview(MinecraftClient mc) {
+	private static @org.jspecify.annotations.Nullable BlockHitResult raycastForPreview(MinecraftClient mc) {
 		if (BeatBlockUIScreen.isMouseOverUI()) return null;
 		BlockHitResult hit = BeatBlockInputSystem.raycastFromImGui();
 		if (hit == null || hit.getType() != HitResult.Type.BLOCK) return null;

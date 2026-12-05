@@ -19,10 +19,10 @@ public final class BuildLayerClipPropertyEditor {
 
 	private static final int INPUT_BUFFER_SIZE = 128;
 
-	private String boundRefKey;
+	private @org.jspecify.annotations.Nullable String boundRefKey;
 	private final ImString startBuffer = new ImString(INPUT_BUFFER_SIZE);
 	private final ImString endBuffer = new ImString(INPUT_BUFFER_SIZE);
-	private String validationError;
+	private @org.jspecify.annotations.Nullable String validationError;
 
 	private final EventPropertiesPresenter presenter;
 	private final Supplier<BeatBlockContext> context;
@@ -36,8 +36,12 @@ public final class BuildLayerClipPropertyEditor {
 		this.context = context;
 	}
 
-	public void renderBody(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
-		if (ref == null || ref.clip() == null) {
+	public void renderBody(
+		@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable TimelineEditor editor
+	) {
+		if (ref == null || ref.clip() == null || timeline == null) {
 			return;
 		}
 
@@ -91,7 +95,7 @@ public final class BuildLayerClipPropertyEditor {
 		}
 	}
 
-	private void apply(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
+	private void apply(EventPropertiesRef ref, Timeline timeline, @org.jspecify.annotations.Nullable TimelineEditor editor) {
 		if (editor == null) {
 			validationError = BBTexts.get("beatblock.common.timeline_editor_not_initialized");
 			return;
@@ -120,7 +124,7 @@ public final class BuildLayerClipPropertyEditor {
 		endBuffer.set(form.end());
 	}
 
-	private BuildLayerManager layerManager() {
+	private @org.jspecify.annotations.Nullable BuildLayerManager layerManager() {
 		BeatBlockContext runtime = context.get();
 		return runtime != null ? runtime.buildLayerManager() : null;
 	}

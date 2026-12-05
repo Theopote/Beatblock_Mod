@@ -32,28 +32,11 @@ public final class TimelineTrackMeta {
 	public static final int MAX_BUILD_LAYER_ROWS = 16;
 	public static final int ROW_BUILD_LAYER_START = ROW_ANIM_AUTO + 1;
 	public static final int ROW_BUILD_LAYER_END   = ROW_BUILD_LAYER_START + MAX_BUILD_LAYER_ROWS - 1;
-	/** @deprecated 使用 {@link #ROW_BUILD_LAYER_START} 与 {@link #isBuildLayerSubRow(int)} */
-	@Deprecated
-	public static final int ROW_BUILD_REVERSE   = ROW_BUILD_LAYER_START;
 	public static final int ROW_CAMERA          = ROW_BUILD_LAYER_END + 1;
 	public static final int ROW_GLOBAL_EVENT    = ROW_CAMERA + 1;
 
 	/** 总行槽数（最大值，含所有音频子轨槽位）。 */
 	private static final int ROW_COUNT = ROW_GLOBAL_EVENT + 1;
-
-	// ── 遗留常量（向后兼容，指向动态区的前三个槽）────────────────────────
-	/** @deprecated 使用 TrackRegistry 动态轨道，不要依赖固定槽索引。 */
-	@Deprecated
-	public static final int ROW_WAVEFORM  = ROW_AUDIO_SUBS_START;     // 槽 0 = 行 1
-	/** @deprecated */
-	@Deprecated
-	public static final int ROW_FREQ_LOW  = ROW_AUDIO_SUBS_START + 1; // 槽 1 = 行 2
-	/** @deprecated */
-	@Deprecated
-	public static final int ROW_FREQ_MID  = ROW_AUDIO_SUBS_START + 2; // 槽 2 = 行 3
-	/** @deprecated */
-	@Deprecated
-	public static final int ROW_FREQ_HIGH = ROW_AUDIO_SUBS_START + 3; // 槽 3 = 行 4
 
 	private static final String[] DEFAULT_NAME_KEYS = new String[ROW_COUNT];
 	/** 父行索引，NO_PARENT 表示一级轨道（或组标题） */

@@ -88,7 +88,8 @@ public final class AutoMapConfigFactory {
 	}
 
 	private static void applyRegisteredStageTargets(AutoMapConfig.Builder builder) {
-		var engine = BeatBlock.getContext().blockAnimationEngine();
+		var ctx = BeatBlock.getContextOrNull();
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 		if (engine == null) return;
 		var sys = engine.getStageObjectSystem();
 		if (sys == null) return;

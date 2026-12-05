@@ -26,7 +26,8 @@ public final class CameraStepModulation {
 		if (!readBoolean(params != null ? params.get("cameraFrustumGating") : null, false)
 			|| orderedBlocks == null
 			|| orderedBlocks.isEmpty()
-			|| cameraPos == null) {
+			|| cameraPos == null
+			|| cameraForward == null) {
 			return orderedBlocks;
 		}
 		double maxDistance = readDouble(params.get("cameraFarDistance"), CameraViewMath.DEFAULT_FAR_DISTANCE);

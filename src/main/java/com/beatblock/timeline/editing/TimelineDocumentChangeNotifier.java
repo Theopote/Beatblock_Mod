@@ -52,16 +52,12 @@ public final class TimelineDocumentChangeNotifier {
 		} catch (Throwable error) {
 			BeatBlock.LOGGER.debug("Skip timeline document-change playback refresh", error);
 		}
-		try {
-			var context = BeatBlock.getContext();
-			if (context != null) {
-				Timeline timeline = context.timeline();
-				if (timeline != null) {
-					timeline.bumpDocumentGeneration();
-				}
+		var context = BeatBlock.getContextOrNull();
+		if (context != null) {
+			Timeline timeline = context.timeline();
+			if (timeline != null) {
+				timeline.bumpDocumentGeneration();
 			}
-		} catch (Throwable error) {
-			BeatBlock.LOGGER.debug("Skip timeline document-generation bump", error);
 		}
 		for (Listener listener : LISTENERS) {
 			try {

@@ -40,6 +40,56 @@ public final class StageObjectPersistence {
 		return ids;
 	}
 
+	/**
+	 * Schema v5 统一真源：将 StageObjectSystem 及所有 BuildLayer 引用的 StageObject
+	 * 全部去重后写入顶层 {@code stageObjects[]}。
+	 */
+	public static JsonArray toJsonAll(StageObjectSystem system, BuildLayerManager layerManager) {
+		JsonArray arr = new JsonArray();
+		Map<String, RuntimeStageObject> unique = new LinkedHashMap<>();
+		if (layerManager != null) {
+			for (BuildLayer layer : layerManager.getAll()) {
+				RuntimeStageObject stage = layer != null ? layer.getStageObject() : null;
+				if (stage != null && stage.getId() != null && !stage.getId().isBlank()) {
+					unique.putIfAbsent(stage.getId(), stage);
+				}
+			}
+		}
+		if (system != null) {
+			for (RuntimeStageObject obj : system.getAll()) {
+				if (obj != null && obj.getId() != null && !obj.getId().isBlank()) {
+					unique.putIfAbsent(obj.getId(), obj);
+				}
+			}
+		}
+		for (RuntimeStageObject obj : unique.values()) {
+			arr.add(stageObjectToJson(obj));
+		}
+		return arr;
+	}
+
+	/**
+	 * Schema v5 统一加载：清空旧 StageObjectSystem 并注册顶层 {@code stageObjects[]} 的全部对象。
+	 */
+	public static void loadAllInto(StageObjectSystem system, JsonArray arr) {
+		if (system == null) {
+			return;
+		}
+		if (arr != null) {
+			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
+		}
+		purgeStandaloneObjects(system, Set.of());
+		if (arr == null) {
+			return;
+		}
+		for (int i = 0; i < arr.size(); i++) {
+			RuntimeStageObject obj = stageObjectFromJson(arr.get(i).getAsJsonObject());
+			if (obj != null) {
+				system.register(obj);
+			}
+		}
+	}
+
 	public static JsonArray toJson(StageObjectSystem system, Set<String> layerOwnedStageIds) {
 		JsonArray arr = new JsonArray();
 		if (system == null) {

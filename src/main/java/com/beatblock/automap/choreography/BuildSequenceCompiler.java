@@ -237,11 +237,8 @@ public final class BuildSequenceCompiler {
 	}
 
 	private static @Nullable BuildLayerManager resolveLayerManager() {
-		try {
-			BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
-			return engine != null ? engine.getBuildLayerManager() : null;
-		} catch (RuntimeException ignored) {
-			return null;
-		}
+		var ctx = BeatBlock.getContextOrNull();
+		BlockAnimationEngine engine = ctx != null ? ctx.blockAnimationEngine() : null;
+		return engine != null ? engine.getBuildLayerManager() : null;
 	}
 }

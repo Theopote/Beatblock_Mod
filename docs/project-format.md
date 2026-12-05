@@ -7,7 +7,7 @@
 ```json
 {
   "format": "beatblock.osc",
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "projectId": "...",
   "projectPath": "...",
   "timelineName": "...",
@@ -15,6 +15,7 @@
   "durationSeconds": 60.0,
   "bpm": 120.0,
   "markers": [],
+  "stageObjects": [],
   "buildLayers": [],
   "buildLayerGroups": [],
   "animationTracks": [],
@@ -22,7 +23,7 @@
 }
 ```
 
-- **新保存**只写 `schemaVersion`，不再写 legacy `version`
+- **新保存**只写 `schemaVersion`（当前为 `5`），不再写 legacy `version`
 - **加载**时由 `OscProjectMigration` 链式升级旧工程
 
 ## 两套版本命名空间
@@ -30,13 +31,13 @@
 | 字段 | 状态 | 说明 |
 |------|------|------|
 | `version` | **已冻结**（1–4） | 预 Creator Alpha 时期的 legacy 格式；仅用于读取旧工程 |
-| `schemaVersion` | **长期演进** | Creator 稳定格式；当前稳定版本 = **4** |
+| `schemaVersion` | **长期演进** | Creator 稳定格式；当前稳定版本 = **5** |
 
 **常见疑问：** 为什么 legacy `version: 4` 会先迁移成 `schemaVersion: 3`？
 
-两者属于**不同命名空间**。跨命名空间步骤 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `format` + `schemaVersion` 并移除 legacy `version`；随后 `CreatorSchemaV3ToV4Migration` 升级到当前版本。schema 3 → 4 新增可选 `stageObjects[]`（独立 StageObject 持久化）；旧工程缺少该字段时，仍以 BuildLayer 内嵌 StageObject 为权威来源。当前 schema 4 的 `buildLayers` 还可持久化压缩的 BlockEntity NBT，使容器状态在保存、重启和回滚后仍可恢复。
+两者属于**不同命名空间**。跨命名空间步骤 `LegacyFormatV4ToCreatorSchemaV3Migration` 写入 `format` + `schemaVersion` 并移除 legacy `version`；随后依次执行 `CreatorSchemaV3ToV4Migration` 与 `CreatorSchemaV4ToV5Migration` 升级到当前版本。schema 5 将全部 `StageObject`（含图层持有与独立对象）统一收纳至顶层 `stageObjects[]`，`buildLayers[]` 仅保存 `stageObjectId` 引用及含压缩 BlockEntity NBT 的 `capturedStates`，彻底消除重复方块数据。
 
-## 迁移链（legacy `version`，已冻结）
+## 迁移链（legacy `version` 已冻结 + `schemaVersion` 演进）
 
 | 类名 | 步骤 | 变更 |
 |------|------|------|
@@ -45,6 +46,7 @@
 | `LegacyFormatV3ToV4Migration` | 3 → 4 | 可选 `choreography` |
 | `LegacyFormatV4ToCreatorSchemaV3Migration` | legacy 4 → **schema 3** | `format` + `schemaVersion`，移除 legacy `version` |
 | `CreatorSchemaV3ToV4Migration` | schema 3 → **schema 4** | 新增可选 `stageObjects[]`（独立 StageObject 持久化） |
+| `CreatorSchemaV4ToV5Migration` | schema 4 → **schema 5** | 将 `buildLayers[].blocks` 提升合并至顶层 `stageObjects[]`，消除重复方块存储 |
 
 今后新增格式变更只增加 `schemaVersion` 迁移，**不再**扩展 legacy `version`。
 

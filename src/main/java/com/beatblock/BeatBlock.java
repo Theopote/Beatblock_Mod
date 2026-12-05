@@ -53,6 +53,11 @@ public class BeatBlock implements ModInitializer {
 		return context;
 	}
 
+	/** 返回当前上下文；未初始化时返回 {@code null}（避免用异常做控制流）。 */
+	public static @org.jspecify.annotations.Nullable BeatBlockContext getContextOrNull() {
+		return context;
+	}
+
 	public static IAudioPlayer getActiveAudioPlayer() {
 		return getContext().activeAudioPlayer();
 	}

@@ -324,19 +324,6 @@ public final class BuildSequencer {
 		}
 	}
 
-	/**
-	 * @deprecated 由 {@link com.beatblock.engine.influence.BlockInfluenceOrchestrator} 统一 tick
-	 */
-	@Deprecated
-	public int tick(double currentTime, World world) {
-		if (world == null || activeInstances.isEmpty()) return 0;
-		com.beatblock.engine.influence.InfluenceFrame frame = new com.beatblock.engine.influence.InfluenceFrame();
-		contributeExistenceMutations(frame, currentTime, world);
-		BlockControlExecutor executor = new BlockControlExecutor(stageObjectSystem);
-		executor.applyMutations(world, frame.getWorldMutations());
-		return frame.getWorldMutations().size();
-	}
-
 	public List<BuildInstance> getActiveInstances() {
 		return Collections.unmodifiableList(activeInstances);
 	}

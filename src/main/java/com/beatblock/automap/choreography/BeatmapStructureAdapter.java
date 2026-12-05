@@ -178,9 +178,9 @@ public final class BeatmapStructureAdapter {
 		List<Integer> indices = new ArrayList<>(barStarts.keySet());
 		for (int i = 0; i < indices.size(); i++) {
 			int barIndex = indices.get(i);
-			double start = barStarts.get(barIndex);
+			double start = barStarts.getOrDefault(barIndex, 0.0);
 			double end = i + 1 < indices.size()
-				? barStarts.get(indices.get(i + 1))
+				? barStarts.getOrDefault(indices.get(i + 1), start + barDuration)
 				: Math.min(durationSeconds, start + barDuration);
 			end = Math.max(end, Math.min(durationSeconds, start + barDuration * 0.5));
 			bars.add(new BarGridBuilder.BarSpan(start, end, barIndex));

@@ -243,7 +243,7 @@ public class BeatBlockUIManager {
 			ToastNotificationSystem.showError(com.beatblock.ui.i18n.BBTexts.get("beatblock.message.layout_path_unavailable"));
 		} catch (Throwable error) {
 			ToastNotificationSystem.showError(com.beatblock.ui.i18n.BBTexts.get(
-				"beatblock.message.layout_save_failed", error.getMessage()));
+				"beatblock.message.layout_save_failed", String.valueOf(error.getMessage())));
 		}
 	}
 
@@ -261,7 +261,7 @@ public class BeatBlockUIManager {
 			ToastNotificationSystem.showError(com.beatblock.ui.i18n.BBTexts.get("beatblock.message.layout_path_unavailable"));
 		} catch (Throwable error) {
 			ToastNotificationSystem.showError(com.beatblock.ui.i18n.BBTexts.get(
-				"beatblock.message.layout_load_failed", error.getMessage()));
+				"beatblock.message.layout_load_failed", String.valueOf(error.getMessage())));
 		}
 	}
 

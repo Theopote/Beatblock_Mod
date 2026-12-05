@@ -50,7 +50,11 @@ public final class SmartAutoMapEngine {
 	 * @param timeline        目标时间线
 	 * @return 生成统计
 	 */
-	public static AutoMapResult generate(AudioFeatureTimeline featureTimeline, AutoMapSettings settings, Timeline timeline) {
+	public static AutoMapResult generate(
+		@Nullable AudioFeatureTimeline featureTimeline,
+		@Nullable AutoMapSettings settings,
+		@Nullable Timeline timeline
+	) {
 		return generate(featureTimeline, settings, timeline, resolveLayerManager());
 	}
 
@@ -59,9 +63,9 @@ public final class SmartAutoMapEngine {
 	 * passed unchanged through choreography compilation so BUILD_REVEAL can bind layers.
 	 */
 	public static AutoMapResult generate(
-		AudioFeatureTimeline featureTimeline,
-		AutoMapSettings settings,
-		Timeline timeline,
+		@Nullable AudioFeatureTimeline featureTimeline,
+		@Nullable AutoMapSettings settings,
+		@Nullable Timeline timeline,
 		@Nullable BuildLayerManager layerManager
 	) {
 		AutoMapResult result = new AutoMapResult(0, 0, 0, 0, "");
@@ -138,13 +142,9 @@ public final class SmartAutoMapEngine {
 	}
 
 	private static @Nullable BuildLayerManager resolveLayerManager() {
-		try {
-			var context = BeatBlock.getContext();
-			var engine = context.blockAnimationEngine();
-			return engine != null ? engine.getBuildLayerManager() : null;
-		} catch (RuntimeException ignored) {
-			return null;
-		}
+		var context = BeatBlock.getContextOrNull();
+		var engine = context != null ? context.blockAnimationEngine() : null;
+		return engine != null ? engine.getBuildLayerManager() : null;
 	}
 
 	/**

@@ -15,10 +15,6 @@ public enum TimelineEventOrigin {
 	USER_EDITED,
 	IMPORTED;
 
-	/** @deprecated 使用 {@link #GENERATED}；读取旧项目时 {@link #fromValue(Object)} 仍兼容。 */
-	@Deprecated
-	public static final TimelineEventOrigin AUTO_GENERATED = GENERATED;
-
 	public boolean isManual() {
 		return this == MANUAL;
 	}

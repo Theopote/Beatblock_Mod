@@ -154,13 +154,14 @@ public final class ChoreographyPlanReferenceContributor implements StageObjectRe
 			if (ReferenceContributorSupport.isStageObjectSubject(camera.subjectKind())
 				&& fromIds.contains(camera.subjectRef())) {
 				changed = true;
-				boolean hasReplacement = toId != null && !toId.isBlank();
+				String replacementId = toId != null && !toId.isBlank() ? toId : "";
+				boolean hasReplacement = !replacementId.isEmpty();
 				cameras.add(new ChoreographyPlan.CameraPhrase(
 					camera.timeSeconds(),
 					camera.action(),
 					camera.sectionIndex(),
 					hasReplacement ? camera.subjectKind() : CameraSubjectKind.ALL_STAGE_OBJECTS.name(),
-					hasReplacement ? toId : "",
+					replacementId,
 					camera.durationSeconds(),
 					camera.framing(),
 					camera.movement(),

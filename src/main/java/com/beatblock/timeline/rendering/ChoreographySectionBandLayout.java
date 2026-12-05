@@ -9,9 +9,6 @@ public final class ChoreographySectionBandLayout {
 	public static final float SECTION_BAND_HEIGHT_FRAC = 0.20f;
 	/** 乐句色带占标尺高度比例（段落色带上方）。 */
 	public static final float PHRASE_BAND_HEIGHT_FRAC = 0.12f;
-	/** @deprecated 使用 {@link #SECTION_BAND_HEIGHT_FRAC} + {@link #PHRASE_BAND_HEIGHT_FRAC} */
-	@Deprecated
-	public static final float BAND_HEIGHT_FRAC = SECTION_BAND_HEIGHT_FRAC + PHRASE_BAND_HEIGHT_FRAC;
 	public static final float BOUNDARY_HIT_PX = 6f;
 
 	private ChoreographySectionBandLayout() {}

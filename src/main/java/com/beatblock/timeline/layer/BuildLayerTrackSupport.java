@@ -62,7 +62,7 @@ public final class BuildLayerTrackSupport {
 		return rowIndex - TimelineTrackMeta.ROW_BUILD_LAYER_START;
 	}
 
-	public static String trackIdForRow(Timeline timeline, int rowIndex) {
+	public static @org.jspecify.annotations.Nullable String trackIdForRow(Timeline timeline, int rowIndex) {
 		int slot = slotForRow(rowIndex);
 		if (slot < 0) {
 			return null;
@@ -132,7 +132,7 @@ public final class BuildLayerTrackSupport {
 		return BBTexts.get("beatblock.track.default.build_layer_numbered", slotNumber);
 	}
 
-	public static Track ensureDefaultTrack(Timeline timeline) {
+	public static @org.jspecify.annotations.Nullable Track ensureDefaultTrack(@org.jspecify.annotations.Nullable Timeline timeline) {
 		if (timeline == null) {
 			return null;
 		}

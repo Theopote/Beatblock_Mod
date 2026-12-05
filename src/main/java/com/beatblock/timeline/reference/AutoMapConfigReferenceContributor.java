@@ -37,7 +37,7 @@ public final class AutoMapConfigReferenceContributor implements StageObjectRefer
 		int ruleIndex = 0;
 		for (AutoMapRule rule : config.getRules()) {
 			String target = rule.getTargetObjectId();
-			if (ReferenceContributorSupport.matchesTarget(filterIds, target)) {
+			if (target != null && ReferenceContributorSupport.matchesTarget(filterIds, target)) {
 				out.add(new StageObjectReference(
 					ReferenceType.AUTOMAP_RULE,
 					rule.getFeatureKey() + "#" + ruleIndex,

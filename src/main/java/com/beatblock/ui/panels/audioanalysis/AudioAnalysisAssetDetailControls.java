@@ -22,7 +22,7 @@ final class AudioAnalysisAssetDetailControls {
 	private AudioAnalysisAssetDetailControls() {
 	}
 
-	static void renderDetailPanel(AudioAnalysisPanelHost host, AudioAsset asset) {
+	static void renderDetailPanel(AudioAnalysisPanelHost host, @org.jspecify.annotations.Nullable AudioAsset asset) {
 		AudioAnalysisPanelUiState state = host.uiState();
 		IconButtonStyle.pushBeatBlockIconButton();
 		if (ImGui.button(AudioAnalysisPanelImGui.iconLabel(Icons.Layout.LEFT_COLLAPSE, "<") + "##collapse",
@@ -190,7 +190,7 @@ final class AudioAnalysisAssetDetailControls {
 		}
 
 		if (AudioAnalysisPanelImGui.beginDetailSection("completed_demucs", BBTexts.get("beatblock.audio.demucs_section"), false)) {
-			if (hasStemSeparation) {
+			if (hasStemSeparation && detailBm != null && detailBm.meta != null) {
 				AudioAnalysisPanelImGui.detailRowCompact(state, BBTexts.get("beatblock.audio.status"),
 					BBTexts.get("beatblock.audio.generated"), new ImVec4(0.36f, 0.79f, 0.65f, 1f));
 				String separationMode = detailBm.meta.separationMode();
@@ -287,7 +287,7 @@ final class AudioAnalysisAssetDetailControls {
 		}
 	}
 
-	private static void renderMusicStructure(AudioAnalysisPanelHost host, AudioAsset asset, Beatmap beatmap) {
+	private static void renderMusicStructure(AudioAnalysisPanelHost host, AudioAsset asset, @org.jspecify.annotations.Nullable Beatmap beatmap) {
 		AudioAnalysisPanelUiState state = host.uiState();
 		if (beatmap == null || beatmap.sections == null || beatmap.sections.isEmpty()) {
 			AudioAnalysisPanelImGui.textDisabledWrapped(BBTexts.get("beatblock.audio.section_empty"));

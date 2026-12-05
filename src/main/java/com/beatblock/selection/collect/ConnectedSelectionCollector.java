@@ -62,7 +62,7 @@ public final class ConnectedSelectionCollector {
 		return toResult(result, maxBlocks, truncatedMessagePrefix);
 	}
 
-	private static SelectionCollectResult validateStart(
+	private static @org.jspecify.annotations.Nullable SelectionCollectResult validateStart(
 		BlockPos start,
 		Predicate<BlockPos> withinReach,
 		String outOfReachMessage

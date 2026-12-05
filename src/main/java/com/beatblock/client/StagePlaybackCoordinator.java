@@ -163,7 +163,7 @@ public final class StagePlaybackCoordinator {
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
 				buildSequencer.setMutationBudgetPerTick(
-					PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK);
+					com.beatblock.engine.BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
 			}
 		}
 		if (formalProgram == null) {
@@ -256,7 +256,7 @@ public final class StagePlaybackCoordinator {
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
 				buildSequencer.setMutationBudgetPerTick(
-					PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK);
+					com.beatblock.engine.BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
 			}
 			host.clearGlobalVfxPresentation();
 		}

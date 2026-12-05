@@ -37,7 +37,7 @@ public final class CameraPropertyEditor {
 
 	private static final int INPUT_BUFFER_SIZE = 128;
 
-	private String boundRefKey;
+	private @org.jspecify.annotations.Nullable String boundRefKey;
 	private final MusicalDurationField keyframeTime = new MusicalDurationField();
 	private final MusicalDurationField segmentDuration = new MusicalDurationField();
 	private final MusicalDurationField clipStart = new MusicalDurationField();
@@ -51,7 +51,7 @@ public final class CameraPropertyEditor {
 	private final Map<String, float[]> camSegParamFloats = new HashMap<>();
 	private final ImBoolean camClipPathVisibleProxy = new ImBoolean(true);
 	private final ImBoolean camSegPathVisibleProxy = new ImBoolean(true);
-	private String validationError;
+	private @org.jspecify.annotations.Nullable String validationError;
 	private final EventPropertiesPresenter presenter;
 	private final Supplier<BeatBlockContext> context;
 
@@ -68,15 +68,19 @@ public final class CameraPropertyEditor {
 		return context.get();
 	}
 
-	private double bpm(Timeline timeline) {
+	private double bpm(@org.jspecify.annotations.Nullable Timeline timeline) {
 		return timeline != null ? timeline.getBpm() : 0.0;
 	}
 
 	/**
 	 * 由 {@link com.beatblock.ui.properties.adapters.CameraPropertyAdapter} 调用。
 	 */
-	public void renderBody(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
-		if (!TimelinePropertyKinds.isCameraRef(ref)) {
+	public void renderBody(
+		@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable TimelineEditor editor
+	) {
+		if (ref == null || timeline == null || editor == null || !TimelinePropertyKinds.isCameraRef(ref)) {
 			boundRefKey = null;
 			validationError = null;
 			return;

@@ -12,10 +12,10 @@ import com.beatblock.ui.properties.editors.AnimationPropertyEditor;
  */
 public final class AnimationEventPropertyAdapter implements IPropertyAdapter<TimelinePropertyContext> {
 
-	private AnimationPropertyEditor editor;
-	private EventPropertiesPresenter boundPresenter;
+	private @org.jspecify.annotations.Nullable AnimationPropertyEditor editor;
+	private @org.jspecify.annotations.Nullable EventPropertiesPresenter boundPresenter;
 
-	private AnimationPropertyEditor editor(EventPropertiesPresenter presenter) {
+	private AnimationPropertyEditor editor(@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter) {
 		if (editor == null || boundPresenter != presenter) {
 			editor = presenter != null
 				? new AnimationPropertyEditor(presenter, BeatBlock::getContext)

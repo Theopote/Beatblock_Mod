@@ -310,7 +310,10 @@ public final class PythonEnvironmentDiagnostics {
 			return null;
 		}
 		onProgress.onProgress("DEMUCS_DEP_INSTALL", 0);
-		Path demucsRequirementsPath = requirementsPath.getParent().resolve("requirements-demucs.txt");
+		Path reqParent = requirementsPath.getParent();
+		Path demucsRequirementsPath = reqParent != null
+			? reqParent.resolve("requirements-demucs.txt")
+			: Path.of("requirements-demucs.txt");
 		List<String> demucsInstallCmd = new ArrayList<>(List.of(pythonExe, "-m", "pip", "install", "--no-cache-dir"));
 		if (Files.isRegularFile(demucsRequirementsPath)) {
 			demucsInstallCmd.add("-r");
@@ -357,9 +360,10 @@ public final class PythonEnvironmentDiagnostics {
 		return EnvironmentReportFormatter.demucsInstallFailureStep(detail);
 	}
 
-	public Path configDirOrNull() {
+	public @org.jspecify.annotations.Nullable Path configDirOrNull() {
 		Path scriptPath = AnalyzerInstaller.getScriptPath();
-		return scriptPath != null ? scriptPath.getParent().getParent() : null;
+		Path scriptParent = scriptPath != null ? scriptPath.getParent() : null;
+		return scriptParent != null ? scriptParent.getParent() : null;
 	}
 
 	/** 首次环境设置：创建 venv 并安装分析依赖。成功返回 null，失败返回错误信息。 */

@@ -75,13 +75,14 @@ public final class CreatorAddPresenter {
 		if (tl == null || editor == null) {
 			return fail(BBTexts.get("beatblock.common.timeline_not_initialized"));
 		}
-		if (presetId == null || presetId.isBlank() || BlockInfluencePresets.get(presetId) == null) {
+		var preset = presetId != null && !presetId.isBlank() ? BlockInfluencePresets.get(presetId) : null;
+		if (preset == null) {
 			return fail(BBTexts.get("beatblock.animation_library.preset_missing"));
 		}
 		double time = editor.getClock().getCurrentTimeSeconds();
 		AnimationDropTargetResolver.Result targets = resolveDropTargets(editor.getSelectionState(), tl);
 		if (targets.mode() == AnimationDropTargetResolver.Mode.MULTI) {
-			String displayName = BlockInfluencePresets.get(presetId).getDisplayName();
+			String displayName = preset.getDisplayName();
 			AnimationMultiTargetDropPrompt.request(new AnimationMultiTargetDropPrompt.Pending(
 				displayName,
 				targets.targetObjectIds(),
@@ -112,7 +113,7 @@ public final class CreatorAddPresenter {
 		editor.syncClockDuration();
 		String message = BBTexts.get(
 			"beatblock.creator.add.animation_inserted",
-			BlockInfluencePresets.get(presetId).getDisplayName()
+			preset.getDisplayName()
 		);
 		ToastNotificationSystem.showSuccess(message);
 		return new Outcome(true, message);

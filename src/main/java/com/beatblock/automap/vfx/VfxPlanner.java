@@ -165,6 +165,9 @@ public final class VfxPlanner {
 		List<String> targets,
 		LayerIntensity intensity
 	) {
+		if (bands == null || bands.isEmpty()) {
+			return List.of();
+		}
 		List<ParticleEvent> peaks = ParticleDirector.generate(bands, true);
 		if (peaks.isEmpty()) {
 			return List.of();

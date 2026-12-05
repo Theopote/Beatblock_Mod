@@ -282,7 +282,7 @@ class OscProjectStoreTest {
 	}
 
 	@Test
-	void standaloneStageObjectsExcludeLayerOwnedIds() throws Exception {
+	void schemaV5UnifiesLayerOwnedAndStandaloneStageObjectsWithoutDuplicatingBlocks() throws Exception {
 		Path file = tempDir.resolve("mixed-stage.osc");
 		StageObjectSystem stageObjects = new StageObjectSystem();
 		BlockPos layerPos = new BlockPos(1, 64, 1);
@@ -298,9 +298,21 @@ class OscProjectStoreTest {
 		OscProjectStore.save(file, Timeline.createDefault(), layers);
 
 		JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+		assertEquals(5, root.get("schemaVersion").getAsInt());
 		JsonArray stageObjectsJson = root.getAsJsonArray("stageObjects");
-		assertEquals(1, stageObjectsJson.size());
-		assertEquals("solo_stage", stageObjectsJson.get(0).getAsJsonObject().get("id").getAsString());
+		assertEquals(2, stageObjectsJson.size());
+		JsonArray buildLayersJson = root.getAsJsonArray("buildLayers");
+		assertEquals(1, buildLayersJson.size());
+		JsonObject layer0 = buildLayersJson.get(0).getAsJsonObject();
+		assertEquals("layer_stage", layer0.get("stageObjectId").getAsString());
+		assertFalse(layer0.has("blocks"), "v5 buildLayers must reference stageObjectId instead of duplicating blocks");
+
+		StageObjectSystem restoredStages = new StageObjectSystem();
+		BuildLayerManager restoredLayers = new BuildLayerManager(restoredStages);
+		OscProjectStore.applyRoot(OscProjectStore.readRoot(file), restoredLayers, Timeline.createDefault());
+		assertNotNull(restoredStages.get("layer_stage"));
+		assertNotNull(restoredStages.get("solo_stage"));
+		assertEquals(List.of(layerPos), restoredLayers.get("layer-1").getStageObject().getBlocks());
 	}
 
 	@Test

@@ -9,10 +9,10 @@ import com.beatblock.ui.properties.editors.AudioClipPropertyEditor;
 
 public final class AudioClipPropertyAdapter implements IPropertyAdapter<TimelinePropertyContext> {
 
-	private AudioClipPropertyEditor editor;
-	private EventPropertiesPresenter boundPresenter;
+	private @org.jspecify.annotations.Nullable AudioClipPropertyEditor editor;
+	private @org.jspecify.annotations.Nullable EventPropertiesPresenter boundPresenter;
 
-	private AudioClipPropertyEditor editor(EventPropertiesPresenter presenter) {
+	private AudioClipPropertyEditor editor(@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter) {
 		if (editor == null || boundPresenter != presenter) {
 			editor = presenter != null
 				? new AudioClipPropertyEditor(presenter, BeatBlock::getContext)

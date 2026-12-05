@@ -95,7 +95,8 @@ public final class TimelineBuilder {
 				if (id != null && !id.isBlank()) return id;
 			}
 		}
-		var engine = BeatBlock.getContext().blockAnimationEngine();
+		var ctx = BeatBlock.getContextOrNull();
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 		if (engine != null) {
 			var sys = engine.getStageObjectSystem();
 			var all = sys != null ? sys.getAll() : null;

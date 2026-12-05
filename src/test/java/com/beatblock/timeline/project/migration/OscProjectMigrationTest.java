@@ -99,6 +99,53 @@ class OscProjectMigrationTest {
 	}
 
 	@Test
+	void schema4PromotesEmbeddedLayerBlocksIntoUnifiedStageObjectsV5() throws Exception {
+		JsonObject source = JsonParser.parseString("""
+			{
+			  "format": "beatblock.osc",
+			  "schemaVersion": 4,
+			  "projectId": "v4-layers",
+			  "buildLayers": [
+			    {
+			      "id": "layer-1",
+			      "name": "Hero Tower",
+			      "state": "FREE_VISIBLE",
+			      "stageObjectId": "stage-hero",
+			      "stageObjectName": "Hero Tower",
+			      "blocks": [
+			        {"x": 1, "y": 64, "z": 2},
+			        {"x": 1, "y": 65, "z": 2}
+			      ],
+			      "capturedStates": []
+			    }
+			  ],
+			  "stageObjects": [
+			    {
+			      "id": "standalone-1",
+			      "name": "Standalone",
+			      "blocks": [{"x": 5, "y": 64, "z": 5}]
+			    }
+			  ]
+			}
+			""").getAsJsonObject();
+
+		JsonObject migrated = OscProjectMigration.migrateToCurrent(source);
+
+		assertEquals(5, migrated.get("schemaVersion").getAsInt());
+		assertEquals(OscSchemaVersions.CURRENT, migrated.get("schemaVersion").getAsInt());
+
+		var layers = migrated.getAsJsonArray("buildLayers");
+		assertEquals(1, layers.size());
+		var layer0 = layers.get(0).getAsJsonObject();
+		assertEquals("stage-hero", layer0.get("stageObjectId").getAsString());
+		assertFalse(layer0.has("blocks"), "v5 buildLayers must not duplicate embedded blocks");
+		assertFalse(layer0.has("stageObjectName"), "v5 buildLayers must not duplicate stageObjectName");
+
+		var stageObjects = migrated.getAsJsonArray("stageObjects");
+		assertEquals(2, stageObjects.size(), "must preserve standalone and promote layer stageObject");
+	}
+
+	@Test
 	void rejectsUnsupportedLegacyVersion() {
 		JsonObject source = JsonParser.parseString("""
 			{"version": 99, "projectId": "x"}

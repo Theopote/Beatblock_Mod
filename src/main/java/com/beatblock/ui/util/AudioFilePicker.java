@@ -35,7 +35,7 @@ public final class AudioFilePicker {
 
 	/** @deprecated 请优先使用 {@link #chooseAsync(ImString, Consumer, Consumer)} 以避免阻塞渲染线程。 */
 	@Deprecated
-	public static String choose(ImString importPath, Consumer<String> onError) {
+	public static @org.jspecify.annotations.Nullable String choose(ImString importPath, @org.jspecify.annotations.Nullable Consumer<String> onError) {
 		try {
 			String nativePath = openNativeDialog(importPath);
 			if (nativePath != null && !nativePath.isBlank()) {
@@ -144,7 +144,7 @@ public final class AudioFilePicker {
 		return selected[0];
 	}
 
-	private static String openWindowsPowerShellDialog(ImString importPath) throws Exception {
+	private static @org.jspecify.annotations.Nullable String openWindowsPowerShellDialog(ImString importPath) throws Exception {
 		String os = System.getProperty("os.name", "").toLowerCase();
 		if (!os.contains("win")) {
 			throw new UnsupportedOperationException("Current OS is not Windows");

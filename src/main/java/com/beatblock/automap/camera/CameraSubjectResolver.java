@@ -53,15 +53,17 @@ public final class CameraSubjectResolver {
 
 	public static Vec3d resolveRequired(CameraSubject subject, CameraSubjectRole role) {
 		CameraSubjectResolveResult result = resolveResult(subject, role);
-		if (!result.resolved()) {
+		Vec3d position = result.position();
+		if (!result.resolved() || position == null) {
 			throw new IllegalStateException(result.detail() != null ? result.detail() : "Unresolved camera subject");
 		}
-		return result.position();
+		return position;
 	}
 
 	public static Optional<Vec3d> tryResolve(CameraSubject subject, CameraSubjectRole role) {
 		CameraSubjectResolveResult result = resolveResult(subject, role);
-		return result.resolved() ? Optional.of(result.position()) : Optional.empty();
+		Vec3d position = result.position();
+		return result.resolved() && position != null ? Optional.of(position) : Optional.empty();
 	}
 
 	private static CameraSubjectResolveResult resolveStageObject(
@@ -221,11 +223,7 @@ public final class CameraSubjectResolver {
 	}
 
 	private static @Nullable BeatBlockContext tryContext() {
-		try {
-			return BeatBlock.getContext();
-		} catch (IllegalStateException ex) {
-			return null;
-		}
+		return BeatBlock.getContextOrNull();
 	}
 
 	private static @Nullable BuildLayerManager currentLayerManager() {

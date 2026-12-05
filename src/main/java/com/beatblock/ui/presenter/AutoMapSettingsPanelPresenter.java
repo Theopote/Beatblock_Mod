@@ -33,13 +33,6 @@ public final class AutoMapSettingsPanelPresenter {
 		this.context = context;
 	}
 
-	/** @deprecated 使用 {@link #resolveMusicAnalysis()}；保留供测试过渡读取。 */
-	@Deprecated
-	public AudioFeatureTimeline lastFeatureTimeline() {
-		MusicAnalysisAsset asset = resolveMusicAnalysis();
-		return asset != null ? asset.featureTimeline() : null;
-	}
-
 	public MusicAnalysisAsset resolveMusicAnalysis() {
 		BeatBlockContext ctx = context.get();
 		return MusicAnalysisAssetResolver.resolve(ctx.timeline(), ctx.audioAnalysisEngine());

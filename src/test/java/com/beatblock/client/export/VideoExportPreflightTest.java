@@ -24,11 +24,19 @@ class VideoExportPreflightTest {
 	@TempDir
 	Path tempDir;
 
+	private static VideoExportPreflight.Status evaluateTimeline(Timeline timeline, BlockAnimationEngine engine) {
+		return VideoExportPreflight.evaluate(new VideoExportPreflight.Request(
+			timeline, engine, null,
+			true, null, 0.0, 1.0, 1920, 1080, 60,
+			false, true
+		));
+	}
+
 	@Test
 	void defaultTimelineIsReadyForStrictExport() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10);
-		var status = VideoExportPreflight.evaluate(timeline, null, null);
+		var status = evaluateTimeline(timeline, null);
 		assertTrue(status.readyForStrictExport());
 		assertTrue(status.canExport());
 		assertEquals(0, status.errorCount());
@@ -43,7 +51,7 @@ class VideoExportPreflightTest {
 		BlockAnimationEngine engine = new BlockAnimationEngine();
 		timeline.addAutoAnimationEvent(event("x", 1.0, "NoSuchPreset", "t"));
 
-		var status = VideoExportPreflight.evaluate(timeline, engine, null);
+		var status = evaluateTimeline(timeline, engine);
 		assertFalse(status.readyForStrictExport());
 		assertFalse(status.canExport());
 		assertTrue(status.errorCount() >= 1);
@@ -89,7 +97,7 @@ class VideoExportPreflightTest {
 	void cameraEditInvalidatesPreflightSnapshotWithoutStageGenerationChange() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10);
-		var status = VideoExportPreflight.evaluate(timeline, null, null);
+		var status = evaluateTimeline(timeline, null);
 		assertNotNull(status.compiledSnapshot());
 		int stageGeneration = timeline.getStageEventsGeneration();
 		long documentGeneration = timeline.getDocumentGeneration();
@@ -112,7 +120,7 @@ class VideoExportPreflightTest {
 		projectB.setDurationSeconds(10);
 		assertEquals(projectA.getDocumentGeneration(), projectB.getDocumentGeneration());
 
-		var snapshot = VideoExportPreflight.evaluate(projectA, null, null).compiledSnapshot();
+		var snapshot = evaluateTimeline(projectA, null).compiledSnapshot();
 
 		assertNotNull(snapshot);
 		assertTrue(VideoExportPreflight.isSnapshotCurrent(snapshot, projectA));

@@ -207,7 +207,8 @@ public final class PythonAudioAnalyzer implements IAudioAnalyzer {
 		}
 
 		onProgress.onProgress("DEPENDENCY_INSTALL", 0);
-		Path requirementsPath = scriptPath.getParent().resolve("requirements.txt");
+		Path scriptParent = scriptPath.getParent();
+		Path requirementsPath = scriptParent != null ? scriptParent.resolve("requirements.txt") : Path.of("requirements.txt");
 		String dependencyError = pythonDiagnostics.ensurePythonDependencies(
 			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs, deadline);
 		if (dependencyError != null) {

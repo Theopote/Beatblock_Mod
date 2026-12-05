@@ -205,8 +205,9 @@ final class SpatialMotifEditService {
 		}
 
 		TimingPatternSpec timing = phrase.timing();
-		if (edit.grammarStaggerStepOverride() != null) {
-			timing = TimingPatternSpec.stagger(edit.grammarStaggerStepOverride());
+		Double staggerOverride = edit.grammarStaggerStepOverride();
+		if (staggerOverride != null) {
+			timing = TimingPatternSpec.stagger(staggerOverride);
 		}
 
 		IntensityEnvelope intensity = resolveGrammarIntensity(phrase.intensity(), edit);
@@ -242,8 +243,9 @@ final class SpatialMotifEditService {
 			trigger = applyIntervalOverride(trigger, intervalOverride);
 		}
 
-		TimingPatternSpec timing = edit.grammarStaggerStepOverride() != null
-			? TimingPatternSpec.stagger(edit.grammarStaggerStepOverride())
+		Double staggerOverride = edit.grammarStaggerStepOverride();
+		TimingPatternSpec timing = staggerOverride != null
+			? TimingPatternSpec.stagger(staggerOverride)
 			: ChoreographyGrammarSelection.timing(sectionType);
 
 		SpatialPatternSpec spatial = resolveGrammarSpatialPattern(edit, sectionType);
@@ -292,8 +294,8 @@ final class SpatialMotifEditService {
 		IntensityEnvelope fallback,
 		SectionEditProfile edit
 	) {
-		if (edit.grammarIntensityCurveOverride() != null) {
-			String curve = edit.grammarIntensityCurveOverride();
+		String curve = edit.grammarIntensityCurveOverride();
+		if (curve != null) {
 			return switch (curve.toUpperCase(Locale.ROOT)) {
 				case "CRESCENDO" -> IntensityEnvelope.crescendo(
 					Math.min(1f, 0.6f * edit.energyScale()),
@@ -312,8 +314,8 @@ final class SpatialMotifEditService {
 		VariationSpec fallback,
 		SectionEditProfile edit
 	) {
-		if (edit.grammarVariationOverride() == null) return fallback;
 		String variation = edit.grammarVariationOverride();
+		if (variation == null) return fallback;
 		return switch (variation.toUpperCase(Locale.ROOT)) {
 			case "ALTERNATE_HEIGHT" -> VariationSpec.alternateHeight(0.3f);
 			default -> VariationSpec.none();

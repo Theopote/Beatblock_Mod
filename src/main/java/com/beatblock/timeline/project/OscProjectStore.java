@@ -116,11 +116,10 @@ public final class OscProjectStore {
 		}
 		root.add("markers", markers);
 		if (layerManager != null) {
-			root.add("buildLayers", BuildLayerPersistence.toJson(layerManager));
+			root.add("buildLayers", BuildLayerPersistence.toJsonV5(layerManager));
 			root.add("buildLayerGroups", BuildLayerPersistence.groupsToJson(layerManager));
-			Set<String> layerOwnedStageIds = StageObjectPersistence.collectLayerOwnedStageIds(layerManager);
-			JsonArray stageObjects = StageObjectPersistence.toJson(
-				layerManager.getStageObjectSystem(), layerOwnedStageIds);
+			JsonArray stageObjects = StageObjectPersistence.toJsonAll(
+				layerManager.getStageObjectSystem(), layerManager);
 			if (!stageObjects.isEmpty()) {
 				root.add("stageObjects", stageObjects);
 			}
@@ -180,20 +179,23 @@ public final class OscProjectStore {
 		StageObjectSystem stageObjectSystem = layerManager != null
 			? layerManager.getStageObjectSystem() : null;
 		if (layerManager != null) {
+			layerManager.purgeAllLayers();
+		}
+		if (stageObjectSystem != null) {
+			JsonArray stageObjects = root.has("stageObjects") && root.get("stageObjects").isJsonArray()
+				? root.getAsJsonArray("stageObjects")
+				: null;
+			StageObjectPersistence.loadAllInto(stageObjectSystem, stageObjects);
+		}
+		if (layerManager != null) {
 			JsonArray groupsArr = root.has("buildLayerGroups") && root.get("buildLayerGroups").isJsonArray()
 				? root.getAsJsonArray("buildLayerGroups")
 				: null;
 			JsonArray layersArr = root.has("buildLayers") && root.get("buildLayers").isJsonArray()
 				? root.getAsJsonArray("buildLayers")
 				: new JsonArray();
-			BuildLayerPersistence.loadInto(layerManager, layersArr, groupsArr);
-		}
-		if (stageObjectSystem != null) {
-			Set<String> layerOwnedStageIds = StageObjectPersistence.collectLayerOwnedStageIds(layerManager);
-			JsonArray stageObjects = root.has("stageObjects") && root.get("stageObjects").isJsonArray()
-				? root.getAsJsonArray("stageObjects")
-				: null;
-			StageObjectPersistence.loadInto(stageObjectSystem, stageObjects, layerOwnedStageIds);
+			BuildLayerPersistence.loadIntoPreservingStageObjects(
+				layerManager, layersArr, groupsArr, stageObjectSystem);
 		}
 		if (timeline != null) {
 			timeline.setName(timelineName);

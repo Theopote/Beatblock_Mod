@@ -273,17 +273,17 @@ class BuildSequencerTest {
 			"ev_realtime_cap", blocks, stone, null, 0.0, 1.0, false);
 		sequencer.enqueueBuildInstance(instance);
 		sequencer.setMutationBudgetPerTick(
-			com.beatblock.client.PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK);
+			BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
 
 		BlockStateLookup lookup = pos -> world.getOrDefault(pos.toImmutable(), air);
 		InfluenceFrame frame = new InfluenceFrame();
 		sequencer.contributeExistenceMutations(frame, 1.0, lookup, pos -> true);
 
 		assertEquals(
-			com.beatblock.client.PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK,
+			BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK,
 			frame.getWorldMutations().size());
 		assertEquals(
-			com.beatblock.client.PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK,
+			BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK,
 			instance.getPlacedCount());
 		assertEquals(1, sequencer.getActiveInstances().size());
 	}

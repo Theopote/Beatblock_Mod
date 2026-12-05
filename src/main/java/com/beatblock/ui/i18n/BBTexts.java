@@ -15,7 +15,7 @@ public final class BBTexts {
 		return I18n.translate(key);
 	}
 
-	public static String get(String key, Object... args) {
+	public static String get(String key, @org.jspecify.annotations.Nullable Object... args) {
 		return I18n.translate(key, args);
 	}
 

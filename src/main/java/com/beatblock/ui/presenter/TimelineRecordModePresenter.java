@@ -22,12 +22,13 @@ public final class TimelineRecordModePresenter {
 
 	public TimelineRecordModePresenter() {
 		this(() -> {
-			var engine = BeatBlock.getContext().blockAnimationEngine();
+			var ctx = BeatBlock.getContextOrNull();
+			var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 			return engine != null ? engine.getStageObjectSystem() : null;
 		});
 	}
 
-	TimelineRecordModePresenter(Supplier<StageObjectSystem> stageObjectSystem) {
+	public TimelineRecordModePresenter(Supplier<StageObjectSystem> stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
 	}
 

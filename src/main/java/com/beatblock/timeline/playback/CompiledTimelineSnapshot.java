@@ -130,14 +130,6 @@ public final class CompiledTimelineSnapshot {
 		return sourceDocumentGeneration;
 	}
 
-	/** @deprecated 使用 {@link #sourceDocumentGeneration()} */
-	@Deprecated
-	public int sourceGeneration() {
-		return sourceDocumentGeneration > Integer.MAX_VALUE
-			? Integer.MAX_VALUE
-			: (int) sourceDocumentGeneration;
-	}
-
 	/** Validation report captured at compile time; may be null for legacy empty snapshots. */
 	public @Nullable TimelineValidationReport validationReport() {
 		return validationReport;

@@ -366,7 +366,7 @@ public final class BoundedJsonReader {
 		}
 	}
 
-	private static String propertyForContainer(Deque<ContainerFrame> stack) {
+	private static @org.jspecify.annotations.Nullable String propertyForContainer(Deque<ContainerFrame> stack) {
 		ContainerFrame parent = stack.peek();
 		if (parent == null || parent.kind != ContainerKind.OBJECT) {
 			return null;
@@ -400,11 +400,11 @@ public final class BoundedJsonReader {
 
 	private static final class ContainerFrame {
 		private final ContainerKind kind;
-		private String property;
+		private @org.jspecify.annotations.Nullable String property;
 		private int entries;
 		private boolean structuredEntries;
 
-		private ContainerFrame(ContainerKind kind, String property) {
+		private ContainerFrame(ContainerKind kind, @org.jspecify.annotations.Nullable String property) {
 			this.kind = kind;
 			this.property = property;
 		}
@@ -414,7 +414,7 @@ public final class BoundedJsonReader {
 		private final JsonElement element;
 		private final int depth;
 		private int index;
-		private Iterator<Map.Entry<String, JsonElement>> entries;
+		private @org.jspecify.annotations.Nullable Iterator<Map.Entry<String, JsonElement>> entries;
 
 		private TreeFrame(JsonElement element, int depth) {
 			this.element = element;

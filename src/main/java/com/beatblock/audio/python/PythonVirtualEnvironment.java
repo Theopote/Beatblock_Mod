@@ -46,7 +46,10 @@ public final class PythonVirtualEnvironment {
 		}
 
 		Path venvDir = venvDirectory(beatblockConfigDir);
-		Files.createDirectories(venvDir.getParent());
+		Path venvParent = venvDir.getParent();
+		if (venvParent != null) {
+			Files.createDirectories(venvParent);
+		}
 
 		Process create = new ProcessBuilder(
 			basePythonExe,

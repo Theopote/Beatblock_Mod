@@ -253,7 +253,7 @@ public final class TimelineDraftWriter {
 	}
 
 	private static @Nullable CommandManager commandManagerOrNull() {
-		return commandManagerOrNull(BeatBlock.getContext());
+		return commandManagerOrNull(BeatBlock.getContextOrNull());
 	}
 
 	static @Nullable CommandManager commandManagerOrNull(@Nullable BeatBlockContext context) {

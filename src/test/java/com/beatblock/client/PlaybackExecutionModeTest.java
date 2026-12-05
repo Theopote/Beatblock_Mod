@@ -1,5 +1,6 @@
 package com.beatblock.client;
 
+import com.beatblock.engine.BuildExecutionPolicy;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -13,7 +14,7 @@ class PlaybackExecutionModeTest {
 		assertEquals(Integer.MAX_VALUE, PlaybackExecutionMode.EXPORT_RECONSTRUCTION.mutationBudgetPerTick());
 		assertEquals(Integer.MAX_VALUE, PlaybackExecutionMode.EDITOR_PREVIEW.mutationBudgetPerTick());
 		assertEquals(
-			PlaybackExecutionMode.REALTIME_MUTATION_BUDGET_PER_TICK,
+			BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK,
 			PlaybackExecutionMode.REALTIME_PLAYBACK.mutationBudgetPerTick()
 		);
 	}

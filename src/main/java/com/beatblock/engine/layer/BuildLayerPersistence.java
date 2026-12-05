@@ -24,7 +24,20 @@ public final class BuildLayerPersistence {
 		JsonArray arr = new JsonArray();
 		if (manager == null) return arr;
 		for (BuildLayer layer : manager.getAll()) {
-			arr.add(layerToJson(layer));
+			arr.add(layerToJson(layer, true));
+		}
+		return arr;
+	}
+
+	/**
+	 * Schema v5 序列化：仅保留 {@code stageObjectId} 引用与 {@code capturedStates} 快照，
+	 * 不再在 {@code buildLayers[]} 中重复写入 {@code blocks[]}（真源位于顶层 {@code stageObjects[]}）。
+	 */
+	public static JsonArray toJsonV5(BuildLayerManager manager) {
+		JsonArray arr = new JsonArray();
+		if (manager == null) return arr;
+		for (BuildLayer layer : manager.getAll()) {
+			arr.add(layerToJson(layer, false));
 		}
 		return arr;
 	}
@@ -48,14 +61,28 @@ public final class BuildLayerPersistence {
 
 	public static void loadInto(BuildLayerManager manager, JsonArray arr, JsonArray groupsArr) {
 		if (manager == null) return;
+		// Must purge (not clear): clear() leaves StageObjectSystem entries orphaned across .osc reload.
+		manager.purgeAllLayers();
+		loadIntoPreservingStageObjects(manager, arr, groupsArr, null);
+	}
+
+	/**
+	 * Schema v5 加载：在调用方已清空旧图层并先将顶层 {@code stageObjects[]} 注册到
+	 * {@code stageObjectSystem} 后调用，优先按 {@code stageObjectId} 解析已有 {@link RuntimeStageObject}。
+	 */
+	public static void loadIntoPreservingStageObjects(
+		BuildLayerManager manager,
+		JsonArray arr,
+		JsonArray groupsArr,
+		StageObjectSystem stageObjectSystem
+	) {
+		if (manager == null) return;
 		if (arr != null) {
 			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
 		}
 		if (groupsArr != null) {
 			BoundedJsonReader.validateTree(groupsArr, BoundedJsonReader.OSC_LIMITS);
 		}
-		// Must purge (not clear): clear() leaves StageObjectSystem entries orphaned across .osc reload.
-		manager.purgeAllLayers();
 		if (groupsArr != null) {
 			for (int i = 0; i < groupsArr.size(); i++) {
 				BuildLayerGroup group = groupFromJson(groupsArr.get(i).getAsJsonObject());
@@ -66,7 +93,7 @@ public final class BuildLayerPersistence {
 		}
 		if (arr == null) return;
 		for (int i = 0; i < arr.size(); i++) {
-			BuildLayer layer = layerFromJson(arr.get(i).getAsJsonObject());
+			BuildLayer layer = layerFromJson(arr.get(i).getAsJsonObject(), stageObjectSystem);
 			if (layer != null) manager.registerRestored(layer);
 		}
 	}
@@ -75,7 +102,7 @@ public final class BuildLayerPersistence {
 		loadInto(manager, arr, null);
 	}
 
-	private static JsonObject layerToJson(BuildLayer layer) {
+	private static JsonObject layerToJson(BuildLayer layer, boolean includeEmbeddedBlocks) {
 		JsonObject root = new JsonObject();
 		root.addProperty("id", layer.getId());
 		root.addProperty("name", layer.getName());
@@ -91,13 +118,14 @@ public final class BuildLayerPersistence {
 		}
 		RuntimeStageObject stage = layer.getStageObject();
 		root.addProperty("stageObjectId", stage.getId());
-		root.addProperty("stageObjectName", stage.getName());
-
-		JsonArray blocks = new JsonArray();
-		for (BlockPos pos : stage.getBlocks()) {
-			blocks.add(posToJson(pos));
+		if (includeEmbeddedBlocks) {
+			root.addProperty("stageObjectName", stage.getName());
+			JsonArray blocks = new JsonArray();
+			for (BlockPos pos : stage.getBlocks()) {
+				blocks.add(posToJson(pos));
+			}
+			root.add("blocks", blocks);
 		}
-		root.add("blocks", blocks);
 
 		JsonArray captured = new JsonArray();
 		Map<BlockPos, net.minecraft.nbt.NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
@@ -119,7 +147,7 @@ public final class BuildLayerPersistence {
 		return root;
 	}
 
-	private static BuildLayer layerFromJson(JsonObject root) {
+	private static BuildLayer layerFromJson(JsonObject root, StageObjectSystem stageObjectSystem) {
 		if (root == null || !root.has("id")) return null;
 		String id = root.get("id").getAsString();
 		String name = root.has("name") ? root.get("name").getAsString() : id;
@@ -137,19 +165,24 @@ public final class BuildLayerPersistence {
 			? root.get("groupId").getAsString() : null;
 		int colorArgb = root.has("colorArgb") ? root.get("colorArgb").getAsInt() : 0;
 
-		List<BlockPos> blocks = new ArrayList<>();
-		if (root.has("blocks")) {
-			JsonArray arr = root.getAsJsonArray("blocks");
-			for (int i = 0; i < arr.size(); i++) {
-				BlockPos pos = posFromJson(arr.get(i).getAsJsonObject());
-				if (pos != null) blocks.add(pos);
-			}
-		}
-		if (blocks.isEmpty()) return null;
+		String stageId = root.has("stageObjectId") && !root.get("stageObjectId").isJsonNull()
+			? root.get("stageObjectId").getAsString()
+			: id + "_stage";
 
-		String stageId = root.has("stageObjectId") ? root.get("stageObjectId").getAsString() : id + "_stage";
-		RuntimeStageObject stageObject = StageObjectSystem.fromSelectionSnapshot(
-			stageId, name, blocks, GroupSortingStrategy.SEQUENTIAL, 0.0);
+		RuntimeStageObject stageObject = stageObjectSystem != null ? stageObjectSystem.get(stageId) : null;
+		if (stageObject == null) {
+			List<BlockPos> blocks = new ArrayList<>();
+			if (root.has("blocks") && root.get("blocks").isJsonArray()) {
+				JsonArray arr = root.getAsJsonArray("blocks");
+				for (int i = 0; i < arr.size(); i++) {
+					BlockPos pos = posFromJson(arr.get(i).getAsJsonObject());
+					if (pos != null) blocks.add(pos);
+				}
+			}
+			if (blocks.isEmpty()) return null;
+			stageObject = StageObjectSystem.fromSelectionSnapshot(
+				stageId, name, blocks, GroupSortingStrategy.SEQUENTIAL, 0.0);
+		}
 
 		Map<BlockPos, BlockState> captured = new LinkedHashMap<>();
 		Map<BlockPos, net.minecraft.nbt.NbtCompound> capturedNbt = new LinkedHashMap<>();

@@ -36,7 +36,7 @@ public final class BuildLayerWorldStore {
 	private static final long SAVE_DEBOUNCE_MS = 1_500L;
 	private static final long LAYER_RETRY_INTERVAL_MS = 250L;
 
-	private static RegistryKey<World> activeDimension;
+	private static @org.jspecify.annotations.Nullable RegistryKey<World> activeDimension;
 	private static volatile int lastSavedHash = Integer.MIN_VALUE;
 	private static final AtomicLong lastChangeAtMs = new AtomicLong();
 	private static final AtomicLong lastLayerRetryAtMs = new AtomicLong();

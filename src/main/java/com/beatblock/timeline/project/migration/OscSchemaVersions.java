@@ -16,17 +16,11 @@ public final class OscSchemaVersions {
 	/** JSON 根对象上的格式标识。 */
 	public static final String FORMAT = "beatblock.osc";
 
-	/** 当前稳定 Creator schema（Creator Alpha）。 */
-	public static final int CURRENT = 4;
+	/** 当前稳定 Creator schema（v5：顶层 stageObjects[] 为唯一实体真源，buildLayers[] 仅保留 stageObjectId 引用）。 */
+	public static final int CURRENT = 5;
 
 	/** legacy {@code version} 字段的最高值（冻结，不再新增 legacy 版本）。 */
 	public static final int LEGACY_FORMAT_MAX = 4;
-
-	/**
-	 * @deprecated 使用 {@link #LEGACY_FORMAT_MAX}；保留别名避免外部误读为 schema 版本。
-	 */
-	@Deprecated
-	public static final int LEGACY_MAX_VERSION = LEGACY_FORMAT_MAX;
 
 	private OscSchemaVersions() {}
 }

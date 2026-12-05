@@ -49,7 +49,7 @@ public final class CameraSubjectPlanner {
 		preferred = applyRepetitionPenalty(preferred, previousFocusedObjectId, safeCast, type);
 		if (preferred == null || preferred.isBlank()) {
 			if (fallbackContext != null) {
-				CameraSubject legacy = fallbackContext.subjectForSection(sectionIndex, false);
+				CameraSubject legacy = fallbackSubjectForSection(fallbackContext, sectionIndex);
 				return new Resolution(legacy, legacy, fallbackContext.primaryStageObjectId());
 			}
 			CameraSubject all = CameraSubject.allStageObjects();
@@ -139,11 +139,23 @@ public final class CameraSubjectPlanner {
 		return null;
 	}
 
+	private static CameraSubject fallbackSubjectForSection(CameraPlanningContext context, int sectionIndex) {
+		List<String> ids = context.stageObjectIds();
+		if (!ids.isEmpty()) {
+			String id = ids.get(Math.floorMod(sectionIndex, ids.size()));
+			if (id != null && !id.isBlank()) {
+				return CameraSubject.stageObject(id);
+			}
+		}
+		String fallback = context.primaryStageObjectId();
+		return fallback.isBlank() ? context.overviewSubject() : CameraSubject.stageObject(fallback);
+	}
+
 	private static CameraSubject overview(@Nullable CameraPlanningContext context) {
 		return context != null ? context.overviewSubject() : CameraSubject.allStageObjects();
 	}
 
-	private static @Nullable String firstNonBlank(String... ids) {
+	private static @Nullable String firstNonBlank(@Nullable String... ids) {
 		if (ids == null) {
 			return null;
 		}

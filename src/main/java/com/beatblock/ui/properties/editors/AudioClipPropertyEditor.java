@@ -18,12 +18,12 @@ public final class AudioClipPropertyEditor {
 
 	private static final int INPUT_BUFFER_SIZE = 256;
 
-	private String boundRefKey;
+	private @org.jspecify.annotations.Nullable String boundRefKey;
 	private final ImString labelBuffer = new ImString(INPUT_BUFFER_SIZE);
 	private final ImString pathBuffer = new ImString(INPUT_BUFFER_SIZE);
 	private final ImString startBuffer = new ImString(INPUT_BUFFER_SIZE);
 	private final ImString endBuffer = new ImString(INPUT_BUFFER_SIZE);
-	private String validationError;
+	private @org.jspecify.annotations.Nullable String validationError;
 
 	private final EventPropertiesPresenter presenter;
 	private final Supplier<BeatBlockContext> context;
@@ -37,8 +37,12 @@ public final class AudioClipPropertyEditor {
 		this.context = context;
 	}
 
-	public void renderBody(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
-		if (ref == null || ref.clip() == null) {
+	public void renderBody(
+		@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable TimelineEditor editor
+	) {
+		if (ref == null || ref.clip() == null || timeline == null) {
 			return;
 		}
 
@@ -81,7 +85,7 @@ public final class AudioClipPropertyEditor {
 		}
 	}
 
-	private void apply(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
+	private void apply(EventPropertiesRef ref, Timeline timeline, @org.jspecify.annotations.Nullable TimelineEditor editor) {
 		if (editor == null) {
 			validationError = BBTexts.get("beatblock.common.timeline_editor_not_initialized");
 			return;

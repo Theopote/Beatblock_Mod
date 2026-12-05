@@ -180,8 +180,9 @@ public final class ChoreographyPhrasePersistence {
 		JsonObject obj = new JsonObject();
 		obj.addProperty("pattern", resolved.pattern().name());
 		obj.addProperty("axis", resolved.axis().name());
-		if (resolved.layoutKind() != null) {
-			obj.addProperty("layoutKind", resolved.layoutKind().name());
+		SpatialPatternSpec.SpatialLayoutKind layoutKind = resolved.layoutKind();
+		if (layoutKind != null) {
+			obj.addProperty("layoutKind", layoutKind.name());
 		}
 		return obj;
 	}

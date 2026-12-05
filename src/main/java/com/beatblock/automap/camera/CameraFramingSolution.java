@@ -62,16 +62,4 @@ public record CameraFramingSolution(
 		double dz = -Math.cos(rad);
 		return Math.toDegrees(Math.atan2(-dx, dz));
 	}
-
-	/** @deprecated use {@link #eyePosition()} */
-	@Deprecated
-	public Vec3d eyePositionSouth() {
-		return eyePosition();
-	}
-
-	/** @deprecated use {@link #eyePosition(double, double)} */
-	@Deprecated
-	public Vec3d eyePositionSouth(double distanceScale, double heightScale) {
-		return eyePosition(distanceScale, heightScale);
-	}
 }

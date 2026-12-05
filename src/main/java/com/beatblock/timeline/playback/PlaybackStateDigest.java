@@ -83,7 +83,7 @@ public record PlaybackStateDigest(
 		return Map.copyOf(globals);
 	}
 
-	private static void putGlobal(Map<String, String> globals, CompiledGlobalEvent event) {
+	private static void putGlobal(Map<String, String> globals, @org.jspecify.annotations.Nullable CompiledGlobalEvent event) {
 		if (event == null) {
 			return;
 		}

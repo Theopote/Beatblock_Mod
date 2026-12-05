@@ -75,7 +75,7 @@ public final class AutoMapGenerator {
 		return candidates;
 	}
 
-	public static AutoMapRule findRule(List<AutoMapRule> rules, String featureKey, float energy) {
+	public static @org.jspecify.annotations.Nullable AutoMapRule findRule(List<AutoMapRule> rules, String featureKey, float energy) {
 		String normalized = normalizeFeatureKey(featureKey);
 		for (AutoMapRule r : rules) {
 			if (normalizeFeatureKey(r.getFeatureKey()).equals(normalized) && energy >= r.getMinEnergy()) {
@@ -108,11 +108,13 @@ public final class AutoMapGenerator {
 	 * 解析目标舞台对象 id；无可用目标时返回空字符串（UNBOUND 事件，与 {@link com.beatblock.automap.engine.TimelineBuilder} 一致）。
 	 */
 	public static String resolveTargetObjectId() {
-		var stageManager = com.beatblock.BeatBlock.getContext().stageManager();
+		var ctx = com.beatblock.BeatBlock.getContextOrNull();
+		if (ctx == null) return "";
+		var stageManager = ctx.stageManager();
 		if (stageManager != null && stageManager.getCurrentStage().isPresent()) {
 			return stageManager.getCurrentStage().get().getId();
 		}
-		var engine = com.beatblock.BeatBlock.getContext().blockAnimationEngine();
+		var engine = ctx.blockAnimationEngine();
 		if (engine != null) {
 			var sys = engine.getStageObjectSystem();
 			if (sys != null) {

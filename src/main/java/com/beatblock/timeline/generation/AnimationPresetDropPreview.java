@@ -73,14 +73,11 @@ public final class AnimationPresetDropPreview {
 	/** Resolve StageObject display name from runtime registry; falls back to id. */
 	public static @Nullable String resolveStageObjectName(@Nullable String targetId) {
 		if (targetId == null || targetId.isBlank()) return null;
-		try {
-			var engine = com.beatblock.BeatBlock.getContext().blockAnimationEngine();
-			if (engine == null) return null;
-			var obj = engine.getStageObjectSystem().get(targetId);
-			return obj != null ? obj.getName() : null;
-		} catch (RuntimeException ignored) {
-			return null;
-		}
+		var ctx = com.beatblock.BeatBlock.getContextOrNull();
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
+		if (engine == null) return null;
+		var obj = engine.getStageObjectSystem().get(targetId);
+		return obj != null ? obj.getName() : null;
 	}
 
 	private static String displayNameFor(

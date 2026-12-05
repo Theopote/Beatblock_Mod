@@ -315,12 +315,6 @@ public final class ToolPanelPresenter {
 		return new DeleteStageObjectOutcome(outcome.result());
 	}
 
-	/** @deprecated Prefer {@link #deleteStageObject(String)} with reference protection. */
-	@Deprecated
-	public PresenterResult removeStageObject(String id) {
-		return deleteStageObject(id).result();
-	}
-
 	public @Nullable RuntimeStageObject getStageObject(String id) {
 		StageObjectSystem system = stageObjectSystem.get();
 		if (system == null || id == null || id.isBlank()) {

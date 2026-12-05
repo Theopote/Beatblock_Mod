@@ -109,7 +109,8 @@ public final class StepSequenceBaker {
 	}
 
 	private static @Nullable StageObjectSystem stageObjectsFromContext() {
-		var engine = BeatBlock.getContext().blockAnimationEngine();
+		var ctx = BeatBlock.getContextOrNull();
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 		return engine != null ? engine.getStageObjectSystem() : null;
 	}
 

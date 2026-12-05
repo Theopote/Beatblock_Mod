@@ -87,10 +87,6 @@ public final class SpatialMotifLayoutResolver {
 	}
 
 	private static @Nullable BeatBlockContext tryContext() {
-		try {
-			return BeatBlock.getContext();
-		} catch (IllegalStateException ex) {
-			return null;
-		}
+		return BeatBlock.getContextOrNull();
 	}
 }

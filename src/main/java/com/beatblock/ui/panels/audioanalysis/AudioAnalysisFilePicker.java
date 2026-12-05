@@ -16,7 +16,7 @@ final class AudioAnalysisFilePicker {
 	}
 
 	@SuppressWarnings("deprecation")
-	static String choose(ImString importPath, Consumer<String> onError) {
+	static @org.jspecify.annotations.Nullable String choose(ImString importPath, @org.jspecify.annotations.Nullable Consumer<String> onError) {
 		return AudioFilePicker.choose(importPath, onError);
 	}
 }

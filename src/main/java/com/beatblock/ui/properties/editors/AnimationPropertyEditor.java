@@ -52,7 +52,7 @@ public final class AnimationPropertyEditor {
 	private final EventPropertiesPresenter presenter;
 	private final Supplier<BeatBlockContext> context;
 
-	private String boundRefKey;
+	private @org.jspecify.annotations.Nullable String boundRefKey;
 	final ImString timeBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString durationBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString energyBuffer = new ImString(INPUT_BUFFER_SIZE);
@@ -77,9 +77,9 @@ public final class AnimationPropertyEditor {
 	final ImString meteorHeightBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString meteorScatterBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString impactThresholdBuffer = new ImString(INPUT_BUFFER_SIZE);
-	String validationError;
-	private String batchMessage;
-	private String animationPreviewPresetId;
+	@org.jspecify.annotations.Nullable String validationError;
+	private @org.jspecify.annotations.Nullable String batchMessage;
+	private @org.jspecify.annotations.Nullable String animationPreviewPresetId;
 
 	private final ImString batchEnergyBuffer = new ImString(16);
 	private final ImString batchTimeOffsetBuffer = new ImString(16);
@@ -151,7 +151,14 @@ public final class AnimationPropertyEditor {
 	/**
 	 * 由 {@link com.beatblock.ui.properties.adapters.AnimationEventPropertyAdapter} 调用。
 	 */
-	public void renderBody(EventPropertiesRef ref, Timeline timeline, TimelineEditor editor) {
+	public void renderBody(
+		@org.jspecify.annotations.Nullable EventPropertiesRef ref,
+		@org.jspecify.annotations.Nullable Timeline timeline,
+		@org.jspecify.annotations.Nullable TimelineEditor editor
+	) {
+		if (timeline == null || editor == null) {
+			return;
+		}
 		int batchCount = presenter.countSelectedAnimationEvents(timeline, editor.getSelectionState());
 
 		if (batchCount == 0 && !TimelinePropertyKinds.isAnimationRef(ref)) {
@@ -166,7 +173,7 @@ public final class AnimationPropertyEditor {
 			ImGui.separator();
 		}
 
-		if (!TimelinePropertyKinds.isAnimationRef(ref)) {
+		if (ref == null || !TimelinePropertyKinds.isAnimationRef(ref)) {
 			return;
 		}
 
@@ -572,7 +579,7 @@ public final class AnimationPropertyEditor {
 		impactThresholdBuffer.set(snap.impactThreshold());
 	}
 
-	private WorldTrajectoryEventParamsEditor.FormInput buildTrajectoryFormInput(String animationId) {
+	private WorldTrajectoryEventParamsEditor.@org.jspecify.annotations.Nullable FormInput buildTrajectoryFormInput(String animationId) {
 		if (!WorldTrajectoryEventParamsEditor.supports(animationId)) {
 			return null;
 		}

@@ -9,10 +9,10 @@ import com.beatblock.ui.properties.editors.BuildLayerClipPropertyEditor;
 
 public final class BuildLayerClipPropertyAdapter implements IPropertyAdapter<TimelinePropertyContext> {
 
-	private BuildLayerClipPropertyEditor editor;
-	private EventPropertiesPresenter boundPresenter;
+	private @org.jspecify.annotations.Nullable BuildLayerClipPropertyEditor editor;
+	private @org.jspecify.annotations.Nullable EventPropertiesPresenter boundPresenter;
 
-	private BuildLayerClipPropertyEditor editor(EventPropertiesPresenter presenter) {
+	private BuildLayerClipPropertyEditor editor(@org.jspecify.annotations.Nullable EventPropertiesPresenter presenter) {
 		if (editor == null || boundPresenter != presenter) {
 			editor = presenter != null
 				? new BuildLayerClipPropertyEditor(presenter, BeatBlock::getContext)

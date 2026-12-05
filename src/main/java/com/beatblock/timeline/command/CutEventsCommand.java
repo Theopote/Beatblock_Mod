@@ -84,10 +84,7 @@ public final class CutEventsCommand implements Command {
 	}
 
 	private static @Nullable BuildLayerManager currentLayerManager() {
-		try {
-			return BeatBlock.getContext().buildLayerManager();
-		} catch (IllegalStateException ignored) {
-			return null;
-		}
+		var ctx = BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.buildLayerManager() : null;
 	}
 }

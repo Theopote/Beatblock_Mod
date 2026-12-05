@@ -57,20 +57,6 @@ public record CameraPlanningContext(
 		return CameraSubject.allStageObjects();
 	}
 
-	/**
-	 * @deprecated 使用 {@link CameraSubjectPlanner}；保留供旧测试/回退。
-	 */
-	@Deprecated
-	public CameraSubject subjectForSection(int sectionIndex, boolean overview) {
-		if (overview) return overviewSubject();
-		if (!stageObjectIds.isEmpty()) {
-			String id = stageObjectIds.get(Math.floorMod(sectionIndex, stageObjectIds.size()));
-			if (id != null && !id.isBlank()) return CameraSubject.stageObject(id);
-		}
-		String fallback = primaryStageObjectId();
-		return fallback.isBlank() ? overviewSubject() : CameraSubject.stageObject(fallback);
-	}
-
 	public CameraPlanningContext withBuildSequences(@Nullable List<BuildSequencePlan> sequences) {
 		return new CameraPlanningContext(
 			bpm, durationSeconds, style, stageObjectIds, stageCast,

@@ -148,7 +148,7 @@ public final class TimingSnapResolver {
 		return origin + Math.round(offset / step) * step;
 	}
 
-	private static BeatGrid resolveBeatGrid(SnapContext context) {
+	private static @org.jspecify.annotations.Nullable BeatGrid resolveBeatGrid(SnapContext context) {
 		if (context == null || context.musical() == null) return null;
 		ChoreographyPlan.MusicalStructure musical = context.musical();
 		if (!musical.beatTimes().isEmpty()) {
