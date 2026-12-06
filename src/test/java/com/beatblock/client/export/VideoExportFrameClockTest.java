@@ -60,6 +60,16 @@ class VideoExportFrameClockTest {
 		assertEquals(1.0, VideoExportFrameClock.timelineTimeSeconds(0.0, 60, 60), 1e-9);
 	}
 
+	@Test
+	void unboundedTimelineTimeRejectsNonFiniteStartAndNonPositiveFps() {
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.timelineTimeSeconds(Double.NaN, 0, 60));
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.timelineTimeSeconds(0.0, 0, 0));
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.timelineTimeSeconds(0.0, -1, 60));
+	}
+
 	private static VideoExportSettings settings(double start, double end, int fps) {
 		return new VideoExportSettings(Path.of("out/export.mp4"), 1920, 1080, fps, start, end, true);
 	}

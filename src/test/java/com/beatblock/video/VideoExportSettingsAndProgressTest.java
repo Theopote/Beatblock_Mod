@@ -12,8 +12,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class VideoExportSettingsAndProgressTest {
 
 	@Test
-	void settingsClampsInvalidFpsAndRangeBounds() {
-		VideoExportSettings settings = new VideoExportSettings(
+	void settingsRejectsNonPositiveFpsAndClampsRangeBounds() {
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
 			Path.of("out/clamped.mp4"),
 			1920,
 			1080,
@@ -21,14 +21,32 @@ class VideoExportSettingsAndProgressTest {
 			-5.0,
 			-2.0,
 			false
-		);
+		));
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
+			Path.of("out/neg-fps.mp4"),
+			1920,
+			1080,
+			-30,
+			0.0,
+			1.0,
+			false
+		));
 
-		assertEquals(1, settings.fps());
+		VideoExportSettings settings = new VideoExportSettings(
+			Path.of("out/clamped-range.mp4"),
+			1920,
+			1080,
+			30,
+			-5.0,
+			-2.0,
+			false
+		);
+		assertEquals(30, settings.fps());
 		assertEquals(0.0, settings.startTimeSeconds(), 1e-9);
 		assertEquals(0.01, settings.endTimeSeconds(), 1e-9);
 		assertEquals(0.01, settings.durationSeconds(), 1e-9);
 		assertEquals(1, settings.totalFrames());
-		assertEquals(1.0, settings.encodedDurationSeconds(), 1e-9);
+		assertEquals(1.0 / 30.0, settings.encodedDurationSeconds(), 1e-9);
 	}
 
 	@Test

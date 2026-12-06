@@ -78,11 +78,20 @@ class TimelineClockTest {
 		assertEquals(1.0, clock.getPlaybackSpeed(), 1e-12);
 	}
 
-	@Test
-	void durationShrinkClampsPlayhead() {
-		clock.seek(8.0);
-		clock.setDurationSeconds(3.0);
-		assertEquals(3.0, clock.getDurationSeconds(), 1e-12);
-		assertEquals(3.0, clock.getCurrentTimeSeconds(), 1e-12);
+		@Test
+		void durationShrinkClampsPlayhead() {
+			clock.seek(8.0);
+			clock.setDurationSeconds(3.0);
+			assertEquals(3.0, clock.getDurationSeconds(), 1e-12);
+			assertEquals(3.0, clock.getCurrentTimeSeconds(), 1e-12);
+		}
+
+		@Test
+		void negativeDeltaCannotMoveClockBelowZero() {
+			clock.seek(2.0);
+			clock.play();
+			assertThrows(IllegalArgumentException.class, () -> clock.update(-0.5));
+			assertEquals(2.0, clock.getCurrentTimeSeconds(), 1e-12);
+			assertTrue(clock.isPlaying());
+		}
 	}
-}

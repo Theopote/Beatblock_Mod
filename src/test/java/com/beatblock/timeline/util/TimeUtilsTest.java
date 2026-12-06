@@ -24,6 +24,15 @@ class TimeUtilsTest {
 		assertEquals(31, TimeUtils.halfOpenFrameCount(0.0, 1.01, 30));
 		assertEquals(24, TimeUtils.halfOpenFrameCount(0.0, 1.0, 24));
 		assertEquals(120, TimeUtils.halfOpenFrameCount(0.0, 1.0, 120));
+		// Long span: relative eps must not swallow the fractional tail.
+		assertEquals(60_001, TimeUtils.halfOpenFrameCount(0.0, 1000.0000005, 60));
+	}
+
+	@Test
+	void requireFiniteNonNegativeRejectsNegative() {
+		assertThrows(IllegalArgumentException.class,
+			() -> TimeUtils.requireFiniteNonNegative(-0.1, "delta"));
+		assertEquals(0.0, TimeUtils.requireFiniteNonNegative(0.0, "delta"), 1e-12);
 	}
 
 	@Test

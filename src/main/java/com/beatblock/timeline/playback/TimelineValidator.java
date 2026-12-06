@@ -12,6 +12,12 @@ import java.util.List;
 /** Facade that runs independently composable validation domains. */
 public final class TimelineValidator {
 	public static final String RULE_DUPLICATE_EVENT_ID = "duplicate_event_id";
+	public static final String RULE_EMPTY_EVENT_ID = "empty_event_id";
+	public static final String RULE_DUPLICATE_TRACK_ID = "duplicate_track_id";
+	public static final String RULE_EMPTY_TRACK_ID = "empty_track_id";
+	public static final String RULE_DUPLICATE_CLIP_ID = "duplicate_clip_id";
+	public static final String RULE_EMPTY_CLIP_ID = "empty_clip_id";
+	public static final String RULE_AUDIO_CLIP_OVERLAP = "audio_clip_overlap";
 	public static final String RULE_INVALID_DURATION = "invalid_duration";
 	public static final String RULE_NON_FINITE_EVENT_TIME = "non_finite_event_time";
 	public static final String RULE_NON_FINITE_EVENT_DURATION = "non_finite_event_duration";
@@ -38,15 +44,17 @@ public final class TimelineValidator {
 	public static final String RULE_COUNT_LAYERS = "count_build_layers";
 	public static final String RULE_COUNT_MARKERS = "count_markers";
 
-	private static final List<TimelineValidationRule> DEFAULT_RULES = List.of(
-		new TimelineStructureValidator(),
-		new ReferenceBeatValidator(),
-		new CameraTrackValidator(),
-		new GlobalTrackValidator(),
-		new StageEventValidator(),
-		new BuildLayerValidator(),
-		new AudioReferenceValidator()
-	);
+		private static final List<TimelineValidationRule> DEFAULT_RULES = List.of(
+			new TimelineStructureValidator(),
+			new DocumentIdentityValidator(),
+			new AudioTrackOverlapValidator(),
+			new ReferenceBeatValidator(),
+			new CameraTrackValidator(),
+			new GlobalTrackValidator(),
+			new StageEventValidator(),
+			new BuildLayerValidator(),
+			new AudioReferenceValidator()
+		);
 
 	private TimelineValidator() {}
 

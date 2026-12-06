@@ -313,7 +313,7 @@ public final class VideoExportPanelPresenter {
 			int presetIndex = Math.max(0, Math.min(resolutionPresetIndex, RESOLUTION_PRESETS.length - 1));
 			int fpsIdx = Math.max(0, Math.min(fpsPresetIndex, FPS_PRESETS.length - 1));
 			int[] resolution = RESOLUTION_PRESETS[presetIndex];
-			int fps = FPS_PRESETS[fpsIdx];
+			int fps = Math.max(1, FPS_PRESETS[fpsIdx]);
 			VideoExportPreferences.setResolutionPresetIndex(presetIndex);
 			VideoExportPreferences.setFpsPresetIndex(fpsIdx);
 			settings = new VideoExportSettings(

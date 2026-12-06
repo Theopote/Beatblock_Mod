@@ -115,10 +115,12 @@ public record AnimationEventSnapshot(
 		}
 		clip.setStartTimeSeconds(clipStartSeconds);
 		clip.setEndTimeSeconds(clipEndSeconds);
-		if (timeline != null) {
-			for (Map.Entry<String, String> entry : timelineMetadata.entrySet()) {
-				timeline.setMetadata(entry.getKey(), entry.getValue());
-			}
+			if (timeline != null) {
+				for (Map.Entry<String, String> entry : timelineMetadata.entrySet()) {
+					String value = entry.getValue();
+					timeline.setMetadata(entry.getKey(),
+						value == null || value.isBlank() ? null : value);
+				}
 			if (timelineDurationSeconds > 0.0) {
 				timeline.setDurationSeconds(timelineDurationSeconds);
 			}

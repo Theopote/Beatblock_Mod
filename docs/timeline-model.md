@@ -2,11 +2,37 @@
 
 BeatBlock 的**权威编辑层**是 `Timeline`：轨道（Track）、片段（Clip）、事件（Event）与元数据。播放器不直接读取可编辑文档。
 
+## Clip / Track / Event 契约（Phase 1.2）
+
+| 主题 | 契约 |
+|------|------|
+| Clip 时间窗 | 半开区间 `[start, end)`；相邻 `A.end == B.start` 时归属 **B** |
+| Split | 左 `[start, split)`，右 `[split, end)`；`time >= split` 的事件归右 |
+| Move | 保持 duration；`start = max(0, newStart)` 后再算 `end`；事件随 start 平移 |
+| Trim（左缘） | start 增大且 end 不变 → `clipAudioSourceStartSeconds` 增加同等 delta |
+| Trim（右缘） / Slip 文档 | 右缘不改 source start；Slip（只改媒体入点）由属性/元数据表达，生产路径以 trim/split/move/copy 为准 |
+| Identity | Track / Clip / Event ID 非空且时间线内唯一（`TimelineValidator`） |
+| 音频重叠 | 主音频轨半开区间重叠 → `audio_clip_overlap` **错误**（无混音） |
+| 其它轨重叠 | Animation / BUILD / VFX / Camera 重叠允许 |
+| 静音间隙（BB-101） | 间隙 = 静音区，时间线语义上继续走；Pause-on-gap 行为改到 Phase 1.4 |
+
+### 音频片段元数据
+
+| Key | 含义 |
+|-----|------|
+| `clipAudioPath_{id}` | 媒体路径 |
+| `clipAudioAssetId_{id}` / `clipAudioKey_{id}` | 运行时资产身份 |
+| `clipAudioPathExplicitImport_{id}` | 显式导入特权 |
+| `clipAudioSourceStartSeconds_{id}` | 媒体入点（秒），默认 `0`；无 Schema bump |
+| `clipLabel_{id}` | 显示标签 |
+
+本地媒体时间：`sourceStart + (timelineTime - clipStart)`（`TimelineAudioBindingSupport`）。
+
 ## 轨道类型
 
 | 轨道 ID / 类型 | 内容 |
 |----------------|------|
-| `audio` | 参考波形与时长（不驱动方块） |
+| `audio` | 参考波形与时长（不驱动方块）；片段半开不重叠 |
 | `animation_block` / `animation_auto` | 舞台事件（`TimelineAnimationEvent`） |
 | `animation_block_feature_*` | 按频段分的 feature 轨 |
 | `build_layer_*` | 建造还原 BUILD 片段 |

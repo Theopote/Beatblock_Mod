@@ -23,7 +23,79 @@ import java.util.Objects;
  */
 public final class TimelineAudioBindingSupport {
 
+	/** Metadata key prefix: media in-point (seconds) for a clip. Default {@code 0}. */
+	public static final String CLIP_AUDIO_SOURCE_START_PREFIX = "clipAudioSourceStartSeconds_";
+
 	private TimelineAudioBindingSupport() {}
+
+	public static double getSourceStartSeconds(@Nullable Timeline timeline, @Nullable String clipId) {
+		if (timeline == null || clipId == null || clipId.isBlank()) return 0.0;
+		Object raw = timeline.getMetadata(CLIP_AUDIO_SOURCE_START_PREFIX + clipId);
+		if (raw instanceof Number number) {
+			double value = number.doubleValue();
+			return Double.isFinite(value) && value >= 0.0 ? value : 0.0;
+		}
+		if (raw != null) {
+			try {
+				double value = Double.parseDouble(String.valueOf(raw).trim());
+				return Double.isFinite(value) && value >= 0.0 ? value : 0.0;
+			} catch (NumberFormatException ignored) {
+				return 0.0;
+			}
+		}
+		return 0.0;
+	}
+
+	public static void setSourceStartSeconds(
+		@Nullable Timeline timeline,
+		@Nullable String clipId,
+		double sourceStartSeconds
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()) return;
+		if (!Double.isFinite(sourceStartSeconds) || sourceStartSeconds <= 0.0) {
+			timeline.setMetadata(CLIP_AUDIO_SOURCE_START_PREFIX + clipId, null);
+			return;
+		}
+		timeline.setMetadata(CLIP_AUDIO_SOURCE_START_PREFIX + clipId, sourceStartSeconds);
+	}
+
+	/**
+	 * Local media time for a timeline playhead inside a clip:
+	 * {@code sourceStart + (timelineTime - clipStart)}.
+	 */
+	public static double timelineToSourceSeconds(
+		@Nullable Clip clip,
+		double timelineTimeSeconds,
+		double sourceStartSeconds
+	) {
+		if (clip == null) return Math.max(0.0, sourceStartSeconds);
+		double local = timelineTimeSeconds - clip.getStartTimeSeconds();
+		double clampedLocal = Math.max(0.0, Math.min(local, clip.getDurationSeconds()));
+		double sourceStart = Double.isFinite(sourceStartSeconds) && sourceStartSeconds > 0.0
+			? sourceStartSeconds
+			: 0.0;
+		return sourceStart + clampedLocal;
+	}
+
+	/**
+	 * When clip bounds change: left-edge trim (start moves, end unchanged) advances source start
+	 * by the same delta. Pure move (duration preserved) and right-edge trim leave source start alone.
+	 */
+	public static void adjustSourceStartForBoundsChange(
+		@Nullable Timeline timeline,
+		@Nullable String clipId,
+		double oldStartSeconds,
+		double oldEndSeconds,
+		double newStartSeconds,
+		double newEndSeconds
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()) return;
+		double startDelta = newStartSeconds - oldStartSeconds;
+		double endDelta = newEndSeconds - oldEndSeconds;
+		if (Math.abs(startDelta) <= 1e-12) return;
+		if (Math.abs(endDelta) > 1e-12) return; // move or right-edge change
+		setSourceStartSeconds(timeline, clipId, getSourceStartSeconds(timeline, clipId) + startDelta);
+	}
 
 	/**
 	 * Memory-only consistent resolve.
@@ -222,12 +294,13 @@ public final class TimelineAudioBindingSupport {
 	}
 
 	static List<String> clipAudioPrefixes() {
-		List<String> prefixes = new ArrayList<>(5);
+		List<String> prefixes = new ArrayList<>(6);
 		prefixes.add("clipLabel_");
 		prefixes.add("clipAudioPath_");
 		prefixes.add("clipAudioKey_");
 		prefixes.add("clipAudioAssetId_");
 		prefixes.add("clipAudioPathExplicitImport_");
+		prefixes.add(CLIP_AUDIO_SOURCE_START_PREFIX);
 		return prefixes;
 	}
 

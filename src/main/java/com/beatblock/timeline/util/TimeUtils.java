@@ -7,9 +7,6 @@ package com.beatblock.timeline.util;
  */
 public final class TimeUtils {
 
-	/** Relative tolerance when treating {@code duration * fps} as an integer frame count. */
-	public static final double FRAME_COUNT_EPS = 1e-9;
-
 	private TimeUtils() {}
 
 	/** 根据可见范围与宽度计算合适网格步长（秒） */
@@ -59,9 +56,9 @@ public final class TimeUtils {
 
 	/**
 	 * Frame count for half-open export range {@code [start, end)} at the given fps:
-	 * count of integers {@code i ≥ 0} with {@code start + i/fps < end}.
-	 * Near-integer float noise (e.g. {@code 0.3 * 30 ≈ 9.000…002}) collapses to the integer;
-	 * genuine fractions (e.g. {@code 1.01 * 30}) still ceil.
+	 * largest {@code N ≥ 1} such that frame {@code N-1} samples at {@code start + (N-1)/fps < end}.
+	 * Adjusts a {@code ceil(span*fps)} candidate by actual sampling times (avoids relative-eps
+	 * swallowing valid fractional tails on long exports, and dropping near-integer float noise extras).
 	 */
 	public static int halfOpenFrameCount(double startSeconds, double endSeconds, int fps) {
 		requireFinite(startSeconds, "startSeconds");
@@ -77,13 +74,20 @@ public final class TimeUtils {
 		if (!Double.isFinite(exact) || exact > Integer.MAX_VALUE) {
 			throw new IllegalArgumentException("frame count overflows int range");
 		}
-		double nearest = Math.rint(exact);
-		int frames;
-		if (Math.abs(exact - nearest) <= FRAME_COUNT_EPS * Math.max(1.0, Math.abs(exact))) {
-			frames = (int) nearest;
-		} else {
-			frames = (int) Math.ceil(exact);
+		int frames = (int) Math.ceil(exact);
+		if (frames < 1) {
+			frames = 1;
 		}
-		return Math.max(1, frames);
+		double invFps = 1.0 / (double) fps;
+		while (frames > 1 && startSeconds + (frames - 1) * invFps >= endSeconds) {
+			frames--;
+		}
+		while (startSeconds + frames * invFps < endSeconds) {
+			if (frames == Integer.MAX_VALUE) {
+				throw new IllegalArgumentException("frame count overflows int range");
+			}
+			frames++;
+		}
+		return frames;
 	}
 }

@@ -168,7 +168,8 @@ public final class TimelineRowContentRenderer {
 							layout,
 							viewState,
 							clip.getStartTimeSeconds(),
-							clip.getEndTimeSeconds()
+							clip.getEndTimeSeconds(),
+							TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clip.getId())
 						);
 						renderedSegment = true;
 					}

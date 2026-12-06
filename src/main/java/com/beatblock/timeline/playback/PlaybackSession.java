@@ -333,9 +333,11 @@ public final class PlaybackSession {
 			boolean explicitImport = isExplicitClipImport(targetClip.getId());
 			boolean wasPlaying = audio.isPlaying();
 			if (!requestMusic(path, explicitImport)) return;
-			double localTime = Math.max(0.0,
-				Math.min(timelineTime - targetClip.getStartTimeSeconds(), targetClip.getDurationSeconds()));
-			audio.setCurrentTimeSeconds(localTime);
+				double sourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+					.getSourceStartSeconds(timeline, targetClip.getId());
+				double localTime = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+					.timelineToSourceSeconds(targetClip, timelineTime, sourceStart);
+				audio.setCurrentTimeSeconds(localTime);
 			if (wasPlaying) audio.play();
 			timeline.setMetadata("activeAudioClipId", targetClip.getId());
 			return;
@@ -380,23 +382,28 @@ public final class PlaybackSession {
 			}
 		}
 
-		double globalTime = activeClip.getStartTimeSeconds() + musicPlayer.getCurrentTimeSeconds();
-		if (applyToolbarLoopIfNeeded(musicPlayer, globalTime)) {
-			return true;
-		}
-		if (globalTime >= activeClip.getEndTimeSeconds() && next != null) {
-			Object nextPathObj = timeline.getMetadata("clipAudioPath_" + next.getId());
-			if (nextPathObj != null) {
-				String nextPath = nextPathObj.toString();
-				boolean nextExplicit = isExplicitClipImport(next.getId());
-				boolean wasPlaying = musicPlayer.isPlaying();
-				if (requestMusic(nextPath, nextExplicit)) {
-					musicPlayer.setCurrentTimeSeconds(0);
-					if (wasPlaying) musicPlayer.play();
-					globalTime = next.getStartTimeSeconds();
+			double sourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(timeline, activeClip.getId());
+			double globalTime = activeClip.getStartTimeSeconds()
+				+ (musicPlayer.getCurrentTimeSeconds() - sourceStart);
+			if (applyToolbarLoopIfNeeded(musicPlayer, globalTime)) {
+				return true;
+			}
+			if (globalTime >= activeClip.getEndTimeSeconds() && next != null) {
+				Object nextPathObj = timeline.getMetadata("clipAudioPath_" + next.getId());
+				if (nextPathObj != null) {
+					String nextPath = nextPathObj.toString();
+					boolean nextExplicit = isExplicitClipImport(next.getId());
+					boolean wasPlaying = musicPlayer.isPlaying();
+					if (requestMusic(nextPath, nextExplicit)) {
+						double nextSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+							.getSourceStartSeconds(timeline, next.getId());
+						musicPlayer.setCurrentTimeSeconds(nextSourceStart);
+						if (wasPlaying) musicPlayer.play();
+						globalTime = next.getStartTimeSeconds();
+					}
 				}
 			}
-		}
 		clock.setCurrentTimeSeconds(globalTime);
 		return true;
 	}

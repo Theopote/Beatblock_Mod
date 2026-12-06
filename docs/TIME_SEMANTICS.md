@@ -1,9 +1,9 @@
-# BeatBlock Time Semantics (Phase 1.1)
+# BeatBlock Time Semantics (Phase 1.1 / 1.2)
 
 Timeline time is the **sole logical time authority** for preview, formal playback, and video export.
 Authority unit: **`double` seconds**.
 
-**Delivery:** `9cefd852752885eca8b40aeb81c0852004dd7684` · CI run `47668272432` (6/6).
+**Phase 1.1 delivery:** `9cefd852752885eca8b40aeb81c0852004dd7684` · CI run `47668272432` (6/6).
 
 ## Domain mapping
 
@@ -48,7 +48,15 @@ Authority unit: **`double` seconds**.
 
 Phase 1.1 records the contract only; it does not change the playback state machine.
 
+## Seek vs jitter (BB-097)
+
+Distinguishing intentional Seek from playhead jitter / audio-clock drift belongs to the Phase 1.4 Seek / Loop state machine. Phase 1.2 does not introduce a separate SM for this.
+
+## Audio silence gaps (BB-101)
+
+Gaps between audio clips are **silent zones**: timeline time continues. Today `PlaybackSession` still pauses music **and** the clock when no active clip is under the playhead; switching to “clock continues through silence” is deferred to Phase 1.4.
+
 ## Helpers
 
 Production math lives in `com.beatblock.timeline.util.TimeUtils`:
-`requireFinite`, `clampPlayhead`, `containsHalfOpen`, `halfOpenFrameCount`.
+`requireFinite`, `requireFiniteNonNegative`, `clampPlayhead`, `containsHalfOpen`, `halfOpenFrameCount`.

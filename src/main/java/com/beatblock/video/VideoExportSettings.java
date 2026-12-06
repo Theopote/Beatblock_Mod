@@ -10,6 +10,8 @@ import java.nio.file.Path;
  * <b>时间区间契约（半开区间）：</b>{@code [startTimeSeconds, endTimeSeconds)}。
  * 帧数为 {@link TimeUtils#halfOpenFrameCount}；帧 {@code i} 的时刻为 {@code start + i / fps}，
  * 最后一帧落在 {@code end} 之前，不要改成包含 {@code end}（否则会多出一帧）。
+ * <p>
+ * Illegal {@code fps <= 0} is rejected here; UI layers should clamp before construction.
  */
 public record VideoExportSettings(
 	Path outputPath,
@@ -23,7 +25,9 @@ public record VideoExportSettings(
 	public VideoExportSettings {
 		TimeUtils.requireFinite(startTimeSeconds, "startTimeSeconds");
 		TimeUtils.requireFinite(endTimeSeconds, "endTimeSeconds");
-		fps = Math.max(1, fps);
+		if (fps <= 0) {
+			throw new IllegalArgumentException("fps must be positive");
+		}
 		startTimeSeconds = Math.max(0.0, startTimeSeconds);
 		endTimeSeconds = Math.max(startTimeSeconds + 0.01, endTimeSeconds);
 	}

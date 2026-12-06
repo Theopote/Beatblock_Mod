@@ -1,5 +1,6 @@
 package com.beatblock.client.export;
 
+import com.beatblock.timeline.util.TimeUtils;
 import com.beatblock.video.VideoExportSettings;
 
 /**
@@ -20,6 +21,7 @@ public final class VideoExportFrameClock {
 	}
 
 	public static double timelineTimeSeconds(double exportStartSeconds, int frameIndex, int fps) {
+		TimeUtils.requireFinite(exportStartSeconds, "exportStartSeconds");
 		if (fps <= 0) {
 			throw new IllegalArgumentException("fps must be positive");
 		}

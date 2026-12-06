@@ -61,14 +61,30 @@ public final class TimelineOperations {
 		return track != null && track.removeClip(clipId);
 	}
 
-	public static boolean moveClip(@Nullable Clip clip, double newStartTimeSeconds) {
-		ClientThreadGuard.assertClientThread();
-		if (clip == null) return false;
-		double dur = clip.getDurationSeconds();
-		clip.setStartTimeSeconds(newStartTimeSeconds);
-		clip.setEndTimeSeconds(newStartTimeSeconds + dur);
-		return true;
-	}
+		/**
+		 * Moves a clip while preserving duration. {@code newStartTimeSeconds} is clamped to {@code >= 0}
+		 * before computing end, so clamping does not shrink the clip. Contained events are shifted by
+		 * the same delta as the clip start.
+		 */
+		public static boolean moveClip(@Nullable Clip clip, double newStartTimeSeconds) {
+			ClientThreadGuard.assertClientThread();
+			if (clip == null) return false;
+			com.beatblock.timeline.util.TimeUtils.requireFinite(newStartTimeSeconds, "newStartTimeSeconds");
+			double dur = clip.getDurationSeconds();
+			double oldStart = clip.getStartTimeSeconds();
+			double start = Math.max(0.0, newStartTimeSeconds);
+			double end = start + dur;
+			clip.setStartTimeSeconds(start);
+			clip.setEndTimeSeconds(end);
+			double delta = start - oldStart;
+			if (delta != 0.0) {
+				for (TimelineEvent event : clip.getEvents()) {
+					if (event == null) continue;
+					event.setTimeSeconds(event.getTimeSeconds() + delta);
+				}
+			}
+			return true;
+		}
 
 	public static @Nullable TimelineEvent addEvent(
 		@Nullable Clip clip,

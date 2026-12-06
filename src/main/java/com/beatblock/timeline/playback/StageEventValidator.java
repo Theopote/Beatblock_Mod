@@ -21,25 +21,23 @@ final class StageEventValidator implements TimelineValidationRule {
 		}
 	}
 
-	private static void validateEvent(
-		TimelineAnimationEvent event,
-		TimelineCompileContext context,
-		Set<String> seenIds,
-		DiagnosticCollector diagnostics
-	) {
-		String eventId = event.getEventId();
-		double time = event.getTimeSeconds();
-		String label = eventId.isBlank() ? "(no-id)" : eventId;
-		if (!Double.isFinite(time)) {
-			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_NON_FINITE_EVENT_TIME,
-				"Non-finite time for event " + label + ": " + time, eventId, 0.0));
-		}
-		if (!eventId.isBlank() && !seenIds.add(eventId)) {
-			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_DUPLICATE_EVENT_ID,
-				"Duplicate event id: " + eventId, eventId, time));
-		}
+		private static void validateEvent(
+			TimelineAnimationEvent event,
+			TimelineCompileContext context,
+			Set<String> seenIds,
+			DiagnosticCollector diagnostics
+		) {
+			String eventId = event.getEventId();
+			double time = event.getTimeSeconds();
+			String label = eventId.isBlank() ? "(no-id)" : eventId;
+			if (!Double.isFinite(time)) {
+				diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_NON_FINITE_EVENT_TIME,
+					"Non-finite time for event " + label + ": " + time, eventId, 0.0));
+			}
+			// Duplicate / empty event IDs: DocumentIdentityValidator (timeline-wide source of truth).
+			seenIds.add(eventId);
 
-		double duration = event.getDurationSeconds();
+			double duration = event.getDurationSeconds();
 		if (!Double.isFinite(duration)) {
 			diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_NON_FINITE_EVENT_DURATION,
 				"Non-finite duration for event " + label + ": " + duration, eventId, time));

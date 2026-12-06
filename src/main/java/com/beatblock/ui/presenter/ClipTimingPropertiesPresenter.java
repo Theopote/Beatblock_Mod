@@ -124,6 +124,24 @@ final class ClipTimingPropertiesPresenter {
 			return new ApplyResult.Err(BBTexts.get("beatblock.message.no_clip"));
 		}
 		double oldStart = ref.clip().getStartTimeSeconds();
+		double oldEnd = ref.clip().getEndTimeSeconds();
+		Map<String, String> metadata = metadataUpdates != null
+			? new HashMap<>(metadataUpdates)
+			: new HashMap<>();
+		String clipId = ref.clip().getId();
+		if (clipId != null && !clipId.isBlank()
+			&& Math.abs(newStart - oldStart) > 1e-12
+			&& Math.abs(newEnd - oldEnd) <= 1e-12) {
+			double nextSource = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(timeline, clipId) + (newStart - oldStart);
+			String key = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.CLIP_AUDIO_SOURCE_START_PREFIX + clipId;
+			if (nextSource > 0.0 && Double.isFinite(nextSource)) {
+				metadata.put(key, Double.toString(nextSource));
+			} else {
+				metadata.put(key, "");
+			}
+		}
 		Map<String, Double> existingTimes = new HashMap<>();
 		for (TimelineEvent ev : ref.clip().getEvents()) {
 			existingTimes.put(ev.getId(), ev.getTimeSeconds());
@@ -133,7 +151,7 @@ final class ClipTimingPropertiesPresenter {
 			newStart,
 			newEnd,
 			existingTimes,
-			metadataUpdates,
+			metadata,
 			timeline
 		);
 		if (result instanceof ClipTimingPropertiesEditor.Result.Err(String message)) {
@@ -141,7 +159,7 @@ final class ClipTimingPropertiesPresenter {
 		}
 		AnimationEventSnapshot after = ((ClipTimingPropertiesEditor.Result.Ok) result).snapshot();
 		AnimationEventSnapshot before = AnimationEventSnapshot.captureClipOnly(ref.clip(), timeline, ref.clip().getId());
-		before = withPreservedMetadataKeys(before, timeline, metadataUpdates);
+		before = withPreservedMetadataKeys(before, timeline, metadata);
 		return committer.commitClipEdit(ref, timeline, commandManager, before, after);
 	}
 

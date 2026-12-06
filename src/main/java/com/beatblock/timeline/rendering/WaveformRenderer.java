@@ -91,6 +91,15 @@ public final class WaveformRenderer {
 	public void renderWaveformSegment(float rowY, float rowHeight, WaveformData wf, int color,
 	                                  Timeline timeline, TimelineLayout layout, TimelineViewState view,
 	                                  double clipStartSeconds, double clipEndSeconds) {
+		renderWaveformSegment(
+			rowY, rowHeight, wf, color, timeline, layout, view,
+			clipStartSeconds, clipEndSeconds, 0.0);
+	}
+
+	public void renderWaveformSegment(float rowY, float rowHeight, WaveformData wf, int color,
+	                                  Timeline timeline, TimelineLayout layout, TimelineViewState view,
+	                                  double clipStartSeconds, double clipEndSeconds,
+	                                  double sourceStartSeconds) {
 		if (timeline == null || layout == null || view == null) return;
 		if (wf == null || wf.getSampleCount() <= 0) return;
 		if (clipEndSeconds <= clipStartSeconds) return;
@@ -108,9 +117,12 @@ public final class WaveformRenderer {
 		float centerY = minY + rowHeight * 0.5f;
 		int renderSamples = (int) Math.min(layout.timelineWidth, 800);
 		if (renderSamples <= 0) return;
+		double sourceStart = Double.isFinite(sourceStartSeconds) && sourceStartSeconds > 0.0
+			? sourceStartSeconds
+			: 0.0;
 		for (int i = 0; i < renderSamples; i++) {
 			double t = visibleStart + (visibleEnd - visibleStart) * (double) i / renderSamples;
-			double localT = t - clipStartSeconds;
+			double localT = sourceStart + (t - clipStartSeconds);
 			if (localT < 0.0 || localT > wf.getDurationSeconds()) continue;
 			int idx = wf.timeToIndex(localT);
 			float s = wf.getSample(idx);

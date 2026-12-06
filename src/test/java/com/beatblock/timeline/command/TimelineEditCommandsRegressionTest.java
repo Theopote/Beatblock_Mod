@@ -110,6 +110,24 @@ class TimelineEditCommandsRegressionTest {
 	}
 
 	@Test
+	void splitBoundaryEventBelongsToRightClip() {
+		Timeline timeline = Timeline.createDefault();
+		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0.0, 10.0);
+		TimelineEvent atSplit = TimelineOperations.addEvent(clip, 5.0, EventType.ANIMATION, Map.of("k", 1));
+		SelectionState selection = new SelectionState();
+
+		SplitClipCommand command = new SplitClipCommand(
+			timeline, Timeline.TRACK_ID_ANIMATION_AUTO, clip.getId(), 5.0, selection);
+		command.execute();
+
+		assertTrue(command.wasApplied());
+		assertNull(clip.getEvent(atSplit.getId()));
+		Clip right = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO).getClip(command.rightClipId());
+		assertNotNull(right);
+		assertNotNull(right.getEvent(atSplit.getId()));
+	}
+
+	@Test
 	void duplicateSelectionPastesAfterSpanAndUndoes() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0.0, 20.0);

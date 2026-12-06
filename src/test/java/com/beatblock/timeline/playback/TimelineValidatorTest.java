@@ -252,4 +252,46 @@ class TimelineValidatorTest {
 		assertTrue(report.diagnostics().stream()
 			.anyMatch(d -> "plugin_custom_rule".equals(d.ruleId())));
 	}
+
+	@Test
+	void duplicateClipIdsAreErrors() {
+		Timeline timeline = Timeline.createDefault();
+		var track = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO);
+		track.addClip(new com.beatblock.timeline.Clip("same-clip", 0.0, 2.0));
+		track.addClip(new com.beatblock.timeline.Clip("same-clip", 3.0, 5.0));
+
+		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
+		assertTrue(report.hasErrors());
+		assertTrue(report.problems().stream()
+			.anyMatch(d -> TimelineValidator.RULE_DUPLICATE_CLIP_ID.equals(d.ruleId())));
+	}
+
+	@Test
+	void audioClipOverlapIsErrorButTouchingBoundaryIsOk() {
+		Timeline timeline = Timeline.createDefault();
+		var audio = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		audio.addClip(new com.beatblock.timeline.Clip("a1", 0.0, 5.0));
+		audio.addClip(new com.beatblock.timeline.Clip("a2", 5.0, 10.0));
+		TimelineValidationReport touching = TimelineValidator.validate(timeline, null);
+		assertTrue(touching.problems().stream()
+			.noneMatch(d -> TimelineValidator.RULE_AUDIO_CLIP_OVERLAP.equals(d.ruleId())));
+
+		audio.addClip(new com.beatblock.timeline.Clip("a3", 4.0, 6.0));
+		TimelineValidationReport overlapping = TimelineValidator.validate(timeline, null);
+		assertTrue(overlapping.hasErrors());
+		assertTrue(overlapping.problems().stream()
+			.anyMatch(d -> TimelineValidator.RULE_AUDIO_CLIP_OVERLAP.equals(d.ruleId())));
+	}
+
+	@Test
+	void animationClipOverlapIsNotFlagged() {
+		Timeline timeline = Timeline.createDefault();
+		var track = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO);
+		track.addClip(new com.beatblock.timeline.Clip("c1", 0.0, 5.0));
+		track.addClip(new com.beatblock.timeline.Clip("c2", 2.0, 7.0));
+
+		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
+		assertTrue(report.problems().stream()
+			.noneMatch(d -> TimelineValidator.RULE_AUDIO_CLIP_OVERLAP.equals(d.ruleId())));
+	}
 }

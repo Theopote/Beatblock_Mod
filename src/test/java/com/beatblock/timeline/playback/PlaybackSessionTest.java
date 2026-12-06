@@ -180,6 +180,27 @@ class PlaybackSessionTest {
 	}
 
 	@Test
+	void segmentedSeekHonorsClipAudioSourceStartOffset() {
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clip = TimelineOperations.addClip(audioTrack, 2.0, 8.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "offset.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), true);
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+			timeline, clip.getId(), 1.5);
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+
+		session.seek(4.0);
+		assertEquals(clip.getId(), timeline.getMetadata("activeAudioClipId"));
+		assertEquals(3.5, segmented.time, 1e-9);
+
+		session.play();
+		segmented.time = 3.5;
+		session.syncFromAudio(segmented);
+		assertEquals(4.0, clock.getCurrentTimeSeconds(), 1e-9);
+	}
+
+	@Test
 	void ensureAudioAlwaysForwardsLoadSoPendingCanCancel() {
 		FakeMusicPlayer player = new FakeMusicPlayer();
 		timeline.setMetadata("audioPath", "C:/music/ready.wav");

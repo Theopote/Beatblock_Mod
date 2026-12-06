@@ -48,6 +48,18 @@ class TimelineOperationsTest {
 	}
 
 	@Test
+	void moveClipClampedToZeroPreservesDurationAndShiftsEvents() {
+		Clip clip = new Clip("c2", 2.0, 5.0);
+		TimelineEvent event = new TimelineEvent("e1", 3.0, EventType.ANIMATION, Map.of());
+		clip.addEvent(event);
+
+		assertTrue(TimelineOperations.moveClip(clip, -4.0));
+		assertEquals(0.0, clip.getStartTimeSeconds(), 1e-9);
+		assertEquals(3.0, clip.getEndTimeSeconds(), 1e-9);
+		assertEquals(1.0, event.getTimeSeconds(), 1e-9);
+	}
+
+	@Test
 	void removeClipAndEvent() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0, 1);
