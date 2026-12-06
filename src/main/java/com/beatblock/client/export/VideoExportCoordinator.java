@@ -284,6 +284,12 @@ public final class VideoExportCoordinator {
 			failImmediately(exportSettings, exportService, BBTexts.get("beatblock.export.error.window_unavailable"));
 			return;
 		}
+		// Capability preflight before ExportRun / presentation / temp / encoder (BB-082).
+		if (!com.beatblock.client.WorldMutationCapability.resolve(client.world).allowsAuthoritativeWrites()) {
+			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			failImmediately(exportSettings, exportService, BBTexts.get("beatblock.world.mutation.unavailable"));
+			return;
+		}
 
 		ExportRun run = new ExportRun(generation.incrementAndGet(), exportSettings, exportService);
 		this.activeRun = run;

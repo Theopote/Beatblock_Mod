@@ -1,0 +1,43 @@
+# BeatBlock Creator Maturity Roadmap v2.0
+
+**产品开发主线**（Phase 0 基础设施收口之后）。历史重构与已完成优化记录见 [OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)；版本/测试/构建数字见 [QUALITY_BASELINE.md](QUALITY_BASELINE.md)。
+
+## 阶段总览
+
+| 阶段 | 主题 | 状态 |
+|---|---|---|
+| Phase 0.1 | 音频身份与路径安全 | 主体完成 |
+| Phase 0.2 | 跨平台构建与发布门禁 | 通过 |
+| Phase 0.3 | 世界变更与恢复安全 | 主体开发结束 |
+| Phase 0.4 | 网络安全边界与能力降级 | 主体通过 |
+| Phase 0.5 | 质量基线与文档收口 | 当前收口 |
+| **Phase 1** | **时间轴核心系统** | **下一阶段** |
+| Phase 2 | 动画引擎及空间表现 | 待开始 |
+| Phase 3 | 音乐分析及音频系统 | 待开始 |
+| Phase 4 | 创作工作流与 UI | 待开始 |
+| Phase 5 | 智能自动编舞 | 待开始 |
+| Phase 6 | 摄像机及视觉效果 | 待开始 |
+| Phase 7 | 视频导出系统 | 待开始 |
+| Phase 8 | 官方演出案例与发布 | 待开始 |
+| Phase 9 | 可选多人服务器支持 | 暂缓 |
+
+## Phase 1 切入点
+
+完成 Phase 0.5 后进入 **Phase 1.1**：时间单位、时间精度及边界语义；随后 Clip / Track / Event 数据关系、Seek、Loop、编译快照、预览与正式播放一致性。
+
+## 明确延期（勿在 Phase 0 继续扩大）
+
+| 编号 | 内容 | 目标阶段 |
+|---|---|---|
+| BB-069 | 恢复期间真实音频时钟冻结 | Phase 1.4 / 3.1 |
+| BB-070 / BB-061 | BuildLayer 独立施工所有权与 hide 回执确认 | Phase 2.4 |
+| BB-081 | 事件级施工回执闭环（SUBMITTED→APPLIED/…） | Phase 1.6 |
+| BB-074–078 | 多人网络启用前阻断项 | Phase 9 |
+| — | 视频导出实际世界核验与非阻塞编码打磨 | Phase 7 |
+
+## 产品策略（现行）
+
+- **核心支持**：单人整合服权威施工（BUILD / PLACE / CLEAR / BuildLayer / 依赖施工的导出）。
+- **联机 / 专用服**：权威世界写入 `UNSUPPORTED`；本地编辑与预览可保留。
+- **`com.beatblock.network`**：协议脚手架，未接线；禁止在阻断项解决前启用远程施工。
+- **恢复**：同进程生命周期；不保证 JVM 崩溃后的恢复。

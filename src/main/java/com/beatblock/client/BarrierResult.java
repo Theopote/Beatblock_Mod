@@ -23,14 +23,19 @@ public record BarrierResult(
 	}
 
 		/**
-		 * True when every tracked task has terminated (success or failure).
-		 * Safe to begin restore — does not require waitOutcome==OK (BB-064).
+		 * True when every tracked Future has terminated (success or failure).
+		 * Safe to begin restore — does not require {@link WaitOutcome#OK} (BB-064).
+		 * Does <b>not</b> mean all mutations applied successfully; inspect {@link #completed()}.
 		 */
 		public boolean canProceed() {
 			return pending == 0;
 		}
 
-		/** True when wait finished cleanly with no pending work. */
+		/**
+		 * True when waitOutcome is OK and nothing is pending.
+		 * Means “no outstanding wait”, not “all mutation receipts were APPLIED” (BB-083).
+		 * Use {@link #completed()}{@code failed()} for execution failure counts.
+		 */
 		public boolean waitSucceeded() {
 			return waitOutcome == WaitOutcome.OK && pending == 0;
 		}

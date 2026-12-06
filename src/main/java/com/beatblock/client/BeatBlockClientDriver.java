@@ -488,7 +488,7 @@ public final class BeatBlockClientDriver {
 	/**
 	 * Same-process re-entry to the owning archive may resume quarantined recovery.
 	 *
-	 * @return true when a quarantined journal was adopted (phase already FAILED)
+	 * @return true when a quarantined journal was adopted (phase already RESTORING)
 	 */
 	private boolean tryAdoptQuarantineForCurrentArchive() {
 		WorldArchiveId archive = worldArchiveId;
@@ -508,7 +508,8 @@ public final class BeatBlockClientDriver {
 					q.prepareQuarantinedRecovery();
 					timelineMutationJournal = q;
 					q.bindWorldSession(worldSessionId, archive);
-					worldRestorePhase = WorldRestorePhase.FAILED;
+					// Enter RESTORING so tick polls restore — do not park FAILED with null pending (BB-080).
+					worldRestorePhase = WorldRestorePhase.RESTORING;
 					pendingWorldRestore = null;
 					BeatBlock.LOGGER.info(
 						"BeatBlock: re-adopted quarantined journal for archive {} (size={})",
@@ -588,7 +589,7 @@ public final class BeatBlockClientDriver {
 			return;
 		}
 		// RESTORING/FAILED: restore path only — never re-apply performance pending (BB-072).
-		if (driver.blocksPerformanceMutationRetry()) {
+		if (driver.isPerformanceMutationRetryBlocked()) {
 			return;
 		}
 		if (journal.needsRetry()) {
@@ -597,15 +598,15 @@ public final class BeatBlockClientDriver {
 	}
 
 	/** True while restore owns the journal — performance pending retry is forbidden (BB-072). */
-	boolean blocksPerformanceMutationRetry() {
+	boolean isPerformanceMutationRetryBlocked() {
 		return worldRestorePhase == WorldRestorePhase.RESTORING
 			|| worldRestorePhase == WorldRestorePhase.FAILED;
 	}
 
-	/** Test / BuildLayer hook: whether global restore forbids construction retry. */
-	public static boolean blocksPerformanceMutationRetryForTests() {
+	/** Whether global restore forbids construction / hide re-apply (BB-072 / BB-079). */
+	public static boolean blocksPerformanceMutationRetry() {
 		BeatBlockClientDriver driver = instance;
-		return driver != null && driver.blocksPerformanceMutationRetry();
+		return driver != null && driver.isPerformanceMutationRetryBlocked();
 	}
 
 	void tick() {
@@ -629,7 +630,7 @@ public final class BeatBlockClientDriver {
 		}
 		// RESTORING/FAILED: do not retry cancelled performance pending (BB-072).
 		if (world != null && mode != PlaybackExecutionMode.EXPORT_RECONSTRUCTION
-			&& !blocksPerformanceMutationRetry()
+			&& !isPerformanceMutationRetryBlocked()
 			&& timelineMutationJournal.acceptsWorld(worldArchiveId, worldSessionId)
 			&& timelineMutationJournal.needsRetry()) {
 			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(timelineMutationJournal, world);

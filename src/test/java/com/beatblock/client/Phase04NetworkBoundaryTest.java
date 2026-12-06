@@ -146,7 +146,7 @@ class Phase04NetworkBoundaryTest {
 	void pendingConstructionRetryIsBlockedDuringRestore() {
 		BeatBlockClientDriver.bindWorldArchiveForTests(WorldArchiveId.ofToken("path:saves/phase04-retry"));
 		BeatBlockClientDriver.markRestoreFailedForTests();
-		assertTrue(BeatBlockClientDriver.blocksPerformanceMutationRetryForTests());
+		assertTrue(BeatBlockClientDriver.blocksPerformanceMutationRetry());
 		assertEquals(WorldRestorePhase.FAILED, BeatBlockClientDriver.worldRestorePhaseForTests());
 	}
 

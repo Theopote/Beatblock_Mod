@@ -58,12 +58,14 @@ jobs:
             build/reports/jacoco/
             build/reports/spotbugs/
             build/reports/spotbugs/spotbugs-check-result.txt
-      - name: upload test reports on failure
-        if: failure()
+      - name: upload test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports-java-${{ matrix.java }}
-          path: build/reports/tests/
+          path: |
+            build/reports/tests/
+            build/test-results/
           if-no-files-found: ignore
 
   nullaway:
@@ -113,10 +115,12 @@ jobs:
         run: ./gradlew test
       - name: verify bundled natives
         run: ./gradlew verifyBundledDependencies
-      - name: upload native-smoke test reports on failure
-        if: failure()
+      - name: upload native-smoke test reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports-native-${{ matrix.os }}
-          path: build/reports/tests/
+          path: |
+            build/reports/tests/
+            build/test-results/
           if-no-files-found: ignore

@@ -8,38 +8,30 @@
 
 ### Added
 
-- `.osc` 链式迁移框架（legacy `version` 1–4 → `schemaVersion` 4）
+- `.osc` Creator Schema **v5** 与链式迁移（legacy → schema 3→4→5）；图层方块数据统一至顶层 `stageObjects[]`
+- Phase 0.1–0.5 基础设施：音频路径/身份安全、跨平台 CI 门禁、世界变更 Journal 恢复隔离、`WorldMutationCapability` 联机施工降级
 - 官方 Golden Project 作品级回归（`src/test/resources/projects/`）
-- 视频导出帧级同步回归（`VideoExportFrameClock` / `VideoExportFrameSampler`）
-- 隐藏图层写入确认对话框，展示维度、图层、方块/区块数量和边界
-- 字体与嵌套依赖许可、第三方通知及 LGPL/OFL 对应来源材料
-- JSON、音频、Python 分析配置与子进程输出的资源上限保护
+- 视频导出帧级同步与 Range 模式、导出后打开目录等创作者向能力
+- 隐藏图层写入确认对话框；字体与嵌套依赖许可材料
+- 质量基线文档：`docs/QUALITY_BASELINE.md`、产品主线 `docs/CREATOR_MATURITY_ROADMAP.md`
 
 ### Changed
 
-- 文档重组：核心设计文档集中于 `docs/`，历史审计材料移至 `docs/archive/2026-06/`
-- 视频导出改为基于编译快照驱动舞台状态，与镜头/VFX 对齐
-- Python 分析依赖、Demucs 模型及模型下载固定版本、大小与 SHA-256
+- 文档分工：`OPTIMIZATION_ROADMAP` 保留历史优化记录；未来开发以 Creator Maturity 路线图为准
+- 单人整合服为权威施工核心支持；多人协议包明确为未接线脚手架（Phase 9）
+- M7-4 状态改为「脚手架完成 / 未接线」，避免误读为完整多人同步已完成
+- `fabric.mod.json` 联系地址更正为 `Theopote/Beatblock_Mod`
 
 ### Fixed
 
-- 保存路径不再信任工程内嵌元数据；隐藏图层写入世界前要求明确确认
-- BUILD / PLACE / CLEAR 统一回滚未加载区块并保存容器 NBT；工程切换先恢复旧世界状态
-- 所有舞台动作消费编译期冻结目标、顺序和状态；非零播放头与显式前向/后向 seek 只重建有效状态，不补发历史瞬态事件
-- 舞台重建按时间结算活跃 BUILD 后再应用后续 CLEAR/PLACE，保持与顺序播放一致
-- 编译期拒绝非有限舞台事件时间，播放游标拒绝 NaN/Infinity
-- Smart AutoMap BUILD 正常编译，生成/回滚为单一撤销事务，并保护手工内容与摄像机元数据；clip 级编辑的所有权变更可随 undo 恢复
-- 分段音频的 toolbar loop 使用全局时间轴时间，循环回绕请求世界态重建
-- 工程切换清空缺失的可选状态，document generation 单调递增，导出任务与回调按身份隔离
-- ImGui 帧启动失败时跳过渲染，关屏/失焦统一清理输入、快捷键和拖拽状态
-- 音频异步准备与有界缓存避免客户端阻塞和重复 PCM 复制；音频/stem 拒绝越界、UNC 与符号链接逃逸
-- ffmpeg 与 Python 分析支持可中断读取、截止时间和进程树清理，取消/超时后不再触发成功回调
-- JSON 解析在分配 DOM 前检查字节、UTF-8、深度、节点和集合上限；诊断文本剥离终端控制序列
-- Golden Project 测试不再改写受版本控制的回归素材，Schema/STEP/线程契约文档与实现对齐
+- 世界 Journal 隔离重入、粘性 `MUST_RESTORE`、Barrier 跟踪与播放期 Future 回收
+- 恢复期间禁止旧施工重试；BuildLayer 区块加载隐藏写入受恢复门禁约束
+- 联机/无整合服不再虚报 `APPLIED`；导出前增加权威施工能力预检
+- 音频路径拒绝越界、UNC 与符号链接逃逸；ffmpeg/Python 子进程可中断与超时清理
 
 ### Verification
 
-- NullAway 与干净发布门禁通过：1,848 tests（3 个环境相关 symlink 测试跳过）、SpotBugs 0 bugs / 0 new、嵌套依赖许可与发布 JAR 指纹检查通过
+- 以 `docs/QUALITY_BASELINE.md` 中**实测**数字与 CI 工件为准（勿沿用历史估算）
 
 ## [0.1.0] - 2026-06
 
@@ -50,5 +42,5 @@
 - `.osc` 工程持久化、摄像机轨、全局 VFX 轨
 - `TimelineCompiler` 与 `CompiledTimelineSnapshot` 正式播放路径
 
-[Unreleased]: https://github.com/beatblock/beatblock/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/beatblock/beatblock/releases/tag/v0.1.0
+[Unreleased]: https://github.com/Theopote/Beatblock_Mod/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/Theopote/Beatblock_Mod/releases/tag/v0.1.0

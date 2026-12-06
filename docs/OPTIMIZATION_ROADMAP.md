@@ -44,16 +44,12 @@
    - `OpenAlMusicBackend` + `PreparedAudio` 全量常驻堆内 `byte[]` 与堆外 `ByteBuffer.allocateDirect`，5 分钟曲目单轨约占 100MB+，Demucs 4 轨 `StemMixer` 峰值可达 400MB+。
    - 视频导出逐帧在主线程同步完成 `glReadPixels`、CPU 合成与 ffmpeg 管道写入，高分辨率 60fps 导出吞吐受限。
 3. **创作者工作流与功能短板（P1 / P2）**
-   - 视频导出 Range UX 仅支持手填 `start/end` 秒数，尚未实现 `docs/video-export.md` 规划的 `Entire Timeline / Current Loop / Between Markers / Custom` 模式切换；缺少导出目录浏览与导出后一键打开输出目录。
-   - `VideoExportCoordinator` 仍通过 Driver 按 `timelineTime` seek 间接应用舞台状态，尚未消费 `VideoExportFrameState.stageState()` digest。
    - 编舞系统（`automap`）已冻结 `SpatialMotifId` 数量，需聚焦「决策质量」与 Creator Alpha Showcase 人工审美评分闭环。
    - 多人专用服权威世界写入：已有 `com.beatblock.network` 协议脚手架与单测，但 **Fabric 通道未接线**；Phase 0.4 以能力降级门禁保证不支持场景不产生虚假施工成功（完整联机见 Phase 9）。
-4. **代码可维护性与质量门禁缺口（P1 / P2）**
-   - **巨型类集中**：20+ 个类超过 500 行，其中 3 个突破 1,000 行（`EventPropertiesPresenter` 1,283 行、`BuildLayerManager` 1,079 行、`ChoreographyPlanEditor` 1,023 行）。
-   - **历史遗留未清理**：`src/main` 存在 **72 处 `@Deprecated`** API（如旧 `GlobalEventPayload.Lighting`、`BlockAnimationEngine.tick(double, World)`、`QuickStartGenerateCommand` 等）。
-   - **NullAway 覆盖率过低**：全项目 85 个 Java 包中仅 **15 个包（17.6%）** 标注了 `@NullMarked`，82.4% 代码未受 NullAway 保护；`config/spotbugs/exclude.xml` 长达 507 行，部分包级 `NP_NULL_*` 与并发告警被宽泛屏蔽。
-   - **测试与 CI 盲区**：`ui` 模块测试/主文件比仅 0.28、`video` 仅 0.33；CI 未执行 `scripts/check_lang_keys.py` 与 `pytest`（Python 分析器契约回归）。
-   - **静态上下文耦合**：`BeatBlock.getContext()` 在全仓出现 42 处静态调用，增加单元测试隔离成本。
+4. **代码可维护性与质量门禁缺口（历史快照；多项已在 M5–M7 / Phase 0 收口）**
+   - 视频导出 Range UX、`VideoExportFrameState.stageState()` 直连、异步编码队列等见完成表 **M5-1/M5-2/M5-3**（已完成）。
+   - NullAway / SpotBugs / `@Deprecated` 削减 / `check_lang_keys.py`+Python 契约测试接入 CI：见 **M7-1/M7-2/M7-3** 与当前 `.github/workflows/build.yml`。
+   - 未来产品主线见 [CREATOR_MATURITY_ROADMAP.md](CREATOR_MATURITY_ROADMAP.md)；可复现数字见 [QUALITY_BASELINE.md](QUALITY_BASELINE.md)。
 
 ---
 

@@ -8,8 +8,9 @@
 		"BeatBlock Team"
 	],
 	"contact": {
-		"homepage": "https://github.com/Theopote/beatblock",
-		"sources": "https://github.com/Theopote/beatblock"
+		"homepage": "https://github.com/Theopote/Beatblock_Mod",
+		"sources": "https://github.com/Theopote/Beatblock_Mod",
+		"issues": "https://github.com/Theopote/Beatblock_Mod/issues"
 	},
 	"license": "MIT",
 	"icon": "assets/beatblock/icon.png",

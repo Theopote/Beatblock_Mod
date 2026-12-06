@@ -883,7 +883,11 @@ public final class BeatBlockAuthoritativeWorldMutator {
 				retainedFailures = MutationReceipt.noOp();
 				retainedCompleted = MutationReceipt.noOp();
 				MutationReceipt completed = retained.requested() == 0 ? MutationReceipt.noOp() : retained;
-				return new BarrierResult(BarrierResult.WaitOutcome.OK, completed, 0);
+				// Retained failures after reclaim must not report wait OK (BB-083).
+				BarrierResult.WaitOutcome emptyWait = completed.failed() > 0
+					? BarrierResult.WaitOutcome.FAILED
+					: BarrierResult.WaitOutcome.OK;
+				return new BarrierResult(emptyWait, completed, 0);
 			}
 			BarrierResult.WaitOutcome wait = BarrierResult.WaitOutcome.OK;
 			if (!(effective.isZero() || effective.isNegative())) {

@@ -69,6 +69,23 @@ class ServerMutationBarrierTest {
 	}
 
 	@Test
+	void reclaimThenEmptyAwaitReportsFailedWhenFailuresRetained() {
+		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
+			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
+		CompletableFuture<Void> failed = new CompletableFuture<>();
+		failed.completeExceptionally(new IllegalStateException("reclaim-boom"));
+		barrier.track(failed);
+		assertEquals(0, barrier.reclaimCompleted());
+		BarrierResult result = barrier.awaitAllStrict(Duration.ZERO);
+		assertEquals(0, result.pending());
+		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome(),
+			"empty await after reclaim must not claim OK when failures were retained (BB-083)");
+		assertTrue(result.canProceed());
+		assertFalse(result.waitSucceeded());
+		assertTrue(result.completed().failed() > 0);
+	}
+
+	@Test
 	void barrierPropagatesExecutionFailure() {
 		CompletableFuture<Void> failed = new CompletableFuture<>();
 		failed.completeExceptionally(new IllegalStateException("boom"));

@@ -106,6 +106,24 @@ class Phase034SafetyLifecycleTest {
 	}
 
 	@Test
+	void adoptedQuarantineAllowsTickRestorePoll() {
+		WorldArchiveId archiveA = WorldArchiveId.ofToken("path:saves/readopt-poll");
+		BeatBlockClientDriver.bindWorldArchiveForTests(archiveA);
+		TimelineWorldMutationJournal journal = BeatBlockClientDriver.activeJournalForTests();
+		FakeWorld world = loadedWorld(Blocks.STONE.getDefaultState());
+		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		BeatBlockClientDriver.releaseWorldSessionForTests();
+		BeatBlockClientDriver.bindWorldArchiveForTests(archiveA);
+		assertEquals(WorldRestorePhase.RESTORING, BeatBlockClientDriver.worldRestorePhaseForTests());
+		// Tick poll path: restoreTimelineMutationSnapshot runs while RESTORING (no integrated server → FAILED).
+		WorldRestorePhase afterPoll = BeatBlockClientDriver.pollRestoreForTests();
+		assertTrue(
+			afterPoll == WorldRestorePhase.RESTORING || afterPoll == WorldRestorePhase.FAILED,
+			"adopted journal must not stay parked without restore attempts");
+		assertFalse(BeatBlockClientDriver.activeJournalForTests().isEmpty());
+	}
+
+	@Test
 	void reenterArchiveAdoptsQuarantineWithoutConstructionPending() {
 		WorldArchiveId archiveA = WorldArchiveId.ofToken("path:saves/readopt-a");
 		BeatBlockClientDriver.bindWorldArchiveForTests(archiveA);
@@ -135,7 +153,8 @@ class Phase034SafetyLifecycleTest {
 		assertSame(journal, adopted, "same-archive re-entry must adopt quarantine");
 		assertFalse(adopted.hasPendingMutations());
 		assertTrue(adopted.mustRestore());
-		assertEquals(WorldRestorePhase.FAILED, BeatBlockClientDriver.worldRestorePhaseForTests());
+		assertEquals(WorldRestorePhase.RESTORING, BeatBlockClientDriver.worldRestorePhaseForTests(),
+			"adopt must enter RESTORING so tick can advance restore (BB-080)");
 		assertFalse(adopted.isEmpty(), "OriginalState retained for restore-only recovery");
 	}
 

@@ -101,7 +101,7 @@ public final class BuildLayerWorldStore {
 		long now = System.currentTimeMillis();
 		long previousRetryAtMs = lastLayerRetryAtMs.get();
 		if (manager.needsLayerWorldRetry()
-			&& !BeatBlockClientDriver.blocksPerformanceMutationRetryForTests()
+			&& !BeatBlockClientDriver.blocksPerformanceMutationRetry()
 			&& now - previousRetryAtMs >= LAYER_RETRY_INTERVAL_MS
 			&& lastLayerRetryAtMs.compareAndSet(previousRetryAtMs, now)) {
 			manager.retryLayerWorldMutations(client.world);
@@ -125,12 +125,12 @@ public final class BuildLayerWorldStore {
 			if (manager.captureHiddenLayerStatesForChunk(world, chunk.getPos().x, chunk.getPos().z)) {
 				markDirty();
 			}
-			// Global restore owns world mutation retries — do not re-hide during RESTORING/FAILED (BB-072).
-			if (!BeatBlockClientDriver.blocksPerformanceMutationRetryForTests()) {
+			// Global restore owns the world — do not re-hide / retry construction during RESTORING/FAILED (BB-079).
+			if (!BeatBlockClientDriver.blocksPerformanceMutationRetry()) {
 				manager.retryLayerWorldMutations(world);
 				lastLayerRetryAtMs.set(System.currentTimeMillis());
+				manager.applyPersistedWorldStateForChunk(world, chunk.getPos().x, chunk.getPos().z);
 			}
-			manager.applyPersistedWorldStateForChunk(world, chunk.getPos().x, chunk.getPos().z);
 		}
 	}
 
