@@ -78,7 +78,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-latest, macos-14]
+        # macos-14 maps to unsupported macos-14-arm64-us-default and cancels the
+        # whole workflow; GitHub-hosted public runners now expose macos-15+.
+        os: [ubuntu-24.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - name: checkout repository
