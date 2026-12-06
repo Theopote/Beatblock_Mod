@@ -112,7 +112,9 @@ class TimelineAudioFeatureFillSupportTest {
 		assertNotNull(key);
 		for (int i = 0; i < 50; i++) {
 			assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(key));
-			assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByIdOrKey(asset.getId(), "missing-key"));
+			assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByIdOrKey(asset.getId(), null));
+			assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByIdOrKey(asset.getId(), key));
+			assertNull(TimelineAudioFeatureFillSupport.findAssetByIdOrKey(asset.getId(), "missing-key"));
 		}
 	}
 
@@ -210,28 +212,50 @@ class TimelineAudioFeatureFillSupportTest {
 	@Test
 	void projectRelativeAudioPathResolvesCorrectly() throws Exception {
 		Path project = Files.createDirectory(temp.resolve("proj"));
-		Path audio = Files.write(project.resolve("song.wav"), new byte[]{1});
-		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
-		assertNotNull(asset);
-		String key = TimelineAudioFeatureFillSupport.normalizeAudioPath(project.resolve("song.wav").toString());
-		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(key));
+		Files.write(project.resolve("song.wav"), new byte[]{1});
+		Timeline timeline = Timeline.createDefault();
+		timeline.setMetadata("audioPath", "song.wav");
+		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, project);
+
+		String assetId = String.valueOf(timeline.getMetadata("audioAssetId"));
+		assertNotNull(AudioAssetManager.getInstance().findById(assetId));
+		AudioAsset bound = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(
+			assetId, TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline));
+		assertNotNull(bound);
+		assertTrue(bound.getPath().toAbsolutePath().normalize().startsWith(project.toAbsolutePath().normalize()));
+
+		timeline.setMetadata("audioPath", "../escape.wav");
+		timeline.setMetadata("audioAssetId", assetId);
+		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, project);
+		assertNull(timeline.getMetadata("audioAssetId"), "path outside project root must not bind");
 	}
 
 	@Test
 	void projectReloadRebuildsRuntimeAssetBinding() throws Exception {
-		Path audio = Files.write(temp.resolve("reload.wav"), new byte[]{1});
-		AudioAsset first = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		Path project = Files.createDirectory(temp.resolve("reload-proj"));
+		Path audio = Files.write(project.resolve("reload.wav"), new byte[]{1});
+		AudioAsset first = AudioAssetManager.getInstance().addFromEmbeddedPath(audio.toString(), project);
 		assertNotNull(first);
 		String staleId = first.getId();
 		Timeline timeline = Timeline.createDefault();
-		TimelineAudioBindingSupport.bindMainAudio(timeline, first, audio.toString(), "clip-1", false);
+		timeline.setMetadata("audioPath", "reload.wav");
+		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, project);
 		assertEquals(staleId, String.valueOf(timeline.getMetadata("audioAssetId")));
 
 		AudioAssetManager.getInstance().remove(staleId);
 		assertNull(AudioAssetManager.getInstance().findById(staleId));
-		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline);
+		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, project);
 		String rebuiltId = String.valueOf(timeline.getMetadata("audioAssetId"));
 		assertNotEquals(staleId, rebuiltId);
 		assertNotNull(AudioAssetManager.getInstance().findById(rebuiltId));
+	}
+
+	@Test
+	void unverifiedPathDoesNotAcceptAssetIdAlone() throws Exception {
+		Path audio = Files.write(temp.resolve("known.wav"), new byte[]{1});
+		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		assertNotNull(asset);
+		assertNull(TimelineAudioBindingSupport.resolveBoundAsset(asset.getId(), "unregistered-new-path.wav"));
+		assertSame(asset, TimelineAudioBindingSupport.resolveBoundAsset(asset.getId(), null));
 	}
 }

@@ -91,7 +91,11 @@ class BlockControlExecutorTest {
 
 	@Test
 	void applyMutationsIgnoresNullWorld() {
-		executor.applyMutations(null, List.of());
-		assertTrue(true);
+		var receipt = executor.applyMutations(null, List.of(
+			new BlockControlExecutor.BlockMutation(
+				new BlockPos(0, 64, 0),
+				net.minecraft.block.Blocks.STONE.getDefaultState(),
+				net.minecraft.block.Blocks.AIR.getDefaultState())));
+		assertEquals(com.beatblock.client.MutationOutcome.NO_OP, receipt.outcome());
 	}
 }

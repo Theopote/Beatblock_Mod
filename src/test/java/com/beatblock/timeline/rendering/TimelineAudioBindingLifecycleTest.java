@@ -133,23 +133,37 @@ class TimelineAudioBindingLifecycleTest {
 		ProjectSessionState.get().markNewProject("proj-A");
 
 		TimelineDenseFeatureApplier applier = new TimelineDenseFeatureApplier();
-		long gen = applier.currentAnalysisGenerationForTests() + 1;
-		// Force generation match then switch project before apply.
-		applier.enqueuePendingForTests(asset, feature, "proj-A", gen);
-		// Bump generation to the enqueued value by aligning:
-		while (applier.currentAnalysisGenerationForTests() < gen) {
-			applier.invalidateAsset("noop");
-		}
-		// Re-enqueue with exact current generation under old project id.
 		long current = applier.currentAnalysisGenerationForTests();
 		applier.enqueuePendingForTests(asset, feature, "proj-A", current);
 
 		ProjectSessionState.get().markNewProject("proj-B");
 		BeatBlockContext context = BeatBlockContext.builder().timeline(timeline).build();
 		applier.applyPendingUpdates(context, timeline);
-		// No engine → applyDenseFeatureData returns early when engine null, but project id mismatch
-		// already drops the payload key lookup (proj-B|id vs proj-A|id).
-		assertTrue(true);
+		assertNull(asset.getFeatureTimeline(), "project switch must not leave stale pending apply on the asset");
+
+		boolean committed = applier.commitAnalyzedIfCurrent(asset, feature, "proj-A", asset.getId(), current);
+		assertTrue(!committed, "old project identity must not write featureTimeline");
+		assertNull(asset.getFeatureTimeline());
+		applier.shutdown();
+	}
+
+	@Test
+	void staleGenerationCannotWriteFeatureTimeline() throws Exception {
+		Path audio = Files.write(temp.resolve("token.wav"), new byte[]{1});
+		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		assertNotNull(asset);
+		AudioFeatureTimeline feature = new AudioFeatureTimeline(
+			1.0, java.util.List.of(), java.util.List.of(), java.util.List.of(), null, 120f, null);
+		ProjectSessionState.get().markNewProject("proj-token");
+		TimelineDenseFeatureApplier applier = new TimelineDenseFeatureApplier();
+		long stale = applier.currentAnalysisGenerationForTests();
+		applier.invalidateAsset(asset.getId());
+		assertTrue(applier.currentAnalysisGenerationForTests() > stale);
+		assertTrue(!applier.commitAnalyzedIfCurrent(asset, feature, "proj-token", asset.getId(), stale));
+		assertNull(asset.getFeatureTimeline());
+		long fresh = applier.currentAnalysisGenerationForTests();
+		assertTrue(applier.commitAnalyzedIfCurrent(asset, feature, "proj-token", asset.getId(), fresh));
+		assertNotNull(asset.getFeatureTimeline());
 		applier.shutdown();
 	}
 

@@ -160,9 +160,44 @@ public final class AudioAssetManager {
 			LOGGER.warn("BeatBlock AudioAssetManager: 路径策略拒绝: {} reason={}", pathStr, ex.toString());
 			return null;
 		}
-		AudioAsset asset = new AudioAsset(path);
+		return registerNewAsset(normalized, path);
+	}
+
+	/**
+	 * Register an asset that must resolve under the owning project directory
+	 * ({@link AudioPathPolicy#resolveEmbedded}). Does not grant explicit-import privileges.
+	 */
+	public @Nullable AudioAsset addFromEmbeddedPath(@Nullable String pathStr, @Nullable Path projectRoot) {
+		if (pathStr == null || pathStr.isEmpty() || projectRoot == null) return null;
+		Path path;
+		try {
+			path = AudioPathPolicy.resolveEmbedded(pathStr, projectRoot);
+		} catch (Exception ex) {
+			LOGGER.warn("BeatBlock AudioAssetManager: 工程内嵌路径拒绝: {} root={} reason={}",
+				pathStr, projectRoot, ex.toString());
+			return null;
+		}
+		if (!AudioAssetPathNormalizer.isSupportedAudioFile(path)) {
+			LOGGER.warn("BeatBlock AudioAssetManager: 不支持的音频格式: {}", path);
+			return null;
+		}
+		Path lexical = AudioAssetPathNormalizer.normalizeAudioPath(pathStr);
+		return registerNewAsset(lexical != null ? lexical : path, path);
+	}
+
+	private AudioAsset registerNewAsset(@Nullable Path lexicalPath, Path realPath) {
+		AudioAsset existing = findByPathKey(pathKeyOf(realPath));
+		if (existing != null) return existing;
+		if (lexicalPath != null) {
+			existing = findByPathKey(pathKeyOf(lexicalPath));
+			if (existing != null) {
+				registerAssetPathKeys(existing, lexicalPath, realPath);
+				return existing;
+			}
+		}
+		AudioAsset asset = new AudioAsset(realPath);
 		assets.add(asset);
-		registerAssetPathKeys(asset, normalized, path);
+		registerAssetPathKeys(asset, lexicalPath, realPath);
 		return asset;
 	}
 

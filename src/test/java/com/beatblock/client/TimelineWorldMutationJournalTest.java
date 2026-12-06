@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+
 class TimelineWorldMutationJournalTest {
 
 	private static final RegistryKey<World> DIMENSION =
@@ -230,6 +231,43 @@ class TimelineWorldMutationJournalTest {
 	}
 
 	@Test
+	void unloadedChunkProducesDeferredReceipt() {
+		world.states.put(POS, Blocks.STONE.getDefaultState());
+		MutationReceipt receipt = journal.applyWithReceipt(
+			world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		assertEquals(MutationOutcome.DEFERRED, receipt.outcome());
+		assertEquals(1, receipt.requested());
+		assertEquals(0, receipt.applied());
+		assertEquals(1, receipt.deferred());
+		assertEquals(0, receipt.failed());
+	}
+
+	@Test
+	void alreadySatisfiedMutationDoesNotCountAsFailure() {
+		world.states.put(POS, Blocks.GOLD_BLOCK.getDefaultState());
+		world.loaded.add(POS);
+		MutationReceipt receipt = journal.applyWithReceipt(
+			world, List.of(mutation(Blocks.STONE.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		assertEquals(MutationOutcome.APPLIED, receipt.outcome());
+		assertEquals(1, receipt.alreadySatisfied());
+		assertEquals(0, receipt.applied());
+		assertEquals(0, receipt.failed());
+		assertTrue(receipt.isStrictSuccess());
+	}
+
+	@Test
+	void rejectedBlockWriteProducesFailedReceipt() {
+		world.states.put(POS, Blocks.STONE.getDefaultState());
+		world.loaded.add(POS);
+		world.failWrite = true;
+		MutationReceipt receipt = journal.applyWithReceipt(
+			world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		assertEquals(MutationOutcome.FAILED, receipt.outcome());
+		assertEquals(1, receipt.failed());
+		assertEquals(0, receipt.applied());
+	}
+
+	@Test
 	void failedPositionNbtRestoreRemainsVisibleToCompletionBarrier() {
 		world.states.put(POS, Blocks.CHEST.getDefaultState());
 		world.loaded.add(POS);
@@ -260,6 +298,7 @@ class TimelineWorldMutationJournalTest {
 		private final Map<BlockPos, NbtCompound> blockEntityNbt = new HashMap<>();
 		private final Set<BlockPos> loaded = new HashSet<>();
 		private boolean failNbtRestore;
+		private boolean failWrite;
 
 		private FakeWorld(RegistryKey<World> dimension) {
 			this.dimension = dimension;
@@ -288,6 +327,7 @@ class TimelineWorldMutationJournalTest {
 
 		@Override
 		public boolean writeBlockState(BlockPos pos, BlockState state) {
+			if (failWrite) return false;
 			states.put(pos.toImmutable(), state);
 			if (!state.isAir()) {
 				blockEntityNbt.remove(pos);

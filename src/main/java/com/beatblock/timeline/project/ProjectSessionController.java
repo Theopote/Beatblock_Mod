@@ -13,6 +13,7 @@ import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.WaveformData;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.PresenterResult;
 import com.google.gson.JsonObject;
@@ -287,6 +288,7 @@ public final class ProjectSessionController {
 			applyLoadedIdentity(current, loaded);
 			current.setMetadata(AudioPathPolicy.PROJECT_AUDIO_ROOT_METADATA, projectRoot.toString());
 			current.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, null);
+			TimelineAudioBindingSupport.rebuildRuntimeBindings(current, projectRoot);
 			if (audioSoftFailure || referencedAudio.isBlank()) {
 				audioCommitAttempted[0] = true;
 				if (loader != null && !loader.clearAudio()) {
@@ -331,6 +333,14 @@ public final class ProjectSessionController {
 			if (restoreStarted[0] && previousDocument != null) {
 				try {
 					restoreLiveDocument(current, previousDocument);
+				} catch (RuntimeException restoreFailure) {
+					e.addSuppressed(restoreFailure);
+				}
+			}
+			Path previousProjectRoot = previousProjectRootOf(previousSessionPath, previousDocument);
+			if (previousProjectRoot != null) {
+				try {
+					TimelineAudioBindingSupport.rebuildRuntimeBindings(current, previousProjectRoot);
 				} catch (RuntimeException restoreFailure) {
 					e.addSuppressed(restoreFailure);
 				}
@@ -484,6 +494,32 @@ public final class ProjectSessionController {
 			current.setMetadata("audioPath", loaded.getAudioPath());
 		}
 		current.setMarkers(loaded.getMarkers());
+	}
+
+	private static @Nullable Path previousProjectRootOf(
+		String previousSessionPath,
+		@Nullable LiveDocumentSnapshot previousDocument
+	) {
+		if (previousDocument != null) {
+			Object rootMeta = previousDocument.metadata().get(AudioPathPolicy.PROJECT_AUDIO_ROOT_METADATA);
+			if (rootMeta != null) {
+				String raw = String.valueOf(rootMeta).trim();
+				if (!raw.isBlank()) {
+					try {
+						return Path.of(raw);
+					} catch (RuntimeException ignored) {
+						// Fall through to session path parent.
+					}
+				}
+			}
+		}
+		if (previousSessionPath == null || previousSessionPath.isBlank()) return null;
+		try {
+			Path opened = Path.of(previousSessionPath);
+			return opened.getParent();
+		} catch (RuntimeException ex) {
+			return null;
+		}
 	}
 
 	private static String stringMeta(Timeline timeline, String key) {

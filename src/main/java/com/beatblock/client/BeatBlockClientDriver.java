@@ -23,6 +23,7 @@ import net.minecraft.world.World;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
@@ -58,6 +59,8 @@ public final class BeatBlockClientDriver {
 	private final ExportPlaybackBridge exportBridge;
 	private final StagePlaybackCoordinator stagePlayback;
 	private final TimelineWorldMutationJournal timelineMutationJournal = new TimelineWorldMutationJournal();
+	private volatile WorldRestorePhase worldRestorePhase = WorldRestorePhase.IDLE;
+	private @org.jspecify.annotations.Nullable CompletableFuture<?> pendingWorldRestore;
 	private volatile TimelineActionExecutionReport lastTimelineActionExecutionReport;
 	private final Map<String, TimelineActionExecutionReport> timelineActionReportByEventId = new ConcurrentHashMap<>();
 	private static final int MAX_ACTION_REPORT_CACHE_SIZE = 4096;
@@ -89,15 +92,15 @@ public final class BeatBlockClientDriver {
 				drivingCompilePolicy = policy != null ? policy : CompilePolicy.STRICT;
 			}
 
-			@Override
-			public boolean restoreTimelineMutationSnapshot() {
-				return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
-			}
+				@Override
+				public WorldRestorePhase restoreTimelineMutationSnapshot() {
+					return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
+				}
 
-			@Override
-			public void clearGlobalVfxPresentation() {
-				BeatBlockClientDriver.this.clearGlobalVfxPresentation();
-			}
+				@Override
+				public void clearGlobalVfxPresentation() {
+					BeatBlockClientDriver.this.clearGlobalVfxPresentation();
+				}
 
 			@Override
 			public void syncStatefulGlobalVfx(
@@ -194,15 +197,15 @@ public final class BeatBlockClientDriver {
 				return stagePlayback.formalEngine();
 			}
 
-			@Override
-			public boolean restoreTimelineMutationSnapshot() {
-				return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
-			}
+				@Override
+				public WorldRestorePhase restoreTimelineMutationSnapshot() {
+					return BeatBlockClientDriver.this.restoreTimelineMutationSnapshot();
+				}
 
-			@Override
-			public void tickExportReconstruction(double timeSeconds, @org.jspecify.annotations.Nullable World world) {
-				tickBlockAnimationEngine(timeSeconds, PlaybackExecutionMode.EXPORT_RECONSTRUCTION, world);
-			}
+				@Override
+				public void tickExportReconstruction(double timeSeconds, @org.jspecify.annotations.Nullable World world) {
+					tickBlockAnimationEngine(timeSeconds, PlaybackExecutionMode.EXPORT_RECONSTRUCTION, world);
+				}
 
 			@Override
 			public void syncStageEventsFormal(double timeSeconds) {
@@ -684,21 +687,60 @@ public final class BeatBlockClientDriver {
 			: BeatBlockAuthoritativeWorldMutator.journaledSinkFor(timelineMutationJournal, executor, world);
 	}
 
-	private boolean restoreTimelineMutationSnapshot() {
-		if (timelineMutationJournal.isEmpty()) return true;
+	private WorldRestorePhase restoreTimelineMutationSnapshot() {
+		if (timelineMutationJournal.isEmpty()) {
+			worldRestorePhase = WorldRestorePhase.CONFIRMED;
+			pendingWorldRestore = null;
+			return WorldRestorePhase.CONFIRMED;
+		}
 		if (!shouldRestoreTimelineMutations()) {
 			timelineMutationJournal.discard();
-			return true;
+			worldRestorePhase = WorldRestorePhase.CONFIRMED;
+			pendingWorldRestore = null;
+			return WorldRestorePhase.CONFIRMED;
+		}
+		if (worldRestorePhase == WorldRestorePhase.FAILED) {
+			return WorldRestorePhase.FAILED;
 		}
 		if (exportBridge.isIsolated()) {
 			boolean restored = BeatBlockAuthoritativeWorldMutator.restoreJournalAndAwait(
 				timelineMutationJournal,
 				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
 			);
-			return restored;
+			// Failure retains journal recovery data and blocks reconstruct.
+			worldRestorePhase = restored ? WorldRestorePhase.CONFIRMED : WorldRestorePhase.FAILED;
+			pendingWorldRestore = null;
+			return worldRestorePhase;
 		}
-		BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
-		return true;
+		if (worldRestorePhase == WorldRestorePhase.RESTORING) {
+			CompletableFuture<?> pending = pendingWorldRestore;
+			if (pending == null) {
+				worldRestorePhase = WorldRestorePhase.FAILED;
+				return WorldRestorePhase.FAILED;
+			}
+			if (!pending.isDone()) {
+				return WorldRestorePhase.RESTORING;
+			}
+			if (pending.isCompletedExceptionally()) {
+				worldRestorePhase = WorldRestorePhase.FAILED;
+				return WorldRestorePhase.FAILED;
+			}
+			worldRestorePhase = WorldRestorePhase.CONFIRMED;
+			pendingWorldRestore = null;
+			return WorldRestorePhase.CONFIRMED;
+		}
+		worldRestorePhase = WorldRestorePhase.RESTORING;
+		pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
+		if (pendingWorldRestore.isDone()) {
+			if (pendingWorldRestore.isCompletedExceptionally()) {
+				worldRestorePhase = WorldRestorePhase.FAILED;
+				return WorldRestorePhase.FAILED;
+			}
+			worldRestorePhase = WorldRestorePhase.CONFIRMED;
+			pendingWorldRestore = null;
+			return WorldRestorePhase.CONFIRMED;
+		}
+		return WorldRestorePhase.RESTORING;
 	}
 
 	private boolean shouldRestoreTimelineMutations() {

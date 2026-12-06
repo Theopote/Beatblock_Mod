@@ -33,7 +33,8 @@ public final class TimelineDenseFeatureApplier {
 	});
 	private volatile boolean denseFeatureExecutorShutdown;
 	private final ConcurrentMap<String, DenseApplyPayload> pendingDenseApplies = new ConcurrentHashMap<>();
-	private final ConcurrentMap<String, Boolean> denseAnalysisInFlight = new ConcurrentHashMap<>();
+	/** In-flight analysis generation tokens; old tasks must not clear newer entries. */
+	private final ConcurrentMap<String, Long> denseAnalysisInFlight = new ConcurrentHashMap<>();
 	private final ConcurrentMap<String, Long> denseAnalysisFailureUntilMs = new ConcurrentHashMap<>();
 	private final AtomicLong analysisGeneration = new AtomicLong();
 	private String lastAutoAppliedBeatmapSignature;
@@ -132,8 +133,8 @@ public final class TimelineDenseFeatureApplier {
 
 		Path audioPath = asset.getPath();
 		if (audioPath == null) return;
-		if (denseAnalysisInFlight.putIfAbsent(key, Boolean.TRUE) != null) return;
 		long generation = analysisGeneration.incrementAndGet();
+		if (denseAnalysisInFlight.putIfAbsent(key, generation) != null) return;
 
 		denseFeatureExecutor.submit(() -> {
 			try {
@@ -145,17 +146,41 @@ public final class TimelineDenseFeatureApplier {
 						audioPath, DENSE_FAILURE_COOLDOWN_MS);
 					return;
 				}
-				asset.setFeatureTimeline(analyzed);
-				denseAnalysisFailureUntilMs.remove(key);
-				pendingDenseApplies.put(key, new DenseApplyPayload(
-					asset, analyzed, projectId, assetId, generation, System.currentTimeMillis()));
+				commitAnalyzedIfCurrent(asset, analyzed, projectId, assetId, generation);
 			} catch (Exception e) {
 				denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
 				LOGGER.warn("BeatBlock Timeline: dense feature enrichment failed path={} reason={}", audioPath, e.toString());
 			} finally {
-				denseAnalysisInFlight.remove(key);
+				denseAnalysisInFlight.remove(key, generation);
 			}
 		});
+	}
+
+	/**
+	 * Persist analyzed features onto the asset and enqueue timeline apply only when the
+	 * task generation / project / asset identity still match.
+	 *
+	 * @return true when the asset was updated
+	 */
+	boolean commitAnalyzedIfCurrent(
+		@Nullable AudioAsset asset,
+		@Nullable AudioFeatureTimeline analyzed,
+		@Nullable String projectId,
+		@Nullable String assetId,
+		long generation
+	) {
+		if (asset == null || analyzed == null || assetId == null || assetId.isBlank()) return false;
+		if (generation != analysisGeneration.get()) return false;
+		if (!Objects.equals(ProjectSessionState.get().projectId(), projectId != null ? projectId : "")) {
+			return false;
+		}
+		if (!Objects.equals(asset.getId(), assetId)) return false;
+		String key = analysisKey(projectId, assetId);
+		asset.setFeatureTimeline(analyzed);
+		denseAnalysisFailureUntilMs.remove(key);
+		pendingDenseApplies.put(key, new DenseApplyPayload(
+			asset, analyzed, projectId != null ? projectId : "", assetId, generation, System.currentTimeMillis()));
+		return true;
 	}
 
 	public void invalidateAsset(@Nullable String assetId) {

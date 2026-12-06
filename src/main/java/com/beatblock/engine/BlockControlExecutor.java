@@ -240,16 +240,41 @@ public final class BlockControlExecutor {
 		);
 	}
 
-	public void applyMutations(World world, List<BlockMutation> mutations) {
-		if (world == null || mutations == null || mutations.isEmpty()) return;
-		for (BlockMutation mutation : mutations) {
-			if (mutation == null || mutation.pos() == null || mutation.toState() == null) continue;
-			if (!world.isChunkLoaded(mutation.pos())) continue;
-			if (!world.getBlockState(mutation.pos()).equals(mutation.toState())) {
-				world.setBlockState(mutation.pos(), mutation.toState(), 3);
+		/**
+		 * Apply mutations and return a per-operation receipt.
+		 * Unloaded chunks count as deferred; rejected {@code setBlockState} as failed;
+		 * already-matching states as alreadySatisfied.
+		 */
+		public com.beatblock.client.MutationReceipt applyMutations(World world, List<BlockMutation> mutations) {
+			if (world == null || mutations == null || mutations.isEmpty()) {
+				return com.beatblock.client.MutationReceipt.noOp();
 			}
+			int applied = 0;
+			int alreadySatisfied = 0;
+			int deferred = 0;
+			int failed = 0;
+			for (BlockMutation mutation : mutations) {
+				if (mutation == null || mutation.pos() == null || mutation.toState() == null) {
+					failed++;
+					continue;
+				}
+				if (!world.isChunkLoaded(mutation.pos())) {
+					deferred++;
+					continue;
+				}
+				if (world.getBlockState(mutation.pos()).equals(mutation.toState())) {
+					alreadySatisfied++;
+					continue;
+				}
+				if (world.setBlockState(mutation.pos(), mutation.toState(), 3)) {
+					applied++;
+				} else {
+					failed++;
+				}
+			}
+			return com.beatblock.client.MutationReceipt.fromCounts(
+				mutations.size(), applied, alreadySatisfied, deferred, failed);
 		}
-	}
 
 	private static BlockState resolvePlacementBlockState(TimelineAnimationEvent event) {
 		if (event == null) return Blocks.DIAMOND_BLOCK.getDefaultState();

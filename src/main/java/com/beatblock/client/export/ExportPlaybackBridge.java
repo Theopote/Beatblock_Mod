@@ -5,6 +5,7 @@ import com.beatblock.client.BeatBlockAuthoritativeWorldMutator;
 import com.beatblock.client.ClientThreadGuard;
 import com.beatblock.client.PlaybackExecutionMode;
 import com.beatblock.client.PresentationStateCoordinator;
+import com.beatblock.client.WorldRestorePhase;
 import com.beatblock.client.camera.CameraRuntime;
 import com.beatblock.client.camera.TimelineCameraController;
 import com.beatblock.engine.WorldMutationSink;
@@ -58,7 +59,7 @@ public final class ExportPlaybackBridge {
 
 		PlaybackEngine playbackEngine();
 
-		boolean restoreTimelineMutationSnapshot();
+		WorldRestorePhase restoreTimelineMutationSnapshot();
 
 		void tickExportReconstruction(double timeSeconds, @Nullable World world);
 
@@ -151,13 +152,16 @@ public final class ExportPlaybackBridge {
 		if (!isolated || activeSnapshot == null) {
 			return true;
 		}
-		boolean restored = host.restoreTimelineMutationSnapshot();
+		WorldRestorePhase phase = host.restoreTimelineMutationSnapshot();
+		if (phase == WorldRestorePhase.FAILED || phase == WorldRestorePhase.RESTORING) {
+			return false;
+		}
 		var engine = host.ctx().blockAnimationEngine();
 		if (engine != null) {
 			engine.clear();
 		}
 		freeze(activeSnapshot);
-		return restored;
+		return true;
 	}
 
 	public void prepareFrame(double timeSeconds) {

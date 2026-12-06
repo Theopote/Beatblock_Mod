@@ -8,6 +8,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
 import org.jspecify.annotations.Nullable;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -16,8 +17,9 @@ import java.util.Objects;
  * Bind-time helpers for timeline audio identity.
  * <p>
  * {@code AudioAsset.id} is a runtime identity. Persisted projects keep path references;
- * callers must {@link #rebuildRuntimeBindings(Timeline)} after load. Hot paths must use
- * {@link #resolveBoundAsset(String, String)} only (memory lookups, no filesystem probes).
+ * callers must {@link #rebuildRuntimeBindings(Timeline, Path)} after load once the owning
+ * project directory is known. Hot paths must use {@link #resolveBoundAsset(String, String)}
+ * only (memory lookups, no filesystem probes).
  */
 public final class TimelineAudioBindingSupport {
 
@@ -29,7 +31,10 @@ public final class TimelineAudioBindingSupport {
 	 *   <li>ID and path agree → asset</li>
 	 *   <li>ID missing/stale, path hits → path asset (caller may rewrite ID)</li>
 	 *   <li>ID and path point at different live assets → {@code null} (reject conflict)</li>
-	 *   <li>Only ID → asset; only path → path asset</li>
+	 *   <li>Only ID (no path key) → asset</li>
+	 *   <li>Only path → path asset</li>
+	 *   <li>Valid ID + non-blank path that matches no known asset → {@code null}
+	 *       (unverified new path; do not accept ID alone)</li>
 	 * </ul>
 	 */
 	public static @Nullable AudioAsset resolveBoundAsset(@Nullable String assetId, @Nullable String audioKey) {
@@ -37,9 +42,13 @@ public final class TimelineAudioBindingSupport {
 		if (assetId != null && !assetId.isBlank()) {
 			byId = AudioAssetManager.getInstance().findById(assetId);
 		}
-		AudioAsset byKey = TimelineAudioFeatureFillSupport.findAssetByAudioKey(audioKey);
+		boolean hasPathKey = audioKey != null && !audioKey.isBlank();
+		AudioAsset byKey = hasPathKey ? TimelineAudioFeatureFillSupport.findAssetByAudioKey(audioKey) : null;
 		if (byId != null && byKey != null) {
 			return Objects.equals(byId.getId(), byKey.getId()) ? byId : null;
+		}
+		if (byId != null && hasPathKey && byKey == null) {
+			return null;
 		}
 		if (byId != null) return byId;
 		return byKey;
@@ -122,8 +131,8 @@ public final class TimelineAudioBindingSupport {
 			|| "true".equalsIgnoreCase(String.valueOf(explicitObj));
 
 		AudioAsset asset = resolveBoundAsset(assetId, key);
-		if (asset == null && path != null) {
-			asset = ensureAssetForPath(path);
+		if (asset == null && path != null && explicit) {
+			asset = ensureAssetForExplicitPath(path);
 		}
 		timeline.setMetadata("audioRootClipId", clipId);
 		timeline.setMetadata("awaitingAnalyzedBeatmap", null);
@@ -144,15 +153,20 @@ public final class TimelineAudioBindingSupport {
 	}
 
 	/**
-	 * After project load: rebuild runtime asset IDs and path aliases from persisted paths.
+	 * After project load: rebuild runtime asset IDs and path aliases from persisted paths
+	 * using the owning project directory and {@link AudioPathPolicy#resolveEmbedded}.
 	 * Does not restore explicit-import privileges from disk.
 	 */
-	public static void rebuildRuntimeBindings(@Nullable Timeline timeline) {
+	public static void rebuildRuntimeBindings(@Nullable Timeline timeline, @Nullable Path projectRoot) {
 		if (timeline == null) return;
+		if (projectRoot == null) {
+			clearRuntimeAssetIds(timeline);
+			return;
+		}
 		Object mainPathObj = timeline.getMetadata("audioPath");
 		String mainPath = mainPathObj != null ? String.valueOf(mainPathObj) : null;
 		if (mainPath != null && !mainPath.isBlank()) {
-			AudioAsset main = ensureAssetForPath(mainPath);
+			AudioAsset main = ensureAssetForEmbeddedPath(mainPath, projectRoot);
 			if (main != null) {
 				Object rootClip = timeline.getMetadata("audioRootClipId");
 				String rootClipId = rootClip != null ? String.valueOf(rootClip) : null;
@@ -177,7 +191,7 @@ public final class TimelineAudioBindingSupport {
 				continue;
 			}
 			String path = String.valueOf(pathObj);
-			AudioAsset asset = ensureAssetForPath(path);
+			AudioAsset asset = ensureAssetForEmbeddedPath(path, projectRoot);
 			if (asset != null) {
 				bindClipAudio(timeline, clipId, asset, path, false);
 			} else {
@@ -217,6 +231,19 @@ public final class TimelineAudioBindingSupport {
 		return prefixes;
 	}
 
+	private static void clearRuntimeAssetIds(@Nullable Timeline timeline) {
+		if (timeline == null) return;
+		timeline.setMetadata("audioAssetId", null);
+		timeline.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, null);
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null) return;
+		for (Clip clip : audioTrack.getClips()) {
+			if (clip == null) continue;
+			timeline.setMetadata("clipAudioAssetId_" + clip.getId(), null);
+			timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), null);
+		}
+	}
+
 	private static void registerAliases(@Nullable AudioAsset asset, @Nullable String rawPath) {
 		if (asset == null || rawPath == null || rawPath.isBlank()) return;
 		String normalized = TimelineAudioFeatureFillSupport.normalizeAudioPath(rawPath);
@@ -225,11 +252,39 @@ public final class TimelineAudioBindingSupport {
 		}
 	}
 
-	private static @Nullable AudioAsset ensureAssetForPath(@Nullable String rawPath) {
+	/** Explicit user import path (edit-time); may live outside the project. */
+	private static @Nullable AudioAsset ensureAssetForExplicitPath(@Nullable String rawPath) {
 		if (rawPath == null || rawPath.isBlank()) return null;
 		String key = TimelineAudioFeatureFillSupport.normalizeAudioPath(rawPath);
 		AudioAsset existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(key);
 		if (existing != null) return existing;
 		return AudioAssetManager.getInstance().addFromPath(rawPath);
+	}
+
+	/** Project-load path: must pass {@link AudioPathPolicy#resolveEmbedded}. */
+	private static @Nullable AudioAsset ensureAssetForEmbeddedPath(
+		@Nullable String rawPath,
+		@Nullable Path projectRoot
+	) {
+		if (rawPath == null || rawPath.isBlank() || projectRoot == null) return null;
+		try {
+			Path resolved = AudioPathPolicy.resolveEmbedded(rawPath, projectRoot);
+			String resolvedKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(resolved.toString());
+			AudioAsset existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(resolvedKey);
+			if (existing != null) {
+				registerAliases(existing, rawPath);
+				return existing;
+			}
+			String rawKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(rawPath);
+			existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(rawKey);
+			if (existing != null) {
+				registerAliases(existing, rawPath);
+				registerAliases(existing, resolved.toString());
+				return existing;
+			}
+			return AudioAssetManager.getInstance().addFromEmbeddedPath(rawPath, projectRoot);
+		} catch (Exception ex) {
+			return null;
+		}
 	}
 }

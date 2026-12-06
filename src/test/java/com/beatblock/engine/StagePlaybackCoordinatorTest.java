@@ -1,6 +1,7 @@
 package com.beatblock.engine;
 
 import com.beatblock.client.StagePlaybackCoordinator;
+import com.beatblock.client.WorldRestorePhase;
 import com.beatblock.engine.influence.InfluenceFrame;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
@@ -23,7 +24,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StagePlaybackCoordinatorTest {
 
@@ -65,7 +70,64 @@ class StagePlaybackCoordinatorTest {
 		assertEquals(Blocks.STONE.getDefaultState(), world.get(ordered.get(6)));
 	}
 
-	private static final class TestHost implements StagePlaybackCoordinator.Host {
+	@Test
+	void reconstructionWaitsForRestoreCompletion() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		Map<BlockPos, BlockState> world = new HashMap<>();
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.RESTORING);
+		AtomicInteger clearCalls = new AtomicInteger();
+		GatedHost host = new GatedHost(engine, world, List.of(), phase, clearCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(TimelineCompiler.compile(Timeline.createDefault(), engine, null));
+		coordinator.formalEngine().load(coordinator.formalProgram());
+
+		coordinator.reconstructFormalAt(1.0);
+		assertEquals(0, clearCalls.get(), "must not clear/reconstruct while restore is pending");
+
+		phase.set(WorldRestorePhase.CONFIRMED);
+		coordinator.reconstructFormalAt(1.0);
+		assertTrue(clearCalls.get() >= 1, "reconstruct proceeds after restore confirmed");
+	}
+
+	@Test
+	void failedRestorePreventsReconstruction() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.FAILED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		GatedHost host = new GatedHost(engine, new HashMap<>(), List.of(), phase, clearCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.reconstructFormalAt(2.0);
+		assertEquals(0, clearCalls.get());
+	}
+
+	private static final class GatedHost extends TestHost {
+		private final AtomicReference<WorldRestorePhase> phase;
+		private final AtomicInteger clearCalls;
+
+		private GatedHost(
+			BlockAnimationEngine engine,
+			Map<BlockPos, BlockState> world,
+			List<BlockPos> blocks,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls
+		) {
+			super(engine, world, blocks);
+			this.phase = phase;
+			this.clearCalls = clearCalls;
+		}
+
+		@Override
+		public WorldRestorePhase restoreTimelineMutationSnapshot() {
+			return phase.get();
+		}
+
+		@Override
+		public void clearGlobalVfxPresentation() {
+			clearCalls.incrementAndGet();
+		}
+	}
+
+	private static class TestHost implements StagePlaybackCoordinator.Host {
 		private final BeatBlockContext context;
 		private final Map<BlockPos, BlockState> world;
 		private final List<BlockPos> blocks;
@@ -95,8 +157,8 @@ class StagePlaybackCoordinatorTest {
 		public void setDrivingCompilePolicy(CompilePolicy policy) {}
 
 		@Override
-		public boolean restoreTimelineMutationSnapshot() {
-			return true;
+		public WorldRestorePhase restoreTimelineMutationSnapshot() {
+			return WorldRestorePhase.CONFIRMED;
 		}
 
 		@Override

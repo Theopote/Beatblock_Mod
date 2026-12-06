@@ -52,37 +52,62 @@ public final class TimelineWorldMutationJournal {
 	private final Set<Key> restoreRequested = new LinkedHashSet<>();
 	private boolean restoring;
 
+	private enum ApplyOneResult {
+		APPLIED,
+		ALREADY_SATISFIED,
+		DEFERRED,
+		FAILED
+	}
+
+	/** @return number of newly applied mutations (excludes deferred / already-satisfied). */
 	public synchronized int apply(WorldAccess world, List<BlockControlExecutor.BlockMutation> mutations) {
-		if (world == null || mutations == null || mutations.isEmpty()) return 0;
+		return applyWithReceipt(world, mutations).applied();
+	}
+
+	public synchronized MutationReceipt applyWithReceipt(
+		WorldAccess world,
+		List<BlockControlExecutor.BlockMutation> mutations
+	) {
+		if (world == null || mutations == null || mutations.isEmpty()) {
+			return MutationReceipt.noOp();
+		}
 		if (restoring) {
 			restoreLoaded(world);
 		}
 		int applied = 0;
+		int alreadySatisfied = 0;
+		int deferred = 0;
+		int failed = 0;
 		for (BlockControlExecutor.BlockMutation mutation : mutations) {
-			if (applyOne(world, mutation)) {
-				applied++;
+			switch (applyOne(world, mutation)) {
+				case APPLIED -> applied++;
+				case ALREADY_SATISFIED -> alreadySatisfied++;
+				case DEFERRED -> deferred++;
+				case FAILED -> failed++;
 			}
 		}
-		return applied;
+		return MutationReceipt.fromCounts(mutations.size(), applied, alreadySatisfied, deferred, failed);
 	}
 
-	private boolean applyOne(WorldAccess world, BlockControlExecutor.BlockMutation mutation) {
-		if (mutation == null || mutation.pos() == null || mutation.toState() == null) return false;
+	private ApplyOneResult applyOne(WorldAccess world, BlockControlExecutor.BlockMutation mutation) {
+		if (mutation == null || mutation.pos() == null || mutation.toState() == null) {
+			return ApplyOneResult.FAILED;
+		}
 		BlockPos pos = mutation.pos().toImmutable();
 		Key key = new Key(world.dimension(), pos);
 		if (!world.isChunkLoaded(pos)) {
 			pending.put(key, new BlockControlExecutor.BlockMutation(pos, mutation.fromState(), mutation.toState()));
-			return false;
+			return ApplyOneResult.DEFERRED;
 		}
 		if (restoring && entries.containsKey(key)) {
-			return false;
+			return ApplyOneResult.FAILED;
 		}
 		restoreRequested.remove(key);
 		BlockState current = world.getBlockState(pos);
 		Entry existing = entries.get(key);
 		if (current.equals(mutation.toState())) {
 			pending.remove(key);
-			return false;
+			return ApplyOneResult.ALREADY_SATISFIED;
 		}
 		Entry entry = existing != null
 			? existing
@@ -90,10 +115,10 @@ public final class TimelineWorldMutationJournal {
 		entries.put(key, entry);
 		if (!world.writeBlockState(pos, mutation.toState())) {
 			pending.put(key, new BlockControlExecutor.BlockMutation(pos, current, mutation.toState()));
-			return false;
+			return ApplyOneResult.FAILED;
 		}
 		pending.remove(key);
-		return true;
+		return ApplyOneResult.APPLIED;
 	}
 
 	public synchronized int retry(WorldAccess world) {
@@ -112,7 +137,7 @@ public final class TimelineWorldMutationJournal {
 		}
 		int applied = 0;
 		for (BlockControlExecutor.BlockMutation mutation : due) {
-			if (applyOne(world, mutation)) {
+			if (applyOne(world, mutation) == ApplyOneResult.APPLIED) {
 				applied++;
 			}
 		}

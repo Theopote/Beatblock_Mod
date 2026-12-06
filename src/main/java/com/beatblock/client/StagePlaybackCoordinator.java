@@ -37,7 +37,12 @@ public final class StagePlaybackCoordinator {
 
 		void setDrivingCompilePolicy(CompilePolicy policy);
 
-		boolean restoreTimelineMutationSnapshot();
+		/**
+		 * Request or continue world restore before reconstruct.
+		 * {@link WorldRestorePhase#CONFIRMED} / {@link WorldRestorePhase#IDLE} → safe to reconstruct.
+		 * {@link WorldRestorePhase#RESTORING} → wait; {@link WorldRestorePhase#FAILED} → block reconstruct.
+		 */
+		WorldRestorePhase restoreTimelineMutationSnapshot();
 
 		void clearGlobalVfxPresentation();
 
@@ -157,7 +162,10 @@ public final class StagePlaybackCoordinator {
 
 	public void reconstructFormalAt(double currentTime) {
 		var engine = host.ctx().blockAnimationEngine();
-		host.restoreTimelineMutationSnapshot();
+		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+		if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
+			return;
+		}
 		if (engine != null) {
 			engine.clear();
 			var buildSequencer = engine.getBuildSequencer();
@@ -251,7 +259,10 @@ public final class StagePlaybackCoordinator {
 		boolean rewinding = loopOrSeekReconstruct
 			|| currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
 		if (rewinding) {
-			host.restoreTimelineMutationSnapshot();
+			WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+			if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
+				return;
+			}
 			engine.clear();
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
