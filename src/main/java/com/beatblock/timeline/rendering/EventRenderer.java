@@ -311,8 +311,10 @@ public final class EventRenderer {
 
 		int badgeColor = switch (report.status()) {
 			case "APPLIED" -> STATUS_APPLIED_COLOR;
+			case "SUBMITTED" -> STATUS_ANIMATE_COLOR;
+			case "UNSUPPORTED", "FAILED", "CANCELLED" -> STATUS_SKIPPED_COLOR;
 			case "SKIPPED" -> STATUS_SKIPPED_COLOR;
-			case "ANIMATE" -> STATUS_ANIMATE_COLOR;
+			case "ANIMATE", "BUILD", "PREVIEW" -> STATUS_ANIMATE_COLOR;
 			default -> STATUS_UNKNOWN_COLOR;
 		};
 

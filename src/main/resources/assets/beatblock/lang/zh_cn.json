@@ -2050,5 +2050,6 @@
   "beatblock.menu.shortcuts": "快捷键总览",
   "beatblock.dialog.shortcuts": "全局快捷键总览",
   "beatblock.dialog.shortcuts.hint": "在场景获得焦点时生效的全局编辑器快捷键；蓝色条目表示已自定义。",
-  "beatblock.dialog.shortcuts.customize": "前往偏好设置自定义…"
+  "beatblock.dialog.shortcuts.customize": "前往偏好设置自定义…",
+  "beatblock.world.mutation.unavailable": "权威世界施工不可用。请打开单人世界。"
 }

@@ -30,6 +30,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
@@ -802,7 +803,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		/** Completed receipt stats retained across timeouts (success + failure). */
 		private MutationReceipt retainedCompleted = MutationReceipt.noOp();
 		/** Wait-only exceptional completions observed during the last harvest. */
-		private boolean harvestedWaitOnlyFailure;
+		private final AtomicBoolean harvestedWaitOnlyFailure = new AtomicBoolean(false);
 
 		/** Wait-only track — does not contribute fabricated block operation counts. */
 		public void track(CompletableFuture<?> future) {
@@ -845,6 +846,25 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		}
 
 		/**
+		 * Playback-tick reclaim: drop completed Futures and fold stats into retained
+		 * counters without wiping retained on every call (BB-071).
+		 *
+		 * @return number of futures still pending after reclaim
+		 */
+		public int reclaimCompleted() {
+			harvestedWaitOnlyFailure.set(false);
+			MutationReceipt harvested = harvestCompletedReceipts();
+			if (harvested.requested() > 0) {
+				retainedCompleted = MutationReceipt.merge(retainedCompleted, harvested);
+			}
+			if (harvestedWaitOnlyFailure.get()) {
+				retainedFailures = MutationReceipt.merge(
+					retainedFailures, MutationReceipt.fromCounts(1, 0, 0, 0, 1));
+			}
+			return pendingCount();
+		}
+
+		/**
 		 * Wait for currently tracked futures without dropping incomplete work on timeout.
 		 * Wait outcome is separate from completed mutation counts (BB-054).
 		 */
@@ -882,13 +902,13 @@ public final class BeatBlockAuthoritativeWorldMutator {
 					wait = BarrierResult.WaitOutcome.FAILED;
 				}
 			}
-			harvestedWaitOnlyFailure = false;
+			harvestedWaitOnlyFailure.set(false);
 			MutationReceipt harvested = harvestCompletedReceipts();
 			// Fold harvested once into retainedCompleted — never double-merge into the return value.
 			if (harvested.requested() > 0) {
 				retainedCompleted = MutationReceipt.merge(retainedCompleted, harvested);
 			}
-			if (harvestedWaitOnlyFailure) {
+			if (harvestedWaitOnlyFailure.get()) {
 				retainedFailures = MutationReceipt.merge(
 					retainedFailures, MutationReceipt.fromCounts(1, 0, 0, 0, 1));
 				if (wait == BarrierResult.WaitOutcome.OK) {
@@ -943,7 +963,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 					}
 					it.remove();
 					if (future.isCompletedExceptionally()) {
-						harvestedWaitOnlyFailure = true;
+						harvestedWaitOnlyFailure.set(true);
 					}
 				}
 			}

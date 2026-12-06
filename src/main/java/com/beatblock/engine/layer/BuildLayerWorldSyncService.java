@@ -167,6 +167,10 @@ final class BuildLayerWorldSyncService {
 		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN) {
 			return true;
 		}
+		if (!com.beatblock.client.WorldMutationCapability.resolve(world).allowsAuthoritativeWrites()) {
+			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			return false;
+		}
 
 		Map<BlockPos, BlockState> captured = new LinkedHashMap<>(layer.getCapturedStates());
 		Map<BlockPos, NbtCompound> capturedNbt = new LinkedHashMap<>(layer.getCapturedBlockEntityNbt());
@@ -210,6 +214,10 @@ final class BuildLayerWorldSyncService {
 		if (layer.getState() == LayerVisibilityState.FREE_VISIBLE
 			&& !layerRestoreTasks.containsKey(layer.getId())) {
 			return true;
+		}
+		if (!com.beatblock.client.WorldMutationCapability.resolve(world).allowsAuthoritativeWrites()) {
+			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			return false;
 		}
 
 		List<BlockPos> positions = new ArrayList<>();

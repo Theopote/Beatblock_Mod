@@ -207,6 +207,11 @@ public final class ExportPlaybackBridge {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
 		if (world != null) {
+			if (!com.beatblock.client.WorldMutationCapability.resolve(world).allowsAuthoritativeWrites()) {
+				LOGGER.warn("Export frame aborted: authoritative world mutation unavailable");
+				com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+				return FramePreparationStatus.FAILED;
+			}
 			try {
 				host.tickExportReconstruction(timeSeconds, world);
 			} catch (StrictMutationFailedException ex) {
@@ -272,7 +277,14 @@ public final class ExportPlaybackBridge {
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
 		int preloadedBlocks = 0;
-		boolean authoritativeWorld = world != null;
+		boolean authoritativeWorld = world != null
+			&& com.beatblock.client.WorldMutationCapability.resolve(world).allowsAuthoritativeWrites();
+		if (world != null && !authoritativeWorld) {
+			LOGGER.warn("Export frame {} aborted: authoritative world mutation unavailable",
+				frameState.frameIndex());
+			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			return FramePreparationStatus.FAILED;
+		}
 		if (authoritativeWorld) {
 			preloadedBlocks = plan.requiredBuildBlockPositions().size();
 			ExportChunkPreloader.ensureChunksLoadedAndAwait(

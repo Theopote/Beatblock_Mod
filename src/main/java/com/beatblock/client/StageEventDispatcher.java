@@ -76,6 +76,18 @@ public final class StageEventDispatcher {
 		}
 
 		if (actionMode == TimelineAnimationActionMode.BUILD) {
+			if (!previewOnly) {
+				World buildWorld = host.clientWorld();
+				WorldMutationCapability capability = WorldMutationCapability.resolve(buildWorld);
+				if (!capability.allowsAuthoritativeWrites()) {
+					host.recordActionReport(effectiveEvent, 0, "UNSUPPORTED",
+						capability == WorldMutationCapability.DEDICATED_UNSUPPORTED
+							? "dedicated-unsupported"
+							: "authoritative-unavailable");
+					AuthoritativeConstructionGate.notifyUnsupportedOnce();
+					return;
+				}
+			}
 			var inst = compiled != null
 				? engine.getBuildSequencer().schedule(compiled, referenceBeats, bpm)
 				: engine.getBuildSequencer().schedule(effectiveEvent, referenceBeats, bpm);
@@ -91,6 +103,17 @@ public final class StageEventDispatcher {
 		}
 
 		World world = host.clientWorld();
+		if (!previewOnly) {
+			WorldMutationCapability capability = WorldMutationCapability.resolve(world);
+			if (!capability.allowsAuthoritativeWrites()) {
+				host.recordActionReport(effectiveEvent, 0, "UNSUPPORTED",
+					capability == WorldMutationCapability.DEDICATED_UNSUPPORTED
+						? "dedicated-unsupported"
+						: "authoritative-unavailable");
+				AuthoritativeConstructionGate.notifyUnsupportedOnce();
+				return;
+			}
+		}
 		if (world == null) {
 			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "no-world");
 			return;
@@ -111,10 +134,13 @@ public final class StageEventDispatcher {
 			host.recordActionReport(effectiveEvent, mutations.size(), "PREVIEW", "overlay");
 			return;
 		}
-		engine.applyControlMutations(mutations, host.worldMutationSink(world, exportIsolated.getAsBoolean()));
+		boolean export = exportIsolated.getAsBoolean();
+		engine.applyControlMutations(mutations, host.worldMutationSink(world, export));
 		String detail = plan.pendingMutations().isEmpty()
 			? "ok"
 			: "queued-unloaded-" + plan.pendingMutations().size();
-		host.recordActionReport(effectiveEvent, mutations.size(), "APPLIED", detail);
+		// Soft async path: submit only. Export/strict path upgrades via receipts (BB-073).
+		host.recordActionReport(effectiveEvent, mutations.size(),
+			export ? "APPLIED" : "SUBMITTED", detail);
 	}
 }

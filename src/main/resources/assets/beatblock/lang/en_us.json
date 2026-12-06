@@ -2050,5 +2050,6 @@
   "beatblock.menu.shortcuts": "Keyboard Shortcuts",
   "beatblock.dialog.shortcuts": "Keyboard Shortcuts",
   "beatblock.dialog.shortcuts.hint": "Global editor shortcuts active when the scene has focus. Highlighted entries are customized.",
-  "beatblock.dialog.shortcuts.customize": "Customize in Preferences..."
+  "beatblock.dialog.shortcuts.customize": "Customize in Preferences...",
+  "beatblock.world.mutation.unavailable": "Authoritative world editing unavailable. Open a singleplayer world."
 }

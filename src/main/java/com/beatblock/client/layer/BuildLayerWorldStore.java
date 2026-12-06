@@ -1,6 +1,7 @@
 package com.beatblock.client.layer;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerBindingSupport;
@@ -100,6 +101,7 @@ public final class BuildLayerWorldStore {
 		long now = System.currentTimeMillis();
 		long previousRetryAtMs = lastLayerRetryAtMs.get();
 		if (manager.needsLayerWorldRetry()
+			&& !BeatBlockClientDriver.blocksPerformanceMutationRetryForTests()
 			&& now - previousRetryAtMs >= LAYER_RETRY_INTERVAL_MS
 			&& lastLayerRetryAtMs.compareAndSet(previousRetryAtMs, now)) {
 			manager.retryLayerWorldMutations(client.world);
@@ -123,8 +125,11 @@ public final class BuildLayerWorldStore {
 			if (manager.captureHiddenLayerStatesForChunk(world, chunk.getPos().x, chunk.getPos().z)) {
 				markDirty();
 			}
-			manager.retryLayerWorldMutations(world);
-			lastLayerRetryAtMs.set(System.currentTimeMillis());
+			// Global restore owns world mutation retries — do not re-hide during RESTORING/FAILED (BB-072).
+			if (!BeatBlockClientDriver.blocksPerformanceMutationRetryForTests()) {
+				manager.retryLayerWorldMutations(world);
+				lastLayerRetryAtMs.set(System.currentTimeMillis());
+			}
 			manager.applyPersistedWorldStateForChunk(world, chunk.getPos().x, chunk.getPos().z);
 		}
 	}

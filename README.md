@@ -340,7 +340,7 @@ beatblock/
 └── docs/               # 架构与设计文档
 ```
 
-**世界方块写入：** 单机模式下，BUILD / PLACE / CLEAR 及图层隐藏/显示通过 `BeatBlockAuthoritativeWorldMutator` 在整合服务器线程上写入 `ServerWorld`，保证与存档一致。专用多人服务器尚未支持网络同步包。
+**世界方块写入：** 单人整合服是当前核心支持模式。BUILD / PLACE / CLEAR 及图层隐藏/显示经 `WorldMutationCapability` 门禁后，由 `BeatBlockAuthoritativeWorldMutator` 在整合服务器线程写入 `ServerWorld`。联机/专用服客户端会报告 `UNSUPPORTED` 并提示打开单人世界；`com.beatblock.network` 仅为未来协议脚手架，**尚未接入 Fabric 收发包**。Phase 0.3 恢复隔离仅覆盖同进程生命周期，不保证 JVM 崩溃恢复。
 
 ---
 
@@ -367,7 +367,7 @@ beatblock/
 | [docs/camera.md](docs/camera.md) | 摄像机系统 |
 | [docs/project-format.md](docs/project-format.md) | `.osc` 格式与迁移 |
 | [docs/video-export.md](docs/video-export.md) | 视频导出与帧同步 |
-| [docs/multiplayer-sync-protocol.md](docs/multiplayer-sync-protocol.md) | 1.1+ 专用多人服务器同步协议与 `WorldMutationTransport` 架构 |
+| [docs/multiplayer-sync-protocol.md](docs/multiplayer-sync-protocol.md) | 多人协议演进设计（脚手架；未接线 / 启用前阻断项见文首） |
 | [docs/OPTIMIZATION_ROADMAP.md](docs/OPTIMIZATION_ROADMAP.md) | 架构优化与重构路线图及进度看板 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南 |

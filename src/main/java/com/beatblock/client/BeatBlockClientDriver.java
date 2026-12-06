@@ -424,6 +424,8 @@ public final class BeatBlockClientDriver {
 		BeatBlockAuthoritativeWorldMutator.beginMutationSession();
 		receiptAccumulator.clear();
 		exportStrictMutationAbort = false;
+		MinecraftClient mc = MinecraftClient.getInstance();
+		AuthoritativeConstructionGate.onWorldSessionChanged(mc != null ? mc.world : null);
 		// Do not overwrite FAILED set by quarantine adopt (BB-062).
 		if (!adopted) {
 			worldRestorePhase = WorldRestorePhase.IDLE;
@@ -432,6 +434,7 @@ public final class BeatBlockClientDriver {
 	}
 
 	private void releaseWorldSession() {
+		AuthoritativeConstructionGate.onWorldSessionChanged(null);
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
 		BarrierResult barrier = mutationBarrier.awaitAllStrict(
 			BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT);
@@ -584,9 +587,25 @@ public final class BeatBlockClientDriver {
 		if (!journal.acceptsWorld(driver.worldArchiveId, driver.worldSessionId)) {
 			return;
 		}
+		// RESTORING/FAILED: restore path only — never re-apply performance pending (BB-072).
+		if (driver.blocksPerformanceMutationRetry()) {
+			return;
+		}
 		if (journal.needsRetry()) {
 			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(journal, world);
 		}
+	}
+
+	/** True while restore owns the journal — performance pending retry is forbidden (BB-072). */
+	boolean blocksPerformanceMutationRetry() {
+		return worldRestorePhase == WorldRestorePhase.RESTORING
+			|| worldRestorePhase == WorldRestorePhase.FAILED;
+	}
+
+	/** Test / BuildLayer hook: whether global restore forbids construction retry. */
+	public static boolean blocksPerformanceMutationRetryForTests() {
+		BeatBlockClientDriver driver = instance;
+		return driver != null && driver.blocksPerformanceMutationRetry();
 	}
 
 	void tick() {
@@ -604,8 +623,13 @@ public final class BeatBlockClientDriver {
 		if (worldRestorePhase == WorldRestorePhase.RESTORING
 			|| (worldRestorePhase == WorldRestorePhase.FAILED && pendingWorldRestore != null)) {
 			restoreTimelineMutationSnapshot();
+		} else if (mode != PlaybackExecutionMode.EXPORT_RECONSTRUCTION) {
+			// Ordinary playback: reclaim completed Futures so Barrier does not grow unboundedly (BB-071).
+			mutationBarrier.reclaimCompleted();
 		}
+		// RESTORING/FAILED: do not retry cancelled performance pending (BB-072).
 		if (world != null && mode != PlaybackExecutionMode.EXPORT_RECONSTRUCTION
+			&& !blocksPerformanceMutationRetry()
 			&& timelineMutationJournal.acceptsWorld(worldArchiveId, worldSessionId)
 			&& timelineMutationJournal.needsRetry()) {
 			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(timelineMutationJournal, world);
@@ -1018,6 +1042,10 @@ public final class BeatBlockClientDriver {
 		if (world == null || engine == null) {
 			return;
 		}
+		if (!previewOnly && !WorldMutationCapability.resolve(world).allowsAuthoritativeWrites()) {
+			AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			return;
+		}
 		var sequencer = engine.getBuildSequencer();
 		if (sequencer == null || sequencer.getActiveInstances().isEmpty()) {
 			return;
@@ -1038,6 +1066,9 @@ public final class BeatBlockClientDriver {
 	private WorldMutationSink worldMutationSink(World world, boolean exportIsolated) {
 		var engine = ctx().blockAnimationEngine();
 		if (engine == null || world == null) return WorldMutationSink.NO_OP;
+		if (!WorldMutationCapability.resolve(world).allowsAuthoritativeWrites()) {
+			return WorldMutationSink.NO_OP;
+		}
 		var executor = engine.getBlockControlExecutor();
 		// Export reconstruction always journals so frames can be restored (BB-045).
 		if (exportIsolated) {

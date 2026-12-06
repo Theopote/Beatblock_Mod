@@ -2,6 +2,19 @@
 
 本文档定义 BeatBlock 面向小型协作建造 / 多人观演专用服务器的权威世界同步协议与架构边界（对应路线图 **M7-4**）。
 
+> **Phase 0.4 现状（重要）：`com.beatblock.network` 是协议基础设施 / 离线单测脚手架，尚未接入 Fabric Networking，也未启用远程权威写入。**
+> 生产路径仍仅支持单人整合服（`WorldMutationCapability.INTEGRATED_LOCAL`）。在下列阻断项解决前，**禁止** `registerRemoteTransport` 或注册 C2S/S2C 接收器用于真实施工。
+
+## 启用网络前必须解决的阻断项（BB-074–078）
+
+1. **回滚不得先删后恢复**：`ServerMutationSessionHandler.restoreAndRemoveSession` 当前在恢复前 `sessions.remove`；部分失败后原始快照不可再试。必须先恢复成功再移除，或保留失败会话。
+2. **BlockEntity NBT**：会话目前只存 `BlockState` 字符串；箱子/告示牌等需复用单人 `OriginalState` + NBT 契约。
+3. **ACK 对齐 `MutationReceipt`**：部分成功不得统一 `ACCEPTED`；需 `APPLIED` / `PARTIAL` / `DEFERRED` / `CANCELLED` / `REJECTED` / `FAILED`。
+4. **空间所有权**：禁止两个活跃会话同时控制同一世界坐标（避免恢复互相覆盖）。
+5. **资源预算**：全局活跃会话数、每玩家会话数、恢复数据内存上限、空间范围授权。
+6. **编解码校验 + 握手**：坐标/维度/`BlockState` 合法性、协议版本协商、断线清理、`batchId` 防重放与会话生命周期。
+7. **完整 Fabric 接线**：`PayloadTypeRegistry`、客户端发送、服务端接收、ACK 回传；无接线不得宣称多人权威施工可用。
+
 ## 设计原则
 
 1. **单人零性能回退**：单人模式（本地集成服务端存在）继续走 `BeatBlockAuthoritativeWorldMutator` 内存调度快路径（`WorldMutationTransport.Mode.INTEGRATED_LOCAL`），零网络序列化与压缩开销。
