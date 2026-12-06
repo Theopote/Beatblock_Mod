@@ -212,7 +212,8 @@ class TimelineAudioFeatureFillSupportTest {
 	@Test
 	void projectRelativeAudioPathResolvesCorrectly() throws Exception {
 		Path project = Files.createDirectory(temp.resolve("proj"));
-		Files.write(project.resolve("song.wav"), new byte[]{1});
+		Path song = Files.write(project.resolve("song.wav"), new byte[]{1});
+		Files.write(temp.resolve("escape.wav"), new byte[]{9});
 		Timeline timeline = Timeline.createDefault();
 		timeline.setMetadata("audioPath", "song.wav");
 		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, project);
@@ -222,7 +223,7 @@ class TimelineAudioFeatureFillSupportTest {
 		AudioAsset bound = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(
 			assetId, TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline));
 		assertNotNull(bound);
-		assertTrue(bound.getPath().toAbsolutePath().normalize().startsWith(project.toAbsolutePath().normalize()));
+		assertTrue(Files.isSameFile(bound.getPath(), song), "relative song.wav must resolve inside project");
 
 		timeline.setMetadata("audioPath", "../escape.wav");
 		timeline.setMetadata("audioAssetId", assetId);
