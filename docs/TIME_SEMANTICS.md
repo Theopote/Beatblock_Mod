@@ -3,7 +3,8 @@
 Timeline time is the **sole logical time authority** for preview, formal playback, and video export.
 Authority unit: **`double` seconds**.
 
-**Phase 1.1 delivery:** `9cefd852752885eca8b40aeb81c0852004dd7684` · CI run `47668272432` (6/6).
+**Phase 1.1 delivery:** `9cefd852752885eca8b40aeb81c0852004dd7684` · CI run `47668272432` (6/6).  
+**Phase 1.2 delivery:** `7e1cbc5` · CI run [`47672611105`](https://github.com/Theopote/Beatblock_Mod/actions/runs/47672611105) (6/6).
 
 ## Domain mapping
 
