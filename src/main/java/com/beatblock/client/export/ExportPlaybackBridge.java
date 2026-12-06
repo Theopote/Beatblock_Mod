@@ -5,6 +5,7 @@ import com.beatblock.client.BeatBlockAuthoritativeWorldMutator;
 import com.beatblock.client.ClientThreadGuard;
 import com.beatblock.client.PlaybackExecutionMode;
 import com.beatblock.client.PresentationStateCoordinator;
+import com.beatblock.client.StrictMutationFailedException;
 import com.beatblock.client.WorldRestorePhase;
 import com.beatblock.client.camera.CameraRuntime;
 import com.beatblock.client.camera.TimelineCameraController;
@@ -66,6 +67,15 @@ public final class ExportPlaybackBridge {
 		void syncStageEventsFormal(double timeSeconds);
 
 		Map<String, String> lastAppliedStageLabels();
+
+		void clearMutationReceipts();
+
+		/** @return false when export must abort the current frame due to non-strict mutations */
+		boolean requireStrictMutationSuccess();
+
+		void beginExportMutationSession();
+
+		void cancelExportMutationSession();
 	}
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ExportPlaybackBridge.class);
@@ -89,6 +99,8 @@ public final class ExportPlaybackBridge {
 
 	public ExportPresentationSnapshot begin() {
 		ClientThreadGuard.assertClientThread();
+		host.beginExportMutationSession();
+		host.clearMutationReceipts();
 		double seekSeconds = host.previewTimelineTimeSeconds();
 		MinecraftClient client = MinecraftClient.getInstance();
 		World world = client != null ? client.world : null;
@@ -124,6 +136,7 @@ public final class ExportPlaybackBridge {
 
 	public void end(@Nullable ExportPresentationSnapshot snapshot) {
 		ClientThreadGuard.assertClientThread();
+		host.cancelExportMutationSession();
 		isolated = false;
 		activeSnapshot = null;
 		if (snapshot == null) {
@@ -166,11 +179,20 @@ public final class ExportPlaybackBridge {
 
 	public void prepareFrame(double timeSeconds) {
 		ClientThreadGuard.assertClientThread();
+		host.clearMutationReceipts();
 		prepareFrameCommon(timeSeconds);
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
 		if (world != null) {
-			host.tickExportReconstruction(timeSeconds, world);
+			try {
+				host.tickExportReconstruction(timeSeconds, world);
+			} catch (StrictMutationFailedException ex) {
+				LOGGER.warn("Export frame aborted: strict mutation failure {}", ex.receipt().outcome());
+				return;
+			}
+		}
+		if (!host.requireStrictMutationSuccess()) {
+			LOGGER.warn("Export frame aborted: mutation receipt gate failed");
 		}
 	}
 
@@ -206,6 +228,7 @@ public final class ExportPlaybackBridge {
 		}
 		ExportStageStateApplier.ApplyPlan plan = ExportStageStateApplier.plan(snapshot, frameState);
 		double timeSeconds = plan.timelineTimeSeconds();
+		host.clearMutationReceipts();
 		prepareFrameCommon(timeSeconds);
 		host.setCompiledPlayback(snapshot);
 		host.playbackEngine().load(snapshot);
@@ -219,7 +242,19 @@ public final class ExportPlaybackBridge {
 				plan.requiredBuildBlockPositions(),
 				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
 			);
-			host.tickExportReconstruction(timeSeconds, world);
+			try {
+				host.tickExportReconstruction(timeSeconds, world);
+			} catch (StrictMutationFailedException ex) {
+				LOGGER.warn(
+					"Export frame {} aborted: strict mutation failure {}",
+					frameState.frameIndex(),
+					ex.receipt().outcome());
+				return;
+			}
+			if (!host.requireStrictMutationSuccess()) {
+				LOGGER.warn("Export frame {} aborted: mutation receipt gate failed", frameState.frameIndex());
+				return;
+			}
 		} else {
 			host.syncStageEventsFormal(timeSeconds);
 			var engine = host.ctx().blockAnimationEngine();

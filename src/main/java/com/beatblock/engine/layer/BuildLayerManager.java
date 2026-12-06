@@ -594,6 +594,14 @@ public final class BuildLayerManager {
 		worldSyncService.discardLayerWorldMutations();
 	}
 
+	public void bindLayerWorldSession(long sessionId) {
+		worldSyncService.bindWorldSession(sessionId);
+	}
+
+	public void unbindLayerWorldSession() {
+		worldSyncService.unbindWorldSession();
+	}
+
 	// ── Internal helpers ─────────────────────────────────────────────────────
 
 	private void claimBlocks(BuildLayer layer) {

@@ -100,10 +100,14 @@ public class BeatBlockClient implements ClientModInitializer {
 			}
 		});
 		
-		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> BuildLayerWorldStore.onWorldJoined(client));
+		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
+			BeatBlockClientDriver.onWorldJoined();
+			BuildLayerWorldStore.onWorldJoined(client);
+		});
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			com.beatblock.client.camera.TimelineCameraController.getInstance().onTimelineUiClosed();
 			com.beatblock.client.camera.CameraRuntime.getInstance().endBeatBlockSession();
+			BeatBlockClientDriver.onWorldLeft();
 			BuildLayerWorldStore.onWorldLeft(client);
 		});
 		ClientChunkEvents.CHUNK_LOAD.register((world, chunk) -> {

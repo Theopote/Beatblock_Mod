@@ -56,6 +56,7 @@ public final class ProjectRuntimeResetService {
 				BeatBlock.LOGGER.debug("Skip cancelLiveDocumentPreview", error);
 			}
 		}
+		BeatBlockClientDriver.onProjectSwitch();
 		stopPlaybackSafely();
 	}
 

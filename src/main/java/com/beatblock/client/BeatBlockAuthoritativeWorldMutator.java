@@ -31,6 +31,9 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * 解析 BUILD / PLACE / CLEAR 这类需要真正持久化的世界 mutation 应该写到哪个 World、在哪个线程写。
@@ -49,6 +52,8 @@ public final class BeatBlockAuthoritativeWorldMutator {
 	public static final Duration DEFAULT_AWAIT_TIMEOUT = Duration.ofSeconds(5);
 	/** Bumped to invalidate late server-thread writes after cancel / session switch. */
 	private static final AtomicLong MUTATION_SESSION = new AtomicLong(1L);
+	private static final AtomicReference<Consumer<MutationReceipt>> RECEIPT_CONSUMER =
+		new AtomicReference<>(receipt -> {});
 
 	private BeatBlockAuthoritativeWorldMutator() {}
 
@@ -66,12 +71,23 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		return MUTATION_SESSION.incrementAndGet();
 	}
 
+	/** Install playback-scoped receipt collector (driver owns the accumulator). */
+	public static void installReceiptConsumer(@org.jspecify.annotations.Nullable Consumer<MutationReceipt> consumer) {
+		RECEIPT_CONSUMER.set(consumer != null ? consumer : receipt -> {});
+	}
+
+	static void publishReceipt(@org.jspecify.annotations.Nullable MutationReceipt receipt) {
+		if (receipt == null) return;
+		RECEIPT_CONSUMER.get().accept(receipt);
+	}
+
 	/**
 	 * 构造一个绑定到「当前权威世界」的 {@link WorldMutationSink}（异步 enqueue，不阻塞）。
+	 * Soft path: records receipts when futures complete; does not throw.
 	 */
 	public static WorldMutationSink sinkFor(BlockControlExecutor executor, World referenceWorld) {
 		if (executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
-		return mutations -> applyAuthoritative(executor, referenceWorld, mutations);
+		return mutations -> recordSoft(applyAuthoritativeAsync(executor, referenceWorld, mutations));
 	}
 
 	/**
@@ -88,7 +104,8 @@ public final class BeatBlockAuthoritativeWorldMutator {
 	) {
 		if (executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
 		Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
-		return mutations -> applyAuthoritativeAndAwait(executor, referenceWorld, mutations, effective);
+		return mutations -> requireStrict(
+			applyAuthoritativeAndAwait(executor, referenceWorld, mutations, effective));
 	}
 
 	public static WorldMutationSink journaledSinkFor(
@@ -97,7 +114,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		World referenceWorld
 	) {
 		if (journal == null || executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
-		return mutations -> applyJournaledAsync(journal, executor, referenceWorld, mutations);
+		return mutations -> recordSoft(applyJournaledAsync(journal, executor, referenceWorld, mutations));
 	}
 
 	public static WorldMutationSink awaitingJournaledSinkFor(
@@ -116,11 +133,29 @@ public final class BeatBlockAuthoritativeWorldMutator {
 	) {
 		if (journal == null || executor == null || referenceWorld == null) return WorldMutationSink.NO_OP;
 		Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
-		return mutations -> awaitReceiptStrict(
+		return mutations -> requireStrict(awaitReceiptStrict(
 			applyJournaledAsync(journal, executor, referenceWorld, mutations),
 			effective,
 			"journaled-world-mutation"
-		);
+		));
+	}
+
+	private static void recordSoft(CompletableFuture<MutationReceipt> future) {
+		if (future == null) return;
+		future.whenComplete((receipt, error) -> {
+			if (error != null) {
+				publishReceipt(MutationReceipt.fromCounts(1, 0, 0, 0, 1));
+			} else {
+				publishReceipt(receipt);
+			}
+		});
+	}
+
+	private static void requireStrict(MutationReceipt receipt) {
+		publishReceipt(receipt);
+		if (receipt != null && !receipt.isStrictSuccess()) {
+			throw new StrictMutationFailedException(receipt);
+		}
 	}
 
 	public static CompletableFuture<MutationReceipt> applyJournaledAsync(
@@ -164,10 +199,27 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		long session,
 		int requested
 	) {
+		return runIfMutationSessionCurrent(session, requested, () -> {
+			if (!journal.acceptsWorldSession(BeatBlockClientDriver.currentWorldSessionId())) {
+				return MutationReceipt.cancelled(requested);
+			}
+			return journal.applyWithReceipt(worldAccess(serverWorld), mutations);
+		});
+	}
+
+	/**
+	 * Session gate used by production write paths and deterministic cancel tests.
+	 * Captured {@code session} must still match {@link #currentMutationSession()}.
+	 */
+	static MutationReceipt runIfMutationSessionCurrent(
+		long session,
+		int requested,
+		Supplier<MutationReceipt> action
+	) {
 		if (session != currentMutationSession()) {
 			return MutationReceipt.cancelled(requested);
 		}
-		return journal.applyWithReceipt(worldAccess(serverWorld), mutations);
+		return action != null ? action.get() : MutationReceipt.cancelled(requested);
 	}
 
 	public static CompletableFuture<Void> retryJournaledAsync(
@@ -175,6 +227,10 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		World referenceWorld
 	) {
 		if (journal == null || referenceWorld == null || !journal.needsRetry()) {
+			return CompletableFuture.completedFuture(null);
+		}
+		long expectedWorldSession = BeatBlockClientDriver.currentWorldSessionId();
+		if (!journal.acceptsWorldSession(expectedWorldSession)) {
 			return CompletableFuture.completedFuture(null);
 		}
 		ServerWorld serverWorld = resolveServerWorld(referenceWorld);
@@ -185,7 +241,20 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		if (server == null) {
 			return CompletableFuture.completedFuture(null);
 		}
-		Runnable task = () -> journal.retry(worldAccess(serverWorld));
+		long mutationSession = currentMutationSession();
+		long worldSession = journal.worldSessionId();
+		Runnable task = () -> {
+			if (mutationSession != currentMutationSession()) {
+				return;
+			}
+			if (worldSession != 0L && !journal.isBoundTo(worldSession)) {
+				return;
+			}
+			if (!journal.acceptsWorldSession(BeatBlockClientDriver.currentWorldSessionId())) {
+				return;
+			}
+			journal.retry(worldAccess(serverWorld));
+		};
 		if (server.isOnThread()) {
 			task.run();
 			return CompletableFuture.completedFuture(null);
@@ -454,10 +523,10 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		long session,
 		int requested
 	) {
-		if (session != currentMutationSession()) {
-			return MutationReceipt.cancelled(requested);
-		}
-		return executor.applyMutations(serverWorld, mutations);
+		return runIfMutationSessionCurrent(
+			session,
+			requested,
+			() -> executor.applyMutations(serverWorld, mutations));
 	}
 
 	/**
@@ -585,19 +654,35 @@ public final class BeatBlockAuthoritativeWorldMutator {
 	/**
 	 * 轻量 barrier：累计多个 Future，一次性 await。
 	 * 超时后未完成任务仍留在 pending；仅移除已完成项。
+	 * {@link #trackReceipt} merges real {@link MutationReceipt}s;
+	 * {@link #track} is wait-only and never invents block-op counts.
 	 */
 	public static final class ServerMutationBarrier {
-		private final List<CompletableFuture<?>> pending =
-			Collections.synchronizedList(new ArrayList<>());
+		private enum WaitOutcome { OK, TIMEOUT, FAILED, CANCELLED }
 
+		private final List<CompletableFuture<?>> waitOnly =
+			Collections.synchronizedList(new ArrayList<>());
+		private final List<CompletableFuture<MutationReceipt>> receiptFutures =
+			Collections.synchronizedList(new ArrayList<>());
+		private MutationReceipt retainedFailures = MutationReceipt.noOp();
+
+		/** Wait-only track — does not contribute fabricated block operation counts. */
 		public void track(CompletableFuture<?> future) {
 			if (future == null) return;
-			pending.add(future);
+			waitOnly.add(future);
+		}
+
+		/** Track a mutation receipt future for merge into {@link #awaitAllStrict}. */
+		public void trackReceipt(CompletableFuture<MutationReceipt> future) {
+			if (future == null) return;
+			receiptFutures.add(future);
 		}
 
 		public int pendingCount() {
-			synchronized (pending) {
-				return pending.size();
+			synchronized (waitOnly) {
+				synchronized (receiptFutures) {
+					return waitOnly.size() + receiptFutures.size();
+				}
 			}
 		}
 
@@ -609,41 +694,97 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		/**
 		 * Wait for currently tracked futures without dropping incomplete work on timeout.
 		 *
-		 * @return receipt summarizing barrier wait (FAILED on timeout / exception)
+		 * @return receipt summarizing real mutation receipts (wait-only → {@link MutationReceipt#noOp()})
 		 */
 		public MutationReceipt awaitAllStrict(Duration timeout) {
 			Duration effective = timeout != null ? timeout : DEFAULT_AWAIT_TIMEOUT;
-			List<CompletableFuture<?>> copy;
-			synchronized (pending) {
-				copy = List.copyOf(pending);
+			List<CompletableFuture<?>> all;
+			synchronized (waitOnly) {
+				synchronized (receiptFutures) {
+					all = new ArrayList<>(waitOnly.size() + receiptFutures.size());
+					all.addAll(waitOnly);
+					all.addAll(receiptFutures);
+				}
 			}
-			if (copy.isEmpty()) {
-				return MutationReceipt.noOp();
+			if (all.isEmpty()) {
+				MutationReceipt retained = retainedFailures;
+				retainedFailures = MutationReceipt.noOp();
+				return retained;
 			}
-			@SuppressWarnings("unchecked")
-			CompletableFuture<Void>[] array = copy.toArray(new CompletableFuture[0]);
+			WaitOutcome wait = WaitOutcome.OK;
 			try {
+				@SuppressWarnings("unchecked")
+				CompletableFuture<Void>[] array = all.toArray(new CompletableFuture[0]);
 				awaitFutureOrThrow(CompletableFuture.allOf(array), effective, "mutation-barrier");
-				pruneCompleted();
-				return MutationReceipt.fromCounts(copy.size(), copy.size(), 0, 0, 0);
 			} catch (TimeoutException ex) {
 				LOGGER.warn("BeatBlock：mutation-barrier 超时 ({}ms)；未完成任务保留跟踪", effective.toMillis());
-				pruneCompleted();
-				return MutationReceipt.fromCounts(copy.size(), 0, 0, 0, 1);
+				wait = WaitOutcome.TIMEOUT;
 			} catch (InterruptedException ex) {
 				Thread.currentThread().interrupt();
-				pruneCompleted();
-				return MutationReceipt.cancelled(copy.size());
+				wait = WaitOutcome.CANCELLED;
 			} catch (ExecutionException ex) {
 				LOGGER.warn("BeatBlock：mutation-barrier 执行失败", ex);
-				pruneCompleted();
-				return MutationReceipt.fromCounts(copy.size(), 0, 0, 0, 1);
+				wait = WaitOutcome.FAILED;
 			}
+			MutationReceipt harvested = harvestCompletedReceipts();
+			MutationReceipt withRetained = MutationReceipt.merge(retainedFailures, harvested);
+			if (wait == WaitOutcome.OK && pendingCount() == 0) {
+				retainedFailures = MutationReceipt.noOp();
+				return withRetained.requested() == 0 ? MutationReceipt.noOp() : withRetained;
+			}
+			if (wait == WaitOutcome.TIMEOUT) {
+				// Keep completed failed receipts across timeout; pure wait-timeout is ephemeral.
+				if (harvested.hasUnresolvedWork()) {
+					retainedFailures = MutationReceipt.merge(retainedFailures, harvested);
+					return MutationReceipt.merge(retainedFailures, MutationReceipt.fromCounts(1, 0, 0, 0, 1));
+				}
+				return MutationReceipt.fromCounts(1, 0, 0, 0, 1);
+			}
+			if (wait == WaitOutcome.FAILED) {
+				if (harvested.hasUnresolvedWork()) {
+					retainedFailures = MutationReceipt.merge(retainedFailures, harvested);
+				}
+				return withRetained.requested() > 0 && withRetained.hasUnresolvedWork()
+					? withRetained
+					: MutationReceipt.fromCounts(1, 0, 0, 0, 1);
+			}
+			if (wait == WaitOutcome.CANCELLED) {
+				MutationReceipt cancelled = MutationReceipt.cancelled(Math.max(1, withRetained.requested()));
+				if (harvested.hasUnresolvedWork()) {
+					retainedFailures = MutationReceipt.merge(retainedFailures, harvested);
+				}
+				return cancelled;
+			}
+			// Still pending after OK wait (should be rare); keep unresolved receipts.
+			if (harvested.hasUnresolvedWork()) {
+				retainedFailures = MutationReceipt.merge(retainedFailures, harvested);
+			}
+			return withRetained;
 		}
 
-		private void pruneCompleted() {
-			synchronized (pending) {
-				Iterator<CompletableFuture<?>> it = pending.iterator();
+		private MutationReceipt harvestCompletedReceipts() {
+			MutationReceipt merged = MutationReceipt.noOp();
+			synchronized (receiptFutures) {
+				Iterator<CompletableFuture<MutationReceipt>> it = receiptFutures.iterator();
+				while (it.hasNext()) {
+					CompletableFuture<MutationReceipt> future = it.next();
+					if (future == null || !future.isDone()) {
+						continue;
+					}
+					it.remove();
+					if (future.isCompletedExceptionally()) {
+						merged = MutationReceipt.merge(merged, MutationReceipt.fromCounts(1, 0, 0, 0, 1));
+						continue;
+					}
+					try {
+						merged = MutationReceipt.merge(merged, future.join());
+					} catch (Exception ex) {
+						merged = MutationReceipt.merge(merged, MutationReceipt.fromCounts(1, 0, 0, 0, 1));
+					}
+				}
+			}
+			synchronized (waitOnly) {
+				Iterator<CompletableFuture<?>> it = waitOnly.iterator();
 				while (it.hasNext()) {
 					CompletableFuture<?> future = it.next();
 					if (future != null && future.isDone()) {
@@ -651,6 +792,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 					}
 				}
 			}
+			return merged;
 		}
 	}
 }

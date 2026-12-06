@@ -269,20 +269,14 @@ public final class TimelineAudioBindingSupport {
 		if (rawPath == null || rawPath.isBlank() || projectRoot == null) return null;
 		try {
 			Path resolved = AudioPathPolicy.resolveEmbedded(rawPath, projectRoot);
-			String resolvedKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(resolved.toString());
-			AudioAsset existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(resolvedKey);
-			if (existing != null) {
-				registerAliases(existing, rawPath);
-				return existing;
-			}
-			String rawKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(rawPath);
-			existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(rawKey);
-			if (existing != null) {
-				registerAliases(existing, rawPath);
-				registerAliases(existing, resolved.toString());
-				return existing;
-			}
-			return AudioAssetManager.getInstance().addFromEmbeddedPath(rawPath, projectRoot);
+				String resolvedKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(resolved.toString());
+				AudioAsset existing = TimelineAudioFeatureFillSupport.findAssetByAudioKey(resolvedKey);
+				if (existing != null) {
+					registerAliases(existing, rawPath);
+					return existing;
+				}
+				// Only reuse assets hit by the resolved real path — never rawKey fallback.
+				return AudioAssetManager.getInstance().addFromEmbeddedPath(rawPath, projectRoot);
 		} catch (Exception ex) {
 			return null;
 		}

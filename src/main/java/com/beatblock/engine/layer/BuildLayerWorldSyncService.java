@@ -31,14 +31,42 @@ final class BuildLayerWorldSyncService {
 	private record RestoreKey(RegistryKey<World> dimension, BlockPos pos) {}
 
 	private @Nullable BuildLayerWorldWritePlan confirmedWorldWritePlan;
-	private TimelineWorldMutationJournal layerWorldJournal = new TimelineWorldMutationJournal();
-	private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
-	private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
-		new ConcurrentHashMap<>();
+		private TimelineWorldMutationJournal layerWorldJournal = newTimelineLayerJournal();
+		private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
+		private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
+			new ConcurrentHashMap<>();
+		private volatile boolean layerRestoreInProgress;
+		private final java.util.concurrent.atomic.AtomicLong boundWorldSessionId =
+			new java.util.concurrent.atomic.AtomicLong(0L);
 
-	void clearConfirmation() {
-		confirmedWorldWritePlan = null;
-	}
+		private static TimelineWorldMutationJournal newTimelineLayerJournal() {
+			TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
+			journal.setOwnerTag("build-layer");
+			return journal;
+		}
+
+		void clearConfirmation() {
+			confirmedWorldWritePlan = null;
+		}
+
+		void bindWorldSession(long sessionId) {
+			boundWorldSessionId.set(sessionId);
+			layerWorldJournal.bindWorldSession(sessionId);
+			for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
+				journal.bindWorldSession(sessionId);
+			}
+		}
+
+		void unbindWorldSession() {
+			boundWorldSessionId.set(0L);
+			layerWorldJournal.discardAndUnbind();
+			for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
+				journal.discardAndUnbind();
+			}
+			restoringLayerWorldJournals.clear();
+			pendingSnapshotRestores.clear();
+			layerRestoreInProgress = false;
+		}
 
 	boolean hideLayer(@Nullable BuildLayer layer, @Nullable World world) {
 		if (layer == null || world == null || !layer.canToggleVisibility()) {
@@ -82,40 +110,53 @@ final class BuildLayerWorldSyncService {
 		return true;
 	}
 
-	boolean showLayer(@Nullable BuildLayer layer, @Nullable World world) {
-		if (layer == null || world == null || !layer.canToggleVisibility()) {
-			return false;
-		}
-		if (layer.getState() == LayerVisibilityState.FREE_VISIBLE) {
-			return true;
+		boolean showLayer(@Nullable BuildLayer layer, @Nullable World world) {
+			if (layer == null || world == null || !layer.canToggleVisibility()) {
+				return false;
+			}
+			if (layer.getState() == LayerVisibilityState.FREE_VISIBLE) {
+				return true;
+			}
+
+			List<BlockPos> positions = new ArrayList<>();
+			Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
+			Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
+			for (BlockPos pos : layer.getStageObject().getBlocks()) {
+				if (pos == null) {
+					continue;
+				}
+				BlockPos immutable = pos.toImmutable();
+				positions.add(immutable);
+				if (isPositionTracked(world.getRegistryKey(), immutable)) {
+					continue;
+				}
+				BlockState target = layer.getCapturedStates().get(immutable);
+				if (target != null) {
+					snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
+						target, capturedNbt.get(immutable)));
+				}
+			}
+			layerRestoreInProgress = true;
+			List<CompletableFuture<Void>> restores = new ArrayList<>();
+			restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
+				layerWorldJournal, world, positions));
+			restores.add(restoreLayerSnapshots(world, snapshots));
+			CompletableFuture<Void> all = CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
+			try {
+				all.join();
+				layer.setState(LayerVisibilityState.FREE_VISIBLE);
+				layerRestoreInProgress = false;
+				return true;
+			} catch (Exception ex) {
+				// Keep snapshot / journal residue; do not flip to FREE_VISIBLE on failure.
+				layerRestoreInProgress = false;
+				return false;
+			}
 		}
 
-		List<BlockPos> positions = new ArrayList<>();
-		Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
-		Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos == null) {
-				continue;
-			}
-			BlockPos immutable = pos.toImmutable();
-			positions.add(immutable);
-			if (isPositionTracked(world.getRegistryKey(), immutable)) {
-				continue;
-			}
-			BlockState target = layer.getCapturedStates().get(immutable);
-			if (target != null) {
-				snapshots.put(immutable, new TimelineWorldMutationJournal.OriginalState(
-					target, capturedNbt.get(immutable)));
-			}
+		boolean isLayerRestoreInProgress() {
+			return layerRestoreInProgress;
 		}
-		layer.setState(LayerVisibilityState.FREE_VISIBLE);
-		List<CompletableFuture<Void>> restores = new ArrayList<>();
-		restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
-			layerWorldJournal, world, positions));
-		restores.add(restoreLayerSnapshots(world, snapshots));
-		CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
-		return true;
-	}
 
 	void applyHiddenBlocks(BuildLayer layer, World world) {
 		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
@@ -266,7 +307,11 @@ final class BuildLayerWorldSyncService {
 		}
 		restoringLayerWorldJournals.removeIf(TimelineWorldMutationJournal::isEmpty);
 		TimelineWorldMutationJournal previous = layerWorldJournal;
-		layerWorldJournal = new TimelineWorldMutationJournal();
+		layerWorldJournal = newTimelineLayerJournal();
+		long sessionId = boundWorldSessionId.get();
+		if (sessionId != 0L) {
+			layerWorldJournal.bindWorldSession(sessionId);
+		}
 		restoringLayerWorldJournals.add(previous);
 		previous.beginRestore();
 		return CompletableFuture.allOf(

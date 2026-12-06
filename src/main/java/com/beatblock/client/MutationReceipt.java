@@ -1,5 +1,7 @@
 package com.beatblock.client;
 
+import org.jspecify.annotations.Nullable;
+
 /**
  * Lightweight execution receipt for one authoritative mutation batch.
  * <p>
@@ -33,6 +35,34 @@ public record MutationReceipt(
 
 	public static MutationReceipt cancelled(int requested) {
 		return new MutationReceipt(MutationOutcome.CANCELLED, Math.max(0, requested), 0, 0, 0, 0);
+	}
+
+	/** Merge two batch receipts by summing operation counts, then re-deriving outcome. */
+	public static MutationReceipt merge(@Nullable MutationReceipt a, @Nullable MutationReceipt b) {
+		if (a == null) {
+			return b != null ? b : noOp();
+		}
+		if (b == null) {
+			return a;
+		}
+		if (a.outcome() == MutationOutcome.NO_OP) {
+			return b;
+		}
+		if (b.outcome() == MutationOutcome.NO_OP) {
+			return a;
+		}
+		int requested = a.requested() + b.requested();
+		int applied = a.applied() + b.applied();
+		int alreadySatisfied = a.alreadySatisfied() + b.alreadySatisfied();
+		int deferred = a.deferred() + b.deferred();
+		int failed = a.failed() + b.failed();
+		if (a.outcome() == MutationOutcome.CANCELLED || b.outcome() == MutationOutcome.CANCELLED) {
+			return cancelled(requested);
+		}
+		if (a.outcome() == MutationOutcome.UNSUPPORTED || b.outcome() == MutationOutcome.UNSUPPORTED) {
+			return unsupported(requested);
+		}
+		return fromCounts(requested, applied, alreadySatisfied, deferred, failed);
 	}
 
 	public static MutationReceipt fromCounts(

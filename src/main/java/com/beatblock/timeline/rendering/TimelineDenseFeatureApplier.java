@@ -131,30 +131,36 @@ public final class TimelineDenseFeatureApplier {
 			return;
 		}
 
-		Path audioPath = asset.getPath();
-		if (audioPath == null) return;
-		long generation = analysisGeneration.incrementAndGet();
-		if (denseAnalysisInFlight.putIfAbsent(key, generation) != null) return;
-
-		denseFeatureExecutor.submit(() -> {
+			Path audioPath = asset.getPath();
+			if (audioPath == null) return;
+			// Reserve in-flight slot first; only bump generation after we own the slot.
+			if (denseAnalysisInFlight.putIfAbsent(key, Long.MIN_VALUE) != null) return;
+			long generation = analysisGeneration.incrementAndGet();
+			denseAnalysisInFlight.put(key, generation);
 			try {
-				AudioFeatureTimeline analyzed = context.audioAnalysisEngine().analyze(audioPath);
-				if (analyzed == null) {
-					denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
-					LOGGER.warn(
-						"BeatBlock Timeline: dense feature enrichment returned null path={} (cooldown={}ms)",
-						audioPath, DENSE_FAILURE_COOLDOWN_MS);
-					return;
-				}
-				commitAnalyzedIfCurrent(asset, analyzed, projectId, assetId, generation);
-			} catch (Exception e) {
-				denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
-				LOGGER.warn("BeatBlock Timeline: dense feature enrichment failed path={} reason={}", audioPath, e.toString());
-			} finally {
+				denseFeatureExecutor.submit(() -> {
+					try {
+						AudioFeatureTimeline analyzed = context.audioAnalysisEngine().analyze(audioPath);
+						if (analyzed == null) {
+							denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
+							LOGGER.warn(
+								"BeatBlock Timeline: dense feature enrichment returned null path={} (cooldown={}ms)",
+								audioPath, DENSE_FAILURE_COOLDOWN_MS);
+							return;
+						}
+						commitAnalyzedIfCurrent(asset, analyzed, projectId, assetId, generation);
+					} catch (Exception e) {
+						denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
+						LOGGER.warn("BeatBlock Timeline: dense feature enrichment failed path={} reason={}", audioPath, e.toString());
+					} finally {
+						denseAnalysisInFlight.remove(key, generation);
+					}
+				});
+			} catch (RuntimeException submitFailed) {
 				denseAnalysisInFlight.remove(key, generation);
+				throw submitFailed;
 			}
-		});
-	}
+		}
 
 	/**
 	 * Persist analyzed features onto the asset and enqueue timeline apply only when the

@@ -51,12 +51,45 @@ public final class TimelineWorldMutationJournal {
 	private final Map<Key, BlockControlExecutor.BlockMutation> pending = new LinkedHashMap<>();
 	private final Set<Key> restoreRequested = new LinkedHashSet<>();
 	private boolean restoring;
+	/** World/playback session this journal is bound to; 0 = unbound. */
+	private long worldSessionId;
+	/** Optional owner tag for BuildLayer vs Timeline journal isolation. */
+	private @Nullable String ownerTag;
 
 	private enum ApplyOneResult {
 		APPLIED,
 		ALREADY_SATISFIED,
 		DEFERRED,
 		FAILED
+	}
+
+	public synchronized void bindWorldSession(long sessionId) {
+		this.worldSessionId = sessionId;
+	}
+
+	public synchronized void unbindWorldSession() {
+		this.worldSessionId = 0L;
+	}
+
+	public synchronized long worldSessionId() {
+		return worldSessionId;
+	}
+
+	public synchronized boolean isBoundTo(long sessionId) {
+		return worldSessionId != 0L && worldSessionId == sessionId;
+	}
+
+	/** Unbound journals accept any session (unit tests); bound journals require an exact match. */
+	public synchronized boolean acceptsWorldSession(long sessionId) {
+		return worldSessionId == 0L || worldSessionId == sessionId;
+	}
+
+	public synchronized void setOwnerTag(@Nullable String ownerTag) {
+		this.ownerTag = ownerTag;
+	}
+
+	public synchronized @Nullable String ownerTag() {
+		return ownerTag;
 	}
 
 	/** @return number of newly applied mutations (excludes deferred / already-satisfied). */
@@ -71,8 +104,10 @@ public final class TimelineWorldMutationJournal {
 		if (world == null || mutations == null || mutations.isEmpty()) {
 			return MutationReceipt.noOp();
 		}
+		// Full-stage journal rejects new performance mutations while restoring.
+		// Restore/retry paths use restoreLoaded / restorePositions / retry instead.
 		if (restoring) {
-			restoreLoaded(world);
+			return MutationReceipt.cancelled(mutations.size());
 		}
 		int applied = 0;
 		int alreadySatisfied = 0;
@@ -255,5 +290,11 @@ public final class TimelineWorldMutationJournal {
 		pending.clear();
 		restoreRequested.clear();
 		restoring = false;
+	}
+
+	/** Discard recovery data and unbind world session (DISCONNECT / world leave). */
+	public synchronized void discardAndUnbind() {
+		discard();
+		unbindWorldSession();
 	}
 }

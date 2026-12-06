@@ -40,7 +40,8 @@ class ServerMutationBarrierTest {
 		MutationReceipt receipt = barrier.awaitAllStrict(Duration.ofSeconds(2));
 		assertEquals(1, done.get());
 		assertTrue(slow.isDone());
-		assertEquals(MutationOutcome.APPLIED, receipt.outcome());
+		// Wait-only Void futures must not invent block-op counts.
+		assertEquals(MutationOutcome.NO_OP, receipt.outcome());
 		assertEquals(0, barrier.pendingCount());
 	}
 
@@ -62,7 +63,7 @@ class ServerMutationBarrierTest {
 		assertEquals(MutationOutcome.FAILED, receipt.outcome());
 		assertEquals(1, barrier.pendingCount(), "incomplete futures must remain tracked after timeout");
 		never.complete(null);
-		assertEquals(MutationOutcome.APPLIED, barrier.awaitAllStrict(Duration.ofSeconds(1)).outcome());
+		assertEquals(MutationOutcome.NO_OP, barrier.awaitAllStrict(Duration.ofSeconds(1)).outcome());
 		assertEquals(0, barrier.pendingCount());
 	}
 
@@ -78,22 +79,61 @@ class ServerMutationBarrierTest {
 	}
 
 	@Test
-	void cancelledSessionCannotPerformLateMutation() {
+	void cancelledSessionCannotPerformLateMutation() throws Exception {
 		BeatBlockAuthoritativeWorldMutator.beginMutationSession();
 		long captured = BeatBlockAuthoritativeWorldMutator.currentMutationSession();
-		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
-		assertTrue(BeatBlockAuthoritativeWorldMutator.currentMutationSession() != captured);
+		AtomicInteger writes = new AtomicInteger();
+		java.util.concurrent.ExecutorService queue = java.util.concurrent.Executors.newSingleThreadExecutor();
+		try {
+			java.util.concurrent.CountDownLatch started = new java.util.concurrent.CountDownLatch(1);
+			java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+			queue.execute(() -> {
+				started.countDown();
+				try {
+					release.await();
+				} catch (InterruptedException e) {
+					Thread.currentThread().interrupt();
+				}
+			});
+			assertTrue(started.await(2, java.util.concurrent.TimeUnit.SECONDS));
 
-		BlockControlExecutor executor = new BlockControlExecutor(null);
-		MutationReceipt receipt = BeatBlockAuthoritativeWorldMutator.applyAuthoritativeAsync(
-			executor,
-			null,
-			List.of(new BlockControlExecutor.BlockMutation(
-				new BlockPos(0, 64, 0),
-				Blocks.STONE.getDefaultState(),
-				Blocks.AIR.getDefaultState()))
-		).join();
-		assertEquals(MutationOutcome.UNSUPPORTED, receipt.outcome());
+			CompletableFuture<MutationReceipt> late = new CompletableFuture<>();
+			queue.execute(() -> late.complete(
+				BeatBlockAuthoritativeWorldMutator.runIfMutationSessionCurrent(
+					captured,
+					1,
+					() -> {
+						writes.incrementAndGet();
+						return MutationReceipt.fromCounts(1, 1, 0, 0, 0);
+					})));
+
+			BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+			assertTrue(BeatBlockAuthoritativeWorldMutator.currentMutationSession() != captured);
+			release.countDown();
+
+			MutationReceipt receipt = late.get(2, java.util.concurrent.TimeUnit.SECONDS);
+			assertEquals(MutationOutcome.CANCELLED, receipt.outcome());
+			assertEquals(0, writes.get(), "late write must not run after cancel");
+		} finally {
+			queue.shutdownNow();
+		}
+	}
+
+	@Test
+	void barrierMergesTrackedMutationReceipts() {
+		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
+			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
+		barrier.trackReceipt(CompletableFuture.completedFuture(
+			MutationReceipt.fromCounts(2, 2, 0, 0, 0)));
+		barrier.trackReceipt(CompletableFuture.completedFuture(
+			MutationReceipt.fromCounts(3, 1, 0, 1, 1)));
+		MutationReceipt merged = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		assertEquals(5, merged.requested());
+		assertEquals(3, merged.applied());
+		assertEquals(1, merged.deferred());
+		assertEquals(1, merged.failed());
+		assertEquals(MutationOutcome.PARTIAL, merged.outcome());
+		assertEquals(0, barrier.pendingCount());
 	}
 
 	@Test

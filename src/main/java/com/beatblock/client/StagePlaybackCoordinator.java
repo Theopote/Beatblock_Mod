@@ -60,20 +60,25 @@ public final class StagePlaybackCoordinator {
 
 		void onCompiledGlobalEvent(com.beatblock.timeline.playback.CompiledGlobalEvent event);
 
-		boolean consumePendingWorldReconstruct();
+			boolean consumePendingWorldReconstruct();
 
-		void resetTimelineAnimationScheduling();
-	}
+			void resetTimelineAnimationScheduling();
 
-	private final Host host;
-	private final PlaybackEngine formalEngine = new PlaybackEngine();
-	private final PlaybackEngine previewEngine = new PlaybackEngine();
-	private final Map<String, String> appliedFormalStageLabels = new LinkedHashMap<>();
-	private @Nullable CompiledTimelineSnapshot formalProgram;
-	private @Nullable CompiledTimelineSnapshot previewProgram;
-	private volatile double lastStageEventTime;
-	private volatile int lastStageEventsGeneration = -1;
-	private volatile long lastPreviewDocumentGeneration = -1L;
+			/** Called when Seek/Loop reconstruct begins so late mutations are cancelled. */
+			default void onWorldReconstructStarting() {}
+		}
+
+		private final Host host;
+		private final PlaybackEngine formalEngine = new PlaybackEngine();
+		private final PlaybackEngine previewEngine = new PlaybackEngine();
+		private final Map<String, String> appliedFormalStageLabels = new LinkedHashMap<>();
+		private @Nullable CompiledTimelineSnapshot formalProgram;
+		private @Nullable CompiledTimelineSnapshot previewProgram;
+		private volatile double lastStageEventTime;
+		private volatile int lastStageEventsGeneration = -1;
+		private volatile long lastPreviewDocumentGeneration = -1L;
+		/** Latest Seek/Loop reconstruct target retained while restore is in progress. */
+		private @Nullable Double pendingReconstructTimeSeconds;
 
 	public StagePlaybackCoordinator(Host host) {
 		this.host = host;
@@ -161,11 +166,18 @@ public final class StagePlaybackCoordinator {
 	}
 
 	public void reconstructFormalAt(double currentTime) {
-		var engine = host.ctx().blockAnimationEngine();
+		pendingReconstructTimeSeconds = Math.max(0, currentTime);
 		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
 		if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
 			return;
 		}
+		performFormalReconstruct(pendingReconstructTimeSeconds);
+		pendingReconstructTimeSeconds = null;
+	}
+
+	private void performFormalReconstruct(double currentTime) {
+		host.onWorldReconstructStarting();
+		var engine = host.ctx().blockAnimationEngine();
 		if (engine != null) {
 			engine.clear();
 			var buildSequencer = engine.getBuildSequencer();
@@ -246,6 +258,7 @@ public final class StagePlaybackCoordinator {
 		lastStageEventsGeneration = -1;
 		lastStageEventTime = 0.0;
 		appliedFormalStageLabels.clear();
+		pendingReconstructTimeSeconds = null;
 		if (formalEngine.isLoaded()) {
 			formalEngine.load(formalProgram);
 		}
@@ -258,18 +271,27 @@ public final class StagePlaybackCoordinator {
 		boolean loopOrSeekReconstruct = host.consumePendingWorldReconstruct();
 		boolean rewinding = loopOrSeekReconstruct
 			|| currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
-		if (rewinding) {
+		if (loopOrSeekReconstruct || rewinding) {
+			// Latch latest reconstruct target; do not clear while RESTORING.
+			pendingReconstructTimeSeconds = currentTime;
+		}
+		if (rewinding || pendingReconstructTimeSeconds != null) {
 			WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
 			if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
 				return;
 			}
-			engine.clear();
-			var buildSequencer = engine.getBuildSequencer();
-			if (buildSequencer != null) {
-				buildSequencer.setMutationBudgetPerTick(
-					com.beatblock.engine.BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
+			double target = pendingReconstructTimeSeconds != null
+				? pendingReconstructTimeSeconds
+				: currentTime;
+			pendingReconstructTimeSeconds = null;
+			CompiledTimelineSnapshot playback = formalProgram;
+			if (playback == null) {
+				playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
+				formalProgram = playback;
+				formalEngine.load(playback);
 			}
-			host.clearGlobalVfxPresentation();
+			performFormalReconstruct(target);
+			return;
 		}
 		CompiledTimelineSnapshot playback = formalProgram;
 		if (playback == null) {
@@ -282,7 +304,7 @@ public final class StagePlaybackCoordinator {
 		PlaybackEngine.StageEventHandler stageHandler =
 			(compiled, event) -> dispatchStageEvent(
 				event, compiled, false, referenceBeats, bpm, false);
-		if (host.isExportIsolated() || rewinding) {
+		if (host.isExportIsolated()) {
 			appliedFormalStageLabels.clear();
 			formalEngine.seek(
 				currentTime,

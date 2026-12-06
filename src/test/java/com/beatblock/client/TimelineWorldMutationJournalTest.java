@@ -119,21 +119,32 @@ class TimelineWorldMutationJournalTest {
 	}
 
 	@Test
-	void restoresOldSessionBeforeApplyingNewUnloadedIntent() {
+	void restoringRejectsNewPerformanceMutationsAndKeepsOriginalState() {
 		world.states.put(POS, Blocks.STONE.getDefaultState());
 		world.loaded.add(POS);
 		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		assertEquals(Blocks.GOLD_BLOCK.getDefaultState(), world.states.get(POS));
 
-		world.loaded.remove(POS);
 		journal.beginRestore();
-		journal.apply(world, List.of(mutation(Blocks.GOLD_BLOCK.getDefaultState(), Blocks.DIAMOND_BLOCK.getDefaultState())));
-		world.loaded.add(POS);
+		MutationReceipt rejected = journal.applyWithReceipt(
+			world,
+			List.of(mutation(Blocks.GOLD_BLOCK.getDefaultState(), Blocks.DIAMOND_BLOCK.getDefaultState())));
+		assertEquals(MutationOutcome.CANCELLED, rejected.outcome());
+		assertEquals(Blocks.GOLD_BLOCK.getDefaultState(), world.states.get(POS), "rejected write must not mutate world");
 
-		assertEquals(2, journal.retry(world));
-		assertEquals(Blocks.DIAMOND_BLOCK.getDefaultState(), world.states.get(POS));
-		journal.beginRestore();
-		journal.restoreLoaded(world);
+		assertEquals(1, journal.restoreLoaded(world));
 		assertEquals(Blocks.STONE.getDefaultState(), world.states.get(POS));
+		assertTrue(journal.isEmpty());
+	}
+
+	@Test
+	void worldSessionMismatchIsRejectedByAcceptsWorldSession() {
+		journal.bindWorldSession(7L);
+		assertTrue(journal.isBoundTo(7L));
+		assertFalse(journal.acceptsWorldSession(8L));
+		assertTrue(journal.acceptsWorldSession(7L));
+		journal.discardAndUnbind();
+		assertTrue(journal.acceptsWorldSession(99L));
 	}
 
 	@Test
