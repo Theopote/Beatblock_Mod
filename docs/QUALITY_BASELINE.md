@@ -1,11 +1,11 @@
 # BeatBlock Quality Baseline
 
-¿ÉÖØ¸´Éú³ÉµÄÖÊÁ¿Óë°²È«»ùÏß¡£Êı×Ö¾ùÀ´×Ô±¾»ú¹¤¾ßÊä³ö»ò CI ¹¤¼ş£¬**½ûÖ¹¹ÀËãÌî¿Õ**¡£  
-²úÆ·Ö÷Ïß¼û [CREATOR_MATURITY_ROADMAP.md](CREATOR_MATURITY_ROADMAP.md)£»ÀúÊ·ÓÅ»¯¼û [OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)¡£
+å¯é‡å¤ç”Ÿæˆçš„è´¨é‡ä¸å®‰å…¨åŸºçº¿ã€‚æ•°å­—å‡æ¥è‡ªæœ¬æœºå·¥å…·è¾“å‡ºæˆ– CI å·¥ä»¶ï¼Œ**ç¦æ­¢ä¼°ç®—å¡«ç©º**ã€‚  
+äº§å“ä¸»çº¿è§ [CREATOR_MATURITY_ROADMAP.md](CREATOR_MATURITY_ROADMAP.md)ï¼›å†å²ä¼˜åŒ–è§ [OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)ã€‚
 
-## °æ±¾ÓëÌá½»
+## ç‰ˆæœ¬ä¸æäº¤
 
-| ÏîÄ¿ | Öµ | À´Ô´ |
+| é¡¹ç›® | å€¼ | æ¥æº |
 |---|---|---|
 | Mod version | `1.0.0` | `gradle.properties` `mod_version` |
 | Minecraft | `1.21.11` | `gradle.properties` |
@@ -16,71 +16,71 @@
 | JaCoCo tool | `0.8.14` | `build.gradle` |
 | SpotBugs | `4.10.2` | `build.gradle` |
 | Baseline SHA (Phase 0.4) | `51a8c5f983a041451ae52575be2dc2dfd06cc9f8` | git |
-| Delivery SHA (Phase 0.5) | 96eef0e4bccb72e8ebb364e4d7c7b9fc86f383aa | `git rev-parse HEAD` |
+| Delivery SHA (Phase 0.5) | c0da62f87baf86669189c8962374c5a33808cfa4 | `git rev-parse HEAD` |
 
-## ´úÂë¹æÄ££¨Í³¼Æ¿Ú¾¶£©
+## ä»£ç è§„æ¨¡ï¼ˆç»Ÿè®¡å£å¾„ï¼‰
 
-| Ö¸±ê | ÊıÁ¿ | ¿Ú¾¶ |
+| æŒ‡æ ‡ | æ•°é‡ | å£å¾„ |
 |---|---|---|
-| `src/main/java/**/*.java` | **994** | º¬ `package-info.java` ÓëÈ«²¿Ö÷Ô´ |
-| `src/test/java/**/*.java` | **494** | ²âÊÔÔ´ÎÄ¼şÊı£¬**²»ÊÇ**ÓÃÀıÊı |
-| `package-info.java`£¨main£© | **76** | °üÉùÃ÷ÎÄ¼şÊı |
-| º¬ `@NullMarked` µÄ `package-info` | **75** | ¶ÔÉÏÊö 76 ¸öÉùÃ÷ÎÄ¼şµÄÎÄ±¾É¨Ãè |
+| `src/main/java/**/*.java` | **994** | å« `package-info.java` ä¸å…¨éƒ¨ä¸»æº |
+| `src/test/java/**/*.java` | **494** | æµ‹è¯•æºæ–‡ä»¶æ•°ï¼Œ**ä¸æ˜¯**ç”¨ä¾‹æ•° |
+| `package-info.java`ï¼ˆmainï¼‰ | **76** | åŒ…å£°æ˜æ–‡ä»¶æ•° |
+| å« `@NullMarked` çš„ `package-info` | **75** | å¯¹ä¸Šè¿° 76 ä¸ªå£°æ˜æ–‡ä»¶çš„æ–‡æœ¬æ‰«æ |
 
-²âÁ¿ÃüÁî£º`python` ±éÀú `src/main/java` / `src/test/java` µÄ `*.java`¡£
+æµ‹é‡å‘½ä»¤ï¼š`python` éå† `src/main/java` / `src/test/java` çš„ `*.java`ã€‚
 
-## µ¥Ôª²âÊÔ£¨±¾»ú `./gradlew test`£©
+## å•å…ƒæµ‹è¯•ï¼ˆæœ¬æœº `./gradlew test`ï¼‰
 
-| Ö¸±ê | ÊıÁ¿ |
+| æŒ‡æ ‡ | æ•°é‡ |
 |---|---|
-| JUnit `tests` ÊôĞÔºÏ¼Æ | **2109** |
-| Ê§°Ü | **0** |
-| ´íÎó | **0** |
-| Ìø¹ı | **1** |
-| Í¨¹ı | **2108** |
+| JUnit `tests` å±æ€§åˆè®¡ | **2109** |
+| å¤±è´¥ | **0** |
+| é”™è¯¯ | **0** |
+| è·³è¿‡ | **1** |
+| é€šè¿‡ | **2108** |
 
-À´Ô´£º`build/test-results/test/TEST-*.xml` »ã×Ü¡£
+æ¥æºï¼š`build/test-results/test/TEST-*.xml` æ±‡æ€»ã€‚
 
-## ¾²Ì¬·ÖÎö / ¸²¸ÇÂÊ£¨±¾»ú£©
+## é™æ€åˆ†æ / è¦†ç›–ç‡ï¼ˆæœ¬æœºï¼‰
 
-| ÃÅ½û | ½á¹û | À´Ô´ |
+| é—¨ç¦ | ç»“æœ | æ¥æº |
 |---|---|---|
 | SpotBugs | `0 bugs` / `0 new` / phase `release-1.0` 0/20 | `build/reports/spotbugs/spotbugs-check-result.txt` |
-| NullAway | `compileJava -PenableNullaway=true` Í¨¹ı£¨CI ÈÎÎñÍ¬Ãû£© | Gradle |
-| JaCoCo LINE | covered **31958** / missed **24737**£¨Ô¼ **56.4%**£© | `build/reports/jacoco/test/jacocoTestReport.xml` |
-| JaCoCo INSTRUCTION | covered **148977** / missed **113240**£¨Ô¼ **56.8%**£© | Í¬ÉÏ |
+| NullAway | `compileJava -PenableNullaway=true` é€šè¿‡ï¼ˆCI ä»»åŠ¡åŒåï¼‰ | Gradle |
+| JaCoCo LINE | covered **31958** / missed **24737**ï¼ˆçº¦ **56.4%**ï¼‰ | `build/reports/jacoco/test/jacocoTestReport.xml` |
+| JaCoCo INSTRUCTION | covered **148977** / missed **113240**ï¼ˆçº¦ **56.8%**ï¼‰ | åŒä¸Š |
 
 ## CI
 
-- ¹¤×÷Á÷£º`.github/workflows/build.yml`
-- ÃÅ½û£ºJava 21/25 ¹¹½¨¡¢NullAway¡¢ÈıÆ½Ì¨ Native Smoke¡¢lang/docs/Python ÆõÔ¼
-- ²âÊÔ±¨¸æ£º`build/reports/tests/` Óë `build/test-results/` ÔÚ **³É¹¦ÓëÊ§°Ü** Ê±¾ùÉÏ´«£¨`if: always()`£©
-- Phase 0.4 ²Î¿¼ÔËĞĞ£º`51a8c5f` ¡ú 6/6 success£¨Actions run `47658180642`£©
-- Phase 0.5 ½»¸¶ÔËĞĞ£º96eef0e4bccb72e8ebb364e4d7c7b9fc86f383aa
+- å·¥ä½œæµï¼š`.github/workflows/build.yml`
+- é—¨ç¦ï¼šJava 21/25 æ„å»ºã€NullAwayã€ä¸‰å¹³å° Native Smokeã€lang/docs/Python å¥‘çº¦
+- æµ‹è¯•æŠ¥å‘Šï¼š`build/reports/tests/` ä¸ `build/test-results/` åœ¨ **æˆåŠŸä¸å¤±è´¥** æ—¶å‡ä¸Šä¼ ï¼ˆ`if: always()`ï¼‰
+- Phase 0.4 å‚è€ƒè¿è¡Œï¼š`51a8c5f` â†’ 6/6 successï¼ˆActions run `47658180642`ï¼‰
+- Phase 0.5 äº¤ä»˜è¿è¡Œï¼šc0da62f87baf86669189c8962374c5a33808cfa4
 
-## ÒÑÖª°²È«Óë»Ö¸´ÏŞÖÆ
+## å·²çŸ¥å®‰å…¨ä¸æ¢å¤é™åˆ¶
 
-- È¨ÍşÊ©¹¤½ö **µ¥ÈËÕûºÏ·ş**£¨`WorldMutationCapability.INTEGRATED_LOCAL`£©
-- Áª»ú / ×¨ÓÃ·ş¿Í»§¶Ë£ºÈ¨ÍşĞ´Èë `UNSUPPORTED`£»±¾µØÔ¤ÀÀ¿É±£Áô
-- `com.beatblock.network`£º**Î´½ÓÏß**£»ÆôÓÃÇ°ĞëÍê³É BB-074¨C078
-- ÊÀ½ç»Ö¸´£º**Í¬½ø³Ì**¸ôÀë/ÖØÈë£»**²»±£Ö¤** JVM ±ÀÀ£ºó»Ö¸´
-- Barrier£º`canProceed` = pending==0£»`waitSucceeded` ¡Ù È«²¿ mutation APPLIED£¨BB-083£©
+- æƒå¨æ–½å·¥ä»… **å•äººæ•´åˆæœ**ï¼ˆ`WorldMutationCapability.INTEGRATED_LOCAL`ï¼‰
+- è”æœº / ä¸“ç”¨æœå®¢æˆ·ç«¯ï¼šæƒå¨å†™å…¥ `UNSUPPORTED`ï¼›æœ¬åœ°é¢„è§ˆå¯ä¿ç•™
+- `com.beatblock.network`ï¼š**æœªæ¥çº¿**ï¼›å¯ç”¨å‰é¡»å®Œæˆ BB-074â€“078
+- ä¸–ç•Œæ¢å¤ï¼š**åŒè¿›ç¨‹**éš”ç¦»/é‡å…¥ï¼›**ä¸ä¿è¯** JVM å´©æºƒåæ¢å¤
+- Barrierï¼š`canProceed` = pending==0ï¼›`waitSucceeded` â‰  å…¨éƒ¨ mutation APPLIEDï¼ˆBB-083ï¼‰
 
-## ÑÓÆÚÊÂÏî
+## å»¶æœŸäº‹é¡¹
 
-¼û [CREATOR_MATURITY_ROADMAP.md](CREATOR_MATURITY_ROADMAP.md)£¨BB-069¡¢070/061¡¢081¡¢074¨C078¡¢µ¼³ö´òÄ¥£©¡£
+è§ [CREATOR_MATURITY_ROADMAP.md](CREATOR_MATURITY_ROADMAP.md)ï¼ˆBB-069ã€070/061ã€081ã€074â€“078ã€å¯¼å‡ºæ‰“ç£¨ï¼‰ã€‚
 
-## Õæ»ú / ´æµµ¹¤×÷Á÷Çåµ¥
+## çœŸæœº / å­˜æ¡£å·¥ä½œæµæ¸…å•
 
-ÒÔÏÂÔÚ¶ÀÁ¢ Minecraft ²âÊÔ´æµµÖĞÑéÖ¤£»**±¾½×¶ÎÎ´Ö´ĞĞÔò±êÎª´ıÑéÖ¤£¬½ûÖ¹ÉùÃ÷Õæ»úÈ«²¿Í¨¹ı¡£**
+ä»¥ä¸‹åœ¨ç‹¬ç«‹ Minecraft æµ‹è¯•å­˜æ¡£ä¸­éªŒè¯ï¼›**æœ¬é˜¶æ®µæœªæ‰§è¡Œåˆ™æ ‡ä¸ºå¾…éªŒè¯ï¼Œç¦æ­¢å£°æ˜çœŸæœºå…¨éƒ¨é€šè¿‡ã€‚**
 
-| # | ³¡¾° | ×´Ì¬ |
+| # | åœºæ™¯ | çŠ¶æ€ |
 |---|---|---|
-| 1 | BUILD / PLACE / CLEAR Õı³£²¥·Å¡¢Í£Ö¹¼°»Ö¸´ | ´ıÑéÖ¤ |
-| 2 | ¿ìËÙ Seek¡¢Loop ºÍ¹¤³ÌÇĞ»» | ´ıÑéÖ¤ |
-| 3 | ÍË³öÔ­´æµµºó½øÈëÆäËû´æµµ | ´ıÑéÖ¤ |
-| 4 | ÖØĞÂ½øÈëÔ­´æµµºóµÄ»Ö¸´ | ´ıÑéÖ¤ |
-| 5 | BlockEntity NBT »Ö¸´ | ´ıÑéÖ¤ |
-| 6 | Persistent ¹¤³ÌÊÓÆµµ¼³öÈ¡Ïû | ´ıÑéÖ¤ |
-| 7 | BuildLayer ¿çÇø¿éÏÔÊ¾ÓëÒş²Ø | ´ıÑéÖ¤ |
-| 8 | ¶àÈË·şÎñÆ÷²»Ö§³ÖµÄÈ¨ÍşÊ©¹¤°²È«¾Ü¾ø | ´ıÑéÖ¤ |
+| 1 | BUILD / PLACE / CLEAR æ­£å¸¸æ’­æ”¾ã€åœæ­¢åŠæ¢å¤ | å¾…éªŒè¯ |
+| 2 | å¿«é€Ÿ Seekã€Loop å’Œå·¥ç¨‹åˆ‡æ¢ | å¾…éªŒè¯ |
+| 3 | é€€å‡ºåŸå­˜æ¡£åè¿›å…¥å…¶ä»–å­˜æ¡£ | å¾…éªŒè¯ |
+| 4 | é‡æ–°è¿›å…¥åŸå­˜æ¡£åçš„æ¢å¤ | å¾…éªŒè¯ |
+| 5 | BlockEntity NBT æ¢å¤ | å¾…éªŒè¯ |
+| 6 | Persistent å·¥ç¨‹è§†é¢‘å¯¼å‡ºå–æ¶ˆ | å¾…éªŒè¯ |
+| 7 | BuildLayer è·¨åŒºå—æ˜¾ç¤ºä¸éšè— | å¾…éªŒè¯ |
+| 8 | å¤šäººæœåŠ¡å™¨ä¸æ”¯æŒçš„æƒå¨æ–½å·¥å®‰å…¨æ‹’ç» | å¾…éªŒè¯ |
