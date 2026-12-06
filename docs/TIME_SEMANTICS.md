@@ -3,6 +3,8 @@
 Timeline time is the **sole logical time authority** for preview, formal playback, and video export.
 Authority unit: **`double` seconds**.
 
+**Delivery:** `9cefd852752885eca8b40aeb81c0852004dd7684` · CI run `47668272432` (6/6).
+
 ## Domain mapping
 
 | Domain | Standard |
