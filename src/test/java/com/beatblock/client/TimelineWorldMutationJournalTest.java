@@ -139,7 +139,8 @@ class TimelineWorldMutationJournalTest {
 
 	@Test
 	void worldSessionMismatchIsRejectedByAcceptsWorldSession() {
-		journal.bindWorldSession(7L);
+		WorldArchiveId archive = WorldArchiveId.ofToken("path:saves/journal-test");
+		journal.bindWorldSession(7L, archive);
 		assertTrue(journal.isBoundTo(7L));
 		assertFalse(journal.acceptsWorldSession(8L));
 		assertTrue(journal.acceptsWorldSession(7L));

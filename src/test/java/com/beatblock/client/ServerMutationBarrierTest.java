@@ -37,11 +37,11 @@ class ServerMutationBarrierTest {
 		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
 			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
 		barrier.track(slow);
-		MutationReceipt receipt = barrier.awaitAllStrict(Duration.ofSeconds(2));
+		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(2));
 		assertEquals(1, done.get());
 		assertTrue(slow.isDone());
-		// Wait-only Void futures must not invent block-op counts.
-		assertEquals(MutationOutcome.NO_OP, receipt.outcome());
+		assertTrue(result.canProceed());
+		assertEquals(MutationOutcome.NO_OP, result.completed().outcome());
 		assertEquals(0, barrier.pendingCount());
 	}
 
@@ -59,11 +59,12 @@ class ServerMutationBarrierTest {
 		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
 			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
 		barrier.track(never);
-		MutationReceipt receipt = barrier.awaitAllStrict(Duration.ofMillis(30));
-		assertEquals(MutationOutcome.FAILED, receipt.outcome());
+		BarrierResult result = barrier.awaitAllStrict(Duration.ofMillis(30));
+		assertEquals(BarrierResult.WaitOutcome.TIMEOUT, result.waitOutcome());
+		assertFalse(result.canProceed());
 		assertEquals(1, barrier.pendingCount(), "incomplete futures must remain tracked after timeout");
 		never.complete(null);
-		assertEquals(MutationOutcome.NO_OP, barrier.awaitAllStrict(Duration.ofSeconds(1)).outcome());
+		assertTrue(barrier.awaitAllStrict(Duration.ofSeconds(1)).canProceed());
 		assertEquals(0, barrier.pendingCount());
 	}
 
@@ -74,8 +75,24 @@ class ServerMutationBarrierTest {
 		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
 			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
 		barrier.track(failed);
-		MutationReceipt receipt = barrier.awaitAllStrict(Duration.ofSeconds(1));
-		assertEquals(MutationOutcome.FAILED, receipt.outcome());
+		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome());
+		assertFalse(result.canProceed());
+	}
+
+	@Test
+	void barrierExecutionFailureCannotReportApplied() {
+		CompletableFuture<Void> failed = new CompletableFuture<>();
+		failed.completeExceptionally(new IllegalStateException("boom"));
+		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
+			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
+		barrier.trackReceipt(CompletableFuture.completedFuture(
+			MutationReceipt.fromCounts(2, 2, 0, 0, 0)));
+		barrier.track(failed);
+		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome());
+		assertFalse(result.canProceed());
+		assertFalse(result.canProceed() && result.completed().isStrictSuccess());
 	}
 
 	@Test
@@ -127,7 +144,9 @@ class ServerMutationBarrierTest {
 			MutationReceipt.fromCounts(2, 2, 0, 0, 0)));
 		barrier.trackReceipt(CompletableFuture.completedFuture(
 			MutationReceipt.fromCounts(3, 1, 0, 1, 1)));
-		MutationReceipt merged = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		MutationReceipt merged = result.completed();
+		assertTrue(result.canProceed());
 		assertEquals(5, merged.requested());
 		assertEquals(3, merged.applied());
 		assertEquals(1, merged.deferred());
@@ -137,20 +156,28 @@ class ServerMutationBarrierTest {
 	}
 
 	@Test
-	void barrierRetainsSuccessfulCountsAfterTimeout() {
+	void barrierTimeoutWithCompletedSuccessIsNotStrictSuccess() {
 		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
 			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
 		barrier.trackReceipt(CompletableFuture.completedFuture(
 			MutationReceipt.fromCounts(4, 4, 0, 0, 0)));
 		CompletableFuture<MutationReceipt> never = new CompletableFuture<>();
 		barrier.trackReceipt(never);
-		MutationReceipt timedOut = barrier.awaitAllStrict(Duration.ofMillis(30));
-		assertEquals(4, timedOut.applied(), "completed successes must survive timeout");
+		BarrierResult timedOut = barrier.awaitAllStrict(Duration.ofMillis(30));
+		assertEquals(4, timedOut.completed().applied(), "completed successes must survive timeout");
+		assertEquals(BarrierResult.WaitOutcome.TIMEOUT, timedOut.waitOutcome());
+		assertFalse(timedOut.canProceed(), "TIMEOUT must not authorize restore");
 		assertEquals(1, barrier.pendingCount());
 		never.complete(MutationReceipt.fromCounts(1, 1, 0, 0, 0));
-		MutationReceipt done = barrier.awaitAllStrict(Duration.ofSeconds(1));
-		assertEquals(5, done.applied());
+		BarrierResult done = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		assertEquals(5, done.completed().applied());
+		assertTrue(done.canProceed());
 		assertEquals(0, barrier.pendingCount());
+	}
+
+	@Test
+	void barrierRetainsSuccessfulCountsAfterTimeout() {
+		barrierTimeoutWithCompletedSuccessIsNotStrictSuccess();
 	}
 
 	@Test

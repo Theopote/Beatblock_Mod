@@ -583,7 +583,7 @@ public final class BuildLayerManager {
 	}
 
 	public void retryLayerWorldMutations(World world) {
-		worldSyncService.retryLayerWorldMutations(world);
+		worldSyncService.retryLayerWorldMutations(world, layers.values());
 	}
 
 	public boolean needsLayerWorldRetry() {
@@ -595,7 +595,16 @@ public final class BuildLayerManager {
 	}
 
 	public void bindLayerWorldSession(long sessionId) {
-		worldSyncService.bindWorldSession(sessionId);
+		worldSyncService.bindWorldSession(sessionId, null);
+	}
+
+	public void bindLayerWorldSession(long sessionId, com.beatblock.client.WorldArchiveId archiveId) {
+		worldSyncService.bindWorldSession(sessionId, archiveId);
+	}
+
+	/** Leave world: quarantine unresolved layer journals; never discard OriginalState (BB-053). */
+	public void releaseLayerWorldSession() {
+		worldSyncService.releaseWorldSession();
 	}
 
 	public void unbindLayerWorldSession() {

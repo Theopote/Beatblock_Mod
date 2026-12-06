@@ -136,15 +136,23 @@ public final class ExportPlaybackBridge {
 
 	public void end(@Nullable ExportPresentationSnapshot snapshot) {
 		ClientThreadGuard.assertClientThread();
-		// Strict restore while still isolated (forced journal path), then tear down.
-		host.restoreTimelineMutationSnapshot();
+		// Restore while still isolated so MUST_RESTORE journal cannot hit Persistent discard (BB-056).
+		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+		if (restorePhase == WorldRestorePhase.FAILED || restorePhase == WorldRestorePhase.RESTORING) {
+			LOGGER.warn("BeatBlock export end: world restore incomplete ({}); retaining recovery responsibility",
+				restorePhase);
+		}
 		host.cancelExportMutationSession();
 		isolated = false;
 		activeSnapshot = null;
 		lastApplyVerification = null;
+		// Presentation teardown only — resetTimelineAnimationScheduling must not discard MUST_RESTORE.
 		if (snapshot == null) {
-			host.resetTimelineAnimationScheduling();
-			host.clearGlobalVfxPresentation();
+			if (restorePhase == WorldRestorePhase.CONFIRMED || restorePhase == WorldRestorePhase.IDLE) {
+				host.resetTimelineAnimationScheduling();
+			} else {
+				host.clearGlobalVfxPresentation();
+			}
 			TimelineCameraController.getInstance().onTimelineUiClosed();
 			host.seekPreviewClock(0.0);
 			host.setDriving(false);
@@ -153,7 +161,11 @@ public final class ExportPlaybackBridge {
 			host.playbackEngine().reset();
 			return;
 		}
-		host.resetTimelineAnimationScheduling();
+		if (restorePhase == WorldRestorePhase.CONFIRMED || restorePhase == WorldRestorePhase.IDLE) {
+			host.resetTimelineAnimationScheduling();
+		} else {
+			host.clearGlobalVfxPresentation();
+		}
 		restorePresentation(snapshot);
 		TimelineCameraController.getInstance().onTimelineUiClosed();
 		host.seekPreviewClock(snapshot.restoreTimelineTimeSeconds());

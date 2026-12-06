@@ -67,17 +67,18 @@ public final class BuildLayerWorldStore {
 		projectReady = false;
 	}
 
-	public static void onWorldLeft(MinecraftClient client) {
-		flushNow(client);
-		BuildLayerManager manager = layerManager();
-		if (manager != null) {
-			manager.discardLayerWorldMutations();
-			manager.purgeAllLayers();
+		public static void onWorldLeft(MinecraftClient client) {
+			flushNow(client);
+			BuildLayerManager manager = layerManager();
+			if (manager != null) {
+				// Driver.releaseWorldSession already quarantines unresolved journals (BB-053).
+				// Do not discard OriginalState here — only purge layer UI registry.
+				manager.purgeAllLayers();
+			}
+			activeDimension = null;
+			lastSavedHash = Integer.MIN_VALUE;
+			dirty.set(false);
 		}
-		activeDimension = null;
-		lastSavedHash = Integer.MIN_VALUE;
-		dirty.set(false);
-	}
 
 	public static void onClientTick(MinecraftClient client) {
 		if (client == null || client.world == null) {
@@ -231,10 +232,19 @@ public final class BuildLayerWorldStore {
 		}
 	}
 
-	private static @Nullable Path resolveWorldRoot(MinecraftClient client) {
+	/** Same-process archive identity for journal ownership (Phase 0.3.4). */
+	public static com.beatblock.client.WorldArchiveId currentArchiveId(@Nullable MinecraftClient client) {
+		return com.beatblock.client.WorldArchiveId.ofSaveRoot(resolveWorldRootNullable(client));
+	}
+
+	private static @Nullable Path resolveWorldRootNullable(@Nullable MinecraftClient client) {
 		if (client == null) {
 			return null;
 		}
+		return resolveWorldRoot(client);
+	}
+
+	private static @Nullable Path resolveWorldRoot(MinecraftClient client) {
 		MinecraftServer server = client.getServer();
 		if (server == null) {
 			return null;

@@ -7,6 +7,8 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,10 +17,13 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** Server-thread journal shared by every authoritative timeline world mutation. */
 public final class TimelineWorldMutationJournal {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(TimelineWorldMutationJournal.class);
 
 	public interface WorldAccess {
 		RegistryKey<World> dimension();
@@ -53,6 +58,9 @@ public final class TimelineWorldMutationJournal {
 	private boolean restoring;
 	/** World/playback session this journal is bound to; 0 = unbound. */
 	private long worldSessionId;
+	/** Immutable archive identity; set on bind and never rebound to a different archive while non-empty. */
+	private @Nullable WorldArchiveId archiveId;
+	private JournalRecoveryPolicy recoveryPolicy = JournalRecoveryPolicy.FOLLOW_TIMELINE;
 	/** Optional owner tag for BuildLayer vs Timeline journal isolation. */
 	private @Nullable String ownerTag;
 
@@ -63,16 +71,72 @@ public final class TimelineWorldMutationJournal {
 		FAILED
 	}
 
+	/** Legacy bind — tests / empty journals only. Prefer {@link #bindWorldSession(long, WorldArchiveId)}. */
 	public synchronized void bindWorldSession(long sessionId) {
+		bindWorldSession(sessionId, archiveId != null ? archiveId : WorldArchiveId.ephemeral());
+	}
+
+	/**
+	 * Bind to a world session and archive. Non-empty journals refuse a different archive (BB-053).
+	 *
+	 * @return false when rebind was rejected
+	 */
+	public synchronized boolean bindWorldSession(long sessionId, WorldArchiveId newArchiveId) {
+		Objects.requireNonNull(newArchiveId, "newArchiveId");
+		if (!isEmpty() || hasPendingRestores()) {
+			if (archiveId != null && !archiveId.equals(newArchiveId)) {
+				LOGGER.warn(
+					"BeatBlock: refused journal rebind across archives (size={} from={} to={})",
+					size(), archiveId, newArchiveId);
+				return false;
+			}
+		}
 		this.worldSessionId = sessionId;
+		this.archiveId = newArchiveId;
+		return true;
 	}
 
 	public synchronized void unbindWorldSession() {
 		this.worldSessionId = 0L;
+		// Keep archiveId so quarantined recovery retains original archive ownership.
+	}
+
+	public synchronized void clearArchiveBinding() {
+		this.archiveId = null;
+		this.worldSessionId = 0L;
+		this.recoveryPolicy = JournalRecoveryPolicy.FOLLOW_TIMELINE;
 	}
 
 	public synchronized long worldSessionId() {
 		return worldSessionId;
+	}
+
+	public synchronized @Nullable WorldArchiveId archiveId() {
+		return archiveId;
+	}
+
+	public synchronized boolean belongsToArchive(@Nullable WorldArchiveId other) {
+		return archiveId != null && other != null && archiveId.equals(other);
+	}
+
+	public synchronized JournalRecoveryPolicy recoveryPolicy() {
+		return recoveryPolicy;
+	}
+
+	public synchronized void setRecoveryPolicy(JournalRecoveryPolicy policy) {
+		if (policy == null) {
+			return;
+		}
+		// MUST_RESTORE is sticky until discard / clearArchiveBinding.
+		if (this.recoveryPolicy == JournalRecoveryPolicy.MUST_RESTORE
+			&& policy == JournalRecoveryPolicy.FOLLOW_TIMELINE) {
+			return;
+		}
+		this.recoveryPolicy = policy;
+	}
+
+	public synchronized boolean mustRestore() {
+		return recoveryPolicy == JournalRecoveryPolicy.MUST_RESTORE;
 	}
 
 	public synchronized boolean isBoundTo(long sessionId) {
@@ -88,6 +152,17 @@ public final class TimelineWorldMutationJournal {
 			return sessionId == 0L;
 		}
 		return worldSessionId == sessionId;
+	}
+
+	/** Active path also requires matching archive when both sides are known. */
+	public synchronized boolean acceptsWorld(@Nullable WorldArchiveId currentArchive, long sessionId) {
+		if (!acceptsWorldSession(sessionId)) {
+			return false;
+		}
+		if (archiveId == null || currentArchive == null) {
+			return true;
+		}
+		return archiveId.equals(currentArchive);
 	}
 
 	public synchronized void setOwnerTag(@Nullable String ownerTag) {
@@ -297,11 +372,12 @@ public final class TimelineWorldMutationJournal {
 		pending.clear();
 		restoreRequested.clear();
 		restoring = false;
+		recoveryPolicy = JournalRecoveryPolicy.FOLLOW_TIMELINE;
 	}
 
 	/** Discard recovery data and unbind world session (DISCONNECT / world leave). */
 	public synchronized void discardAndUnbind() {
 		discard();
-		unbindWorldSession();
+		clearArchiveBinding();
 	}
 }

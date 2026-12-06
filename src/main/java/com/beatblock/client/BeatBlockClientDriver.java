@@ -4,6 +4,7 @@ import com.beatblock.BeatBlock;
 import com.beatblock.automap.vfx.EnvironmentLightingRuntime;
 import com.beatblock.client.export.ExportPlaybackBridge;
 import com.beatblock.client.export.ExportPresentationSnapshot;
+import com.beatblock.client.layer.BuildLayerWorldStore;
 import com.beatblock.client.vfx.VfxEmitter;
 import com.beatblock.client.camera.CameraRuntime;
 import com.beatblock.engine.BuildExecutionPolicy;
@@ -21,6 +22,10 @@ import com.beatblock.timeline.playback.PlaybackEngine;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.World;
 
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
@@ -59,22 +64,31 @@ public final class BeatBlockClientDriver {
 	private final StageEventDispatcher stageEventDispatcher;
 	private final ExportPlaybackBridge exportBridge;
 	private final StagePlaybackCoordinator stagePlayback;
-	private final TimelineWorldMutationJournal timelineMutationJournal = new TimelineWorldMutationJournal();
+	/** Active journal for the current world session — replaced on every join (BB-053). */
+	private volatile TimelineWorldMutationJournal timelineMutationJournal = newTimelineJournal();
+	/** Unresolved journals detached from active tick/chunk paths; same-process archive retry only. */
+	private final List<TimelineWorldMutationJournal> quarantinedJournals = new ArrayList<>();
 	private final MutationReceiptAccumulator receiptAccumulator = new MutationReceiptAccumulator();
 	private final BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier mutationBarrier =
 		new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
 	private static final AtomicLong WORLD_SESSION_SEQ = new AtomicLong(0L);
 	private volatile long worldSessionId;
+	private volatile @org.jspecify.annotations.Nullable WorldArchiveId worldArchiveId;
 	private volatile WorldRestorePhase worldRestorePhase = WorldRestorePhase.IDLE;
 	private @org.jspecify.annotations.Nullable CompletableFuture<?> pendingWorldRestore;
-		private volatile boolean exportStrictMutationAbort;
-		private volatile TimelineActionExecutionReport lastTimelineActionExecutionReport;
+	private volatile boolean exportStrictMutationAbort;
+	private volatile TimelineActionExecutionReport lastTimelineActionExecutionReport;
 	private final Map<String, TimelineActionExecutionReport> timelineActionReportByEventId = new ConcurrentHashMap<>();
 	private static final int MAX_ACTION_REPORT_CACHE_SIZE = 4096;
 
+	private static TimelineWorldMutationJournal newTimelineJournal() {
+		TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
+		journal.setOwnerTag("timeline");
+		return journal;
+	}
+
 	public BeatBlockClientDriver(Supplier<BeatBlockContext> contextSource) {
 		this.contextSource = contextSource != null ? contextSource : BeatBlock::getContext;
-		this.timelineMutationJournal.setOwnerTag("timeline");
 		BeatBlockAuthoritativeWorldMutator.installReceiptConsumer(this.receiptAccumulator::record);
 		BeatBlockAuthoritativeWorldMutator.installMutationBarrier(this.mutationBarrier);
 		this.receiptAccumulator.bindMutationSession(
@@ -254,13 +268,14 @@ public final class BeatBlockClientDriver {
 					return ok;
 				}
 
-				@Override
-				public void beginExportMutationSession() {
-					long session = BeatBlockAuthoritativeWorldMutator.beginMutationSession();
-					receiptAccumulator.clear();
-					receiptAccumulator.bindMutationSession(session);
-					exportStrictMutationAbort = false;
-				}
+					@Override
+					public void beginExportMutationSession() {
+						long session = BeatBlockAuthoritativeWorldMutator.beginMutationSession();
+						receiptAccumulator.clear();
+						receiptAccumulator.bindMutationSession(session);
+						exportStrictMutationAbort = false;
+						timelineMutationJournal.setRecoveryPolicy(JournalRecoveryPolicy.MUST_RESTORE);
+					}
 
 				@Override
 				public void cancelExportMutationSession() {
@@ -309,77 +324,166 @@ public final class BeatBlockClientDriver {
 		instance = new BeatBlockClientDriver(contextSource);
 	}
 
-		static void resetForTests() {
-			BeatBlockAuthoritativeWorldMutator.installReceiptConsumer(null);
-			BeatBlockAuthoritativeWorldMutator.installMutationBarrier(null);
-			instance = null;
-		}
+	static void resetForTests() {
+		BeatBlockAuthoritativeWorldMutator.installReceiptConsumer(null);
+		BeatBlockAuthoritativeWorldMutator.installMutationBarrier(null);
+		instance = null;
+	}
 
-		/** Current world/playback session id (0 when unbound). */
-		public static long currentWorldSessionId() {
-			BeatBlockClientDriver driver = instance;
-			return driver != null ? driver.worldSessionId : 0L;
-		}
+	/** Test helper: bind a fresh active journal to an explicit archive (BB-053). */
+	static void bindWorldArchiveForTests(WorldArchiveId archive) {
+		BeatBlockClientDriver driver = requireInstance();
+		driver.worldSessionId = WORLD_SESSION_SEQ.incrementAndGet();
+		driver.worldArchiveId = archive;
+		driver.timelineMutationJournal = newTimelineJournal();
+		driver.timelineMutationJournal.bindWorldSession(driver.worldSessionId, archive);
+		driver.tryAdoptQuarantineForCurrentArchive();
+		driver.worldRestorePhase = WorldRestorePhase.IDLE;
+		driver.pendingWorldRestore = null;
+	}
 
-		public static void onWorldJoined() {
-			requireInstance().bindNewWorldSession();
-		}
+	/** Test helper: leave world and quarantine unresolved active journal. */
+	static void releaseWorldSessionForTests() {
+		requireInstance().releaseWorldSession();
+	}
 
-		public static void onWorldLeft() {
-			BeatBlockClientDriver driver = instance;
-			if (driver != null) {
-				driver.releaseWorldSession();
-			}
-		}
+	static TimelineWorldMutationJournal activeJournalForTests() {
+		return requireInstance().timelineMutationJournal;
+	}
 
-		private void bindNewWorldSession() {
-			worldSessionId = WORLD_SESSION_SEQ.incrementAndGet();
-			timelineMutationJournal.bindWorldSession(worldSessionId);
-			var layers = ctx().buildLayerManager();
-			if (layers != null) {
-				layers.bindLayerWorldSession(worldSessionId);
-			}
-			BeatBlockAuthoritativeWorldMutator.beginMutationSession();
-			receiptAccumulator.clear();
-			exportStrictMutationAbort = false;
-			worldRestorePhase = WorldRestorePhase.IDLE;
-			pendingWorldRestore = null;
+	static int quarantinedJournalCountForTests() {
+		BeatBlockClientDriver driver = requireInstance();
+		synchronized (driver.quarantinedJournals) {
+			return driver.quarantinedJournals.size();
 		}
+	}
+
+	static WorldRestorePhase worldRestorePhaseForTests() {
+		return requireInstance().worldRestorePhase;
+	}
+
+	static WorldRestorePhase pollRestoreForTests() {
+		return requireInstance().restoreTimelineMutationSnapshot();
+	}
+
+	static void markMustRestoreForTests() {
+		requireInstance().timelineMutationJournal.setRecoveryPolicy(JournalRecoveryPolicy.MUST_RESTORE);
+	}
+
+	static BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier mutationBarrierForTests() {
+		return requireInstance().mutationBarrier;
+	}
+
+	/** Current world/playback session id (0 when unbound). */
+	public static long currentWorldSessionId() {
+		BeatBlockClientDriver driver = instance;
+		return driver != null ? driver.worldSessionId : 0L;
+	}
+
+	public static @org.jspecify.annotations.Nullable WorldArchiveId currentWorldArchiveId() {
+		BeatBlockClientDriver driver = instance;
+		return driver != null ? driver.worldArchiveId : null;
+	}
+
+	public static void onWorldJoined() {
+		requireInstance().bindNewWorldSession();
+	}
+
+	public static void onWorldLeft() {
+		BeatBlockClientDriver driver = instance;
+		if (driver != null) {
+			driver.releaseWorldSession();
+		}
+	}
+
+	private void bindNewWorldSession() {
+		worldSessionId = WORLD_SESSION_SEQ.incrementAndGet();
+		WorldArchiveId archive = BuildLayerWorldStore.currentArchiveId(MinecraftClient.getInstance());
+		worldArchiveId = archive;
+		// Always a fresh empty active journal — never rebind unresolved entries to a new archive (BB-053).
+		timelineMutationJournal = newTimelineJournal();
+		timelineMutationJournal.bindWorldSession(worldSessionId, archive);
+		tryAdoptQuarantineForCurrentArchive();
+		var layers = ctx().buildLayerManager();
+		if (layers != null) {
+			layers.bindLayerWorldSession(worldSessionId, archive);
+		}
+		BeatBlockAuthoritativeWorldMutator.beginMutationSession();
+		receiptAccumulator.clear();
+		exportStrictMutationAbort = false;
+		worldRestorePhase = WorldRestorePhase.IDLE;
+		pendingWorldRestore = null;
+	}
 
 	private void releaseWorldSession() {
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
-		mutationBarrier.awaitAllStrict(BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT);
-		boolean needsRestore = !timelineMutationJournal.isEmpty()
-			|| timelineMutationJournal.hasPendingRestores();
+		BarrierResult barrier = mutationBarrier.awaitAllStrict(
+			BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT);
+		TimelineWorldMutationJournal leaving = timelineMutationJournal;
+		boolean needsRestore = !leaving.isEmpty() || leaving.hasPendingRestores() || leaving.mustRestore();
 		if (needsRestore) {
-			boolean restored = BeatBlockAuthoritativeWorldMutator.restoreJournalAndAwait(
-				timelineMutationJournal,
-				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
-			);
-				if (!restored || !timelineMutationJournal.isEmpty() || timelineMutationJournal.hasPendingRestores()) {
-					// Retain recovery responsibility — do not discard OriginalState (BB-044).
-					// worldRestorePhase=FAILED is the diagnostic signal; journal entries stay bound.
-					worldRestorePhase = WorldRestorePhase.FAILED;
-					BeatBlock.LOGGER.warn(
-						"BeatBlock: world leave with unresolved journal restore (size={})",
-						timelineMutationJournal.size());
-				} else {
-					timelineMutationJournal.unbindWorldSession();
-					worldRestorePhase = WorldRestorePhase.IDLE;
-				}
+			boolean restored = barrier.canProceed()
+				&& BeatBlockAuthoritativeWorldMutator.restoreJournalAndAwait(
+					leaving,
+					BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
+				);
+			if (!restored || !leaving.isEmpty() || leaving.hasPendingRestores()) {
+				// Quarantine — do not discard OriginalState; detach from active paths (BB-053).
+				quarantineJournal(leaving);
+				worldRestorePhase = WorldRestorePhase.FAILED;
+				BeatBlock.LOGGER.warn(
+					"BeatBlock: world leave quarantine unresolved journal (size={} archive={})",
+					leaving.size(), leaving.archiveId());
 			} else {
-				timelineMutationJournal.discardAndUnbind();
+				leaving.discardAndUnbind();
 				worldRestorePhase = WorldRestorePhase.IDLE;
 			}
+		} else {
+			leaving.discardAndUnbind();
+			worldRestorePhase = WorldRestorePhase.IDLE;
+		}
 		var layers = ctx().buildLayerManager();
 		if (layers != null) {
-			layers.discardLayerWorldMutations();
-			layers.unbindLayerWorldSession();
+			layers.releaseLayerWorldSession();
 		}
+		timelineMutationJournal = newTimelineJournal();
 		worldSessionId = 0L;
+		worldArchiveId = null;
 		pendingWorldRestore = null;
 		receiptAccumulator.clear();
 		exportStrictMutationAbort = false;
+	}
+
+	private void quarantineJournal(TimelineWorldMutationJournal journal) {
+		if (journal == null) return;
+		journal.unbindWorldSession();
+		synchronized (quarantinedJournals) {
+			if (!quarantinedJournals.contains(journal)) {
+				quarantinedJournals.add(journal);
+			}
+		}
+	}
+
+	/** Same-process re-entry to the owning archive may resume quarantined recovery. */
+	private void tryAdoptQuarantineForCurrentArchive() {
+		WorldArchiveId archive = worldArchiveId;
+		if (archive == null) return;
+		synchronized (quarantinedJournals) {
+			Iterator<TimelineWorldMutationJournal> it = quarantinedJournals.iterator();
+			while (it.hasNext()) {
+				TimelineWorldMutationJournal q = it.next();
+				if (q.belongsToArchive(archive) && (!q.isEmpty() || q.hasPendingRestores())) {
+					it.remove();
+					timelineMutationJournal = q;
+					q.bindWorldSession(worldSessionId, archive);
+					worldRestorePhase = WorldRestorePhase.FAILED;
+					BeatBlock.LOGGER.info(
+						"BeatBlock: re-adopted quarantined journal for archive {} (size={})",
+						archive, q.size());
+					return;
+				}
+			}
+		}
 	}
 
 		/** Project switch: invalidate late mutation writes. */
@@ -445,11 +549,12 @@ public final class BeatBlockClientDriver {
 	public static void onWorldChunkLoaded(World world) {
 		BeatBlockClientDriver driver = instance;
 		if (driver == null || world == null) return;
-		if (!driver.timelineMutationJournal.acceptsWorldSession(driver.worldSessionId)) {
+		TimelineWorldMutationJournal journal = driver.timelineMutationJournal;
+		if (!journal.acceptsWorld(driver.worldArchiveId, driver.worldSessionId)) {
 			return;
 		}
-		if (driver.timelineMutationJournal.needsRetry()) {
-			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(driver.timelineMutationJournal, world);
+		if (journal.needsRetry()) {
+			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(journal, world);
 		}
 	}
 
@@ -464,7 +569,13 @@ public final class BeatBlockClientDriver {
 			engine.setRuntimeCameraOrientation(camera.getYaw(), camera.getPitch());
 		}
 		PlaybackExecutionMode mode = currentExecutionMode();
+		// Independent restore poll — must not depend on Seek latch (BB-057).
+		if (worldRestorePhase == WorldRestorePhase.RESTORING
+			|| (worldRestorePhase == WorldRestorePhase.FAILED && pendingWorldRestore != null)) {
+			restoreTimelineMutationSnapshot();
+		}
 		if (world != null && mode != PlaybackExecutionMode.EXPORT_RECONSTRUCTION
+			&& timelineMutationJournal.acceptsWorld(worldArchiveId, worldSessionId)
 			&& timelineMutationJournal.needsRetry()) {
 			BeatBlockAuthoritativeWorldMutator.retryJournaledAsync(timelineMutationJournal, world);
 		}
@@ -477,6 +588,9 @@ public final class BeatBlockClientDriver {
 			return;
 		}
 
+		boolean freezeClock = worldRestorePhase == WorldRestorePhase.RESTORING
+			|| worldRestorePhase == WorldRestorePhase.FAILED;
+
 		if (mode == PlaybackExecutionMode.REALTIME_PLAYBACK) {
 			if (world == null) return;
 
@@ -484,13 +598,15 @@ public final class BeatBlockClientDriver {
 			double delta = lastTickNanos > 0 ? (now - lastTickNanos) / 1e9 : 1.0 / 20.0;
 			lastTickNanos = now;
 
-			var musicPlayer = ctx().musicPlayer();
-			if (musicPlayer != null) {
-				musicPlayer.tick(delta);
-			}
-			var stemMixer = ctx().stemMixer();
-			if (stemMixer != null && stemMixer.hasStems()) {
-				stemMixer.tick();
+			if (!freezeClock) {
+				var musicPlayer = ctx().musicPlayer();
+				if (musicPlayer != null) {
+					musicPlayer.tick(delta);
+				}
+				var stemMixer = ctx().stemMixer();
+				if (stemMixer != null && stemMixer.hasStems()) {
+					stemMixer.tick();
+				}
 			}
 			ctx().pauseFullMixIfStemPlayback();
 			double currentTime = ctx().playbackTimeSeconds();
@@ -619,9 +735,9 @@ public final class BeatBlockClientDriver {
 		resetTimelineAnimationScheduling();
 		double startTime = ctx().playbackTimeSeconds();
 		stagePlayback.compileAndLoadFormal(stagePlayback.consumeStartDrivingPolicy());
-		if (Double.isFinite(startTime) && startTime > PlaybackEngine.EVENT_EPSILON) {
-			stagePlayback.reconstructFormalAt(startTime);
-		}
+		// Always poll pending restore — including play-from-zero (BB-057).
+		double reconstructAt = Double.isFinite(startTime) ? Math.max(0, startTime) : 0.0;
+		stagePlayback.reconstructFormalAt(reconstructAt);
 		driving = true;
 	}
 
@@ -680,12 +796,21 @@ public final class BeatBlockClientDriver {
 	/**
 	 * Called when restore transaction starts (Seek/Loop): stop old construction submissions.
 	 * New mutation session is opened only after restore is CONFIRMED (see {@link #onWorldReconstructStarting}).
+	 *
+	 * @return barrier result — callers must not begin restore unless {@link BarrierResult#canProceed()}
 	 */
-	void onWorldRestoreStarting() {
+	BarrierResult onWorldRestoreStarting() {
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
-		mutationBarrier.awaitAllStrict(BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT);
+		// Seek/tick: non-blocking poll; export/leave use bounded await via restoreTimelineMutationSnapshot.
+		BarrierResult barrier = mutationBarrier.poll();
 		receiptAccumulator.clear();
 		exportStrictMutationAbort = false;
+		return barrier;
+	}
+
+	BarrierResult awaitMutationBarrier(Duration timeout) {
+		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+		return mutationBarrier.awaitAllStrict(timeout);
 	}
 
 	/** After restore CONFIRMED: open a fresh mutation session for reconstruct writes. */
@@ -885,42 +1010,65 @@ public final class BeatBlockClientDriver {
 		var executor = engine.getBlockControlExecutor();
 		// Export reconstruction always journals so frames can be restored (BB-045).
 		if (exportIsolated) {
+			timelineMutationJournal.setRecoveryPolicy(JournalRecoveryPolicy.MUST_RESTORE);
 			return BeatBlockAuthoritativeWorldMutator.awaitingJournaledSinkFor(
 				timelineMutationJournal, executor, world);
 		}
-		if (!shouldRestoreTimelineMutations()) {
+		if (!shouldRestoreTimelineMutations() && !timelineMutationJournal.mustRestore()) {
 			return BeatBlockAuthoritativeWorldMutator.sinkFor(executor, world);
 		}
 		return BeatBlockAuthoritativeWorldMutator.journaledSinkFor(timelineMutationJournal, executor, world);
 	}
 
 	private WorldRestorePhase restoreTimelineMutationSnapshot() {
-		if (timelineMutationJournal.isEmpty() && !timelineMutationJournal.hasPendingRestores()) {
+		boolean exportIsolated = exportBridge.isIsolated();
+		boolean startingRestore = worldRestorePhase != WorldRestorePhase.RESTORING;
+
+		// Barrier before empty-journal shortcut (BB-055). Seek uses poll; export uses bounded await.
+		BarrierResult barrier;
+		if (startingRestore) {
+			barrier = exportIsolated
+				? awaitMutationBarrier(BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT)
+				: onWorldRestoreStarting();
+		} else {
+			barrier = mutationBarrier.poll();
+		}
+		if (!barrier.canProceed()) {
+			worldRestorePhase = WorldRestorePhase.RESTORING;
+			return WorldRestorePhase.RESTORING;
+		}
+
+		if (timelineMutationJournal.isEmpty()
+			&& !timelineMutationJournal.hasPendingRestores()) {
+			if (timelineMutationJournal.mustRestore()) {
+				timelineMutationJournal.discard(); // empty: clear sticky MUST_RESTORE
+			}
 			worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			pendingWorldRestore = null;
 			return WorldRestorePhase.CONFIRMED;
 		}
-		// Export always restores its own journaled writes (Task D); ordinary Persistent
-		// discard applies only outside export isolation.
-		if (!exportBridge.isIsolated() && !shouldRestoreTimelineMutations()) {
+
+		// Persistent discard only when policy allows — never for MUST_RESTORE (BB-056).
+		if (!exportIsolated
+			&& !shouldRestoreTimelineMutations()
+			&& !timelineMutationJournal.mustRestore()) {
 			timelineMutationJournal.discard();
 			worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			pendingWorldRestore = null;
 			return WorldRestorePhase.CONFIRMED;
 		}
-		if (worldRestorePhase == WorldRestorePhase.FAILED) {
+
+		if (worldRestorePhase == WorldRestorePhase.FAILED && pendingWorldRestore == null) {
 			return WorldRestorePhase.FAILED;
 		}
-		if (exportBridge.isIsolated()) {
-			if (worldRestorePhase != WorldRestorePhase.RESTORING) {
-				onWorldRestoreStarting();
-			}
+
+		if (exportIsolated) {
 			boolean restored = BeatBlockAuthoritativeWorldMutator.restoreJournalAndAwait(
 				timelineMutationJournal,
 				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
 			);
-			// CONFIRMED only when journal has no executable residue; never discard on failure.
 			if (restored && timelineMutationJournal.isEmpty() && !timelineMutationJournal.hasPendingRestores()) {
+				timelineMutationJournal.discard();
 				worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			} else if (!restored) {
 				worldRestorePhase = WorldRestorePhase.FAILED;
@@ -930,8 +1078,13 @@ public final class BeatBlockClientDriver {
 			pendingWorldRestore = null;
 			return worldRestorePhase;
 		}
+
 		if (worldRestorePhase == WorldRestorePhase.RESTORING) {
 			CompletableFuture<?> pending = pendingWorldRestore;
+			if (pending == null) {
+				pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
+				pending = pendingWorldRestore;
+			}
 			if (pending == null) {
 				worldRestorePhase = WorldRestorePhase.FAILED;
 				return WorldRestorePhase.FAILED;
@@ -943,16 +1096,16 @@ public final class BeatBlockClientDriver {
 				worldRestorePhase = WorldRestorePhase.FAILED;
 				return WorldRestorePhase.FAILED;
 			}
-			// Future success alone is not enough — journal must be empty / no pending restores.
 			if (!timelineMutationJournal.isEmpty() || timelineMutationJournal.hasPendingRestores()) {
 				pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
 				return WorldRestorePhase.RESTORING;
 			}
+			timelineMutationJournal.discard();
 			worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			pendingWorldRestore = null;
 			return WorldRestorePhase.CONFIRMED;
 		}
-		onWorldRestoreStarting();
+
 		worldRestorePhase = WorldRestorePhase.RESTORING;
 		pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
 		if (pendingWorldRestore.isDone()) {
@@ -963,6 +1116,7 @@ public final class BeatBlockClientDriver {
 			if (!timelineMutationJournal.isEmpty() || timelineMutationJournal.hasPendingRestores()) {
 				return WorldRestorePhase.RESTORING;
 			}
+			timelineMutationJournal.discard();
 			worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			pendingWorldRestore = null;
 			return WorldRestorePhase.CONFIRMED;
