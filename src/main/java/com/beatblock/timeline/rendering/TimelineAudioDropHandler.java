@@ -502,9 +502,11 @@ public final class TimelineAudioDropHandler {
 			timeline.setMetadata("clipLabel_" + rootClip.getId(), fn);
 			timeline.setMetadata("clipAudioPath_" + rootClip.getId(), importedPath.toString());
 			timeline.setMetadata("clipAudioPathExplicitImport_" + rootClip.getId(), true);
+			timeline.setMetadata("clipAudioAssetId_" + rootClip.getId(), asset.getId());
 			String clipAudioKey = buildAudioAssetKey(asset);
 			if (clipAudioKey != null) {
 				timeline.setMetadata("clipAudioKey_" + rootClip.getId(), clipAudioKey);
+				AudioAssetManager.getInstance().registerPathAlias(asset, clipAudioKey);
 			}
 		}
 	}

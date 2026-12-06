@@ -42,6 +42,8 @@ public final class AudioAssetManager {
 
 	private final List<AudioAsset> assets = new CopyOnWriteArrayList<>();
 	private final Map<String, Future<?>> analysisTasks = new ConcurrentHashMap<>();
+	/** In-memory path-key → asset-id aliases registered at bind time (no FS probes on lookup). */
+	private final Map<String, String> pathKeyToAssetId = new ConcurrentHashMap<>();
 	private final AudioAssetQueueCoordinator queueCoordinator = new AudioAssetQueueCoordinator();
 	private @Nullable AudioAsset currentDragAsset;
 	private @Nullable ConversionRequestHandler conversionRequestHandler;
@@ -85,6 +87,47 @@ public final class AudioAssetManager {
 		return null;
 	}
 
+	/**
+	 * Memory-only lookup by a path key registered at import/bind time.
+	 * Does not touch the filesystem.
+	 */
+	public @Nullable AudioAsset findByPathKey(@Nullable String pathKey) {
+		if (pathKey == null || pathKey.isBlank()) return null;
+		String id = pathKeyToAssetId.get(pathKey);
+		return id != null ? findById(id) : null;
+	}
+
+	/** Register an additional in-memory path alias for an existing asset (bind-time only). */
+	public void registerPathAlias(@Nullable AudioAsset asset, @Nullable String pathKey) {
+		if (asset == null || pathKey == null || pathKey.isBlank()) return;
+		pathKeyToAssetId.put(pathKey, asset.getId());
+	}
+
+	private void registerAssetPathKeys(AudioAsset asset, @Nullable Path lexicalPath, @Nullable Path realPath) {
+		if (asset == null) return;
+		if (lexicalPath != null) {
+			String lexicalKey = pathKeyOf(lexicalPath);
+			if (lexicalKey != null) pathKeyToAssetId.put(lexicalKey, asset.getId());
+		}
+		if (realPath != null) {
+			String realKey = pathKeyOf(realPath);
+			if (realKey != null) pathKeyToAssetId.put(realKey, asset.getId());
+		}
+	}
+
+	private void unregisterAssetPathKeys(String assetId) {
+		pathKeyToAssetId.entrySet().removeIf(e -> assetId.equals(e.getValue()));
+	}
+
+	static @Nullable String pathKeyOf(@Nullable Path path) {
+		if (path == null) return null;
+		try {
+			return path.toAbsolutePath().normalize().toString();
+		} catch (RuntimeException ex) {
+			return null;
+		}
+	}
+
 	public void setConversionRequestHandler(@Nullable ConversionRequestHandler conversionRequestHandler) {
 		this.conversionRequestHandler = conversionRequestHandler;
 	}
@@ -119,6 +162,7 @@ public final class AudioAssetManager {
 		}
 		AudioAsset asset = new AudioAsset(path);
 		assets.add(asset);
+		registerAssetPathKeys(asset, normalized, path);
 		return asset;
 	}
 
@@ -137,6 +181,7 @@ public final class AudioAssetManager {
 			service.cancelAnalysis(id);
 		}
 		analysisTasks.remove(id);
+		unregisterAssetPathKeys(id);
 		assets.removeIf(a -> id.equals(a.getId()));
 	}
 

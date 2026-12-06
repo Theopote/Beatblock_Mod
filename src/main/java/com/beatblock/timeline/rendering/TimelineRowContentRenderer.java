@@ -196,12 +196,15 @@ public final class TimelineRowContentRenderer {
 
 	static WaveformData resolveClipWaveformData(Timeline timeline, Clip clip, String stemKey) {
 		if (timeline == null || clip == null) return null;
+		Object clipAssetIdObj = timeline.getMetadata("clipAudioAssetId_" + clip.getId());
+		String clipAssetId = clipAssetIdObj != null ? String.valueOf(clipAssetIdObj) : null;
 		Object clipPathObj = timeline.getMetadata("clipAudioPath_" + clip.getId());
-		if (clipPathObj == null) return null;
-		String clipAudioKey = TimelineAudioFeatureFillSupport.normalizeAudioPath(clipPathObj.toString());
-		if (clipAudioKey == null) return null;
+		String clipAudioKey = clipPathObj != null
+			? TimelineAudioFeatureFillSupport.normalizeAudioPath(clipPathObj.toString())
+			: null;
+		if ((clipAssetId == null || clipAssetId.isBlank()) && clipAudioKey == null) return null;
 
-		AudioAsset asset = TimelineAudioFeatureFillSupport.findAssetByAudioKey(clipAudioKey);
+		AudioAsset asset = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(clipAssetId, clipAudioKey);
 		if (asset == null) return null;
 		com.beatblock.audio.beatmap.Beatmap beatmap = asset.getBeatmap();
 		if (beatmap == null) return null;

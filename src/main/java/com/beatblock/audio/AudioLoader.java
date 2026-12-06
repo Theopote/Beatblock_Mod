@@ -60,8 +60,20 @@ public class AudioLoader {
 		double currentTimeSeconds,
 		double durationSeconds,
 		boolean playing,
-		boolean muted
-	) {}
+		boolean muted,
+		@Nullable String requestRawPath,
+		@Nullable Path requestProjectRoot
+	) {
+		public AudioSnapshot(
+			@Nullable PreparedAudio audio,
+			double currentTimeSeconds,
+			double durationSeconds,
+			boolean playing,
+			boolean muted
+		) {
+			this(audio, currentTimeSeconds, durationSeconds, playing, muted, null, null);
+		}
+	}
 
 	private record AnalysisSnapshot(
 		double durationSeconds,
@@ -153,7 +165,9 @@ public class AudioLoader {
 			player.getCurrentTimeSeconds(),
 			player.getDurationSeconds(),
 			player.isPlaying(),
-			player.isMuted()
+			player.isMuted(),
+			player.getBoundRequestRawPath(),
+			player.getBoundRequestProjectRoot()
 		);
 	}
 
@@ -166,7 +180,11 @@ public class AudioLoader {
 		if (audio == null) {
 			player.clearAudio();
 			loadedPath = null;
-		} else if (!player.commitPreparedAudio(audio)) {
+		} else if (!player.commitPreparedAudio(
+			audio,
+			snapshot.requestRawPath(),
+			snapshot.requestProjectRoot()
+		)) {
 			return false;
 		} else {
 			loadedPath = audio.path().toString();

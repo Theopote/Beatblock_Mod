@@ -91,11 +91,11 @@ public final class MusicAnalysisAssetResolver {
 	}
 
 	private static @Nullable AudioAsset resolveTimelineAsset(@Nullable Timeline timeline) {
+		if (timeline == null) return null;
+		Object assetIdMeta = timeline.getMetadata("audioAssetId");
+		String assetId = assetIdMeta != null ? String.valueOf(assetIdMeta) : null;
 		String key = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
-		if (key == null) {
-			return null;
-		}
-		return TimelineAudioFeatureFillSupport.findAssetByAudioKey(key);
+		return TimelineAudioFeatureFillSupport.findAssetByIdOrKey(assetId, key);
 	}
 
 	private static @Nullable AudioFeatureTimeline firstUsable(@Nullable AudioFeatureTimeline... candidates) {

@@ -137,6 +137,20 @@ class PlaybackSessionTest {
 	}
 
 	@Test
+	void ensureAudioAlwaysForwardsLoadSoPendingCanCancel() {
+		FakeMusicPlayer player = new FakeMusicPlayer();
+		timeline.setMetadata("audioPath", "C:/music/ready.wav");
+		timeline.setMetadata("audioPathExplicitImport", true);
+		session = new PlaybackSession(clock, timeline, toolbar, player, player);
+
+		session.ensureAudioForPlayback();
+		session.ensureAudioForPlayback();
+
+		assertEquals(2, player.loadAudioCalls.get(),
+			"PlaybackSession must always call load* so A→B→A can cancel pending B");
+	}
+
+	@Test
 	void backwardSeekWhileDrivingRequestsWorldReconstruct() {
 		AtomicBoolean driving = new AtomicBoolean(true);
 		session.setDriveControl(new PlaybackSession.DriveControl() {
@@ -225,9 +239,10 @@ class PlaybackSessionTest {
 		assertEquals(3.0, editor.getClock().getCurrentTimeSeconds(), 1e-9);
 	}
 
-	static final class FakeMusicPlayer extends MusicPlayer {
+	static class FakeMusicPlayer extends MusicPlayer {
 		boolean playing;
 		double time;
+		final AtomicInteger loadAudioCalls = new AtomicInteger();
 
 		@Override
 		public synchronized boolean isPlaying() {
@@ -271,6 +286,7 @@ class PlaybackSessionTest {
 
 		@Override
 		public synchronized boolean loadAudio(String path) {
+			loadAudioCalls.incrementAndGet();
 			return true;
 		}
 

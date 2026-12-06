@@ -61,7 +61,9 @@ public final class TimelineDenseFeatureApplier {
 			? TimelineAudioFeatureFillSupport.normalizeAudioPath(awaitingRaw.toString()) : null;
 		if (!Objects.equals(awaitingKey, timelineAudioKey)) return;
 
-		AudioAsset matched = TimelineAudioFeatureFillSupport.findAssetByAudioKey(timelineAudioKey);
+		Object assetIdMeta = timeline.getMetadata("audioAssetId");
+		String assetId = assetIdMeta != null ? String.valueOf(assetIdMeta) : null;
+		AudioAsset matched = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(assetId, timelineAudioKey);
 		if (matched == null || matched.getBeatmap() == null) return;
 
 		String signature = TimelineAudioFeatureFillSupport.buildBeatmapApplySignature(timelineAudioKey, matched.getBeatmap());

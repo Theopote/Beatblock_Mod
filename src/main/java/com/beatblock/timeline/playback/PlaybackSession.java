@@ -459,9 +459,9 @@ public final class PlaybackSession {
 	private boolean requestMusic(String path, boolean explicitImport) {
 		if (musicPlayer == null || path.isBlank()) return false;
 		Path root = containmentRoot(explicitImport);
-		if (musicPlayer.isAudioReadyOrPending(path, root)) return true;
 		String key = audioRequestKey(path, root);
 		if (key.equals(failedAudioRequest) || musicPlayer.hasFailedRequest(path, root)) return false;
+		// Always enter MusicPlayer.requestLoad so A→B→A cancels stale pending B.
 		boolean accepted = explicitImport
 			? musicPlayer.loadAudio(path)
 			: musicPlayer.loadEmbeddedAudio(path, root);

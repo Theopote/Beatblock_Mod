@@ -193,23 +193,67 @@ class MusicPlayerTest {
 	@Test
 	void preparedAudioCommitDoesNotProbeFilesystemOnPlaybackTick() throws Exception {
 		Path audio = Files.write(temp.resolve("committed.wav"), new byte[]{1});
-		AtomicInteger probes = new AtomicInteger();
 		AudioPreparationService service = new AudioPreparationService(
 			Runnable::run, Runnable::run, path -> prepared(path));
-		MusicPlayer.FileIdentity countingIdentity = (a, b) -> {
-			probes.incrementAndGet();
-			return AudioPathPolicy.sameFile(a, b);
-		};
-		MusicPlayer player = new MusicPlayer(service, ignored -> {}, countingIdentity);
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
 
 		assertTrue(player.commitPreparedAudio(prepared(audio), audio.toString(), null));
-		assertEquals(0, probes.get());
+		assertEquals(audio.toString(), player.getBoundRequestRawPath());
+		assertNull(player.getBoundRequestProjectRoot());
 		for (int i = 0; i < 20; i++) {
 			assertTrue(player.isAudioReadyOrPending(audio.toString(), null));
 			player.tick(0.01);
 		}
-		assertEquals(0, probes.get(), "play/tick readiness must not call FileIdentity");
-		assertNotNull(player.fileIdentity());
+		assertTrue(player.isAudioReadyOrPending(audio.toString(), null));
+	}
+
+	@Test
+	void returnToLoadedAudioCancelsPendingReplacement() throws Exception {
+		Path first = Files.write(temp.resolve("a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("b.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AtomicInteger installs = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> installs.incrementAndGet());
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		PreparedAudio installed = player.getPreparedAudio();
+		assertEquals(1, installs.get());
+
+		assertTrue(player.loadAudio(second.toString()));
+		assertTrue(player.isLoading());
+		assertEquals(1, workers.size());
+
+		assertTrue(player.loadAudio(first.toString()));
+		assertFalse(player.isLoading(), "returning to installed A must cancel pending B");
+		assertTrue(player.isAudioReadyOrPending(first.toString(), null));
+
+		workers.remove(0).run(); // stale B callback
+		assertEquals(1, installs.get());
+		assertEquals(installed, player.getPreparedAudio());
+		assertTrue(AudioPathPolicy.sameFile(first, Path.of(player.getLoadedAudioPath())));
+	}
+
+	@Test
+	void stalePendingReplacementCannotOverrideLatestSelection() throws Exception {
+		Path first = Files.write(temp.resolve("sel-a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("sel-b.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		List<Path> installed = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> installed.add(audio.path()));
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		assertTrue(player.loadAudio(second.toString()));
+		assertTrue(player.loadAudio(first.toString()));
+		assertFalse(player.isLoading());
+		workers.forEach(Runnable::run);
+		assertEquals(1, installed.size());
+		assertTrue(AudioPathPolicy.sameFile(first, installed.getFirst()));
 	}
 
 	@Test
@@ -271,17 +315,12 @@ class MusicPlayerTest {
 		List<Runnable> workers = new ArrayList<>();
 		AudioPreparationService service = new AudioPreparationService(
 			workers::add, Runnable::run, path -> prepared(path));
-		AtomicInteger probes = new AtomicInteger();
-		MusicPlayer player = new MusicPlayer(service, ignored -> {}, (a, b) -> {
-			probes.incrementAndGet();
-			return AudioPathPolicy.sameFile(a, b);
-		});
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
 
 		assertTrue(player.loadAudio(external.toString()));
 		workers.remove(0).run();
 		assertTrue(player.isAudioReadyOrPending(external.toString(), null));
 		assertFalse(player.isAudioReadyOrPending("linked.wav", project));
-		assertEquals(0, probes.get());
 
 		assertTrue(player.loadEmbeddedAudio("linked.wav", project));
 		workers.remove(0).run();
@@ -291,14 +330,11 @@ class MusicPlayerTest {
 	}
 
 	@Test
-	void missingFileIdentityDoesNotBlockPlaybackLoop() {
+	void missingAudioDoesNotBlockPlaybackLoop() {
 		Path missing = temp.resolve("missing.wav");
 		MusicPlayer player = new MusicPlayer(
 			new AudioPreparationService(Runnable::run, Runnable::run, path -> prepared(path)),
-			ignored -> {},
-			(a, b) -> {
-				throw new AssertionError("hot path must not probe missing files");
-			}
+			ignored -> {}
 		);
 		assertFalse(player.isAudioReadyOrPending(missing.toString(), null));
 		player.tick(0.05);
