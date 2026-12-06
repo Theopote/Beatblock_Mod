@@ -38,6 +38,7 @@ public class MusicPlayer implements IAudioPlayer {
 	private OpenAlMusicBackend openAlBackend;
 	private final AudioPreparationService preparationService;
 	private final @Nullable PreparedAudioInstaller preparedAudioInstaller;
+	private final FileIdentity fileIdentity;
 	private @Nullable String loadedAudioPath;
 	private @Nullable String lastLoadError;
 	private @Nullable PreparedAudio preparedAudio;
@@ -55,17 +56,34 @@ public class MusicPlayer implements IAudioPlayer {
 		void install(PreparedAudio audio) throws Exception;
 	}
 
+	/**
+	 * File-identity probe used only off the playback hot path (tests inject counters).
+	 * Play/Seek/Tick/Render readiness must compare {@link #requestKey} in memory only.
+	 */
+	@FunctionalInterface
+	interface FileIdentity {
+		boolean sameFile(@Nullable Path a, @Nullable Path b);
+	}
+
 	private record PendingLoad(String rawPath, @Nullable Path containmentRoot, long generation, String requestKey) {}
 
 	public MusicPlayer() {
-		this(AudioPreparationService.shared(), null);
+		this(AudioPreparationService.shared(), null, AudioPathPolicy::sameFile);
 	}
 
 	MusicPlayer(AudioPreparationService preparationService) {
-		this(preparationService, null);
+		this(preparationService, null, AudioPathPolicy::sameFile);
 	}
 
 	MusicPlayer(AudioPreparationService preparationService, @Nullable PreparedAudioInstaller installer) {
+		this(preparationService, installer, AudioPathPolicy::sameFile);
+	}
+
+	MusicPlayer(
+		AudioPreparationService preparationService,
+		@Nullable PreparedAudioInstaller installer,
+		@Nullable FileIdentity fileIdentity
+	) {
 		this.playing = false;
 		this.currentTimeSeconds = 0;
 		this.durationSeconds = 0;
@@ -75,6 +93,7 @@ public class MusicPlayer implements IAudioPlayer {
 		this.lastLoadError = null;
 		this.preparationService = preparationService != null ? preparationService : AudioPreparationService.shared();
 		this.preparedAudioInstaller = installer;
+		this.fileIdentity = fileIdentity != null ? fileIdentity : AudioPathPolicy::sameFile;
 		this.openAlBackend = new OpenAlMusicBackend(LOGGER, this::recoverOpenAlBackend);
 	}
 
@@ -324,6 +343,19 @@ public class MusicPlayer implements IAudioPlayer {
 
 	/** Atomically install already prepared PCM, preserving current audio on failure. */
 	public synchronized boolean commitPreparedAudio(@Nullable PreparedAudio audio) {
+		return commitPreparedAudio(audio, null, null);
+	}
+
+	/**
+	 * Install prepared PCM and bind an in-memory request key so playback ticks never need
+	 * filesystem identity probes. When {@code rawPath} is null, the resolved audio path is
+	 * treated as an explicit import key.
+	 */
+	public synchronized boolean commitPreparedAudio(
+		@Nullable PreparedAudio audio,
+		@Nullable String rawPath,
+		@Nullable Path projectRoot
+	) {
 		cancelPendingLoad();
 		if (audio == null || audio.sizeBytes() == 0) {
 			lastLoadError = BBTexts.get("beatblock.audio.player.error.empty_prepared");
@@ -333,7 +365,11 @@ public class MusicPlayer implements IAudioPlayer {
 			installPreparedAudio(audio);
 			preparedAudio = audio;
 			loadedAudioPath = audio.path().toAbsolutePath().normalize().toString();
-			loadedRequestKey = null;
+			if (rawPath != null && !rawPath.isBlank()) {
+				loadedRequestKey = requestKey(rawPath, projectRoot);
+			} else {
+				loadedRequestKey = requestKey(audio.path().toString(), null);
+			}
 			durationSeconds = audio.durationSeconds();
 			playing = false;
 			currentTimeSeconds = 0;
@@ -358,26 +394,18 @@ public class MusicPlayer implements IAudioPlayer {
 		return pendingLoad != null;
 	}
 
-	/** True when the canonical path is already installed or is the current request. */
+	/**
+	 * True when the request identity is already installed or is the current pending request.
+	 * Hot path: memory key equality only — no {@link FileIdentity} / filesystem probes.
+	 */
 	public synchronized boolean isAudioReadyOrPending(@Nullable String path, @Nullable Path projectRoot) {
 		Path lexical = projectRoot != null
 			? AudioPathPolicy.resolveEmbeddedLexical(path, projectRoot)
 			: AudioPathPolicy.resolveImportLexical(path);
 		if (lexical == null) return false;
-		if (pendingLoad != null) {
-			Path pendingPath = pendingLoad.containmentRoot() != null
-				? AudioPathPolicy.resolveEmbeddedLexical(pendingLoad.rawPath(), pendingLoad.containmentRoot())
-				: AudioPathPolicy.resolveImportLexical(pendingLoad.rawPath());
-			if (pendingPath != null && pendingPath.equals(lexical)) return true;
-		}
 		String key = requestKey(path, projectRoot);
-		if (loadedRequestKey != null && loadedRequestKey.equals(key)) return true;
-		if (loadedAudioPath == null) return false;
-		try {
-			return AudioPathPolicy.sameFile(lexical, Path.of(loadedAudioPath));
-		} catch (RuntimeException ex) {
-			return false;
-		}
+		if (pendingLoad != null && pendingLoad.requestKey().equals(key)) return true;
+		return loadedRequestKey != null && loadedRequestKey.equals(key);
 	}
 
 	public synchronized boolean hasFailedRequest(@Nullable String path, @Nullable Path projectRoot) {
@@ -482,6 +510,11 @@ public class MusicPlayer implements IAudioPlayer {
 			? AudioPathPolicy.resolveEmbeddedLexical(path, root)
 			: AudioPathPolicy.resolveImportLexical(path);
 		return (root != null ? root.toAbsolutePath().normalize() : "<import>") + "|" + lexical;
+	}
+
+	/** Package test hook: identity probe must not be used on play/seek/tick readiness. */
+	FileIdentity fileIdentity() {
+		return fileIdentity;
 	}
 
 	/** Explicit unload used by decoded/non-file sources. */

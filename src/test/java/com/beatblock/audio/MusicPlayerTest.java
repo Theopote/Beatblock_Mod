@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -187,6 +188,127 @@ class MusicPlayerTest {
 		assertEquals(4.0, player.getPlaybackSpeed(), 1e-6);
 		player.setPlaybackSpeed(0.01);
 		assertEquals(0.25, player.getPlaybackSpeed(), 1e-6);
+	}
+
+	@Test
+	void preparedAudioCommitDoesNotProbeFilesystemOnPlaybackTick() throws Exception {
+		Path audio = Files.write(temp.resolve("committed.wav"), new byte[]{1});
+		AtomicInteger probes = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			Runnable::run, Runnable::run, path -> prepared(path));
+		MusicPlayer.FileIdentity countingIdentity = (a, b) -> {
+			probes.incrementAndGet();
+			return AudioPathPolicy.sameFile(a, b);
+		};
+		MusicPlayer player = new MusicPlayer(service, ignored -> {}, countingIdentity);
+
+		assertTrue(player.commitPreparedAudio(prepared(audio), audio.toString(), null));
+		assertEquals(0, probes.get());
+		for (int i = 0; i < 20; i++) {
+			assertTrue(player.isAudioReadyOrPending(audio.toString(), null));
+			player.tick(0.01);
+		}
+		assertEquals(0, probes.get(), "play/tick readiness must not call FileIdentity");
+		assertNotNull(player.fileIdentity());
+	}
+
+	@Test
+	void sameFileAliasDoesNotTriggerDuplicateDecode() throws Exception {
+		Path audio = Files.write(temp.resolve("alias.wav"), new byte[]{1});
+		AtomicInteger decodes = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			Runnable::run,
+			Runnable::run,
+			path -> {
+				decodes.incrementAndGet();
+				return prepared(path);
+			},
+			true,
+			8,
+			1024L * 1024L,
+			true
+		);
+
+		assertNotNull(service.prepareBlocking(audio.toString(), null));
+		assertEquals(1, decodes.get());
+		Path real = audio.toRealPath();
+		assertNotNull(service.prepareBlocking(real.toUri().toString(), null));
+		assertEquals(1, decodes.get(), "same real file must hit PCM cache");
+	}
+
+	@Test
+	void pendingRequestsWithDifferentAccessPoliciesAreNotMerged() throws Exception {
+		Path project = Files.createDirectory(temp.resolve("project"));
+		Path audio = Files.write(project.resolve("song.wav"), new byte[]{1});
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadAudio(audio.toString()));
+		assertEquals(1, workers.size());
+		assertTrue(player.isLoading());
+		assertTrue(player.isAudioReadyOrPending(audio.toString(), null));
+
+		assertTrue(player.loadEmbeddedAudio("song.wav", project));
+		assertEquals(2, workers.size(), "import and embedded must not share pending identity");
+		assertFalse(player.isAudioReadyOrPending(audio.toString(), null));
+		assertTrue(player.isAudioReadyOrPending("song.wav", project));
+	}
+
+	@Test
+	void explicitImportCannotAuthorizeEscapingEmbeddedAlias() throws Exception {
+		Path project = Files.createDirectory(temp.resolve("project"));
+		Path external = Files.write(temp.resolve("external.wav"), new byte[]{1});
+		Path link = project.resolve("linked.wav");
+		try {
+			Files.createSymbolicLink(link, external);
+		} catch (UnsupportedOperationException | IOException | SecurityException ex) {
+			org.junit.jupiter.api.Assumptions.assumeTrue(false, "symbolic links unavailable: " + ex.getMessage());
+			return;
+		}
+
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		AtomicInteger probes = new AtomicInteger();
+		MusicPlayer player = new MusicPlayer(service, ignored -> {}, (a, b) -> {
+			probes.incrementAndGet();
+			return AudioPathPolicy.sameFile(a, b);
+		});
+
+		assertTrue(player.loadAudio(external.toString()));
+		workers.remove(0).run();
+		assertTrue(player.isAudioReadyOrPending(external.toString(), null));
+		assertFalse(player.isAudioReadyOrPending("linked.wav", project));
+		assertEquals(0, probes.get());
+
+		assertTrue(player.loadEmbeddedAudio("linked.wav", project));
+		workers.remove(0).run();
+		assertTrue(player.getLastLoadError() != null && !player.getLastLoadError().isBlank());
+		assertTrue(player.isAudioReadyOrPending(external.toString(), null));
+		assertFalse(player.isAudioReadyOrPending("linked.wav", project));
+	}
+
+	@Test
+	void missingFileIdentityDoesNotBlockPlaybackLoop() {
+		Path missing = temp.resolve("missing.wav");
+		MusicPlayer player = new MusicPlayer(
+			new AudioPreparationService(Runnable::run, Runnable::run, path -> prepared(path)),
+			ignored -> {},
+			(a, b) -> {
+				throw new AssertionError("hot path must not probe missing files");
+			}
+		);
+		assertFalse(player.isAudioReadyOrPending(missing.toString(), null));
+		player.tick(0.05);
+		assertTrue(player.loadAudio(missing.toString()), "request may be accepted before prepare fails");
+		assertFalse(player.isLoading());
+		assertFalse(player.isAudioReadyOrPending(missing.toString(), null));
+		assertNotNull(player.getLastLoadError());
+		player.tick(0.05);
+		player.play();
+		player.tick(0.05);
 	}
 
 	@Test

@@ -10,6 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AudioAssetSubmodulesTest {
@@ -54,6 +55,19 @@ class AudioAssetSubmodulesTest {
 		assertTrue(AudioAssetPathNormalizer.isSupportedAudioFile(resolved));
 		assertFalse(AudioAssetPathNormalizer.isSupportedAudioFile(tempDir.resolve("notes.txt")));
 		assertEquals("MP3/WAV/OGG/FLAC", AudioAssetPathNormalizer.supportedExtensionsLabel());
+	}
+
+	@Test
+	void assetImportRejectsUncBeforeFilesystemAccess() {
+		assertNull(AudioAssetPathNormalizer.normalizeAudioPath("\\\\server\\share\\audio.wav", () -> tempDir));
+		assertNull(AudioAssetPathNormalizer.normalizeAudioPath("//server/share/audio.wav", () -> tempDir));
+		assertNull(AudioAssetPathNormalizer.normalizeAudioPath("smb://server/share/audio.wav", () -> tempDir));
+
+		AudioAssetManager manager = AudioAssetManager.getInstance();
+		int before = manager.getAssets().size();
+		assertNull(manager.addFromPath("\\\\server\\share\\track.wav"));
+		assertNull(manager.addFromPath("smb://server/share/track.wav"));
+		assertEquals(before, manager.getAssets().size());
 	}
 
 	@Test

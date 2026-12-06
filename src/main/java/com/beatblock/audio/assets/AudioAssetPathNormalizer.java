@@ -1,18 +1,17 @@
 package com.beatblock.audio.assets;
 
+import com.beatblock.audio.AudioPathPolicy;
 import net.fabricmc.loader.api.FabricLoader;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.net.URI;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Locale;
 
 /**
- * Normalizes user-entered audio paths (quotes, {@code file:/} URIs, relative game paths)
- * and checks supported audio extensions.
+ * Asset input adapter: strips quotes, resolves game-relative paths, checks extensions.
+ * Local path / URI / UNC safety is delegated to {@link AudioPathPolicy}.
  */
 final class AudioAssetPathNormalizer {
 
@@ -37,27 +36,19 @@ final class AudioAssetPathNormalizer {
 		if ((v.startsWith("\"") && v.endsWith("\"")) || (v.startsWith("'") && v.endsWith("'"))) {
 			v = v.substring(1, v.length() - 1).trim();
 		}
+		if (v.isEmpty()) return null;
 
 		try {
-			if (v.startsWith("file:/")) {
-				Path p = Paths.get(URI.create(v));
-				return p.toAbsolutePath().normalize();
-			}
-		} catch (Exception e) {
-			LOGGER.debug("BeatBlock AudioAssetManager: URI 路径解析失败: {}", e.getMessage());
-		}
-
-		try {
-			Path p = Paths.get(v);
-			if (!p.isAbsolute()) {
+			Path parsed = AudioPathPolicy.parseLocalPath(v);
+			if (!parsed.isAbsolute()) {
 				Path baseDir = baseDirSupplier.get();
 				if (baseDir != null) {
-					p = baseDir.resolve(p);
+					parsed = baseDir.resolve(parsed);
 				}
 			}
-			return p.toAbsolutePath().normalize();
-		} catch (Exception e) {
-			LOGGER.debug("BeatBlock AudioAssetManager: 普通路径解析失败: {}", e.getMessage());
+			return parsed.toAbsolutePath().normalize();
+		} catch (AudioPathPolicy.PolicyException | RuntimeException e) {
+			LOGGER.debug("BeatBlock AudioAssetManager: 路径解析失败: {}", e.getMessage());
 			return null;
 		}
 	}

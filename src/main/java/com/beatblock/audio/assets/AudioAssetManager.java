@@ -3,6 +3,7 @@ package com.beatblock.audio.assets;
 import com.beatblock.BeatBlock;
 import com.beatblock.audio.AnalysisSummary;
 import com.beatblock.audio.AudioAnalysisService;
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.analysis.AudioAnalysisEngine;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.BeatmapFeatureTimelineAdapter;
@@ -16,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -101,17 +101,20 @@ public final class AudioAssetManager {
 
 	public @Nullable AudioAsset addFromPath(@Nullable String pathStr) {
 		if (pathStr == null || pathStr.isEmpty()) return null;
-		Path path = AudioAssetPathNormalizer.normalizeAudioPath(pathStr);
-		if (path == null) {
+		Path normalized = AudioAssetPathNormalizer.normalizeAudioPath(pathStr);
+		if (normalized == null) {
 			LOGGER.warn("BeatBlock AudioAssetManager: 无法解析路径: {}", pathStr);
 			return null;
 		}
-		if (!AudioAssetPathNormalizer.isSupportedAudioFile(path)) {
-			LOGGER.warn("BeatBlock AudioAssetManager: 不支持的音频格式: {}", path);
+		if (!AudioAssetPathNormalizer.isSupportedAudioFile(normalized)) {
+			LOGGER.warn("BeatBlock AudioAssetManager: 不支持的音频格式: {}", normalized);
 			return null;
 		}
-		if (!Files.isRegularFile(path)) {
-			LOGGER.warn("BeatBlock AudioAssetManager: 非文件或不存在: {}", pathStr);
+		Path path;
+		try {
+			path = AudioPathPolicy.resolveImport(normalized.toString());
+		} catch (Exception ex) {
+			LOGGER.warn("BeatBlock AudioAssetManager: 路径策略拒绝: {} reason={}", pathStr, ex.toString());
 			return null;
 		}
 		AudioAsset asset = new AudioAsset(path);

@@ -32,7 +32,9 @@ public class AudioLoader {
 		String path,
 		@Nullable PreparedAudio playback,
 		DecodedAudio analysisAudio,
-		AnalysisSnapshot analysis
+		AnalysisSnapshot analysis,
+		@Nullable String requestRawPath,
+		@Nullable Path requestProjectRoot
 	) {
 		public Path canonicalPath() {
 			return Path.of(path);
@@ -41,8 +43,14 @@ public class AudioLoader {
 		/** Prepared playback with no analysis payload, useful for non-file/test sources. */
 		public static PreparedProjectAudio playbackOnly(PreparedAudio playback) {
 			DecodedAudio analysisAudio = playback.toDecodedAudio();
-			return new PreparedProjectAudio(playback.path().toString(), playback, analysisAudio,
-				new AnalysisSnapshot(analysisAudio.getDurationSeconds(), null, Map.of(), null, null));
+			return new PreparedProjectAudio(
+				playback.path().toString(),
+				playback,
+				analysisAudio,
+				new AnalysisSnapshot(analysisAudio.getDurationSeconds(), null, Map.of(), null, null),
+				playback.path().toString(),
+				null
+			);
 		}
 	}
 
@@ -103,7 +111,7 @@ public class AudioLoader {
 		}
 		AnalysisSnapshot analysis = analyzeOffDocument(analysisAudio);
 		String path = playback != null ? playback.path().toString() : AudioPathPolicy.resolveEmbedded(rawPath, projectRoot).toString();
-		return new PreparedProjectAudio(path, playback, analysisAudio, analysis);
+		return new PreparedProjectAudio(path, playback, analysisAudio, analysis, rawPath, projectRoot);
 	}
 
 	/** Commit previously prepared project audio on the client thread. */
@@ -111,7 +119,11 @@ public class AudioLoader {
 		if (prepared == null) return false;
 		MusicPlayer player = ctx().musicPlayer();
 		if (prepared.playback() != null) {
-			if (player == null || !player.commitPreparedAudio(prepared.playback())) {
+			if (player == null || !player.commitPreparedAudio(
+				prepared.playback(),
+				prepared.requestRawPath(),
+				prepared.requestProjectRoot()
+			)) {
 				throw new IllegalStateException(player != null
 					? player.getLastLoadError()
 					: "MusicPlayer 不可用");
@@ -205,7 +217,7 @@ public class AudioLoader {
 				: WavDecoder.loadFromPath(resolved.toString());
 			if (audio == null || audio.getSampleCount() == 0) return false;
 			AnalysisSnapshot analysis = analyzeOffDocument(audio);
-			if (playback != null && (player == null || !player.commitPreparedAudio(playback))) {
+			if (playback != null && (player == null || !player.commitPreparedAudio(playback, pathOrId, null))) {
 				return false;
 			}
 
