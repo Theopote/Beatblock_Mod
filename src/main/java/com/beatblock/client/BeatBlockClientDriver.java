@@ -337,9 +337,11 @@ public final class BeatBlockClientDriver {
 		driver.worldArchiveId = archive;
 		driver.timelineMutationJournal = newTimelineJournal();
 		driver.timelineMutationJournal.bindWorldSession(driver.worldSessionId, archive);
-		driver.tryAdoptQuarantineForCurrentArchive();
-		driver.worldRestorePhase = WorldRestorePhase.IDLE;
-		driver.pendingWorldRestore = null;
+		boolean adopted = driver.tryAdoptQuarantineForCurrentArchive();
+		if (!adopted) {
+			driver.worldRestorePhase = WorldRestorePhase.IDLE;
+			driver.pendingWorldRestore = null;
+		}
 	}
 
 	/** Test helper: leave world and quarantine unresolved active journal. */
@@ -374,6 +376,17 @@ public final class BeatBlockClientDriver {
 		return requireInstance().mutationBarrier;
 	}
 
+	/** Test hook: force FAILED restore phase with retained journal (export / adopt). */
+	static void markRestoreFailedForTests() {
+		BeatBlockClientDriver driver = requireInstance();
+		driver.worldRestorePhase = WorldRestorePhase.FAILED;
+		driver.pendingWorldRestore = null;
+	}
+
+	static ExportPlaybackBridge exportBridgeForTests() {
+		return requireInstance().exportBridge;
+	}
+
 	/** Current world/playback session id (0 when unbound). */
 	public static long currentWorldSessionId() {
 		BeatBlockClientDriver driver = instance;
@@ -403,7 +416,7 @@ public final class BeatBlockClientDriver {
 		// Always a fresh empty active journal — never rebind unresolved entries to a new archive (BB-053).
 		timelineMutationJournal = newTimelineJournal();
 		timelineMutationJournal.bindWorldSession(worldSessionId, archive);
-		tryAdoptQuarantineForCurrentArchive();
+		boolean adopted = tryAdoptQuarantineForCurrentArchive();
 		var layers = ctx().buildLayerManager();
 		if (layers != null) {
 			layers.bindLayerWorldSession(worldSessionId, archive);
@@ -411,8 +424,11 @@ public final class BeatBlockClientDriver {
 		BeatBlockAuthoritativeWorldMutator.beginMutationSession();
 		receiptAccumulator.clear();
 		exportStrictMutationAbort = false;
-		worldRestorePhase = WorldRestorePhase.IDLE;
-		pendingWorldRestore = null;
+		// Do not overwrite FAILED set by quarantine adopt (BB-062).
+		if (!adopted) {
+			worldRestorePhase = WorldRestorePhase.IDLE;
+			pendingWorldRestore = null;
+		}
 	}
 
 	private void releaseWorldSession() {
@@ -456,6 +472,8 @@ public final class BeatBlockClientDriver {
 
 	private void quarantineJournal(TimelineWorldMutationJournal journal) {
 		if (journal == null) return;
+		// Recovery responsibility only — drop cancelled performance pending (BB-062).
+		journal.prepareQuarantinedRecovery();
 		journal.unbindWorldSession();
 		synchronized (quarantinedJournals) {
 			if (!quarantinedJournals.contains(journal)) {
@@ -464,26 +482,39 @@ public final class BeatBlockClientDriver {
 		}
 	}
 
-	/** Same-process re-entry to the owning archive may resume quarantined recovery. */
-	private void tryAdoptQuarantineForCurrentArchive() {
+	/**
+	 * Same-process re-entry to the owning archive may resume quarantined recovery.
+	 *
+	 * @return true when a quarantined journal was adopted (phase already FAILED)
+	 */
+	private boolean tryAdoptQuarantineForCurrentArchive() {
 		WorldArchiveId archive = worldArchiveId;
-		if (archive == null) return;
+		if (archive == null || archive.isEphemeral()) {
+			if (archive != null && archive.isEphemeral()) {
+				BeatBlock.LOGGER.warn(
+					"BeatBlock: skip quarantine auto-adopt for ephemeral archive identity");
+			}
+			return false;
+		}
 		synchronized (quarantinedJournals) {
 			Iterator<TimelineWorldMutationJournal> it = quarantinedJournals.iterator();
 			while (it.hasNext()) {
 				TimelineWorldMutationJournal q = it.next();
-				if (q.belongsToArchive(archive) && (!q.isEmpty() || q.hasPendingRestores())) {
+				if (q.belongsToArchive(archive) && (!q.isEmpty() || q.hasPendingRestores() || q.mustRestore())) {
 					it.remove();
+					q.prepareQuarantinedRecovery();
 					timelineMutationJournal = q;
 					q.bindWorldSession(worldSessionId, archive);
 					worldRestorePhase = WorldRestorePhase.FAILED;
+					pendingWorldRestore = null;
 					BeatBlock.LOGGER.info(
 						"BeatBlock: re-adopted quarantined journal for archive {} (size={})",
 						archive, q.size());
-					return;
+					return true;
 				}
 			}
 		}
+		return false;
 	}
 
 		/** Project switch: invalidate late mutation writes. */
@@ -1014,9 +1045,12 @@ public final class BeatBlockClientDriver {
 			return BeatBlockAuthoritativeWorldMutator.awaitingJournaledSinkFor(
 				timelineMutationJournal, executor, world);
 		}
+		// Preview / Persistent formal → non-journal sink only (BB-065).
 		if (!shouldRestoreTimelineMutations() && !timelineMutationJournal.mustRestore()) {
 			return BeatBlockAuthoritativeWorldMutator.sinkFor(executor, world);
 		}
+		// Restore-mode formal journaled writes stick MUST_RESTORE (BB-065).
+		timelineMutationJournal.setRecoveryPolicy(JournalRecoveryPolicy.MUST_RESTORE);
 		return BeatBlockAuthoritativeWorldMutator.journaledSinkFor(timelineMutationJournal, executor, world);
 	}
 
@@ -1048,15 +1082,7 @@ public final class BeatBlockClientDriver {
 			return WorldRestorePhase.CONFIRMED;
 		}
 
-		// Persistent discard only when policy allows — never for MUST_RESTORE (BB-056).
-		if (!exportIsolated
-			&& !shouldRestoreTimelineMutations()
-			&& !timelineMutationJournal.mustRestore()) {
-			timelineMutationJournal.discard();
-			worldRestorePhase = WorldRestorePhase.CONFIRMED;
-			pendingWorldRestore = null;
-			return WorldRestorePhase.CONFIRMED;
-		}
+		// Non-empty journal: restore or quarantine only — never mode-based discard (BB-065).
 
 		if (worldRestorePhase == WorldRestorePhase.FAILED && pendingWorldRestore == null) {
 			return WorldRestorePhase.FAILED;

@@ -22,10 +22,18 @@ public record BarrierResult(
 		CANCELLED
 	}
 
-	/** True only when every tracked task finished without wait failure. */
-	public boolean canProceed() {
-		return waitOutcome == WaitOutcome.OK && pending == 0;
-	}
+		/**
+		 * True when every tracked task has terminated (success or failure).
+		 * Safe to begin restore — does not require waitOutcome==OK (BB-064).
+		 */
+		public boolean canProceed() {
+			return pending == 0;
+		}
+
+		/** True when wait finished cleanly with no pending work. */
+		public boolean waitSucceeded() {
+			return waitOutcome == WaitOutcome.OK && pending == 0;
+		}
 
 	public static BarrierResult ok(MutationReceipt completed) {
 		return new BarrierResult(WaitOutcome.OK, completed, 0);

@@ -611,6 +611,56 @@ public final class BuildLayerManager {
 		worldSyncService.unbindWorldSession();
 	}
 
+	/** Test hook: open layer restore task. */
+	public boolean hasOpenLayerRestoreTaskForTests(String layerId) {
+		return worldSyncService.hasOpenLayerRestoreTaskForTests(layerId);
+	}
+
+	/** Test hook: deferred snapshot restore map. */
+	public int pendingSnapshotRestoreCountForTests() {
+		return worldSyncService.pendingSnapshotRestoreCountForTests();
+	}
+
+	public void putPendingSnapshotForTests(
+		net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension,
+		net.minecraft.util.math.BlockPos pos,
+		com.beatblock.client.TimelineWorldMutationJournal.OriginalState state
+	) {
+		worldSyncService.putPendingSnapshotForTests(dimension, pos, state);
+	}
+
+	public com.beatblock.client.TimelineWorldMutationJournal.OriginalState pendingSnapshotForTests(
+		net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension,
+		net.minecraft.util.math.BlockPos pos
+	) {
+		return worldSyncService.pendingSnapshotForTests(dimension, pos);
+	}
+
+	public boolean conditionalRemovePendingSnapshotForTests(
+		net.minecraft.registry.RegistryKey<net.minecraft.world.World> dimension,
+		net.minecraft.util.math.BlockPos pos,
+		com.beatblock.client.TimelineWorldMutationJournal.OriginalState expectedIdentity,
+		long expectedWorldSession
+	) {
+		return worldSyncService.conditionalRemovePendingSnapshotForTests(
+			dimension, pos, expectedIdentity, expectedWorldSession);
+	}
+
+	public int quarantinedLayerBagCountForTests() {
+		return worldSyncService.quarantinedLayerBagCountForTests();
+	}
+
+	public void installOpenLayerRestoreTaskForTests(
+		String layerId,
+		java.util.Set<net.minecraft.util.math.BlockPos> ownedPositions
+	) {
+		worldSyncService.installOpenLayerRestoreTaskForTests(layerId, ownedPositions);
+	}
+
+	public boolean trySettleLayerRestoreForTests(BuildLayer layer) {
+		return worldSyncService.trySettleLayerRestoreForTests(layer);
+	}
+
 	// ── Internal helpers ─────────────────────────────────────────────────────
 
 	private void claimBlocks(BuildLayer layer) {

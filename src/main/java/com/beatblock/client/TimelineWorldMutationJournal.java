@@ -267,6 +267,27 @@ public final class TimelineWorldMutationJournal {
 		restoring = !entries.isEmpty();
 	}
 
+	/**
+	 * Quarantine / re-adopt: drop cancelled performance pending, keep OriginalState + NBT,
+	 * enter restore mode with sticky MUST_RESTORE (BB-062).
+	 */
+	public synchronized void prepareQuarantinedRecovery() {
+		pending.clear();
+		restoreRequested.clear();
+		restoring = !entries.isEmpty();
+		recoveryPolicy = JournalRecoveryPolicy.MUST_RESTORE;
+	}
+
+	/** True when journal still has deferred performance writes (not restore-only residue). */
+	public synchronized boolean hasPendingMutations() {
+		return !pending.isEmpty();
+	}
+
+	/** True while full-stage restore mode is active. */
+	public synchronized boolean isRestoring() {
+		return restoring;
+	}
+
 	public synchronized int restoreLoaded(WorldAccess world) {
 		if (world == null || !restoring) return 0;
 		int restored = restoreEntries(world, entries.keySet());

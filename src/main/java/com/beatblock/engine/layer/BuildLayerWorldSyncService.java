@@ -18,10 +18,12 @@ import net.minecraft.client.MinecraftClient;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
@@ -34,93 +36,129 @@ final class BuildLayerWorldSyncService {
 
 	private record RestoreKey(RegistryKey<World> dimension, BlockPos pos) {}
 
+	/** Archive-scoped quarantine bag: journal + deferred snapshot restores (BB-067). */
+	private record QuarantinedLayerBag(
+		TimelineWorldMutationJournal journal,
+		Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshots
+	) {}
+
 	private @Nullable BuildLayerWorldWritePlan confirmedWorldWritePlan;
-		private TimelineWorldMutationJournal layerWorldJournal = newTimelineLayerJournal();
-		private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
-		private final List<TimelineWorldMutationJournal> quarantinedLayerJournals = new ArrayList<>();
-		private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
-			new ConcurrentHashMap<>();
-		/** Per-layer restore tasks (BB-060) — not a single global boolean. */
-		private final Map<String, LayerRestoreTask> layerRestoreTasks = new ConcurrentHashMap<>();
-		private final java.util.concurrent.atomic.AtomicLong boundWorldSessionId =
-			new java.util.concurrent.atomic.AtomicLong(0L);
-		private @Nullable WorldArchiveId boundArchiveId;
+	private TimelineWorldMutationJournal layerWorldJournal = newTimelineLayerJournal();
+	private final List<TimelineWorldMutationJournal> restoringLayerWorldJournals = new ArrayList<>();
+	private final List<QuarantinedLayerBag> quarantinedLayerBags = new ArrayList<>();
+	private final Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> pendingSnapshotRestores =
+		new ConcurrentHashMap<>();
+	/** Per-layer restore tasks (BB-060) — not a single global boolean. */
+	private final Map<String, LayerRestoreTask> layerRestoreTasks = new ConcurrentHashMap<>();
+	private final java.util.concurrent.atomic.AtomicLong boundWorldSessionId =
+		new java.util.concurrent.atomic.AtomicLong(0L);
+	private @Nullable WorldArchiveId boundArchiveId;
 
-		private record LayerRestoreTask(
-			String layerId,
-			long worldSessionId,
-			long taskId,
-			java.util.concurrent.atomic.AtomicBoolean completed
-		) {}
+	private static final class LayerRestoreTask {
+		private final String layerId;
+		private final long worldSessionId;
+		private final long taskId;
+		private final java.util.concurrent.atomic.AtomicBoolean completed =
+			new java.util.concurrent.atomic.AtomicBoolean(false);
+		private final Set<BlockPos> ownedPositions;
+		private volatile @Nullable CompletableFuture<?> restoreFuture;
 
-		private static final java.util.concurrent.atomic.AtomicLong LAYER_RESTORE_TASK_SEQ =
-			new java.util.concurrent.atomic.AtomicLong();
-
-		private static TimelineWorldMutationJournal newTimelineLayerJournal() {
-			TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
-			journal.setOwnerTag("build-layer");
-			return journal;
+		private LayerRestoreTask(String layerId, long worldSessionId, long taskId, Set<BlockPos> ownedPositions) {
+			this.layerId = layerId;
+			this.worldSessionId = worldSessionId;
+			this.taskId = taskId;
+			this.ownedPositions = ownedPositions;
 		}
 
-		void clearConfirmation() {
-			confirmedWorldWritePlan = null;
-		}
+		String layerId() { return layerId; }
+		long worldSessionId() { return worldSessionId; }
+		long taskId() { return taskId; }
+		java.util.concurrent.atomic.AtomicBoolean completed() { return completed; }
+		Set<BlockPos> ownedPositions() { return ownedPositions; }
+		@Nullable CompletableFuture<?> restoreFuture() { return restoreFuture; }
+		void setRestoreFuture(CompletableFuture<?> future) { this.restoreFuture = future; }
+	}
 
-		void bindWorldSession(long sessionId, @Nullable WorldArchiveId archiveId) {
-			boundWorldSessionId.set(sessionId);
-			boundArchiveId = archiveId;
-			WorldArchiveId archive = archiveId != null
-				? archiveId
-				: WorldArchiveId.ephemeral();
-			// Fresh active journal every join — never rebind unresolved data (BB-053).
-			layerWorldJournal = newTimelineLayerJournal();
-			layerWorldJournal.bindWorldSession(sessionId, archive);
-			restoringLayerWorldJournals.clear();
-			pendingSnapshotRestores.clear();
-			layerRestoreTasks.clear();
-			adoptQuarantine(archive, sessionId);
-		}
+	private static final java.util.concurrent.atomic.AtomicLong LAYER_RESTORE_TASK_SEQ =
+		new java.util.concurrent.atomic.AtomicLong();
 
-		void releaseWorldSession() {
-			if (!layerWorldJournal.isEmpty() || layerWorldJournal.hasPendingRestores()
-				|| layerWorldJournal.needsRetry()) {
-				layerWorldJournal.unbindWorldSession();
-				quarantinedLayerJournals.add(layerWorldJournal);
+	private static TimelineWorldMutationJournal newTimelineLayerJournal() {
+		TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
+		journal.setOwnerTag("build-layer");
+		return journal;
+	}
+
+	void clearConfirmation() {
+		confirmedWorldWritePlan = null;
+	}
+
+	void bindWorldSession(long sessionId, @Nullable WorldArchiveId archiveId) {
+		boundWorldSessionId.set(sessionId);
+		boundArchiveId = archiveId;
+		WorldArchiveId archive = archiveId != null
+			? archiveId
+			: WorldArchiveId.ephemeral();
+		// Fresh active journal every join — never rebind unresolved data (BB-053).
+		layerWorldJournal = newTimelineLayerJournal();
+		layerWorldJournal.bindWorldSession(sessionId, archive);
+		restoringLayerWorldJournals.clear();
+		pendingSnapshotRestores.clear();
+		layerRestoreTasks.clear();
+		adoptQuarantine(archive, sessionId);
+	}
+
+	void releaseWorldSession() {
+		Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> snapshotsToKeep =
+			new ConcurrentHashMap<>(pendingSnapshotRestores);
+		boolean hasWork = !layerWorldJournal.isEmpty() || layerWorldJournal.hasPendingRestores()
+			|| layerWorldJournal.needsRetry() || !snapshotsToKeep.isEmpty();
+		if (hasWork) {
+			layerWorldJournal.prepareQuarantinedRecovery();
+			layerWorldJournal.unbindWorldSession();
+			quarantinedLayerBags.add(new QuarantinedLayerBag(layerWorldJournal, snapshotsToKeep));
+		} else {
+			layerWorldJournal.discardAndUnbind();
+		}
+		for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
+			if (!journal.isEmpty() || journal.hasPendingRestores()) {
+				journal.prepareQuarantinedRecovery();
+				journal.unbindWorldSession();
+				quarantinedLayerBags.add(new QuarantinedLayerBag(journal, Map.of()));
 			} else {
-				layerWorldJournal.discardAndUnbind();
+				journal.discardAndUnbind();
 			}
-			for (TimelineWorldMutationJournal journal : restoringLayerWorldJournals) {
-				if (!journal.isEmpty() || journal.hasPendingRestores()) {
-					journal.unbindWorldSession();
-					quarantinedLayerJournals.add(journal);
-				} else {
-					journal.discardAndUnbind();
-				}
-			}
-			restoringLayerWorldJournals.clear();
-			pendingSnapshotRestores.clear();
-			layerRestoreTasks.clear();
-			boundWorldSessionId.set(0L);
-			boundArchiveId = null;
-			layerWorldJournal = newTimelineLayerJournal();
 		}
+		restoringLayerWorldJournals.clear();
+		pendingSnapshotRestores.clear();
+		layerRestoreTasks.clear();
+		boundWorldSessionId.set(0L);
+		boundArchiveId = null;
+		layerWorldJournal = newTimelineLayerJournal();
+	}
 
-		private void adoptQuarantine(WorldArchiveId archive, long sessionId) {
-			Iterator<TimelineWorldMutationJournal> it = quarantinedLayerJournals.iterator();
-			while (it.hasNext()) {
-				TimelineWorldMutationJournal q = it.next();
-				if (q.belongsToArchive(archive) && (!q.isEmpty() || q.hasPendingRestores())) {
-					it.remove();
-					layerWorldJournal = q;
-					q.bindWorldSession(sessionId, archive);
-					return;
-				}
+	private void adoptQuarantine(WorldArchiveId archive, long sessionId) {
+		if (archive.isEphemeral()) {
+			return;
+		}
+		Iterator<QuarantinedLayerBag> it = quarantinedLayerBags.iterator();
+		while (it.hasNext()) {
+			QuarantinedLayerBag bag = it.next();
+			TimelineWorldMutationJournal q = bag.journal();
+			if (q.belongsToArchive(archive) && (!q.isEmpty() || q.hasPendingRestores() || q.mustRestore()
+				|| !bag.pendingSnapshots().isEmpty())) {
+				it.remove();
+				q.prepareQuarantinedRecovery();
+				layerWorldJournal = q;
+				q.bindWorldSession(sessionId, archive);
+				pendingSnapshotRestores.putAll(bag.pendingSnapshots());
+				return;
 			}
 		}
+	}
 
-		void unbindWorldSession() {
-			releaseWorldSession();
-		}
+	void unbindWorldSession() {
+		releaseWorldSession();
+	}
 
 	boolean hideLayer(@Nullable BuildLayer layer, @Nullable World world) {
 		if (layer == null || world == null || !layer.canToggleVisibility()) {
@@ -198,14 +236,15 @@ final class BuildLayerWorldSyncService {
 		}
 		long sessionAtStart = boundWorldSessionId.get();
 		long taskId = LAYER_RESTORE_TASK_SEQ.incrementAndGet();
-		LayerRestoreTask task = new LayerRestoreTask(
-			layer.getId(), sessionAtStart, taskId, new java.util.concurrent.atomic.AtomicBoolean(false));
+		Set<BlockPos> owned = new HashSet<>(positions);
+		LayerRestoreTask task = new LayerRestoreTask(layer.getId(), sessionAtStart, taskId, owned);
 		layerRestoreTasks.put(layer.getId(), task);
 		List<CompletableFuture<Void>> restores = new ArrayList<>();
 		restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
 			layerWorldJournal, world, positions));
 		restores.add(restoreLayerSnapshots(world, snapshots));
 		CompletableFuture<Void> all = CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
+		task.setRestoreFuture(all);
 		all.whenComplete((ignored, error) -> {
 			MinecraftClient client = MinecraftClient.getInstance();
 			Runnable finish = () -> completeLayerRestore(layer, task, error);
@@ -215,7 +254,8 @@ final class BuildLayerWorldSyncService {
 				finish.run();
 			}
 		});
-		return !hasUnloaded && pendingSnapshotRestores.isEmpty();
+		// Never FREE_VISIBLE before the restore future settles (BB-066).
+		return false;
 	}
 
 	private void completeLayerRestore(
@@ -235,7 +275,7 @@ final class BuildLayerWorldSyncService {
 			layerRestoreTasks.remove(task.layerId(), current);
 			return;
 		}
-		if (!isLayerRestoreFullySettled(layer)) {
+		if (!isLayerRestoreFullySettled(task)) {
 			// Keep task; chunk load / retry will re-evaluate (BB-060).
 			return;
 		}
@@ -244,25 +284,35 @@ final class BuildLayerWorldSyncService {
 		current.completed().set(true);
 	}
 
-	private boolean isLayerRestoreFullySettled(BuildLayer layer) {
-		if (layer == null || layer.getStageObject() == null) {
-			return true;
+	/**
+	 * Settle only when the task future is done and owned positions have no pending
+	 * snapshot restores / journal retry needs for those positions (BB-066).
+	 */
+	private boolean isLayerRestoreFullySettled(LayerRestoreTask task) {
+		CompletableFuture<?> future = task.restoreFuture();
+		if (future == null || !future.isDone() || future.isCompletedExceptionally()) {
+			return false;
 		}
 		World world = MinecraftClient.getInstance() != null ? MinecraftClient.getInstance().world : null;
 		if (world == null) {
 			return false;
 		}
-		for (BlockPos pos : layer.getStageObject().getBlocks()) {
+		RegistryKey<World> dimension = world.getRegistryKey();
+		for (BlockPos pos : task.ownedPositions()) {
 			if (pos == null) continue;
 			BlockPos immutable = pos.toImmutable();
 			if (!isBlockPosInLoadedChunk(world, immutable)) {
 				return false;
 			}
-			if (pendingSnapshotRestores.containsKey(new RestoreKey(world.getRegistryKey(), immutable))) {
+			if (pendingSnapshotRestores.containsKey(new RestoreKey(dimension, immutable))) {
+				return false;
+			}
+			if (layerWorldJournal.tracksPosition(dimension, immutable)
+				&& layerWorldJournal.hasPendingRestores()) {
 				return false;
 			}
 		}
-		return !layerWorldJournal.needsRetry();
+		return true;
 	}
 
 	/** Re-evaluate pending layer restores after chunk load / retry. */
@@ -278,7 +328,7 @@ final class BuildLayerWorldSyncService {
 				layerRestoreTasks.remove(layer.getId(), task);
 				continue;
 			}
-			if (isLayerRestoreFullySettled(layer)) {
+			if (isLayerRestoreFullySettled(task)) {
 				layer.setState(LayerVisibilityState.FREE_VISIBLE);
 				layerRestoreTasks.remove(layer.getId(), task);
 				task.completed().set(true);
@@ -288,6 +338,83 @@ final class BuildLayerWorldSyncService {
 
 	boolean isLayerRestoreInProgress() {
 		return !layerRestoreTasks.isEmpty();
+	}
+
+	/** Test hook: whether a layer restore task is still open. */
+	boolean hasOpenLayerRestoreTaskForTests(String layerId) {
+		return layerId != null && layerRestoreTasks.containsKey(layerId);
+	}
+
+	/** Test hook: pending deferred snapshot restore count. */
+	int pendingSnapshotRestoreCountForTests() {
+		return pendingSnapshotRestores.size();
+	}
+
+	/**
+	 * Test hook: simulate a chunk-retry callback that must not clobber a newer OriginalState (BB-068).
+	 */
+	boolean conditionalRemovePendingSnapshotForTests(
+		RegistryKey<World> dimension,
+		BlockPos pos,
+		TimelineWorldMutationJournal.OriginalState expectedIdentity,
+		long expectedWorldSession
+	) {
+		if (boundWorldSessionId.get() != expectedWorldSession) {
+			return false;
+		}
+		RestoreKey key = new RestoreKey(dimension, pos.toImmutable());
+		TimelineWorldMutationJournal.OriginalState[] removed = {null};
+		pendingSnapshotRestores.computeIfPresent(key, (k, current) -> {
+			if (current == expectedIdentity) {
+				removed[0] = current;
+				return null;
+			}
+			return current;
+		});
+		return removed[0] != null;
+	}
+
+	void putPendingSnapshotForTests(
+		RegistryKey<World> dimension,
+		BlockPos pos,
+		TimelineWorldMutationJournal.OriginalState state
+	) {
+		pendingSnapshotRestores.put(new RestoreKey(dimension, pos.toImmutable()), state);
+	}
+
+	TimelineWorldMutationJournal.OriginalState pendingSnapshotForTests(
+		RegistryKey<World> dimension,
+		BlockPos pos
+	) {
+		return pendingSnapshotRestores.get(new RestoreKey(dimension, pos.toImmutable()));
+	}
+
+	int quarantinedLayerBagCountForTests() {
+		return quarantinedLayerBags.size();
+	}
+
+	/** Test hook: open a restore task whose future has not completed (BB-066). */
+	void installOpenLayerRestoreTaskForTests(String layerId, Set<BlockPos> ownedPositions) {
+		long session = boundWorldSessionId.get();
+		long taskId = LAYER_RESTORE_TASK_SEQ.incrementAndGet();
+		LayerRestoreTask task = new LayerRestoreTask(
+			layerId, session, taskId, new HashSet<>(ownedPositions));
+		task.setRestoreFuture(new CompletableFuture<>());
+		layerRestoreTasks.put(layerId, task);
+	}
+
+	/** Test hook: attempt settle; returns true only when FREE_VISIBLE was applied. */
+	boolean trySettleLayerRestoreForTests(BuildLayer layer) {
+		if (layer == null) return false;
+		LayerRestoreTask task = layerRestoreTasks.get(layer.getId());
+		if (task == null) return false;
+		if (!isLayerRestoreFullySettled(task)) {
+			return false;
+		}
+		layer.setState(LayerVisibilityState.FREE_VISIBLE);
+		layerRestoreTasks.remove(layer.getId(), task);
+		task.completed().set(true);
+		return true;
 	}
 
 	void applyHiddenBlocks(BuildLayer layer, World world) {
@@ -551,10 +678,27 @@ final class BuildLayerWorldSyncService {
 			}
 		}
 		if (!due.isEmpty()) {
-			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due, boundWorldSessionId.get())
+			long sessionAtSubmit = boundWorldSessionId.get();
+			Map<RestoreKey, TimelineWorldMutationJournal.OriginalState> expectedByKey = new LinkedHashMap<>();
+			for (RestoreKey key : dueKeys) {
+				TimelineWorldMutationJournal.OriginalState expected = due.get(key.pos());
+				if (expected != null) {
+					expectedByKey.put(key, expected);
+				}
+			}
+			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due, sessionAtSubmit)
 				.whenComplete((ignored, error) -> {
-					if (error == null) {
-						dueKeys.forEach(pendingSnapshotRestores::remove);
+					if (error != null) {
+						return;
+					}
+					// Conditional delete: session must still match and value identity unchanged (BB-068).
+					if (boundWorldSessionId.get() != sessionAtSubmit) {
+						return;
+					}
+					for (Map.Entry<RestoreKey, TimelineWorldMutationJournal.OriginalState> entry
+						: expectedByKey.entrySet()) {
+						pendingSnapshotRestores.computeIfPresent(entry.getKey(), (k, current) ->
+							current == entry.getValue() ? null : current);
 					}
 				});
 		}

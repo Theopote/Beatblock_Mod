@@ -45,6 +45,11 @@ public final class WorldArchiveId {
 		return token;
 	}
 
+	/** True when identity was minted without a reliable save-root path (BB-062). */
+	public boolean isEphemeral() {
+		return token.startsWith("ephemeral:");
+	}
+
 	@Override
 	public boolean equals(Object o) {
 		if (this == o) return true;

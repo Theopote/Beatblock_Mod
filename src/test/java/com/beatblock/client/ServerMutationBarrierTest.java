@@ -77,7 +77,9 @@ class ServerMutationBarrierTest {
 		barrier.track(failed);
 		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(1));
 		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome());
-		assertFalse(result.canProceed());
+		// canProceed is pending==0 — failures do not block restore forever (BB-064).
+		assertTrue(result.canProceed());
+		assertFalse(result.waitSucceeded());
 	}
 
 	@Test
@@ -91,8 +93,9 @@ class ServerMutationBarrierTest {
 		barrier.track(failed);
 		BarrierResult result = barrier.awaitAllStrict(Duration.ofSeconds(1));
 		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome());
-		assertFalse(result.canProceed());
-		assertFalse(result.canProceed() && result.completed().isStrictSuccess());
+		assertTrue(result.canProceed());
+		assertFalse(result.waitSucceeded());
+		assertFalse(result.waitSucceeded() && result.completed().isStrictSuccess());
 	}
 
 	@Test

@@ -1,6 +1,13 @@
 package com.beatblock.client;
 
+import com.beatblock.client.export.ExportPlaybackBridge;
+import com.beatblock.client.export.ExportPresentationSnapshot;
 import com.beatblock.engine.BlockControlExecutor;
+import com.beatblock.engine.RuntimeStageObject;
+import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.layer.BuildLayer;
+import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
@@ -29,11 +36,13 @@ import java.util.concurrent.CompletableFuture;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Phase 0.3.4 lifecycle regressions for world ownership, barrier completion, and recovery policy.
+ * Phase 0.3 Final Wrap lifecycle regressions (BB-062–068).
  */
 class Phase034SafetyLifecycleTest {
 
@@ -97,6 +106,58 @@ class Phase034SafetyLifecycleTest {
 	}
 
 	@Test
+	void reenterArchiveAdoptsQuarantineWithoutConstructionPending() {
+		WorldArchiveId archiveA = WorldArchiveId.ofToken("path:saves/readopt-a");
+		BeatBlockClientDriver.bindWorldArchiveForTests(archiveA);
+		TimelineWorldMutationJournal journal = BeatBlockClientDriver.activeJournalForTests();
+		FakeWorld world = new FakeWorld(DIMENSION);
+		world.states.put(POS, Blocks.STONE.getDefaultState());
+		world.loaded.add(POS);
+		BlockPos unloaded = new BlockPos(24, 64, 24);
+		world.states.put(unloaded, Blocks.DIRT.getDefaultState());
+		// Loaded write → OriginalState; unloaded write → pending construction.
+		journal.apply(world, List.of(
+			new BlockControlExecutor.BlockMutation(
+				POS, Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState()),
+			new BlockControlExecutor.BlockMutation(
+				unloaded, Blocks.AIR.getDefaultState(), Blocks.DIAMOND_BLOCK.getDefaultState())
+		));
+		assertFalse(journal.isEmpty());
+		assertTrue(journal.hasPendingMutations());
+
+		BeatBlockClientDriver.releaseWorldSessionForTests();
+		assertFalse(journal.hasPendingMutations(), "quarantine must clear performance pending");
+		assertTrue(journal.mustRestore());
+		assertTrue(journal.isRestoring() || !journal.isEmpty());
+
+		BeatBlockClientDriver.bindWorldArchiveForTests(archiveA);
+		TimelineWorldMutationJournal adopted = BeatBlockClientDriver.activeJournalForTests();
+		assertSame(journal, adopted, "same-archive re-entry must adopt quarantine");
+		assertFalse(adopted.hasPendingMutations());
+		assertTrue(adopted.mustRestore());
+		assertEquals(WorldRestorePhase.FAILED, BeatBlockClientDriver.worldRestorePhaseForTests());
+		assertFalse(adopted.isEmpty(), "OriginalState retained for restore-only recovery");
+	}
+
+	@Test
+	void ephemeralArchiveSkipsQuarantineAutoAdopt() {
+		WorldArchiveId ephemeral = WorldArchiveId.ephemeral();
+		BeatBlockClientDriver.bindWorldArchiveForTests(ephemeral);
+		TimelineWorldMutationJournal journal = BeatBlockClientDriver.activeJournalForTests();
+		FakeWorld world = loadedWorld(Blocks.STONE.getDefaultState());
+		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		BeatBlockClientDriver.releaseWorldSessionForTests();
+		assertEquals(1, BeatBlockClientDriver.quarantinedJournalCountForTests());
+
+		BeatBlockClientDriver.bindWorldArchiveForTests(ephemeral);
+		TimelineWorldMutationJournal active = BeatBlockClientDriver.activeJournalForTests();
+		assertNotSame(journal, active);
+		assertTrue(active.isEmpty());
+		assertEquals(WorldRestorePhase.IDLE, BeatBlockClientDriver.worldRestorePhaseForTests());
+		assertEquals(1, BeatBlockClientDriver.quarantinedJournalCountForTests());
+	}
+
+	@Test
 	void oldWorldChunkRetryCannotModifyNewWorld() {
 		WorldArchiveId archiveA = WorldArchiveId.ofToken("path:saves/retry-a");
 		WorldArchiveId archiveB = WorldArchiveId.ofToken("path:saves/retry-b");
@@ -104,7 +165,6 @@ class Phase034SafetyLifecycleTest {
 		TimelineWorldMutationJournal oldJournal = BeatBlockClientDriver.activeJournalForTests();
 		FakeWorld worldA = new FakeWorld(DIMENSION);
 		worldA.states.put(POS, Blocks.STONE.getDefaultState());
-		// Leave unloaded so entry stays pending/deferred in journal.
 		oldJournal.apply(worldA, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
 		assertTrue(oldJournal.needsRetry());
 
@@ -112,7 +172,6 @@ class Phase034SafetyLifecycleTest {
 		BeatBlockClientDriver.bindWorldArchiveForTests(archiveB);
 		FakeWorld worldB = loadedWorld(Blocks.DIRT.getDefaultState());
 		assertFalse(oldJournal.acceptsWorld(archiveB, BeatBlockClientDriver.currentWorldSessionId()));
-		// Production chunk/tick path uses acceptsWorld before retryJournaledAsync — refuse here.
 		assertTrue(BeatBlockClientDriver.activeJournalForTests().isEmpty());
 		assertEquals(Blocks.DIRT.getDefaultState(), worldB.states.get(POS));
 	}
@@ -142,20 +201,79 @@ class Phase034SafetyLifecycleTest {
 	}
 
 	@Test
-	void exportEndFailureRetainsRecoveryUnderPersistentMode() {
-		BeatBlockClientDriver.bindWorldArchiveForTests(WorldArchiveId.ofToken("path:saves/export"));
+	void strictAwaitTimeoutLeavesFutureOnBarrier() {
+		BeatBlockClientDriver.bindWorldArchiveForTests(WorldArchiveId.ofToken("path:saves/strict-timeout"));
+		var barrier = BeatBlockClientDriver.mutationBarrierForTests();
+		CompletableFuture<MutationReceipt> never = new CompletableFuture<>();
+		MutationReceipt timedOut = BeatBlockAuthoritativeWorldMutator.awaitReceiptStrict(
+			never, Duration.ofMillis(25), "strict-timeout-test");
+		assertEquals(MutationOutcome.FAILED, timedOut.outcome());
+		assertTrue(barrier.pendingCount() >= 1, "timeout must keep Future on barrier (BB-063)");
+		assertFalse(barrier.poll().canProceed());
+		assertEquals(WorldRestorePhase.RESTORING, BeatBlockClientDriver.pollRestoreForTests());
+		never.complete(MutationReceipt.fromCounts(1, 1, 0, 0, 0));
+		assertTrue(barrier.poll().canProceed());
+	}
+
+	@Test
+	void pollExceptionalWaitOnlyReportsFailedOutcome() {
+		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
+			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
+		CompletableFuture<Void> failed = new CompletableFuture<>();
+		failed.completeExceptionally(new IllegalStateException("wait-only boom"));
+		barrier.track(failed);
+		BarrierResult result = barrier.poll();
+		assertEquals(0, result.pending());
+		assertEquals(BarrierResult.WaitOutcome.FAILED, result.waitOutcome(),
+			"exceptional waitOnly must not report silent OK (BB-064)");
+		assertTrue(result.canProceed(), "pending==0 still allows restore to proceed");
+		assertFalse(result.waitSucceeded());
+	}
+
+	@Test
+	void journaledRestoreSurvivesSwitchToPersistentMode() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setMetadata("timelineActionRollbackMode", "persistent");
+		BeatBlockContext context = BeatBlockContext.builder()
+			.timeline(timeline)
+			.timelineEditor(new TimelineEditor(timeline, null))
+			.build();
+		BeatBlockClientDriver.install(() -> context);
+
+		BeatBlockClientDriver.bindWorldArchiveForTests(WorldArchiveId.ofToken("path:saves/sticky"));
 		TimelineWorldMutationJournal journal = BeatBlockClientDriver.activeJournalForTests();
 		FakeWorld world = loadedWorld(Blocks.STONE.getDefaultState());
 		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
-		BeatBlockClientDriver.markMustRestoreForTests();
+		journal.setRecoveryPolicy(JournalRecoveryPolicy.MUST_RESTORE);
 		assertTrue(journal.mustRestore());
-
-		// Simulate Persistent-mode discard attempt while MUST_RESTORE is sticky.
-		journal.setRecoveryPolicy(JournalRecoveryPolicy.FOLLOW_TIMELINE);
-		assertTrue(journal.mustRestore(), "MUST_RESTORE must stay sticky");
 		assertFalse(journal.isEmpty());
-		TimelineWorldMutationJournal.OriginalState original = journal.originalStateFor(DIMENSION, POS);
-		assertEquals(Blocks.STONE.getDefaultState(), original.state());
+
+		// Production restore path under Persistent formal mode must not discard journaled OriginalState.
+		BeatBlockClientDriver.markRestoreFailedForTests();
+		WorldRestorePhase phase = BeatBlockClientDriver.pollRestoreForTests();
+		assertEquals(WorldRestorePhase.FAILED, phase);
+		assertFalse(journal.isEmpty(), "Persistent mode must not discard journaled snapshots (BB-065)");
+		assertTrue(journal.mustRestore());
+		assertEquals(Blocks.STONE.getDefaultState(), journal.originalStateFor(DIMENSION, POS).state());
+	}
+
+	@Test
+	void exportEndRetainsEntriesWhenRestoreFails() {
+		BeatBlockClientDriver.bindWorldArchiveForTests(WorldArchiveId.ofToken("path:saves/export-end"));
+		TimelineWorldMutationJournal journal = BeatBlockClientDriver.activeJournalForTests();
+		FakeWorld world = loadedWorld(Blocks.STONE.getDefaultState());
+		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
+		assertFalse(journal.isEmpty());
+
+		ExportPlaybackBridge bridge = BeatBlockClientDriver.exportBridgeForTests();
+		ExportPresentationSnapshot snapshot = bridge.begin();
+		assertNotNull(snapshot);
+		assertTrue(journal.mustRestore());
+		// No integrated server → restoreJournalAndAwait fails → FAILED, entries retained.
+		bridge.end(snapshot);
+		assertFalse(journal.isEmpty(), "failed export restore must retain OriginalState");
+		assertTrue(journal.mustRestore());
+		assertEquals(WorldRestorePhase.FAILED, BeatBlockClientDriver.worldRestorePhaseForTests());
 	}
 
 	@Test
@@ -182,7 +300,6 @@ class Phase034SafetyLifecycleTest {
 		FakeWorld world = loadedWorld(Blocks.STONE.getDefaultState());
 		journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState())));
 		assertFalse(journal.isEmpty());
-		// Session mismatch path must not look like success for callers that delete snapshots.
 		CompletableFuture<Void> skipped = BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(
 			null, Map.of(POS, journal.originalStateFor(DIMENSION, POS)), 99L);
 		assertTrue(skipped.isCompletedExceptionally());
@@ -206,7 +323,6 @@ class Phase034SafetyLifecycleTest {
 		var barrier = BeatBlockClientDriver.mutationBarrierForTests();
 		CompletableFuture<Void> pending = new CompletableFuture<>();
 		barrier.track(pending);
-		// Tick-level poll path (no Seek latch): still advances after barrier clears.
 		assertEquals(WorldRestorePhase.RESTORING, BeatBlockClientDriver.pollRestoreForTests());
 		pending.complete(null);
 		assertEquals(WorldRestorePhase.CONFIRMED, BeatBlockClientDriver.pollRestoreForTests());
@@ -215,7 +331,6 @@ class Phase034SafetyLifecycleTest {
 
 	@Test
 	void layerBecomesVisibleAfterDeferredChunksRestore() {
-		// Unloaded → loaded: deferred write applies; then restore clears OriginalState.
 		TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
 		FakeWorld world = new FakeWorld(DIMENSION);
 		world.states.put(POS, Blocks.STONE.getDefaultState());
@@ -228,6 +343,70 @@ class Phase034SafetyLifecycleTest {
 		assertEquals(1, journal.restoreLoaded(world));
 		assertEquals(Blocks.STONE.getDefaultState(), world.states.get(POS));
 		assertTrue(journal.isEmpty());
+	}
+
+	@Test
+	void showLayerDoesNotMarkVisibleBeforeRestoreFuture() {
+		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks("s-show", "Show", List.of(POS));
+		BuildLayer layer = new BuildLayer(
+			"layer-show", "Show", stage, LayerVisibilityState.FREE_HIDDEN,
+			Map.of(POS, Blocks.STONE.getDefaultState()), null);
+		manager.registerRestored(layer);
+		manager.bindLayerWorldSession(1L, WorldArchiveId.ofToken("path:saves/layer-show"));
+
+		manager.installOpenLayerRestoreTaskForTests(layer.getId(), Set.of(POS));
+		assertTrue(manager.hasOpenLayerRestoreTaskForTests(layer.getId()));
+		assertFalse(manager.trySettleLayerRestoreForTests(layer),
+			"incomplete restore future must block FREE_VISIBLE (BB-066)");
+		assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
+	}
+
+	@Test
+	void staleAsyncCallbackCannotRemoveNewerPendingSnapshot() {
+		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
+		manager.bindLayerWorldSession(7L, WorldArchiveId.ofToken("path:saves/stale-cb"));
+		TimelineWorldMutationJournal.OriginalState oldState =
+			new TimelineWorldMutationJournal.OriginalState(Blocks.STONE.getDefaultState(), null);
+		TimelineWorldMutationJournal.OriginalState newState =
+			new TimelineWorldMutationJournal.OriginalState(Blocks.DIRT.getDefaultState(), null);
+		manager.putPendingSnapshotForTests(DIMENSION, POS, newState);
+		assertSame(newState, manager.pendingSnapshotForTests(DIMENSION, POS));
+
+		// Stale callback with old identity must not remove the newer entry (BB-068).
+		assertFalse(manager.conditionalRemovePendingSnapshotForTests(DIMENSION, POS, oldState, 7L));
+		assertSame(newState, manager.pendingSnapshotForTests(DIMENSION, POS));
+
+		assertTrue(manager.conditionalRemovePendingSnapshotForTests(DIMENSION, POS, newState, 7L));
+		assertEquals(0, manager.pendingSnapshotRestoreCountForTests());
+	}
+
+	@Test
+	void staleSessionCallbackCannotRemovePendingSnapshot() {
+		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
+		manager.bindLayerWorldSession(11L, WorldArchiveId.ofToken("path:saves/stale-session"));
+		TimelineWorldMutationJournal.OriginalState state =
+			new TimelineWorldMutationJournal.OriginalState(Blocks.STONE.getDefaultState(), null);
+		manager.putPendingSnapshotForTests(DIMENSION, POS, state);
+		assertFalse(manager.conditionalRemovePendingSnapshotForTests(DIMENSION, POS, state, 99L));
+		assertSame(state, manager.pendingSnapshotForTests(DIMENSION, POS));
+	}
+
+	@Test
+	void releaseLayerSessionQuarantinesPendingSnapshots() {
+		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
+		WorldArchiveId archive = WorldArchiveId.ofToken("path:saves/layer-q");
+		manager.bindLayerWorldSession(3L, archive);
+		TimelineWorldMutationJournal.OriginalState state =
+			new TimelineWorldMutationJournal.OriginalState(Blocks.STONE.getDefaultState(), null);
+		manager.putPendingSnapshotForTests(DIMENSION, POS, state);
+		manager.releaseLayerWorldSession();
+		assertEquals(0, manager.pendingSnapshotRestoreCountForTests());
+		assertEquals(1, manager.quarantinedLayerBagCountForTests());
+
+		manager.bindLayerWorldSession(4L, archive);
+		assertSame(state, manager.pendingSnapshotForTests(DIMENSION, POS),
+			"adopt must rehydrate pendingSnapshotRestores");
 	}
 
 	@Test
