@@ -7,7 +7,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -21,9 +21,9 @@ class AudioPathPolicyTest {
 	void plainPathsAndFileUrisResolveToRealLocalFiles() throws Exception {
 		Path audio = Files.write(temp.resolve("audio file.wav"), new byte[]{1, 2, 3});
 
-		assertEquals(audio, AudioPathPolicy.resolveImport(audio.toString()));
-		assertEquals(audio, AudioPathPolicy.parseLocalPath(audio.toUri().toString()));
-		assertEquals(audio, AudioPathPolicy.resolveImport(audio.toUri().toString()));
+		assertSameAudioFile(audio, AudioPathPolicy.resolveImport(audio.toString()));
+		assertSameAudioFile(audio, AudioPathPolicy.parseLocalPath(audio.toUri().toString()));
+		assertSameAudioFile(audio, AudioPathPolicy.resolveImport(audio.toUri().toString()));
 	}
 
 	@Test
@@ -31,7 +31,7 @@ class AudioPathPolicyTest {
 		Path project = Files.createDirectory(temp.resolve("project"));
 		Path external = Files.write(temp.resolve("external.wav"), new byte[]{1});
 
-		assertEquals(external, AudioPathPolicy.resolveImport(external.toString()));
+		assertSameAudioFile(external, AudioPathPolicy.resolveImport(external.toString()));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveEmbedded(external.toString(), project));
 	}
 
@@ -41,8 +41,8 @@ class AudioPathPolicyTest {
 		Path musicDir = Files.createDirectory(project.resolve("music"));
 		Path audio = Files.write(musicDir.resolve("song.wav"), new byte[0]);
 
-		assertEquals(audio, AudioPathPolicy.resolveEmbedded("music/song.wav", project));
-		assertEquals(audio, AudioPathPolicy.resolveEmbedded(audio.toString(), project));
+		assertSameAudioFile(audio, AudioPathPolicy.resolveEmbedded("music/song.wav", project));
+		assertSameAudioFile(audio, AudioPathPolicy.resolveEmbedded(audio.toString(), project));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveEmbedded("../outside.wav", project));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveEmbedded("missing.wav", project));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveEmbedded("music", project));
@@ -53,7 +53,7 @@ class AudioPathPolicyTest {
 		Path beatmapRoot = Files.createDirectory(temp.resolve("beatmap"));
 		Path stem = Files.write(beatmapRoot.resolve("drums.wav"), new byte[]{1});
 
-		assertEquals(stem, AudioPathPolicy.resolveStem("drums.wav", beatmapRoot));
+		assertSameAudioFile(stem, AudioPathPolicy.resolveStem("drums.wav", beatmapRoot));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveStem(stem.toString(), beatmapRoot));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveStem("../drums.wav", beatmapRoot));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveStem("sub/../../drums.wav", beatmapRoot));
@@ -91,5 +91,47 @@ class AudioPathPolicyTest {
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveEmbedded("linked.wav", project));
 		assertThrows(IOException.class, () -> AudioPathPolicy.resolveStem("linked.wav", project));
 		assertTrue(Files.isSymbolicLink(link));
+	}
+
+	@Test
+	void unicodeAndSpacedNamesShareIdentityAcrossPlainPathAndFileUri() throws Exception {
+		Path audio = Files.write(temp.resolve("演出 demo 音频.wav"), new byte[]{9, 8, 7});
+		Path fromPlain = AudioPathPolicy.resolveImport(audio.toString());
+		Path fromUri = AudioPathPolicy.resolveImport(audio.toUri().toString());
+
+		assertTrue(AudioPathPolicy.sameFile(audio, fromPlain));
+		assertTrue(AudioPathPolicy.sameFile(fromPlain, fromUri));
+		assertTrue(AudioPathPolicy.sameFile(audio, fromUri));
+	}
+
+	@Test
+	void sameFileIsFalseForDistinctRegularFiles() throws Exception {
+		Path a = Files.write(temp.resolve("a.wav"), new byte[]{1});
+		Path b = Files.write(temp.resolve("b.wav"), new byte[]{2});
+		assertFalse(AudioPathPolicy.sameFile(a, b));
+		assertFalse(AudioPathPolicy.sameFile(a, null));
+		assertFalse(AudioPathPolicy.sameFile(null, b));
+	}
+
+	private static void assertSameAudioFile(Path expected, Path actual) throws IOException {
+		if (AudioPathPolicy.sameFile(expected, actual) || Files.isSameFile(expected, actual)) {
+			return;
+		}
+		String expectedReal;
+		String actualReal;
+		try {
+			expectedReal = expected.toRealPath().toString();
+		} catch (IOException ex) {
+			expectedReal = "unresolvable:" + ex.getMessage();
+		}
+		try {
+			actualReal = actual.toRealPath().toString();
+		} catch (IOException ex) {
+			actualReal = "unresolvable:" + ex.getMessage();
+		}
+		throw new AssertionError(
+			"expected same file identity:\n  expected=" + expected + "\n  actual=" + actual
+				+ "\n  expectedReal=" + expectedReal + "\n  actualReal=" + actualReal
+		);
 	}
 }

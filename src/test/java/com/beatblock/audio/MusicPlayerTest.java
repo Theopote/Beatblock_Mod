@@ -65,8 +65,9 @@ class MusicPlayerTest {
 		assertTrue(player.isLoading());
 		workers.remove(0).run();
 
-		assertEquals(List.of(second), installed);
-		assertEquals(second.toString(), player.getLoadedAudioPath());
+		assertEquals(1, installed.size());
+		assertTrue(AudioPathPolicy.sameFile(second, installed.getFirst()));
+		assertTrue(AudioPathPolicy.sameFile(second, Path.of(player.getLoadedAudioPath())));
 	}
 
 	@Test
@@ -77,7 +78,7 @@ class MusicPlayerTest {
 		AtomicInteger installs = new AtomicInteger();
 		AudioPreparationService service = new AudioPreparationService(
 			workers::add, Runnable::run, path -> {
-				if (path.equals(broken)) throw new IOException("decode failed");
+				if (AudioPathPolicy.sameFile(path, broken)) throw new IOException("decode failed");
 				return prepared(path);
 			});
 		MusicPlayer player = new MusicPlayer(service, audio -> installs.incrementAndGet());
@@ -89,7 +90,7 @@ class MusicPlayerTest {
 		workers.remove(0).run();
 
 		assertEquals(1, installs.get());
-		assertEquals(first, player.getLoadedAudioPath() != null ? Path.of(player.getLoadedAudioPath()) : null);
+		assertTrue(AudioPathPolicy.sameFile(first, Path.of(player.getLoadedAudioPath())));
 		assertEquals(current, player.getPreparedAudio());
 		assertEquals("decode failed", player.getLastLoadError());
 	}
@@ -139,7 +140,7 @@ class MusicPlayerTest {
 		workers.remove(0).run();
 
 		assertEquals(current, player.getPreparedAudio());
-		assertEquals(Path.of(first.toString()), Path.of(player.getLoadedAudioPath()));
+		assertTrue(AudioPathPolicy.sameFile(first, Path.of(player.getLoadedAudioPath())));
 		assertTrue(player.getLastLoadError().contains("backend failed"));
 	}
 

@@ -372,7 +372,12 @@ public class MusicPlayer implements IAudioPlayer {
 		}
 		String key = requestKey(path, projectRoot);
 		if (loadedRequestKey != null && loadedRequestKey.equals(key)) return true;
-		return loadedAudioPath != null && lexical.equals(Path.of(loadedAudioPath).normalize());
+		if (loadedAudioPath == null) return false;
+		try {
+			return AudioPathPolicy.sameFile(lexical, Path.of(loadedAudioPath));
+		} catch (RuntimeException ex) {
+			return false;
+		}
 	}
 
 	public synchronized boolean hasFailedRequest(@Nullable String path, @Nullable Path projectRoot) {

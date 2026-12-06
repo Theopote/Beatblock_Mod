@@ -1,6 +1,7 @@
 package com.beatblock.ui.presenter;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.creator.CreationPreset;
 import com.beatblock.audio.analysis.AudioAnalysisEngine;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
@@ -107,7 +108,12 @@ class QuickStartWizardPresenterTest {
 		var result = presenter.importMusic(mp3.toString());
 		assertTrue(result.ok());
 		assertEquals(QuickStartWizardPresenter.Step.CHOOSE_TYPE, presenter.step());
-		assertEquals(mp3.toAbsolutePath().normalize().toString(), timeline.getMetadata("audioPath"));
+		Object audioPathMeta = timeline.getMetadata("audioPath");
+		assertNotNull(audioPathMeta);
+		assertTrue(
+			AudioPathPolicy.sameFile(mp3, Path.of(String.valueOf(audioPathMeta))),
+			() -> "timeline audioPath should identify the imported file: " + audioPathMeta
+		);
 		assertEquals(1, manager.getAssets().size());
 	}
 

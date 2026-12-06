@@ -152,6 +152,39 @@ public final class AudioPathPolicy {
 		}
 	}
 
+	/**
+	 * True when both paths refer to the same existing file identity.
+	 *
+	 * <p>Path layers used by this policy:</p>
+	 * <ul>
+	 *   <li><b>lexical</b> — {@link #parseLocalPath(String)} / {@code resolve*Lexical}: no filesystem</li>
+	 *   <li><b>normalized</b> — {@link Path#toAbsolutePath()}{@code +}{@link Path#normalize()}</li>
+	 *   <li><b>real</b> — {@link Path#toRealPath()} after import/embedded/stem resolution</li>
+	 *   <li><b>identity</b> — this method: {@link Files#isSameFile(Path, Path)}, with real-path fallback</li>
+	 * </ul>
+	 *
+	 * <p>Do not use string or {@link Path#equals(Object)} equality for playback, cache, or asset
+	 * lookup across these layers. Windows junctions and short-name forms can make distinct Path
+	 * values point at one file.</p>
+	 */
+	public static boolean sameFile(@Nullable Path a, @Nullable Path b) {
+		if (a == null || b == null) {
+			return false;
+		}
+		try {
+			if (Files.exists(a) && Files.exists(b) && Files.isSameFile(a, b)) {
+				return true;
+			}
+		} catch (IOException ignored) {
+			// Fall through to real-path comparison.
+		}
+		try {
+			return a.toRealPath().equals(b.toRealPath());
+		} catch (IOException ex) {
+			return false;
+		}
+	}
+
 	private static Path resolveContained(Path parsed, @Nullable Path root, boolean stem) throws IOException {
 		if (root == null) {
 			throw new PolicyException("音频根目录不可用");

@@ -1,5 +1,6 @@
 package com.beatblock.ui.presenter;
 
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.audio.assets.AudioAssetManager;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
@@ -565,10 +566,8 @@ public final class QuickStartWizardPresenter {
 	}
 
 	private static @Nullable AudioAsset findAssetByPath(Path file) {
-		String normalized = file.toAbsolutePath().normalize().toString();
 		for (AudioAsset asset : AudioAssetManager.getInstance().getAssets()) {
-			if (asset.getPath() != null
-				&& asset.getPath().toAbsolutePath().normalize().toString().equals(normalized)) {
+			if (asset.getPath() != null && AudioPathPolicy.sameFile(asset.getPath(), file)) {
 				return asset;
 			}
 		}

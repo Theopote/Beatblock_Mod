@@ -74,7 +74,7 @@ class AudioPreparationServiceCacheTest {
 			Runnable::run,
 			Runnable::run,
 			path -> {
-				int size = path.equals(huge) ? 2048 : 256;
+				int size = AudioPathPolicy.sameFile(path, huge) ? 2048 : 256;
 				return new PreparedAudio(path, new byte[size], FORMAT, 1.0, null);
 			},
 			true,
