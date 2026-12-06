@@ -37,7 +37,10 @@ public record MutationReceipt(
 		return new MutationReceipt(MutationOutcome.CANCELLED, Math.max(0, requested), 0, 0, 0, 0);
 	}
 
-	/** Merge two batch receipts by summing operation counts, then re-deriving outcome. */
+	/**
+	 * Merge two batch receipts by summing operation counts.
+	 * CANCELLED / UNSUPPORTED outcomes win the label but must not zero successful counts (BB-049).
+	 */
 	public static MutationReceipt merge(@Nullable MutationReceipt a, @Nullable MutationReceipt b) {
 		if (a == null) {
 			return b != null ? b : noOp();
@@ -57,10 +60,12 @@ public record MutationReceipt(
 		int deferred = a.deferred() + b.deferred();
 		int failed = a.failed() + b.failed();
 		if (a.outcome() == MutationOutcome.CANCELLED || b.outcome() == MutationOutcome.CANCELLED) {
-			return cancelled(requested);
+			return new MutationReceipt(
+				MutationOutcome.CANCELLED, requested, applied, alreadySatisfied, deferred, failed);
 		}
 		if (a.outcome() == MutationOutcome.UNSUPPORTED || b.outcome() == MutationOutcome.UNSUPPORTED) {
-			return unsupported(requested);
+			return new MutationReceipt(
+				MutationOutcome.UNSUPPORTED, requested, applied, alreadySatisfied, deferred, failed);
 		}
 		return fromCounts(requested, applied, alreadySatisfied, deferred, failed);
 	}

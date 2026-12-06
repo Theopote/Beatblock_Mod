@@ -181,25 +181,35 @@ public final class AudioAssetManager {
 			LOGGER.warn("BeatBlock AudioAssetManager: 不支持的音频格式: {}", path);
 			return null;
 		}
-		Path lexical = AudioAssetPathNormalizer.normalizeAudioPath(pathStr);
-		return registerNewAsset(lexical != null ? lexical : path, path);
-	}
-
-	private AudioAsset registerNewAsset(@Nullable Path lexicalPath, Path realPath) {
-		AudioAsset existing = findByPathKey(pathKeyOf(realPath));
-		if (existing != null) return existing;
-		if (lexicalPath != null) {
-			existing = findByPathKey(pathKeyOf(lexicalPath));
-			if (existing != null) {
-				registerAssetPathKeys(existing, lexicalPath, realPath);
-				return existing;
-			}
+			// Embedded assets must identity-match on the resolved real path only (BB-052).
+			return registerNewAssetFromResolvedPath(path);
 		}
-		AudioAsset asset = new AudioAsset(realPath);
-		assets.add(asset);
-		registerAssetPathKeys(asset, lexicalPath, realPath);
-		return asset;
-	}
+
+		/** Register by verified absolute path; never reuse via unscoped relative lexical keys. */
+		private AudioAsset registerNewAssetFromResolvedPath(Path realPath) {
+			AudioAsset existing = findByPathKey(pathKeyOf(realPath));
+			if (existing != null) return existing;
+			AudioAsset asset = new AudioAsset(realPath);
+			assets.add(asset);
+			registerAssetPathKeys(asset, null, realPath);
+			return asset;
+		}
+
+		private AudioAsset registerNewAsset(@Nullable Path lexicalPath, Path realPath) {
+			AudioAsset existing = findByPathKey(pathKeyOf(realPath));
+			if (existing != null) return existing;
+			if (lexicalPath != null) {
+				existing = findByPathKey(pathKeyOf(lexicalPath));
+				if (existing != null) {
+					registerAssetPathKeys(existing, lexicalPath, realPath);
+					return existing;
+				}
+			}
+			AudioAsset asset = new AudioAsset(realPath);
+			assets.add(asset);
+			registerAssetPathKeys(asset, lexicalPath, realPath);
+			return asset;
+		}
 
 	public boolean isSupportedAudioPath(String rawPath) {
 		return AudioAssetPathNormalizer.isSupportedAudioFile(AudioAssetPathNormalizer.normalizeAudioPath(rawPath));

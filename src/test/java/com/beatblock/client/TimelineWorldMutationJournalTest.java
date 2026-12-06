@@ -144,7 +144,24 @@ class TimelineWorldMutationJournalTest {
 		assertFalse(journal.acceptsWorldSession(8L));
 		assertTrue(journal.acceptsWorldSession(7L));
 		journal.discardAndUnbind();
-		assertTrue(journal.acceptsWorldSession(99L));
+		assertTrue(journal.acceptsWorldSession(0L));
+		assertFalse(journal.acceptsWorldSession(99L));
+	}
+
+	@Test
+	void pendingOnlyJournalCanAcceptWritesAfterRestore() {
+		assertEquals(0, journal.apply(world, List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.GOLD_BLOCK.getDefaultState()))));
+		assertTrue(journal.needsRetry());
+		journal.beginRestore();
+		assertTrue(journal.isEmpty());
+		assertFalse(journal.needsRetry());
+		world.loaded.add(POS);
+		world.states.put(POS, Blocks.STONE.getDefaultState());
+		MutationReceipt after = journal.applyWithReceipt(
+			world,
+			List.of(mutation(Blocks.AIR.getDefaultState(), Blocks.DIAMOND_BLOCK.getDefaultState())));
+		assertEquals(MutationOutcome.APPLIED, after.outcome());
+		assertEquals(Blocks.DIAMOND_BLOCK.getDefaultState(), world.states.get(POS));
 	}
 
 	@Test

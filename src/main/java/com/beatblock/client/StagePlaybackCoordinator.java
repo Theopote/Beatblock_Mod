@@ -64,7 +64,10 @@ public final class StagePlaybackCoordinator {
 
 			void resetTimelineAnimationScheduling();
 
-			/** Called when Seek/Loop reconstruct begins so late mutations are cancelled. */
+			/** Called when restore transaction starts — cancel old construction before restore. */
+			default void onWorldRestoreStarting() {}
+
+			/** Called after restore CONFIRMED when Seek/Loop reconstruct begins. */
 			default void onWorldReconstructStarting() {}
 		}
 
@@ -277,7 +280,11 @@ public final class StagePlaybackCoordinator {
 		}
 		if (rewinding || pendingReconstructTimeSeconds != null) {
 			WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
-			if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
+			if (restorePhase == WorldRestorePhase.FAILED) {
+				// Keep latch; next Seek / reconstructFormalAt can clear FAILED via retry path.
+				return;
+			}
+			if (restorePhase == WorldRestorePhase.RESTORING) {
 				return;
 			}
 			double target = pendingReconstructTimeSeconds != null

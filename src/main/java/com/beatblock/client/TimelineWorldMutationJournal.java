@@ -79,9 +79,15 @@ public final class TimelineWorldMutationJournal {
 		return worldSessionId != 0L && worldSessionId == sessionId;
 	}
 
-	/** Unbound journals accept any session (unit tests); bound journals require an exact match. */
+	/**
+	 * Bound journals require an exact match. Unbound journals only accept sessionId==0
+	 * (unit tests / pre-JOIN); production world sessions reject unbound writes (BB-044).
+	 */
 	public synchronized boolean acceptsWorldSession(long sessionId) {
-		return worldSessionId == 0L || worldSessionId == sessionId;
+		if (worldSessionId == 0L) {
+			return sessionId == 0L;
+		}
+		return worldSessionId == sessionId;
 	}
 
 	public synchronized void setOwnerTag(@Nullable String ownerTag) {
@@ -182,7 +188,8 @@ public final class TimelineWorldMutationJournal {
 	public synchronized void beginRestore() {
 		pending.clear();
 		restoreRequested.clear();
-		restoring = true;
+		// Invariant: no original snapshots ⇒ not in full-stage restore mode (BB-046).
+		restoring = !entries.isEmpty();
 	}
 
 	public synchronized int restoreLoaded(WorldAccess world) {

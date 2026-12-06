@@ -105,8 +105,9 @@ final class BuildLayerWorldSyncService {
 		layer.mutableCapturedStates().putAll(captured);
 		layer.mutableCapturedBlockEntityNbt().clear();
 		layer.mutableCapturedBlockEntityNbt().putAll(capturedNbt);
-		layer.setState(LayerVisibilityState.FREE_HIDDEN);
 		applyLayerMutations(world, mutations);
+		// Confirm hide only after mutations are submitted; unloaded chunks stay in journal pending.
+		layer.setState(LayerVisibilityState.FREE_HIDDEN);
 		return true;
 	}
 
@@ -114,19 +115,23 @@ final class BuildLayerWorldSyncService {
 			if (layer == null || world == null || !layer.canToggleVisibility()) {
 				return false;
 			}
-			if (layer.getState() == LayerVisibilityState.FREE_VISIBLE) {
+			if (layer.getState() == LayerVisibilityState.FREE_VISIBLE && !layerRestoreInProgress) {
 				return true;
 			}
 
 			List<BlockPos> positions = new ArrayList<>();
 			Map<BlockPos, TimelineWorldMutationJournal.OriginalState> snapshots = new LinkedHashMap<>();
 			Map<BlockPos, NbtCompound> capturedNbt = layer.getCapturedBlockEntityNbt();
+			boolean hasUnloaded = false;
 			for (BlockPos pos : layer.getStageObject().getBlocks()) {
 				if (pos == null) {
 					continue;
 				}
 				BlockPos immutable = pos.toImmutable();
 				positions.add(immutable);
+				if (!isBlockPosInLoadedChunk(world, immutable)) {
+					hasUnloaded = true;
+				}
 				if (isPositionTracked(world.getRegistryKey(), immutable)) {
 					continue;
 				}
@@ -137,21 +142,28 @@ final class BuildLayerWorldSyncService {
 				}
 			}
 			layerRestoreInProgress = true;
+			final boolean unloadedChunksRemain = hasUnloaded;
 			List<CompletableFuture<Void>> restores = new ArrayList<>();
 			restores.add(BeatBlockAuthoritativeWorldMutator.restoreJournalPositionsAsync(
 				layerWorldJournal, world, positions));
 			restores.add(restoreLayerSnapshots(world, snapshots));
 			CompletableFuture<Void> all = CompletableFuture.allOf(restores.toArray(CompletableFuture[]::new));
-			try {
-				all.join();
+			// Non-blocking: complete asynchronously; do not all.join() on client thread (BB-048).
+			all.whenComplete((ignored, error) -> {
+				if (error != null) {
+					layerRestoreInProgress = false;
+					return;
+				}
+				if (unloadedChunksRemain || !pendingSnapshotRestores.isEmpty()
+					|| layerWorldJournal.needsRetry()) {
+					// Keep restoring / pending — not fully visible yet.
+					layerRestoreInProgress = true;
+					return;
+				}
 				layer.setState(LayerVisibilityState.FREE_VISIBLE);
 				layerRestoreInProgress = false;
-				return true;
-			} catch (Exception ex) {
-				// Keep snapshot / journal residue; do not flip to FREE_VISIBLE on failure.
-				layerRestoreInProgress = false;
-				return false;
-			}
+			});
+			return !unloadedChunksRemain && pendingSnapshotRestores.isEmpty();
 		}
 
 		boolean isLayerRestoreInProgress() {
@@ -416,7 +428,7 @@ final class BuildLayerWorldSyncService {
 			}
 		}
 		if (!due.isEmpty()) {
-			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due)
+			BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, due, boundWorldSessionId.get())
 				.whenComplete((ignored, error) -> {
 					if (error == null) {
 						dueKeys.forEach(pendingSnapshotRestores::remove);
@@ -556,8 +568,9 @@ final class BuildLayerWorldSyncService {
 				pendingSnapshotRestores.put(new RestoreKey(world.getRegistryKey(), item.getKey()), item.getValue());
 			}
 		}
-		return BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(world, loaded);
-	}
+			return BeatBlockAuthoritativeWorldMutator.restoreSnapshotsAsync(
+				world, loaded, boundWorldSessionId.get());
+		}
 
 	private static @Nullable NbtCompound captureBlockEntityNbt(World world, BlockPos pos) {
 		BlockEntity blockEntity = world.getBlockEntity(pos);

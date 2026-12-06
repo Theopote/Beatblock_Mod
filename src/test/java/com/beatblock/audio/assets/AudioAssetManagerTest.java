@@ -5,10 +5,14 @@ import com.beatblock.runtime.BeatBlockContext;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class AudioAssetManagerTest {
@@ -83,5 +87,24 @@ class AudioAssetManagerTest {
 			Path.of("song.mp3"),
 			"could not load audio file: invalid format"
 		));
+	}
+
+	@Test
+	void differentProjectRelativeAudioPathsRemainDistinct(@TempDir Path root) throws Exception {
+		manager.bindContext(() -> BeatBlockContext.builder().build());
+		Path projectA = root.resolve("project-a");
+		Path projectB = root.resolve("project-b");
+		Files.createDirectories(projectA);
+		Files.createDirectories(projectB);
+		Files.writeString(projectA.resolve("song.wav"), "a");
+		Files.writeString(projectB.resolve("song.wav"), "b");
+
+		AudioAsset assetA = manager.addFromEmbeddedPath("song.wav", projectA);
+		AudioAsset assetB = manager.addFromEmbeddedPath("song.wav", projectB);
+
+		assertNotNull(assetA);
+		assertNotNull(assetB);
+		assertNotEquals(assetA.getId(), assetB.getId(), "same relative name must not reuse across projects");
+		assertNotEquals(assetA.getPath(), assetB.getPath());
 	}
 }

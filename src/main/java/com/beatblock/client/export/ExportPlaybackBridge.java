@@ -136,9 +136,12 @@ public final class ExportPlaybackBridge {
 
 	public void end(@Nullable ExportPresentationSnapshot snapshot) {
 		ClientThreadGuard.assertClientThread();
+		// Strict restore while still isolated (forced journal path), then tear down.
+		host.restoreTimelineMutationSnapshot();
 		host.cancelExportMutationSession();
 		isolated = false;
 		activeSnapshot = null;
+		lastApplyVerification = null;
 		if (snapshot == null) {
 			host.resetTimelineAnimationScheduling();
 			host.clearGlobalVfxPresentation();
@@ -177,10 +180,18 @@ public final class ExportPlaybackBridge {
 		return true;
 	}
 
-	public void prepareFrame(double timeSeconds) {
+	public FramePreparationStatus prepareFrame(double timeSeconds) {
 		ClientThreadGuard.assertClientThread();
+		lastApplyVerification = null;
 		host.clearMutationReceipts();
 		prepareFrameCommon(timeSeconds);
+		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+		if (restorePhase == WorldRestorePhase.FAILED) {
+			return FramePreparationStatus.FAILED;
+		}
+		if (restorePhase == WorldRestorePhase.RESTORING) {
+			return FramePreparationStatus.WAITING_FOR_WORLD;
+		}
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
 		if (world != null) {
@@ -188,25 +199,32 @@ public final class ExportPlaybackBridge {
 				host.tickExportReconstruction(timeSeconds, world);
 			} catch (StrictMutationFailedException ex) {
 				LOGGER.warn("Export frame aborted: strict mutation failure {}", ex.receipt().outcome());
-				return;
+				return FramePreparationStatus.FAILED;
 			}
+			if (!host.requireStrictMutationSuccess()) {
+				LOGGER.warn("Export frame aborted: mutation receipt gate failed");
+				return FramePreparationStatus.FAILED;
+			}
+			return FramePreparationStatus.READY;
 		}
-		if (!host.requireStrictMutationSuccess()) {
-			LOGGER.warn("Export frame aborted: mutation receipt gate failed");
-		}
+		// No world yet: advance formal stage for isolation tests / preview, but do not capture.
+		host.syncStageEventsFormal(timeSeconds);
+		return FramePreparationStatus.WAITING_FOR_WORLD;
 	}
 
 	public ExportStageStateApplier.@Nullable ApplyVerification lastApplyVerification() {
 		return lastApplyVerification;
 	}
 
-	public void prepareFrameFromSnapshot(@Nullable CompiledTimelineSnapshot snapshot, double timeSeconds) {
+	public FramePreparationStatus prepareFrameFromSnapshot(
+		@Nullable CompiledTimelineSnapshot snapshot,
+		double timeSeconds
+	) {
 		ClientThreadGuard.assertClientThread();
 		if (snapshot == null) {
-			prepareFrame(timeSeconds);
-			return;
+			return prepareFrame(timeSeconds);
 		}
-		prepareFrameFromState(snapshot, ExportStageStateApplier.synthesizeFrameState(snapshot, timeSeconds));
+		return prepareFrameFromState(snapshot, ExportStageStateApplier.synthesizeFrameState(snapshot, timeSeconds));
 	}
 
 	/**
@@ -214,17 +232,17 @@ public final class ExportPlaybackBridge {
 	 * 复用已采样的 {@code requiredBuildBlockPositions}（不重复调用 {@code StageStateResolver}），
 	 * 并在重建后核验实际应用的非瞬态舞台标签与 {@code frameState.stageState()} 零偏差。
 	 */
-	public void prepareFrameFromState(
+	public FramePreparationStatus prepareFrameFromState(
 		@Nullable CompiledTimelineSnapshot snapshot,
 		VideoExportFrameState frameState
 	) {
 		ClientThreadGuard.assertClientThread();
+		lastApplyVerification = null;
 		if (frameState == null) {
 			throw new IllegalArgumentException("frameState must not be null");
 		}
 		if (snapshot == null) {
-			prepareFrame(frameState.timelineTimeSeconds());
-			return;
+			return prepareFrame(frameState.timelineTimeSeconds());
 		}
 		ExportStageStateApplier.ApplyPlan plan = ExportStageStateApplier.plan(snapshot, frameState);
 		double timeSeconds = plan.timelineTimeSeconds();
@@ -232,10 +250,18 @@ public final class ExportPlaybackBridge {
 		prepareFrameCommon(timeSeconds);
 		host.setCompiledPlayback(snapshot);
 		host.playbackEngine().load(snapshot);
+		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+		if (restorePhase == WorldRestorePhase.FAILED) {
+			return FramePreparationStatus.FAILED;
+		}
+		if (restorePhase == WorldRestorePhase.RESTORING) {
+			return FramePreparationStatus.WAITING_FOR_WORLD;
+		}
 		MinecraftClient mc = MinecraftClient.getInstance();
 		World world = mc != null ? mc.world : null;
 		int preloadedBlocks = 0;
-		if (world != null) {
+		boolean authoritativeWorld = world != null;
+		if (authoritativeWorld) {
 			preloadedBlocks = plan.requiredBuildBlockPositions().size();
 			ExportChunkPreloader.ensureChunksLoadedAndAwait(
 				world,
@@ -249,13 +275,14 @@ public final class ExportPlaybackBridge {
 					"Export frame {} aborted: strict mutation failure {}",
 					frameState.frameIndex(),
 					ex.receipt().outcome());
-				return;
+				return FramePreparationStatus.FAILED;
 			}
 			if (!host.requireStrictMutationSuccess()) {
 				LOGGER.warn("Export frame {} aborted: mutation receipt gate failed", frameState.frameIndex());
-				return;
+				return FramePreparationStatus.FAILED;
 			}
 		} else {
+			// Digest-only path when no world (unit tests / export bootstrap); never READY for capture.
 			host.syncStageEventsFormal(timeSeconds);
 			var engine = host.ctx().blockAnimationEngine();
 			if (engine != null) {
@@ -281,7 +308,9 @@ public final class ExportPlaybackBridge {
 				timeSeconds,
 				verification.mismatchDetail()
 			);
+			return FramePreparationStatus.FAILED;
 		}
+		return authoritativeWorld ? FramePreparationStatus.READY : FramePreparationStatus.WAITING_FOR_WORLD;
 	}
 
 	private void prepareFrameCommon(double timeSeconds) {

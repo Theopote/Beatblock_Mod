@@ -137,6 +137,23 @@ class ServerMutationBarrierTest {
 	}
 
 	@Test
+	void barrierRetainsSuccessfulCountsAfterTimeout() {
+		BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier barrier =
+			new BeatBlockAuthoritativeWorldMutator.ServerMutationBarrier();
+		barrier.trackReceipt(CompletableFuture.completedFuture(
+			MutationReceipt.fromCounts(4, 4, 0, 0, 0)));
+		CompletableFuture<MutationReceipt> never = new CompletableFuture<>();
+		barrier.trackReceipt(never);
+		MutationReceipt timedOut = barrier.awaitAllStrict(Duration.ofMillis(30));
+		assertEquals(4, timedOut.applied(), "completed successes must survive timeout");
+		assertEquals(1, barrier.pendingCount());
+		never.complete(MutationReceipt.fromCounts(1, 1, 0, 0, 0));
+		MutationReceipt done = barrier.awaitAllStrict(Duration.ofSeconds(1));
+		assertEquals(5, done.applied());
+		assertEquals(0, barrier.pendingCount());
+	}
+
+	@Test
 	void unavailableAuthoritativeWorldReturnsUnsupported() {
 		BlockControlExecutor executor = new BlockControlExecutor(null);
 		MutationReceipt receipt = BeatBlockAuthoritativeWorldMutator.applyAuthoritativeAsync(

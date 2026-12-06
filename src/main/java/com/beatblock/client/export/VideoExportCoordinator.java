@@ -441,7 +441,18 @@ public final class VideoExportCoordinator {
 		);
 		run.pendingFrameState = frameState;
 		// Stage world apply directly consumes frameState (reusing resolved build blocks and verifying stageState digest).
-		BeatBlockClientDriver.prepareExportFrameFromState(run.exportProgram, frameState);
+		FramePreparationStatus prep = BeatBlockClientDriver.prepareExportFrameFromState(
+			run.exportProgram, frameState);
+		if (prep != FramePreparationStatus.READY) {
+			if (prep == FramePreparationStatus.WAITING_FOR_WORLD) {
+				abort(run, BBTexts.get("beatblock.export.error.failed"));
+			} else if (prep == FramePreparationStatus.CANCELLED) {
+				abort(run, BBTexts.get("beatblock.export.cancelled"));
+			} else {
+				failRun(run, BBTexts.get("beatblock.export.error.failed"));
+			}
+			return;
+		}
 		TimelineCameraController.getInstance().applyExportSample(frameState.camera());
 		phase = Phase.WAITING_FRAME;
 		run.pendingWarmupFrames = run.nextFrameIndex.get() == 0 ? 2 : 1;

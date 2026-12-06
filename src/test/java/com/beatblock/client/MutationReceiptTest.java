@@ -23,12 +23,28 @@ class MutationReceiptTest {
 
 	@Test
 	void mergePreservesCancelledAndUnsupported() {
-		assertEquals(
-			MutationOutcome.CANCELLED,
-			MutationReceipt.merge(MutationReceipt.cancelled(2), MutationReceipt.fromCounts(1, 1, 0, 0, 0)).outcome());
-		assertEquals(
-			MutationOutcome.UNSUPPORTED,
-			MutationReceipt.merge(MutationReceipt.unsupported(1), MutationReceipt.fromCounts(2, 2, 0, 0, 0)).outcome());
+		MutationReceipt merged = MutationReceipt.merge(
+			MutationReceipt.fromCounts(1000, 1000, 0, 0, 0),
+			MutationReceipt.cancelled(200));
+		assertEquals(MutationOutcome.CANCELLED, merged.outcome());
+		assertEquals(1000, merged.applied(), "successful writes must survive CANCELLED merge");
+		assertEquals(1200, merged.requested());
+		assertFalse(merged.isStrictSuccess());
+
+		MutationReceipt unsupported = MutationReceipt.merge(
+			MutationReceipt.unsupported(1), MutationReceipt.fromCounts(2, 2, 0, 0, 0));
+		assertEquals(MutationOutcome.UNSUPPORTED, unsupported.outcome());
+		assertEquals(2, unsupported.applied());
+	}
+
+	@Test
+	void staleSessionReceiptDoesNotPolluteCurrentSession() {
+		MutationReceiptAccumulator acc = new MutationReceiptAccumulator();
+		acc.bindMutationSession(10L);
+		acc.record(MutationReceipt.fromCounts(1, 1, 0, 0, 0), 10L);
+		acc.record(MutationReceipt.cancelled(5), 9L);
+		assertTrue(acc.requireStrictSuccess());
+		assertEquals(1, acc.snapshot().applied());
 	}
 
 	@Test
