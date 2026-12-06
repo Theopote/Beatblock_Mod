@@ -272,8 +272,16 @@ public final class TimelineInteractionDeleteSupport {
 		}
 		Clip promote = audioTrack.getClips().getFirst();
 		if (promote == null) return null;
-		timeline.setMetadata("audioRootClipId", promote.getId());
-		return new AudioRootReassignSnapshot(deletedClipId, promote.getId());
+		AudioRootReassignSnapshot snapshot = new AudioRootReassignSnapshot(
+			deletedClipId,
+			promote.getId(),
+			timeline.getMetadata("audioAssetId"),
+			timeline.getMetadata("audioPath"),
+			timeline.getMetadata(com.beatblock.audio.AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA),
+			timeline.getMetadata("awaitingAnalyzedBeatmap")
+		);
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.bindMainAudioFromClip(timeline, promote);
+		return snapshot;
 	}
 
 	public static void restoreAudioRootReassign(
@@ -282,6 +290,13 @@ public final class TimelineInteractionDeleteSupport {
 	) {
 		if (timeline == null || snapshot == null) return;
 		timeline.setMetadata("audioRootClipId", snapshot.previousRootClipId());
+		timeline.setMetadata("audioAssetId", snapshot.previousAudioAssetId());
+		timeline.setMetadata("audioPath", snapshot.previousAudioPath());
+		timeline.setMetadata(
+			com.beatblock.audio.AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA,
+			snapshot.previousExplicitImport()
+		);
+		timeline.setMetadata("awaitingAnalyzedBeatmap", snapshot.previousAwaitingAnalyzedBeatmap());
 	}
 
 	/**
@@ -298,6 +313,8 @@ public final class TimelineInteractionDeleteSupport {
 			"clipLabel_",
 			"clipAudioPath_",
 			"clipAudioKey_",
+			"clipAudioAssetId_",
+			"clipAudioPathExplicitImport_",
 			"cameraPathVisible_"
 		)) {
 			String key = prefix + clipId;
@@ -323,8 +340,19 @@ public final class TimelineInteractionDeleteSupport {
 
 	public record AudioRootReassignSnapshot(
 		@NonNull String previousRootClipId,
-		@NonNull String newRootClipId
-	) {}
+		@NonNull String newRootClipId,
+		@Nullable Object previousAudioAssetId,
+		@Nullable Object previousAudioPath,
+		@Nullable Object previousExplicitImport,
+		@Nullable Object previousAwaitingAnalyzedBeatmap
+	) {
+		public AudioRootReassignSnapshot(
+			@NonNull String previousRootClipId,
+			@NonNull String newRootClipId
+		) {
+			this(previousRootClipId, newRootClipId, null, null, null, null);
+		}
+	}
 
 	public record AudioRootCleanupSnapshot(
 		@Nullable Object audioRootClipId,

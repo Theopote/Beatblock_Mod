@@ -188,7 +188,8 @@ class OscProjectStoreTest {
 		assertEquals("C:/music/show.wav", String.valueOf(restored.getMetadata("clipAudioPath_clip-a")).replace('\\', '/'));
 		assertEquals("key-show", restored.getMetadata("clipAudioKey_clip-a"));
 		assertEquals("clip-a", restored.getMetadata("audioRootClipId"));
-		assertEquals("asset-show", restored.getMetadata("audioAssetId"));
+		// Runtime asset IDs are rebuilt from paths; missing files leave soft ID cleared.
+		assertNull(restored.getMetadata("audioAssetId"));
 		assertEquals(null, restored.getMetadata("clipLabel_stale"));
 	}
 

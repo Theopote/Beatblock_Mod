@@ -2,8 +2,11 @@ package com.beatblock.timeline.rendering;
 
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.assets.AudioAsset;
+import com.beatblock.audio.assets.AudioAssetManager;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.project.ProjectSessionState;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -14,6 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicLong;
 
 /** 高分辨率特征补全与 beatmap 分析完成后的自动回填。 */
 public final class TimelineDenseFeatureApplier {
@@ -31,11 +35,28 @@ public final class TimelineDenseFeatureApplier {
 	private final ConcurrentMap<String, DenseApplyPayload> pendingDenseApplies = new ConcurrentHashMap<>();
 	private final ConcurrentMap<String, Boolean> denseAnalysisInFlight = new ConcurrentHashMap<>();
 	private final ConcurrentMap<String, Long> denseAnalysisFailureUntilMs = new ConcurrentHashMap<>();
+	private final AtomicLong analysisGeneration = new AtomicLong();
 	private String lastAutoAppliedBeatmapSignature;
 
-	private record DenseApplyPayload(AudioAsset asset, AudioFeatureTimeline feature, long createdAtMs) {}
+	private record DenseApplyPayload(
+		AudioAsset asset,
+		AudioFeatureTimeline feature,
+		String projectId,
+		String assetId,
+		long generation,
+		long createdAtMs
+	) {}
 
 	public void resetAutoApplySignature() {
+		lastAutoAppliedBeatmapSignature = null;
+	}
+
+	/** Drop pending / in-flight work that belongs to another project session. */
+	public void clearPendingForProjectSwitch() {
+		pendingDenseApplies.clear();
+		denseAnalysisInFlight.clear();
+		denseAnalysisFailureUntilMs.clear();
+		analysisGeneration.incrementAndGet();
 		lastAutoAppliedBeatmapSignature = null;
 	}
 
@@ -43,11 +64,13 @@ public final class TimelineDenseFeatureApplier {
 		if (pendingDenseApplies.isEmpty()) return;
 		pruneStalePendingDenseApplies();
 		if (timeline == null || pendingDenseApplies.isEmpty()) return;
-		String timelineAudioKey = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
-		if (timelineAudioKey == null) return;
-		DenseApplyPayload payload = pendingDenseApplies.remove(timelineAudioKey);
+		String assetId = currentAudioAssetId(timeline);
+		if (assetId == null) return;
+		String projectId = ProjectSessionState.get().projectId();
+		String key = analysisKey(projectId, assetId);
+		DenseApplyPayload payload = pendingDenseApplies.remove(key);
 		if (payload != null) {
-			applyDenseFeatureData(context, timeline, payload.asset(), payload.feature(), timelineAudioKey);
+			applyDenseFeatureData(context, timeline, payload);
 		}
 	}
 
@@ -90,43 +113,78 @@ public final class TimelineDenseFeatureApplier {
 		if (timeline == null || asset == null || context == null || context.audioAnalysisEngine() == null) return;
 		if (denseFeatureExecutorShutdown) return;
 
-		String audioKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
-		if (audioKey == null) return;
+		String assetId = asset.getId();
+		if (assetId == null || assetId.isBlank()) return;
+		String projectId = ProjectSessionState.get().projectId();
+		String key = analysisKey(projectId, assetId);
 		long now = System.currentTimeMillis();
-		Long failureUntil = denseAnalysisFailureUntilMs.get(audioKey);
+		Long failureUntil = denseAnalysisFailureUntilMs.get(key);
 		if (failureUntil != null && failureUntil > now) return;
 
 		AudioFeatureTimeline cachedFeature = asset.getFeatureTimeline();
 		if (cachedFeature != null) {
-			denseAnalysisFailureUntilMs.remove(audioKey);
-			applyDenseFeatureData(context, timeline, asset, cachedFeature, audioKey);
+			denseAnalysisFailureUntilMs.remove(key);
+			long generation = analysisGeneration.incrementAndGet();
+			applyDenseFeatureData(context, timeline, new DenseApplyPayload(
+				asset, cachedFeature, projectId, assetId, generation, now));
 			return;
 		}
 
 		Path audioPath = asset.getPath();
 		if (audioPath == null) return;
-		if (denseAnalysisInFlight.putIfAbsent(audioKey, Boolean.TRUE) != null) return;
+		if (denseAnalysisInFlight.putIfAbsent(key, Boolean.TRUE) != null) return;
+		long generation = analysisGeneration.incrementAndGet();
 
 		denseFeatureExecutor.submit(() -> {
 			try {
 				AudioFeatureTimeline analyzed = context.audioAnalysisEngine().analyze(audioPath);
 				if (analyzed == null) {
-					denseAnalysisFailureUntilMs.put(audioKey, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
+					denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
 					LOGGER.warn(
 						"BeatBlock Timeline: dense feature enrichment returned null path={} (cooldown={}ms)",
 						audioPath, DENSE_FAILURE_COOLDOWN_MS);
 					return;
 				}
 				asset.setFeatureTimeline(analyzed);
-				denseAnalysisFailureUntilMs.remove(audioKey);
-				pendingDenseApplies.put(audioKey, new DenseApplyPayload(asset, analyzed, System.currentTimeMillis()));
+				denseAnalysisFailureUntilMs.remove(key);
+				pendingDenseApplies.put(key, new DenseApplyPayload(
+					asset, analyzed, projectId, assetId, generation, System.currentTimeMillis()));
 			} catch (Exception e) {
-				denseAnalysisFailureUntilMs.put(audioKey, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
+				denseAnalysisFailureUntilMs.put(key, System.currentTimeMillis() + DENSE_FAILURE_COOLDOWN_MS);
 				LOGGER.warn("BeatBlock Timeline: dense feature enrichment failed path={} reason={}", audioPath, e.toString());
 			} finally {
-				denseAnalysisInFlight.remove(audioKey);
+				denseAnalysisInFlight.remove(key);
 			}
 		});
+	}
+
+	public void invalidateAsset(@Nullable String assetId) {
+		if (assetId == null || assetId.isBlank()) return;
+		String suffix = "|" + assetId;
+		pendingDenseApplies.entrySet().removeIf(e -> e.getKey().endsWith(suffix));
+		denseAnalysisInFlight.entrySet().removeIf(e -> e.getKey().endsWith(suffix));
+		denseAnalysisFailureUntilMs.entrySet().removeIf(e -> e.getKey().endsWith(suffix));
+		analysisGeneration.incrementAndGet();
+	}
+
+	/** Package test hook: enqueue a finished analysis payload without filesystem work. */
+	void enqueuePendingForTests(
+		@Nullable AudioAsset asset,
+		@Nullable AudioFeatureTimeline feature,
+		@Nullable String projectId,
+		long generation
+	) {
+		if (asset == null || feature == null || asset.getId() == null) return;
+		String id = asset.getId();
+		String pid = projectId != null ? projectId : "";
+		pendingDenseApplies.put(
+			analysisKey(pid, id),
+			new DenseApplyPayload(asset, feature, pid, id, generation, System.currentTimeMillis())
+		);
+	}
+
+	long currentAnalysisGenerationForTests() {
+		return analysisGeneration.get();
 	}
 
 	public void shutdown() {
@@ -155,18 +213,26 @@ public final class TimelineDenseFeatureApplier {
 		pendingDenseApplies.entrySet().removeIf(e -> now - e.getValue().createdAtMs() > PENDING_DENSE_PAYLOAD_TTL_MS);
 	}
 
-	private void applyDenseFeatureData(
-		BeatBlockContext context,
-		Timeline timeline,
-		AudioAsset asset,
-		AudioFeatureTimeline feature,
-		String expectedAudioKey
-	) {
-		if (timeline == null || asset == null || feature == null || context.audioAnalysisEngine() == null) return;
-		String timelineAudioKey = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
-		if (!Objects.equals(timelineAudioKey, expectedAudioKey)) return;
+	private void applyDenseFeatureData(BeatBlockContext context, Timeline timeline, DenseApplyPayload payload) {
+		if (timeline == null || payload == null || context.audioAnalysisEngine() == null) return;
+		if (payload.generation() != analysisGeneration.get()) return;
+		String projectId = ProjectSessionState.get().projectId();
+		if (!Objects.equals(projectId, payload.projectId())) return;
+		String currentAssetId = currentAudioAssetId(timeline);
+		if (!Objects.equals(currentAssetId, payload.assetId())) return;
+		if (AudioAssetManager.getInstance().findById(payload.assetId()) == null) return;
 
-		double startOffset = TimelineAudioFeatureFillSupport.readClipOffset(timeline, expectedAudioKey);
+		AudioAsset asset = payload.asset();
+		AudioFeatureTimeline feature = payload.feature();
+		if (asset == null || feature == null) return;
+
+		String timelineAudioKey = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
+		AudioAsset bound = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(currentAssetId, timelineAudioKey);
+		if (bound == null || !Objects.equals(bound.getId(), asset.getId())) return;
+
+		String expectedAudioKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
+		String offsetKey = expectedAudioKey != null ? expectedAudioKey : timelineAudioKey;
+		double startOffset = TimelineAudioFeatureFillSupport.readClipOffset(timeline, offsetKey);
 		double prevDuration = timeline.getDurationSeconds();
 		Map<String, TimelineAudioFeatureFillSupport.SavedFeatureTrack> savedFeatureEvents =
 			TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
@@ -181,5 +247,17 @@ public final class TimelineDenseFeatureApplier {
 		if (context.timelineEditor() != null) {
 			context.timelineEditor().syncClockDuration();
 		}
+	}
+
+	private static @Nullable String currentAudioAssetId(@Nullable Timeline timeline) {
+		if (timeline == null) return null;
+		Object raw = timeline.getMetadata("audioAssetId");
+		if (raw == null) return null;
+		String id = String.valueOf(raw);
+		return id.isBlank() ? null : id;
+	}
+
+	private static String analysisKey(@Nullable String projectId, String assetId) {
+		return (projectId != null ? projectId : "") + "|" + assetId;
 	}
 }

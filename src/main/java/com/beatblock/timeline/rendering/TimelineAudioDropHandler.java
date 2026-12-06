@@ -360,8 +360,8 @@ public final class TimelineAudioDropHandler {
 		}
 
 		double startOffset = computeNextClipStartOffset(timeline);
-		bindDroppedAudioToPlayback(host, timeline, importedPath);
 		upsertAudioRootClip(timeline, asset, importedPath);
+		bindDroppedAudioToPlayback(host, timeline, asset, importedPath);
 		String droppedAudioKey = buildAudioAssetKey(asset);
 		if (startOffset > 0 && droppedAudioKey != null) {
 			timeline.setMetadata("audioClipOffset_" + droppedAudioKey, startOffset);
@@ -451,10 +451,13 @@ public final class TimelineAudioDropHandler {
 		return Math.max(0.1, fallback > 0 ? fallback : 1.0);
 	}
 
-	private static void bindDroppedAudioToPlayback(TimelineAudioDropHost host, Timeline timeline, Path importedPath) {
+	private static void bindDroppedAudioToPlayback(
+		TimelineAudioDropHost host,
+		Timeline timeline,
+		AudioAsset asset,
+		Path importedPath
+	) {
 		String audioPath = importedPath.toString();
-		timeline.setMetadata("audioPath", audioPath);
-		timeline.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, true);
 		if (host.context().musicPlayer() != null) {
 			var musicPlayer = Objects.requireNonNull(host.context().musicPlayer());
 			boolean accepted = musicPlayer.loadAudio(audioPath);
@@ -488,26 +491,18 @@ public final class TimelineAudioDropHandler {
 		Clip rootClip = TimelineOperations.addClip(audioTrack, start, end);
 		if (rootClip != null) {
 			timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), end));
-			timeline.setMetadata("audioRootClipId", rootClip.getId());
-			timeline.setMetadata("audioAssetId", asset.getId());
-            String fn = null;
-            if (asset.getPath() != null) {
-                fn = asset.getPath().getFileName().toString();
-            }
-            int dot = 0;
-            if (fn != null) {
-                dot = fn.lastIndexOf('.');
-            }
-            if (dot > 0) fn = fn.substring(0, dot);
-			timeline.setMetadata("clipLabel_" + rootClip.getId(), fn);
-			timeline.setMetadata("clipAudioPath_" + rootClip.getId(), importedPath.toString());
-			timeline.setMetadata("clipAudioPathExplicitImport_" + rootClip.getId(), true);
-			timeline.setMetadata("clipAudioAssetId_" + rootClip.getId(), asset.getId());
-			String clipAudioKey = buildAudioAssetKey(asset);
-			if (clipAudioKey != null) {
-				timeline.setMetadata("clipAudioKey_" + rootClip.getId(), clipAudioKey);
-				AudioAssetManager.getInstance().registerPathAlias(asset, clipAudioKey);
+			String fn = null;
+			if (asset.getPath() != null) {
+				fn = asset.getPath().getFileName().toString();
 			}
+			int dot = 0;
+			if (fn != null) {
+				dot = fn.lastIndexOf('.');
+			}
+			if (dot > 0) fn = fn.substring(0, dot);
+			timeline.setMetadata("clipLabel_" + rootClip.getId(), fn);
+			TimelineAudioBindingSupport.bindClipAudio(timeline, rootClip.getId(), asset, importedPath.toString(), true);
+			TimelineAudioBindingSupport.bindMainAudio(timeline, asset, importedPath.toString(), rootClip.getId(), true);
 		}
 	}
 }

@@ -11,6 +11,7 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.BuildLayerPersistence;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineMarker;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.timeline.project.migration.OscProjectMigration;
 import com.beatblock.timeline.project.migration.OscSchemaVersions;
 import com.beatblock.util.BoundedJsonReader;
@@ -212,6 +213,7 @@ public final class OscProjectStore {
 			TimelineAnimationPersistence.loadInto(timeline, animationTracks);
 			// Missing, null, and empty persisted sections all replace (and therefore clear) live state.
 			TimelineClipMetadataPersistence.loadInto(timeline, root.get("clipMetadata"));
+			TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline);
 			ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
 			if (layerManager != null) {
 				BuildLayerBindingSupport.reconcileBindings(layerManager, timeline);

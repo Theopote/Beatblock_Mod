@@ -183,6 +183,15 @@ public final class AudioAssetManager {
 		analysisTasks.remove(id);
 		unregisterAssetPathKeys(id);
 		assets.removeIf(a -> id.equals(a.getId()));
+		try {
+			BeatBlockContext context = ctx();
+			var editor = context != null ? context.timelineEditor() : null;
+			if (editor != null) {
+				editor.invalidateDenseAnalysisForAsset(id);
+			}
+		} catch (RuntimeException ignored) {
+			// Tests / early bootstrap may lack a live context.
+		}
 	}
 
 	/** 结构化重分析结果，避免 UI 依赖本地化文案子串判断成败。 */

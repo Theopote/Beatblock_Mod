@@ -345,9 +345,14 @@ class TimelineEditCommandsRegressionTest {
 		Clip root = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 2.0);
 		Clip other = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 2.0, 4.0);
 		timeline.setMetadata("audioRootClipId", root.getId());
+		timeline.setMetadata("audioPath", "C:/a.wav");
+		timeline.setMetadata("audioAssetId", "asset-a");
 		timeline.setMetadata("clipLabel_" + root.getId(), "root");
 		timeline.setMetadata("clipAudioPath_" + root.getId(), "C:/a.wav");
+		timeline.setMetadata("clipAudioAssetId_" + root.getId(), "asset-a");
 		timeline.setMetadata("clipLabel_" + other.getId(), "other");
+		timeline.setMetadata("clipAudioPath_" + other.getId(), "C:/b.wav");
+		timeline.setMetadata("clipAudioAssetId_" + other.getId(), "asset-b");
 
 		SelectionState selection = new SelectionState();
 		selection.selectClip(root.getId());
@@ -358,12 +363,15 @@ class TimelineEditCommandsRegressionTest {
 		assertNull(timeline.getTrack(Timeline.TRACK_ID_AUDIO).getClip(root.getId()));
 		assertNotNull(timeline.getTrack(Timeline.TRACK_ID_AUDIO).getClip(other.getId()));
 		assertEquals(other.getId(), timeline.getMetadata("audioRootClipId"));
+		assertEquals("C:/b.wav", String.valueOf(timeline.getMetadata("audioPath")));
 		assertNull(timeline.getMetadata("clipLabel_" + root.getId()));
 		assertNull(timeline.getMetadata("clipAudioPath_" + root.getId()));
 		assertEquals("other", timeline.getMetadata("clipLabel_" + other.getId()));
 
 		command.undo();
 		assertEquals(root.getId(), timeline.getMetadata("audioRootClipId"));
+		assertEquals("C:/a.wav", String.valueOf(timeline.getMetadata("audioPath")));
+		assertEquals("asset-a", String.valueOf(timeline.getMetadata("audioAssetId")));
 		assertEquals("root", timeline.getMetadata("clipLabel_" + root.getId()));
 		assertEquals("C:/a.wav", timeline.getMetadata("clipAudioPath_" + root.getId()));
 	}

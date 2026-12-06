@@ -169,6 +169,10 @@ public final class TimelineEditor {
 	 *
 	 * @return true 表示已标记，完成后会自动写回 Timeline
 	 */
+	public void invalidateDenseAnalysisForAsset(@Nullable String assetId) {
+		renderer.invalidateDenseAnalysisForAsset(assetId);
+	}
+
 	public boolean markAwaitingAnalyzedBeatmapIfActive(@NonNull AudioAsset asset) {
 		if (!isActiveTimelineAudio(asset)) {
 			return false;
@@ -185,17 +189,31 @@ public final class TimelineEditor {
 		return true;
 	}
 
-	/** 判断资产是否为当前时间线绑定的主音频（路径 key 或 audioAssetId）。 */
+	/** 判断资产是否为当前时间线绑定的主音频（路径 key 与 audioAssetId 一致）。 */
 	public boolean isActiveTimelineAudio(@NonNull AudioAsset asset) {
-		String assetKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
-		String timelineKey = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
-		if (assetKey != null && java.util.Objects.equals(assetKey, timelineKey)) {
-			return true;
-		}
+		if (asset.getId() == null) return false;
 		Object assetIdMeta = timeline.getMetadata("audioAssetId");
-		return assetIdMeta != null
-			&& asset.getId() != null
-			&& asset.getId().equals(String.valueOf(assetIdMeta));
+		String assetId = assetIdMeta != null ? String.valueOf(assetIdMeta) : null;
+		String timelineKey = TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline);
+		String assetKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
+
+		AudioAsset bound = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(assetId, timelineKey);
+		if (bound != null) {
+			return asset.getId().equals(bound.getId());
+		}
+
+		boolean idMatches = assetId != null && !assetId.isBlank() && asset.getId().equals(assetId);
+		boolean pathMatches = assetKey != null && java.util.Objects.equals(assetKey, timelineKey);
+		AudioAsset byKey = TimelineAudioFeatureFillSupport.findAssetByAudioKey(timelineKey);
+		// Soft match for in-session assets not registered in the manager.
+		// Reject when the timeline path resolves to a different managed asset.
+		if (idMatches) {
+			return byKey == null || asset.getId().equals(byKey.getId());
+		}
+		if (pathMatches && (assetId == null || assetId.isBlank())) {
+			return byKey == null || asset.getId().equals(byKey.getId());
+		}
+		return false;
 	}
 
 	public @NonNull TimelineToolbarState getToolbarState() {

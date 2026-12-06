@@ -131,6 +131,8 @@ public final class SplitClipCommand implements Command {
 		}
 		left.setEndTimeSeconds(splitTimeSeconds);
 		copyCameraPathVisibilityToRight();
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
+			timeline, clipId, rightId);
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
 			if (layer != null) {
@@ -173,6 +175,10 @@ public final class SplitClipCommand implements Command {
 			track.removeClip(rightClipId);
 		}
 		clearRightCameraPathVisibility();
+		if (rightClipId != null) {
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
+				timeline, rightClipId);
+		}
 		left.setEndTimeSeconds(originalEndSeconds);
 		timeline.markAnimationEventsDirty(trackId);
 		if (selectionState != null && rightClipId != null) {

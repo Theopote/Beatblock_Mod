@@ -29,6 +29,8 @@ jobs:
         with:
           java-version: ${{ matrix.java }}
           distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: check localization key parity and analyzer contract tests
@@ -56,6 +58,13 @@ jobs:
             build/reports/jacoco/
             build/reports/spotbugs/
             build/reports/spotbugs/spotbugs-check-result.txt
+      - name: upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-java-${{ matrix.java }}
+          path: build/reports/tests/
+          if-no-files-found: ignore
 
   nullaway:
     name: nullaway (Java 21)
@@ -68,6 +77,8 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: compile with NullAway
@@ -91,6 +102,8 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: make gradle wrapper executable
         if: runner.os != 'Windows'
         run: chmod +x ./gradlew
@@ -100,3 +113,10 @@ jobs:
         run: ./gradlew test
       - name: verify bundled natives
         run: ./gradlew verifyBundledDependencies
+      - name: upload native-smoke test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-native-${{ matrix.os }}
+          path: build/reports/tests/
+          if-no-files-found: ignore

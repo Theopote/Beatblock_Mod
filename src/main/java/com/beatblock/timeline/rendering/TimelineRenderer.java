@@ -325,7 +325,11 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 
 	@Override
 	public void resetBeatmapAutoApplySignature() {
-		denseFeatureApplier.resetAutoApplySignature();
+		denseFeatureApplier.clearPendingForProjectSwitch();
+	}
+
+	public void invalidateDenseAnalysisForAsset(@Nullable String assetId) {
+		denseFeatureApplier.invalidateAsset(assetId);
 	}
 
 	@Override

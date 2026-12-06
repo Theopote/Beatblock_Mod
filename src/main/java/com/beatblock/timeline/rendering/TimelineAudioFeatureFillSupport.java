@@ -3,6 +3,7 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.audio.assets.AudioAssetManager;
 import org.jspecify.annotations.Nullable;
@@ -43,15 +44,20 @@ public final class TimelineAudioFeatureFillSupport {
 
 	/**
 	 * Case-preserving path key for timeline/asset association.
+	 * Uses {@link AudioPathPolicy#parseLocalPath} for file: URI / local paths.
 	 * Does not probe the filesystem and must not fold case.
 	 */
 	public static String normalizeAudioPath(String rawPath) {
 		if (rawPath == null || rawPath.isBlank()) return null;
 		String trimmed = rawPath.trim();
 		try {
-			return Path.of(trimmed).toAbsolutePath().normalize().toString();
-		} catch (RuntimeException ex) {
-			return trimmed;
+			return AudioPathPolicy.parseLocalPath(trimmed).toAbsolutePath().normalize().toString();
+		} catch (AudioPathPolicy.PolicyException | RuntimeException ex) {
+			try {
+				return Path.of(trimmed).toAbsolutePath().normalize().toString();
+			} catch (RuntimeException ignored) {
+				return trimmed;
+			}
 		}
 	}
 
@@ -124,13 +130,12 @@ public final class TimelineAudioFeatureFillSupport {
 		return null;
 	}
 
-	/** Prefer stable asset id metadata when present (render/tick safe). */
+	/**
+	 * Memory-only consistent resolve (render/tick safe).
+	 * Rejects bindings where ID and path refer to different live assets.
+	 */
 	public static AudioAsset findAssetByIdOrKey(@Nullable String assetId, @Nullable String audioKey) {
-		if (assetId != null && !assetId.isBlank()) {
-			AudioAsset byId = AudioAssetManager.getInstance().findById(assetId);
-			if (byId != null) return byId;
-		}
-		return findAssetByAudioKey(audioKey);
+		return TimelineAudioBindingSupport.resolveBoundAsset(assetId, audioKey);
 	}
 
 	public static String buildBeatmapApplySignature(String audioKey, com.beatblock.audio.beatmap.Beatmap beatmap) {

@@ -153,7 +153,7 @@ class TimelineAudioFeatureFillSupportTest {
 	}
 
 	@Test
-	void windowsPathAliasesResolveToSameAsset() throws Exception {
+	void pathAliasRegisteredByImportWithoutManualRegistration() throws Exception {
 		Path audio = Files.write(temp.resolve("alias.wav"), new byte[]{1});
 		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
 		assertNotNull(asset);
@@ -162,15 +162,12 @@ class TimelineAudioFeatureFillSupportTest {
 		String real = TimelineAudioFeatureFillSupport.normalizeAudioPath(audio.toRealPath().toString());
 		assertNotNull(lexical);
 		assertNotNull(real);
-		AudioAssetManager.getInstance().registerPathAlias(asset, lexical);
-		AudioAssetManager.getInstance().registerPathAlias(asset, real);
-
 		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(lexical));
 		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(real));
 	}
 
 	@Test
-	void fileUriAndPlainPathResolveToSameAsset() throws Exception {
+	void fileUriResolvesThroughProductionBinding() throws Exception {
 		Path audio = Files.write(temp.resolve("uri.wav"), new byte[]{1});
 		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
 		assertNotNull(asset);
@@ -179,15 +176,14 @@ class TimelineAudioFeatureFillSupportTest {
 		String uriForm = TimelineAudioFeatureFillSupport.normalizeAudioPath(audio.toUri().toString());
 		assertNotNull(plain);
 		assertNotNull(uriForm);
-		AudioAssetManager.getInstance().registerPathAlias(asset, plain);
-		AudioAssetManager.getInstance().registerPathAlias(asset, uriForm);
-
+		TimelineAudioBindingSupport.bindMainAudio(
+			Timeline.createDefault(), asset, audio.toUri().toString(), null, true);
 		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(plain));
 		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(uriForm));
 	}
 
 	@Test
-	void analyzedBeatmapAppliesToCorrectAudioAsset() throws Exception {
+	void conflictingAssetIdAndAudioPathDoesNotUseWrongBeatmap() throws Exception {
 		Path first = Files.write(temp.resolve("first.wav"), new byte[]{1});
 		Path second = Files.write(temp.resolve("second.wav"), new byte[]{2});
 		AudioAsset a = AudioAssetManager.getInstance().addFromPath(first.toString());
@@ -208,8 +204,34 @@ class TimelineAudioFeatureFillSupportTest {
 			String.valueOf(timeline.getMetadata("audioAssetId")),
 			TimelineAudioFeatureFillSupport.getTimelineAudioPathKey(timeline)
 		);
-		assertSame(a, matched);
-		assertNotNull(matched.getBeatmap());
-		assertSame(beatmap, matched.getBeatmap());
+		assertNull(matched, "conflicting id/path must not return the wrong beatmap asset");
+	}
+
+	@Test
+	void projectRelativeAudioPathResolvesCorrectly() throws Exception {
+		Path project = Files.createDirectory(temp.resolve("proj"));
+		Path audio = Files.write(project.resolve("song.wav"), new byte[]{1});
+		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		assertNotNull(asset);
+		String key = TimelineAudioFeatureFillSupport.normalizeAudioPath(project.resolve("song.wav").toString());
+		assertSame(asset, TimelineAudioFeatureFillSupport.findAssetByAudioKey(key));
+	}
+
+	@Test
+	void projectReloadRebuildsRuntimeAssetBinding() throws Exception {
+		Path audio = Files.write(temp.resolve("reload.wav"), new byte[]{1});
+		AudioAsset first = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		assertNotNull(first);
+		String staleId = first.getId();
+		Timeline timeline = Timeline.createDefault();
+		TimelineAudioBindingSupport.bindMainAudio(timeline, first, audio.toString(), "clip-1", false);
+		assertEquals(staleId, String.valueOf(timeline.getMetadata("audioAssetId")));
+
+		AudioAssetManager.getInstance().remove(staleId);
+		assertNull(AudioAssetManager.getInstance().findById(staleId));
+		TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline);
+		String rebuiltId = String.valueOf(timeline.getMetadata("audioAssetId"));
+		assertNotEquals(staleId, rebuiltId);
+		assertNotNull(AudioAssetManager.getInstance().findById(rebuiltId));
 	}
 }

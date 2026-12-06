@@ -1,0 +1,110 @@
+# Release quality gate. Does not publish unless every required check succeeds.
+name: release
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Expected mod_version / tag (e.g. 1.0.0)
+        required: true
+        type: string
+
+jobs:
+  release-gate:
+    name: release gate (Java 21)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: setup jdk 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: setup gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+
+      - name: resolve expected version
+        id: ver
+        shell: bash
+        run: |
+          PROP_VERSION=$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            EXPECTED="${{ inputs.version }}"
+          else
+            EXPECTED="${GITHUB_REF_NAME#v}"
+          fi
+          echo "prop=$PROP_VERSION" >> "$GITHUB_OUTPUT"
+          echo "expected=$EXPECTED" >> "$GITHUB_OUTPUT"
+          echo "Resolved mod_version=$PROP_VERSION expected=$EXPECTED"
+
+      - name: check version matches tag/input
+        shell: bash
+        run: |
+          if [ "${{ steps.ver.outputs.prop }}" != "${{ steps.ver.outputs.expected }}" ]; then
+            echo "Version mismatch: gradle.properties mod_version=${{ steps.ver.outputs.prop }} vs expected=${{ steps.ver.outputs.expected }}"
+            exit 1
+          fi
+
+      - name: language / docs / python contracts
+        run: |
+          python3 scripts/check_lang_keys.py
+          python3 scripts/check_docs_links.py
+          python3 -m py_compile src/main/resources/beatblock/analyzer/analyze.py
+          python3 -c "import numpy" 2>/dev/null || python3 -m pip install --quiet --user --break-system-packages numpy
+          python3 -m unittest discover -s src/test/python -v
+
+      - name: full check (tests + SpotBugs)
+        run: ./gradlew clean check
+
+      - name: NullAway
+        run: ./gradlew compileJava -PenableNullaway=true
+
+      - name: verify bundled natives and remap jar
+        run: |
+          ./gradlew verifyBundledDependencies remapJar
+          ls -la build/libs/
+
+      - name: compute release jar SHA-256
+        id: sha
+        shell: bash
+        run: |
+          JAR=$(ls build/libs/*-*.jar | grep -v sources | grep -v javadoc | head -n1)
+          test -n "$JAR"
+          HASH=$(sha256sum "$JAR" | awk '{print $1}')
+          BASENAME=$(basename "$JAR")
+          echo "$HASH  $BASENAME" > "build/libs/${BASENAME}.sha256"
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "hash=$HASH" >> "$GITHUB_OUTPUT"
+          echo "basename=$BASENAME" >> "$GITHUB_OUTPUT"
+          cat "build/libs/${BASENAME}.sha256"
+
+      - name: upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-artifacts-${{ steps.ver.outputs.prop }}
+          path: |
+            build/libs/*.jar
+            build/libs/*.sha256
+
+      - name: upload test reports on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-test-reports
+          path: |
+            build/reports/tests/
+            build/reports/spotbugs/
+          if-no-files-found: ignore
