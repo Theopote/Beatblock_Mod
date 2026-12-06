@@ -1,12 +1,14 @@
 package com.beatblock.video;
 
+import com.beatblock.timeline.util.TimeUtils;
+
 import java.nio.file.Path;
 
 /**
  * 视频导出参数。
  * <p>
  * <b>时间区间契约（半开区间）：</b>{@code [startTimeSeconds, endTimeSeconds)}。
- * 帧数为 {@code ceil(duration * fps)}；帧 {@code i} 的时刻为 {@code start + i / fps}，
+ * 帧数为 {@link TimeUtils#halfOpenFrameCount}；帧 {@code i} 的时刻为 {@code start + i / fps}，
  * 最后一帧落在 {@code end} 之前，不要改成包含 {@code end}（否则会多出一帧）。
  */
 public record VideoExportSettings(
@@ -19,6 +21,8 @@ public record VideoExportSettings(
 	boolean includeAudio
 ) {
 	public VideoExportSettings {
+		TimeUtils.requireFinite(startTimeSeconds, "startTimeSeconds");
+		TimeUtils.requireFinite(endTimeSeconds, "endTimeSeconds");
 		fps = Math.max(1, fps);
 		startTimeSeconds = Math.max(0.0, startTimeSeconds);
 		endTimeSeconds = Math.max(startTimeSeconds + 0.01, endTimeSeconds);
@@ -34,7 +38,7 @@ public record VideoExportSettings(
 	 * 时刻为 {@code start + i/fps}，{@code i ∈ [0, totalFrames)}。
 	 */
 	public int totalFrames() {
-		return Math.max(1, (int) Math.ceil(durationSeconds() * fps));
+		return TimeUtils.halfOpenFrameCount(startTimeSeconds, endTimeSeconds, fps);
 	}
 
 	/**

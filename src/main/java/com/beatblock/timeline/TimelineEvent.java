@@ -28,9 +28,10 @@ public class TimelineEvent {
 		@Nullable EventType type,
 		@Nullable Map<String, Object> parameters
 	) {
-		this.id = id != null ? id : "";
-		this.timeSeconds = Math.max(0, timeSeconds);
-		this.type = type != null ? type : EventType.ANIMATION;
+			this.id = id != null ? id : "";
+			com.beatblock.timeline.util.TimeUtils.requireFinite(timeSeconds, "timeSeconds");
+			this.timeSeconds = Math.max(0, timeSeconds);
+			this.type = type != null ? type : EventType.ANIMATION;
 		this.parameters = parameters != null
 			? Collections.unmodifiableMap(new HashMap<>(parameters))
 			: Collections.emptyMap();
@@ -39,7 +40,10 @@ public class TimelineEvent {
 	public @NonNull String getId() { return id; }
 	public void setId(@Nullable String id) { this.id = id != null ? id : ""; }
 	public double getTimeSeconds() { return timeSeconds; }
-	public void setTimeSeconds(double timeSeconds) { this.timeSeconds = Math.max(0, timeSeconds); }
+		public void setTimeSeconds(double timeSeconds) {
+			com.beatblock.timeline.util.TimeUtils.requireFinite(timeSeconds, "timeSeconds");
+			this.timeSeconds = Math.max(0, timeSeconds);
+		}
 	public @NonNull EventType getType() { return type; }
 	public void setType(@Nullable EventType type) { this.type = type != null ? type : EventType.ANIMATION; }
 	public @NonNull Map<String, Object> getParameters() {

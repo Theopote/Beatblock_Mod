@@ -22,6 +22,10 @@ import java.util.Set;
  */
 public final class PlaybackEngine {
 
+	/**
+	 * Float tolerance for rewind detection only ({@code currentTime + eps < lastTime}).
+	 * Instant event due checks use strict {@code eventTime ≤ t} — do not add this epsilon there.
+	 */
 	public static final double EVENT_EPSILON = 1e-4;
 
 	/** Sink for due stage events (world / animation side effects stay outside). */
@@ -120,9 +124,9 @@ public final class PlaybackEngine {
 				stageCursor++;
 				continue;
 			}
-			if (event.getTimeSeconds() > currentTime + EVENT_EPSILON) {
-				break;
-			}
+				if (event.getTimeSeconds() > currentTime) {
+					break;
+				}
 			long key = compiled.stableSequence();
 			if (scheduledStageSequences.add(key) && stageHandler != null) {
 				stageHandler.onStageEvent(compiled, event);
@@ -140,9 +144,9 @@ public final class PlaybackEngine {
 				globalCursor++;
 				continue;
 			}
-			if (ge.timeSeconds() > currentTime + EVENT_EPSILON) {
-				break;
-			}
+				if (ge.timeSeconds() > currentTime) {
+					break;
+				}
 			String key = globalKey(ge);
 			if (scheduledGlobalIds.add(key) && globalHandler != null) {
 				globalHandler.onGlobalEvent(ge);
@@ -184,25 +188,25 @@ public final class PlaybackEngine {
 				stageCursor++;
 				continue;
 			}
-			if (event.getTimeSeconds() > target + EVENT_EPSILON) break;
-			boolean replay = effectiveMode == SeekMode.REPLAY_ALL
-				|| (effectiveMode == SeekMode.RECONSTRUCT_STATE
-					&& compiled.semantics() != PlaybackSemantics.TRANSIENT);
-			if (replay) {
-				scheduledStageSequences.add(compiled.stableSequence());
-				if (stageHandler != null) stageHandler.onStageEvent(compiled, event);
+				if (event.getTimeSeconds() > target) break;
+				boolean replay = effectiveMode == SeekMode.REPLAY_ALL
+					|| (effectiveMode == SeekMode.RECONSTRUCT_STATE
+						&& compiled.semantics() != PlaybackSemantics.TRANSIENT);
+				if (replay) {
+					scheduledStageSequences.add(compiled.stableSequence());
+					if (stageHandler != null) stageHandler.onStageEvent(compiled, event);
+				}
+				stageCursor++;
 			}
-			stageCursor++;
-		}
 
-		List<CompiledGlobalEvent> globals = program.globalEvents();
-		while (globalCursor < globals.size()) {
-			CompiledGlobalEvent event = globals.get(globalCursor);
-			if (event == null) {
-				globalCursor++;
-				continue;
-			}
-			if (event.timeSeconds() > target + EVENT_EPSILON) break;
+			List<CompiledGlobalEvent> globals = program.globalEvents();
+			while (globalCursor < globals.size()) {
+				CompiledGlobalEvent event = globals.get(globalCursor);
+				if (event == null) {
+					globalCursor++;
+					continue;
+				}
+				if (event.timeSeconds() > target) break;
 			scheduledGlobalIds.add(globalKey(event));
 			boolean replay = effectiveMode == SeekMode.REPLAY_ALL
 				|| (effectiveMode == SeekMode.RECONSTRUCT_STATE

@@ -62,6 +62,76 @@ class PlaybackEngineTest {
 	}
 
 	@Test
+	void eventBeforeStartIsNotDispatched() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20);
+		timeline.setMetadata("audioPath", "x.wav");
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		String anim = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"s", "S", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"a", 5.0, 1.0, anim, "s", 1f,
+			Map.of("animationType", anim, "targetObject", "s", "durationSeconds", 1.0)));
+
+		PlaybackEngine pe = new PlaybackEngine();
+		pe.load(TimelineCompiler.compile(timeline, engine, null));
+		AtomicInteger hits = new AtomicInteger();
+		pe.advance(5.0 - 1e-6, (c, e) -> hits.incrementAndGet(), null);
+		assertEquals(0, hits.get());
+	}
+
+	@Test
+	void exactEventStartDispatchesOnce() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20);
+		timeline.setMetadata("audioPath", "x.wav");
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		String anim = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"s", "S", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"a", 5.0, 1.0, anim, "s", 1f,
+			Map.of("animationType", anim, "targetObject", "s", "durationSeconds", 1.0)));
+
+		PlaybackEngine pe = new PlaybackEngine();
+		pe.load(TimelineCompiler.compile(timeline, engine, null));
+		AtomicInteger hits = new AtomicInteger();
+		pe.advance(5.0, (c, e) -> hits.incrementAndGet(), null);
+		assertEquals(1, hits.get());
+		pe.advance(5.0, (c, e) -> hits.incrementAndGet(), null);
+		assertEquals(1, hits.get());
+	}
+
+	@Test
+	void playbackAndSeekAgreeAtEventBoundary() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20);
+		timeline.setMetadata("audioPath", "x.wav");
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		String anim = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"s", "S", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"a", 5.0, 1.0, anim, "s", 1f,
+			Map.of("animationType", anim, "targetObject", "s", "durationSeconds", 1.0)));
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+
+		PlaybackEngine advanceEngine = new PlaybackEngine();
+		advanceEngine.load(program);
+		AtomicInteger advanceHits = new AtomicInteger();
+		advanceEngine.advance(5.0, (c, e) -> advanceHits.incrementAndGet(), null);
+
+		PlaybackEngine seekEngine = new PlaybackEngine();
+		seekEngine.load(program);
+		AtomicInteger seekHits = new AtomicInteger();
+		seekEngine.seek(5.0, SeekMode.REPLAY_ALL, (c, e) -> seekHits.incrementAndGet(), null);
+
+		assertEquals(advanceHits.get(), seekHits.get());
+		assertEquals(1, advanceHits.get());
+	}
+
+	@Test
 	void advanceRejectsNonFiniteTime() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10.0);

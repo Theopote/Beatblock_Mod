@@ -1,8 +1,13 @@
 package com.beatblock.timeline.editor;
 
+import com.beatblock.timeline.util.TimeUtils;
+
 /**
  * 时间系统：播放、跳转、当前时间、播放速度。
  * 与 MusicPlayer 可同步或独立。
+ * <p>
+ * Invariant: {@code 0 ≤ currentTime ≤ duration}. Non-finite inputs are rejected
+ * without mutating prior state.
  */
 public class TimelineClock {
 
@@ -16,7 +21,7 @@ public class TimelineClock {
 	}
 
 	public void setCurrentTimeSeconds(double currentTimeSeconds) {
-		this.currentTimeSeconds = Math.max(0, Math.min(currentTimeSeconds, durationSeconds));
+		this.currentTimeSeconds = TimeUtils.clampPlayhead(currentTimeSeconds, durationSeconds);
 	}
 
 	public double getDurationSeconds() {
@@ -24,8 +29,9 @@ public class TimelineClock {
 	}
 
 	public void setDurationSeconds(double durationSeconds) {
-		this.durationSeconds = Math.max(0, durationSeconds);
-		this.currentTimeSeconds = Math.min(this.currentTimeSeconds, durationSeconds);
+		TimeUtils.requireFinite(durationSeconds, "durationSeconds");
+		this.durationSeconds = Math.max(0.0, durationSeconds);
+		this.currentTimeSeconds = Math.min(this.currentTimeSeconds, this.durationSeconds);
 	}
 
 	public boolean isPlaying() {
@@ -37,6 +43,7 @@ public class TimelineClock {
 	}
 
 	public void setPlaybackSpeed(double playbackSpeed) {
+		TimeUtils.requireFinite(playbackSpeed, "playbackSpeed");
 		this.playbackSpeed = Math.max(0.1, Math.min(4.0, playbackSpeed));
 	}
 
@@ -52,8 +59,12 @@ public class TimelineClock {
 		setCurrentTimeSeconds(timeSeconds);
 	}
 
-	/** 每帧调用：currentTime += delta * playbackSpeed。loop=true 时到达末尾自动回零继续播放。 */
+	/**
+	 * 每帧调用：currentTime += delta * playbackSpeed。
+	 * loop=true 时到达末尾自动回零继续播放（演出事务语义；溢出保留见 Phase 1.4）。
+	 */
 	public void update(double deltaSeconds, boolean loop) {
+		TimeUtils.requireFinite(deltaSeconds, "deltaSeconds");
 		if (!playing || durationSeconds <= 0) return;
 		currentTimeSeconds = Math.min(currentTimeSeconds + deltaSeconds * playbackSpeed, durationSeconds);
 		if (currentTimeSeconds >= durationSeconds) {

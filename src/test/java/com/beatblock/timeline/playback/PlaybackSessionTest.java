@@ -114,6 +114,49 @@ class PlaybackSessionTest {
 	}
 
 	@Test
+	void adjacentAudioClipsHaveUniqueBoundaryOwnership() {
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clipA = TimelineOperations.addClip(audioTrack, 0.0, 5.0);
+		var clipB = TimelineOperations.addClip(audioTrack, 5.0, 10.0);
+		timeline.setMetadata("clipAudioPath_" + clipA.getId(), "a.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clipA.getId(), true);
+		timeline.setMetadata("clipAudioPath_" + clipB.getId(), "b.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clipB.getId(), true);
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+
+		session.seek(5.0);
+		assertEquals(clipB.getId(), timeline.getMetadata("activeAudioClipId"));
+		assertEquals(0.0, segmented.time, 1e-9);
+
+		session.seek(4.999);
+		assertEquals(clipA.getId(), timeline.getMetadata("activeAudioClipId"));
+		assertEquals(4.999, segmented.time, 1e-9);
+	}
+
+	@Test
+	void seekAndPlaybackResolveSameAudioClip() {
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clipA = TimelineOperations.addClip(audioTrack, 0.0, 5.0);
+		var clipB = TimelineOperations.addClip(audioTrack, 5.0, 10.0);
+		timeline.setMetadata("clipAudioPath_" + clipA.getId(), "a.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clipA.getId(), true);
+		timeline.setMetadata("clipAudioPath_" + clipB.getId(), "b.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clipB.getId(), true);
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+
+		session.seek(5.0);
+		Object afterSeek = timeline.getMetadata("activeAudioClipId");
+		assertEquals(clipB.getId(), afterSeek);
+
+		// Same logical time via seek again — identical ownership (seek + playback helper share resolver).
+		session.seek(5.0);
+		assertEquals(afterSeek, timeline.getMetadata("activeAudioClipId"));
+		assertEquals(0.0, segmented.time, 1e-9);
+	}
+
+	@Test
 	void segmentedAudioLoopUsesGlobalTimelineTime() {
 		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		var clip = TimelineOperations.addClip(audioTrack, 1.0, 10.0);

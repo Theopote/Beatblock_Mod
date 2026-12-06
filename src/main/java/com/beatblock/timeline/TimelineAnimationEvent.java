@@ -38,15 +38,17 @@ public final class TimelineAnimationEvent {
 		@Nullable String targetObjectId,
 		float energy,
 		@Nullable Map<String, Object> parameters
-	) {
-		this.eventId = eventId != null ? eventId : "";
-		this.timeSeconds = timeSeconds;
-		this.durationSeconds = Math.max(0.01, durationSeconds);
-		this.animationTypeId = animationTypeId != null ? animationTypeId : "";
-		this.targetObjectId = targetObjectId != null ? targetObjectId : "";
-		this.energy = Math.max(0f, Math.min(1f, energy));
-		this.parameters = parameters != null ? Map.copyOf(parameters) : Collections.emptyMap();
-	}
+		) {
+			this.eventId = eventId != null ? eventId : "";
+			com.beatblock.timeline.util.TimeUtils.requireFinite(timeSeconds, "timeSeconds");
+			com.beatblock.timeline.util.TimeUtils.requireFinite(durationSeconds, "durationSeconds");
+			this.timeSeconds = Math.max(0.0, timeSeconds);
+			this.durationSeconds = Math.max(0.01, durationSeconds);
+			this.animationTypeId = animationTypeId != null ? animationTypeId : "";
+			this.targetObjectId = targetObjectId != null ? targetObjectId : "";
+			this.energy = Math.max(0f, Math.min(1f, energy));
+			this.parameters = parameters != null ? Map.copyOf(parameters) : Collections.emptyMap();
+		}
 
 	/**
 	 * 从强类型载荷构造事件（序列化路径写回 Map，与 .osc 兼容）。

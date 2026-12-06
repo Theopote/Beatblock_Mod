@@ -69,6 +69,7 @@ public class Timeline {
 	public double getDurationSeconds() { return durationSeconds; }
 	public void setDurationSeconds(double durationSeconds) {
 		requireClientThread();
+		com.beatblock.timeline.util.TimeUtils.requireFinite(durationSeconds, "durationSeconds");
 		this.durationSeconds = Math.max(0, durationSeconds);
 		markDocumentContentChanged();
 	}

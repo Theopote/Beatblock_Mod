@@ -10,6 +10,7 @@
 
 - `.osc` Creator Schema **v5** 与链式迁移（legacy → schema 3→4→5）；图层方块数据统一至顶层 `stageObjects[]`
 - Phase 0.1–0.5 基础设施：音频路径/身份安全、跨平台 CI 门禁、世界变更 Journal 恢复隔离、`WorldMutationCapability` 联机施工降级
+- Phase 1.1 时间语义文档：`docs/TIME_SEMANTICS.md`；`TimeUtils` 有限值 / 半开区间 / 导出帧数辅助
 - 官方 Golden Project 作品级回归（`src/test/resources/projects/`）
 - 视频导出帧级同步与 Range 模式、导出后打开目录等创作者向能力
 - 隐藏图层写入确认对话框；字体与嵌套依赖许可材料
@@ -18,12 +19,16 @@
 ### Changed
 
 - 文档分工：`OPTIMIZATION_ROADMAP` 保留历史优化记录；未来开发以 Creator Maturity 路线图为准
+- Clip / 连续效果有效区间统一为半开 `[start, end)`；瞬时事件按 `eventTime ≤ t` 到期（`EVENT_EPSILON` 仅用于回退检测）
 - 单人整合服为权威施工核心支持；多人协议包明确为未接线脚手架（Phase 9）
 - M7-4 状态改为「脚手架完成 / 未接线」，避免误读为完整多人同步已完成
 - `fabric.mod.json` 联系地址更正为 `Theopote/Beatblock_Mod`
 
 ### Fixed
 
+- TimelineClock 负数 duration 不再污染播放头；非有限时间输入拒绝且不改内部状态（BB-088/089）
+- 相邻音频 Clip 边界唯一归属；Seek 与分段播放共用半开查询（BB-090）
+- 视频导出接近整数帧的浮点误差不再多出一帧；帧索引校验上限（BB-092/093）
 - 世界 Journal 隔离重入、粘性 `MUST_RESTORE`、Barrier 跟踪与播放期 Future 回收
 - 恢复期间禁止旧施工重试；BuildLayer 区块加载隐藏写入受恢复门禁约束
 - 联机/无整合服不再虚报 `APPLIED`；导出前增加权威施工能力预检

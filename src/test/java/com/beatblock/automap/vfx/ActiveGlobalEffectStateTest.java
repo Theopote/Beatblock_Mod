@@ -43,6 +43,15 @@ class ActiveGlobalEffectStateTest {
 	}
 
 	@Test
+	void finiteEffectEndsAtExclusiveBoundary() {
+		CompiledGlobalEvent flash = new CompiledGlobalEvent(
+			"flash", 10.0, new GlobalEventPayload.ScreenFlash("Pop", 1, 1, 1, 1.0));
+		assertTrue(GlobalEffectActiveWindow.isActiveAt(flash, 10.0));
+		assertTrue(GlobalEffectActiveWindow.isActiveAt(flash, 10.999));
+		assertFalse(GlobalEffectActiveWindow.isActiveAt(flash, 11.0));
+	}
+
+	@Test
 	void weatherIsStickyLastWriterWins() {
 		CompiledGlobalEvent clear = new CompiledGlobalEvent(
 			"clear", 1.0, new GlobalEventPayload.LocalVisualWeather("Clear", "clear", 0.5));

@@ -55,5 +55,10 @@ public final class VideoExportFrameClock {
 		if (frameIndex < 0) {
 			throw new IllegalArgumentException("frameIndex must be >= 0");
 		}
+		int total = settings.totalFrames();
+		if (frameIndex >= total) {
+			throw new IllegalArgumentException(
+				"frameIndex must be < totalFrames (" + total + "), got " + frameIndex);
+		}
 	}
 }

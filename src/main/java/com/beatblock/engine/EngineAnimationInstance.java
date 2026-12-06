@@ -59,9 +59,10 @@ public final class EngineAnimationInstance {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(extraParams));
 	}
 
-	public boolean isActiveAt(double timelineTimeSeconds) {
-		return timelineTimeSeconds >= startTimeSeconds && timelineTimeSeconds <= endTimeSeconds;
-	}
+		public boolean isActiveAt(double timelineTimeSeconds) {
+			return com.beatblock.timeline.util.TimeUtils.containsHalfOpen(
+				startTimeSeconds, endTimeSeconds, timelineTimeSeconds);
+		}
 
 	/** 当前进度 0～1 */
 	public float getProgress(double timelineTimeSeconds) {

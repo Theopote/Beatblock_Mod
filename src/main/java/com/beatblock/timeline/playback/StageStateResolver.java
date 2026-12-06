@@ -87,7 +87,7 @@ public final class StageStateResolver {
 			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
 			TimelineAnimationEvent event = compiled.event();
 			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
-			if (event.getTimeSeconds() > timeSeconds + PlaybackEngine.EVENT_EPSILON) continue;
+				if (event.getTimeSeconds() > timeSeconds) continue;
 
 			CompiledStageTarget target = compiled.target();
 			if (target == null || target.blocks().isEmpty()) continue;

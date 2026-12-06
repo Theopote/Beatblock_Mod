@@ -306,7 +306,7 @@ public final class TimelineInteractionClipboard {
 		}
 
 		for (Clip clip : targetTrack.getClips()) {
-			if (eventTime >= clip.getStartTimeSeconds() && eventTime <= clip.getEndTimeSeconds()) {
+			if (clip.containsTime(eventTime)) {
 				targetClipsByTrack.put(targetTrack.getId(), clip);
 				return clip;
 			}

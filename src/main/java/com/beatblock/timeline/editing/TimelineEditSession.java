@@ -199,8 +199,7 @@ public final class TimelineEditSession {
 			}
 			for (Clip clip : track.getClips()) {
 				if (SplitClipCommand.canSplit(clip, timeSeconds)
-					&& timeSeconds >= clip.getStartTimeSeconds()
-					&& timeSeconds <= clip.getEndTimeSeconds()) {
+					&& clip.containsTime(timeSeconds)) {
 					return new ClipRef(track.getId(), clip.getId(), clip);
 				}
 			}

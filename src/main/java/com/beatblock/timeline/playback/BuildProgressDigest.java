@@ -51,7 +51,7 @@ public record BuildProgressDigest(
 			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
 			TimelineAnimationEvent event = compiled.event();
 			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
-			if (event.getTimeSeconds() > timeSeconds + PlaybackEngine.EVENT_EPSILON) continue;
+			if (event.getTimeSeconds() > timeSeconds) continue;
 
 			BuildProgressDigest digest = forBuildEvent(compiled, timeSeconds, beats, bpm);
 			if (digest == null) continue;

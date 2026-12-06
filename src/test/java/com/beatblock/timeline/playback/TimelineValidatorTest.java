@@ -152,16 +152,9 @@ class TimelineValidatorTest {
 	}
 
 	@Test
-	void nonFiniteDurationIsFatalAndCompilerRejectsIt() {
+	void nonFiniteDurationIsRejectedAtModelBoundary() {
 		Timeline timeline = Timeline.createDefault();
-		timeline.setDurationSeconds(Double.NaN);
-
-		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
-		assertTrue(report.hasFatalErrors());
-		assertTrue(report.problems().stream()
-			.anyMatch(d -> "non_finite_timeline_duration".equals(d.ruleId())));
-		assertThrows(TimelineCompilationException.class,
-			() -> TimelineCompiler.compile(timeline, null, null));
+		assertThrows(IllegalArgumentException.class, () -> timeline.setDurationSeconds(Double.NaN));
 	}
 
 	@Test
@@ -236,7 +229,7 @@ class TimelineValidatorTest {
 		Timeline timeline = new Timeline() {
 			@Override public double getBpm() { return Double.NaN; }
 		};
-		timeline.setDurationSeconds(Double.NaN);
+		assertThrows(IllegalArgumentException.class, () -> timeline.setDurationSeconds(Double.NaN));
 
 		TimelineCompilationException error = assertThrows(TimelineCompilationException.class,
 			() -> TimelineCompiler.compile(timeline));
@@ -244,10 +237,7 @@ class TimelineValidatorTest {
 		assertTrue(exceptionReport != null);
 		assertTrue(exceptionReport.problems().stream()
 			.anyMatch(d -> "invalid_bpm".equals(d.ruleId())));
-		assertTrue(exceptionReport.problems().stream()
-			.anyMatch(d -> "non_finite_timeline_duration".equals(d.ruleId())));
 		assertTrue(error.getMessage().contains("ruleId=" + "invalid_bpm"));
-		assertTrue(error.getMessage().contains("ruleId=" + "non_finite_timeline_duration"));
 	}
 	@Test
 	void additionalValidationRulesCanContributeDiagnostics() {

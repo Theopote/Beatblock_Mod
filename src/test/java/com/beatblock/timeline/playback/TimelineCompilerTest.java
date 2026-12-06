@@ -312,43 +312,25 @@ class TimelineCompilerTest {
 
 	@Test
 	void skipPolicyNeverBypassesFatalErrors() {
-		Timeline timeline = Timeline.createDefault();
-		timeline.setDurationSeconds(Double.NaN);
-
+		Timeline timeline = new Timeline() {
+			@Override public double getBpm() { return Double.NaN; }
+		};
 		assertThrows(TimelineCompilationException.class,
 			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.SKIP_INVALID_EVENTS));
 	}
+
 	@Test
-	void nonFiniteEventDurationIsFatalForEveryCompilePolicy() {
-		Timeline timeline = Timeline.createDefault();
-		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+	void nonFiniteEventDurationIsRejectedAtModelBoundary() {
+		assertThrows(IllegalArgumentException.class, () -> new TimelineAnimationEvent(
 			"nan-duration", 1.0, Double.NaN, "Pulse", "stage", 1f,
 			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", Double.NaN)));
-
-		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
-		assertTrue(report.hasFatalErrors());
-		assertTrue(report.problems().stream()
-			.anyMatch(d -> TimelineValidator.RULE_NON_FINITE_EVENT_DURATION.equals(d.ruleId())));
-		assertThrows(TimelineCompilationException.class,
-			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.STRICT));
-		assertThrows(TimelineCompilationException.class,
-			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.SKIP_INVALID_EVENTS));
 	}
+
 	@Test
-	void nonFiniteEventTimeIsFatalForEveryCompilePolicy() {
-		Timeline timeline = Timeline.createDefault();
-		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+	void nonFiniteEventTimeIsRejectedAtModelBoundary() {
+		assertThrows(IllegalArgumentException.class, () -> new TimelineAnimationEvent(
 			"nan-time", Double.NaN, 1.0, "Pulse", "stage", 1f,
 			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
-
-		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
-		assertTrue(report.hasFatalErrors());
-		assertTrue(report.problems().stream()
-			.anyMatch(d -> TimelineValidator.RULE_NON_FINITE_EVENT_TIME.equals(d.ruleId())));
-		assertThrows(TimelineCompilationException.class,
-			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.STRICT));
-		assertThrows(TimelineCompilationException.class,
-			() -> TimelineCompiler.compile(timeline, null, null, CompilePolicy.SKIP_INVALID_EVENTS));
 	}
 
 	@Test

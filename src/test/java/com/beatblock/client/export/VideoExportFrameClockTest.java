@@ -9,6 +9,7 @@ import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VideoExportFrameClockTest {
@@ -44,6 +45,19 @@ class VideoExportFrameClockTest {
 		double lastTime = VideoExportFrameClock.timelineTimeSeconds(settings, last);
 		assertEquals(59.0 / 60.0, lastTime, 1e-9);
 		assertTrue(lastTime < settings.endTimeSeconds());
+	}
+
+	@Test
+	void exportFrameIndexOutsideRangeIsRejected() {
+		VideoExportSettings settings = settings(0.0, 1.0, 60);
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.timelineTimeSeconds(settings, 60));
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.timelineTimeSeconds(settings, 61));
+		assertThrows(IllegalArgumentException.class,
+			() -> VideoExportFrameClock.audioSampleIndex(settings, 60, 44_100));
+		// Unbounded overload still allows frame indices without export end.
+		assertEquals(1.0, VideoExportFrameClock.timelineTimeSeconds(0.0, 60, 60), 1e-9);
 	}
 
 	private static VideoExportSettings settings(double start, double end, int fps) {

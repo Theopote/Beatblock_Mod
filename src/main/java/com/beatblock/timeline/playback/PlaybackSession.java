@@ -8,6 +8,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editor.TimelineClock;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
+import com.beatblock.timeline.util.TimeUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -316,22 +317,15 @@ public final class PlaybackSession {
 			return;
 		}
 
-		Clip targetClip = null;
-		for (Clip c : audioTrack.getClips()) {
-			if (c == null) continue;
-			if (timelineTime >= c.getStartTimeSeconds() && timelineTime <= c.getEndTimeSeconds()) {
-				targetClip = c;
-				break;
+			Clip targetClip = resolveActiveAudioClip(audioTrack, timelineTime);
+			if (targetClip == null) {
+				timeline.setMetadata("activeAudioClipId", null);
+				if (audio.isPlaying()) {
+					audio.pause();
+					clock.pause();
+				}
+				return;
 			}
-		}
-		if (targetClip == null) {
-			timeline.setMetadata("activeAudioClipId", null);
-			if (audio.isPlaying()) {
-				audio.pause();
-				clock.pause();
-			}
-			return;
-		}
 
 		Object pathObj = timeline.getMetadata("clipAudioPath_" + targetClip.getId());
 		if (pathObj != null) {
@@ -357,16 +351,9 @@ public final class PlaybackSession {
 		if (audioTrack == null || audioTrack.getClips().isEmpty()) return false;
 		if (!hasSegmentedClipAudio()) return false;
 
-		double clockTime = clock.getCurrentTimeSeconds();
-		Clip activeClip = null;
-		for (Clip c : audioTrack.getClips()) {
-			if (c == null) continue;
-			if (clockTime >= c.getStartTimeSeconds() && clockTime <= c.getEndTimeSeconds()) {
-				activeClip = c;
-				break;
-			}
-		}
-		if (activeClip == null) {
+			double clockTime = clock.getCurrentTimeSeconds();
+			Clip activeClip = resolveActiveAudioClip(audioTrack, clockTime);
+			if (activeClip == null) {
 			if (musicPlayer.isPlaying()) {
 				musicPlayer.pause();
 			}
@@ -435,6 +422,23 @@ public final class PlaybackSession {
 			if (pathObj != null && !pathObj.toString().isBlank()) return true;
 		}
 		return false;
+	}
+
+	/**
+	 * Half-open active audio clip: {@code [start, end)}. At {@code A.end == B.start}, ownership is B.
+	 * Prefer clips that appear later when iterating so a later-listed B wins if ranges ever overlap
+	 * (overlap mix rules are Phase 1.2).
+	 */
+	@Nullable
+	private static Clip resolveActiveAudioClip(@NonNull Track audioTrack, double timelineTime) {
+		Clip match = null;
+		for (Clip c : audioTrack.getClips()) {
+			if (c == null) continue;
+			if (TimeUtils.containsHalfOpen(c.getStartTimeSeconds(), c.getEndTimeSeconds(), timelineTime)) {
+				match = c;
+			}
+		}
+		return match;
 	}
 
 	/** Ensure binding without decoding or waiting; safe on play/seek/render ticks. */

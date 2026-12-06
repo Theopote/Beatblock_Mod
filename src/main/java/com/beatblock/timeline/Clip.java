@@ -1,5 +1,6 @@
 package com.beatblock.timeline;
 
+import com.beatblock.timeline.util.TimeUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -9,6 +10,8 @@ import java.util.List;
 
 /**
  * 片段：时间段容器，可整体拖动、复制、裁剪。
+ * <p>
+ * Active window is half-open {@code [start, end)}. Non-finite bounds are rejected.
  */
 public class Clip {
 
@@ -22,6 +25,8 @@ public class Clip {
 
 	public Clip(@Nullable String id, double startTimeSeconds, double endTimeSeconds) {
 		this.id = id != null ? id : "";
+		TimeUtils.requireFinite(startTimeSeconds, "startTimeSeconds");
+		TimeUtils.requireFinite(endTimeSeconds, "endTimeSeconds");
 		this.startTimeSeconds = Math.max(0, startTimeSeconds);
 		this.endTimeSeconds = Math.max(this.startTimeSeconds, endTimeSeconds);
 	}
@@ -30,12 +35,19 @@ public class Clip {
 	public void setId(@Nullable String id) { this.id = id != null ? id : ""; }
 	public double getStartTimeSeconds() { return startTimeSeconds; }
 	public void setStartTimeSeconds(double startTimeSeconds) {
+		TimeUtils.requireFinite(startTimeSeconds, "startTimeSeconds");
 		this.startTimeSeconds = Math.max(0, startTimeSeconds);
 		if (endTimeSeconds < this.startTimeSeconds) endTimeSeconds = this.startTimeSeconds;
 	}
 	public double getEndTimeSeconds() { return endTimeSeconds; }
 	public void setEndTimeSeconds(double endTimeSeconds) {
+		TimeUtils.requireFinite(endTimeSeconds, "endTimeSeconds");
 		this.endTimeSeconds = Math.max(startTimeSeconds, endTimeSeconds);
+	}
+
+	/** Half-open membership: {@code start ≤ time < end}. */
+	public boolean containsTime(double timeSeconds) {
+		return TimeUtils.containsHalfOpen(startTimeSeconds, endTimeSeconds, timeSeconds);
 	}
 	public double getDurationSeconds() { return endTimeSeconds - startTimeSeconds; }
 	public @NonNull List<TimelineEvent> getEvents() { return events; }

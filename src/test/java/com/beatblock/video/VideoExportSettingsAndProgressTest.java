@@ -1,10 +1,12 @@
 package com.beatblock.video;
 
+import com.beatblock.client.export.VideoExportFrameClock;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VideoExportSettingsAndProgressTest {
@@ -56,6 +58,41 @@ class VideoExportSettingsAndProgressTest {
 		);
 		assertEquals(31, fractional.totalFrames());
 		assertEquals(31.0 / 30.0, fractional.encodedDurationSeconds(), 1e-9);
+	}
+
+	@Test
+	void exportNonZeroStartDoesNotAddExtraFrame() {
+		VideoExportSettings settings = new VideoExportSettings(
+			Path.of("out/noise.mp4"), 1280, 720, 30, 0.1, 0.4, true);
+		assertEquals(9, settings.totalFrames());
+		double last = VideoExportFrameClock.timelineTimeSeconds(settings, settings.totalFrames() - 1);
+		assertTrue(last < settings.endTimeSeconds());
+	}
+
+	@Test
+	void exportRangeWithFractionalFrameCountDoesNotLoseFrame() {
+		VideoExportSettings settings = new VideoExportSettings(
+			Path.of("out/frac.mp4"), 1280, 720, 30, 0.0, 1.01, true);
+		assertEquals(31, settings.totalFrames());
+	}
+
+	@Test
+	void lastExportFramePrecedesEnd() {
+		for (int fps : new int[] {24, 30, 60, 120}) {
+			VideoExportSettings settings = new VideoExportSettings(
+				Path.of("out/fps-" + fps + ".mp4"), 1280, 720, fps, 0.0, 1.0, true);
+			int last = settings.totalFrames() - 1;
+			double lastTime = VideoExportFrameClock.timelineTimeSeconds(settings, last);
+			assertTrue(lastTime < settings.endTimeSeconds(), "fps=" + fps);
+		}
+	}
+
+	@Test
+	void invalidExportTimeIsRejected() {
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
+			Path.of("out/bad.mp4"), 1280, 720, 30, Double.NaN, 1.0, false));
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
+			Path.of("out/bad.mp4"), 1280, 720, 30, 0.0, Double.POSITIVE_INFINITY, false));
 	}
 
 	@Test
