@@ -16,7 +16,7 @@
 | JaCoCo tool | `0.8.14` | `build.gradle` |
 | SpotBugs | `4.10.2` | `build.gradle` |
 | Baseline SHA (Phase 0.4) | `51a8c5f983a041451ae52575be2dc2dfd06cc9f8` | git |
-| Delivery SHA (Phase 0.5) | c0da62f87baf86669189c8962374c5a33808cfa4 | `git rev-parse HEAD` |
+| Delivery SHA (Phase 0.5) | `c0da62f87baf86669189c8962374c5a33808cfa4` | git（功能收口） |
 
 ## 代码规模（统计口径）
 
@@ -56,7 +56,7 @@
 - 门禁：Java 21/25 构建、NullAway、三平台 Native Smoke、lang/docs/Python 契约
 - 测试报告：`build/reports/tests/` 与 `build/test-results/` 在 **成功与失败** 时均上传（`if: always()`）
 - Phase 0.4 参考运行：`51a8c5f` → 6/6 success（Actions run `47658180642`）
-- Phase 0.5 交付运行：c0da62f87baf86669189c8962374c5a33808cfa4
+- Phase 0.5 交付运行：`59a7862` → 6/6 success（Actions run `47661175095`；含基线文档编码修复；功能 SHA `c0da62f`）
 
 ## 已知安全与恢复限制
 
