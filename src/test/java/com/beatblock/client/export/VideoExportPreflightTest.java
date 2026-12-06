@@ -189,6 +189,27 @@ class VideoExportPreflightTest {
 		assertTrue(label.contains("tower"));
 	}
 
+	@Test
+	void audioExportCannotSilentlyIgnoreEditedSourceRange() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		var clip = com.beatblock.timeline.TimelineOperations.addClip(
+			timeline, Timeline.TRACK_ID_AUDIO, 0.0, 5.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "C:/music/song.wav");
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+			timeline, clip.getId(), 2.0);
+
+		Path out = tempDir.resolve("edited-audio.mp4");
+		var status = VideoExportPreflight.evaluate(new VideoExportPreflight.Request(
+			timeline, null, null,
+			true, out.toString(), 0, 5, 1920, 1080, 60,
+			true, true
+		));
+		assertFalse(status.canExport());
+		assertTrue(status.blockers().stream().anyMatch(f -> "edited_audio_unsupported".equals(f.id())));
+		assertTrue(VideoExportPreflight.hasUnsupportedEditedAudio(timeline));
+	}
+
 	private static TimelineAnimationEvent event(String id, double time, String animId, String target) {
 		return new TimelineAnimationEvent(
 			id, time, 1.0, animId, target, 1f,

@@ -36,9 +36,10 @@ import java.util.Objects;
 
 import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.buildAudioAssetKey;
 import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.computeNextClipStartOffset;
+import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.filterSavedOutsideWindows;
+import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.remapFeatureEventsForAudioClips;
 import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.restoreFeatureEvents;
 import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.saveFeatureEvents;
-import static com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.shiftFeatureEventsByOffset;
 
 /**
  * 音频资产与动画预设拖放到时间线：ImGui 目标区与 beatmap/特征轨回填。
@@ -364,6 +365,7 @@ public final class TimelineAudioDropHandler {
 		bindDroppedAudioToPlayback(host, timeline, asset, importedPath);
 		String droppedAudioKey = buildAudioAssetKey(asset);
 		if (startOffset > 0 && droppedAudioKey != null) {
+			// Legacy key retained for older tooling; remap uses per-clip placement + sourceStart.
 			timeline.setMetadata("audioClipOffset_" + droppedAudioKey, startOffset);
 		}
 		host.resetBeatmapAutoApplySignature();
@@ -382,8 +384,8 @@ public final class TimelineAudioDropHandler {
 			var savedFeatureEvents = saveFeatureEvents(timeline);
 			Objects.requireNonNull(host.context().audioAnalysisEngine()).fillTimelineFromBeatmap(
 				timeline, asset.getBeatmap(), asset.getFeatureTimeline());
-			shiftFeatureEventsByOffset(timeline, startOffset);
-			restoreFeatureEvents(timeline, savedFeatureEvents);
+			List<double[]> windows = remapFeatureEventsForAudioClips(timeline, asset.getId(), droppedAudioKey);
+			restoreFeatureEvents(timeline, filterSavedOutsideWindows(savedFeatureEvents, windows));
 			timeline.setDurationSeconds(prevDuration);
 			host.requestDenseFeatureEnrichment(timeline, asset);
 			host.bindStemAudioIfDemucs(asset.getBeatmap());
@@ -396,8 +398,8 @@ public final class TimelineAudioDropHandler {
 			var savedFeatureEvents = saveFeatureEvents(timeline);
 			Objects.requireNonNull(host.context().audioAnalysisEngine()).fillTimelineFromFeature(
 				timeline, asset.getFeatureTimeline(), asset.getSampleRate());
-			shiftFeatureEventsByOffset(timeline, startOffset);
-			restoreFeatureEvents(timeline, savedFeatureEvents);
+			List<double[]> windows = remapFeatureEventsForAudioClips(timeline, asset.getId(), droppedAudioKey);
+			restoreFeatureEvents(timeline, filterSavedOutsideWindows(savedFeatureEvents, windows));
 			timeline.setDurationSeconds(prevDuration);
 		} else {
 			timeline.setMetadata("awaitingAnalyzedBeatmap", droppedAudioKey);

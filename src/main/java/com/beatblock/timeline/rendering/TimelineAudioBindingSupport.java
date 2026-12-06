@@ -78,6 +78,43 @@ public final class TimelineAudioBindingSupport {
 	}
 
 	/**
+	 * Inverse of {@link #timelineToSourceSeconds}: map a media time into timeline seconds.
+	 * {@code t_timeline = clipStart + t_source - sourceStart}.
+	 */
+	public static double sourceToTimelineSeconds(
+		@Nullable Clip clip,
+		double sourceTimeSeconds,
+		double sourceStartSeconds
+	) {
+		double clipStart = clip != null ? clip.getStartTimeSeconds() : 0.0;
+		double sourceStart = Double.isFinite(sourceStartSeconds) && sourceStartSeconds > 0.0
+			? sourceStartSeconds
+			: 0.0;
+		return clipStart + sourceTimeSeconds - sourceStart;
+	}
+
+	/**
+	 * Absolute next sourceStart after a bounds change (left-edge trim advances; move/right keep).
+	 */
+	public static double nextSourceStartForBoundsChange(
+		double previousSourceStart,
+		double oldStartSeconds,
+		double oldEndSeconds,
+		double newStartSeconds,
+		double newEndSeconds
+	) {
+		double startDelta = newStartSeconds - oldStartSeconds;
+		double endDelta = newEndSeconds - oldEndSeconds;
+		double previous = Double.isFinite(previousSourceStart) && previousSourceStart > 0.0
+			? previousSourceStart
+			: 0.0;
+		if (Math.abs(startDelta) <= 1e-12 || Math.abs(endDelta) > 1e-12) {
+			return previous;
+		}
+		return Math.max(0.0, previous + startDelta);
+	}
+
+	/**
 	 * When clip bounds change: left-edge trim (start moves, end unchanged) advances source start
 	 * by the same delta. Pure move (duration preserved) and right-edge trim leave source start alone.
 	 */
@@ -90,11 +127,79 @@ public final class TimelineAudioBindingSupport {
 		double newEndSeconds
 	) {
 		if (timeline == null || clipId == null || clipId.isBlank()) return;
-		double startDelta = newStartSeconds - oldStartSeconds;
-		double endDelta = newEndSeconds - oldEndSeconds;
-		if (Math.abs(startDelta) <= 1e-12) return;
-		if (Math.abs(endDelta) > 1e-12) return; // move or right-edge change
-		setSourceStartSeconds(timeline, clipId, getSourceStartSeconds(timeline, clipId) + startDelta);
+		setSourceStartSeconds(
+			timeline,
+			clipId,
+			nextSourceStartForBoundsChange(
+				getSourceStartSeconds(timeline, clipId),
+				oldStartSeconds,
+				oldEndSeconds,
+				newStartSeconds,
+				newEndSeconds
+			)
+		);
+	}
+
+	/** Resolved asset duration for a clip binding; {@code 0} when unknown. */
+	public static double resolveAssetDurationSeconds(
+		@Nullable Timeline timeline,
+		@Nullable String clipId
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()) return 0.0;
+		Object assetIdObj = timeline.getMetadata("clipAudioAssetId_" + clipId);
+		Object keyObj = timeline.getMetadata("clipAudioKey_" + clipId);
+		String assetId = assetIdObj != null ? String.valueOf(assetIdObj) : null;
+		String key = keyObj != null ? String.valueOf(keyObj) : null;
+		if (key == null || key.isBlank()) {
+			Object pathObj = timeline.getMetadata("clipAudioPath_" + clipId);
+			if (pathObj != null) {
+				key = TimelineAudioFeatureFillSupport.normalizeAudioPath(String.valueOf(pathObj));
+			}
+		}
+		AudioAsset asset = resolveBoundAsset(assetId, key);
+		if (asset == null) return 0.0;
+		double duration = asset.getDurationSeconds();
+		return Double.isFinite(duration) && duration > 0.0 ? duration : 0.0;
+	}
+
+	/**
+	 * Clamp proposed audio clip timing so {@code 0 ≤ sourceStart} and
+	 * {@code sourceStart + duration ≤ assetDuration} when asset duration is known.
+	 */
+	public static double[] clampAudioClipTiming(
+		double oldStart,
+		double oldEnd,
+		double requestedStart,
+		double requestedEnd,
+		double previousSourceStart,
+		double assetDurationSeconds
+	) {
+		double start = Math.max(0.0, requestedStart);
+		double end = requestedEnd;
+		if (!(end > start)) {
+			end = start + Math.max(0.01, oldEnd - oldStart);
+		}
+		double sourceStart = nextSourceStartForBoundsChange(
+			previousSourceStart, oldStart, oldEnd, start, end);
+		double duration = end - start;
+		if (assetDurationSeconds > 0.0) {
+			double maxDuration = Math.max(0.01, assetDurationSeconds - sourceStart);
+			if (duration > maxDuration + 1e-12) {
+				// Prefer keeping start (right-trim / move); shrink end.
+				end = start + maxDuration;
+				duration = maxDuration;
+			}
+			if (sourceStart + duration > assetDurationSeconds + 1e-12) {
+				sourceStart = Math.max(0.0, assetDurationSeconds - duration);
+			}
+		}
+		if (sourceStart < 0.0) {
+			double shift = -sourceStart;
+			sourceStart = 0.0;
+			start = Math.max(0.0, start + shift);
+			end = start + duration;
+		}
+		return new double[] { start, end, sourceStart };
 	}
 
 	/**

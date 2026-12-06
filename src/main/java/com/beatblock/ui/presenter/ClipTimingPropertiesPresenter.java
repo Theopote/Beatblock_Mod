@@ -129,16 +129,28 @@ final class ClipTimingPropertiesPresenter {
 			? new HashMap<>(metadataUpdates)
 			: new HashMap<>();
 		String clipId = ref.clip().getId();
-		if (clipId != null && !clipId.isBlank()
-			&& Math.abs(newStart - oldStart) > 1e-12
-			&& Math.abs(newEnd - oldEnd) <= 1e-12) {
-			double nextSource = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
-				.getSourceStartSeconds(timeline, clipId) + (newStart - oldStart);
+		double applyStart = newStart;
+		double applyEnd = newEnd;
+		boolean audioTrack = ref.track() != null
+			&& Timeline.TRACK_ID_AUDIO.equals(ref.track().getId());
+		// Reject inverted ranges before asset clamp so properties validation stays strict.
+		if (audioTrack && clipId != null && !clipId.isBlank() && newEnd > newStart) {
+			double previousSource = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(timeline, clipId);
+			double assetDuration = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.resolveAssetDurationSeconds(timeline, clipId);
+			double[] clamped = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.clampAudioClipTiming(
+					oldStart, oldEnd, newStart, newEnd, previousSource, assetDuration);
+			applyStart = clamped[0];
+			applyEnd = clamped[1];
+			double nextSource = clamped[2];
 			String key = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
 				.CLIP_AUDIO_SOURCE_START_PREFIX + clipId;
 			if (nextSource > 0.0 && Double.isFinite(nextSource)) {
 				metadata.put(key, Double.toString(nextSource));
-			} else {
+			} else if (Math.abs(nextSource - previousSource) > 1e-12
+				|| Math.abs(applyStart - oldStart) > 1e-12) {
 				metadata.put(key, "");
 			}
 		}
@@ -148,8 +160,8 @@ final class ClipTimingPropertiesPresenter {
 		}
 		var result = ClipTimingPropertiesEditor.buildSnapshot(
 			oldStart,
-			newStart,
-			newEnd,
+			applyStart,
+			applyEnd,
 			existingTimes,
 			metadata,
 			timeline

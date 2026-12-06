@@ -8,12 +8,12 @@ import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.generation.TimelineEventOwnership;
 
 import org.jspecify.annotations.NonNull;
-import org.jspecify.annotations.Nullable;
 
 /**
  * 片段拖动 / 缩放：execute 应用 after 快照，undo 恢复 before 快照。
  * <p>
  * Forward apply promotes {@code GENERATED} events on affected clips to {@code USER_EDITED}.
+ * Audio source-start is carried as absolute state inside the snapshots (no delta re-apply).
  */
 public final class ApplyClipDragCommand implements MergeableCommand {
 
@@ -63,40 +63,13 @@ public final class ApplyClipDragCommand implements MergeableCommand {
 
 	@Override
 	public void execute() {
-		adjustAudioSourceStarts(before, after);
 		if (after != null) after.applyTo(timeline);
 		promoteAffectedEvents();
 	}
 
 	@Override
 	public void undo() {
-		adjustAudioSourceStarts(after, before);
 		if (before != null) before.applyTo(timeline);
-	}
-
-	/**
-	 * Left-edge trim (start moves, end unchanged) advances {@code clipAudioSourceStartSeconds}.
-	 * Applied from snapshot deltas because live drag already mutated clip bounds before commit.
-	 */
-	private void adjustAudioSourceStarts(
-		@Nullable ClipDragStateSnapshot from,
-		@Nullable ClipDragStateSnapshot to
-	) {
-		if (timeline == null || from == null || to == null) return;
-		for (ClipDragStateSnapshot.ClipBounds next : to.clipsByKey().values()) {
-			if (!Timeline.TRACK_ID_AUDIO.equals(next.trackId())) continue;
-			ClipDragStateSnapshot.ClipBounds prev = from.clipsByKey()
-				.get(ClipDragStateSnapshot.clipKey(next.trackId(), next.clipId()));
-			if (prev == null) continue;
-			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.adjustSourceStartForBoundsChange(
-				timeline,
-				next.clipId(),
-				prev.startSeconds(),
-				prev.endSeconds(),
-				next.startSeconds(),
-				next.endSeconds()
-			);
-		}
 	}
 
 	private void promoteAffectedEvents() {

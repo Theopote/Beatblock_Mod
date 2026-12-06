@@ -64,6 +64,55 @@ class TimelineAudioFeatureFillSupportTest {
 	}
 
 	@Test
+	void trimmedClipFeatureEventsUseSourceRange() throws Exception {
+		Path audio = Files.write(temp.resolve("trim-map.wav"), new byte[]{1, 2, 3});
+		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		asset.setDurationSeconds(20.0);
+
+		Timeline timeline = Timeline.createDefault();
+		var clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 5.0, 9.0);
+		TimelineAudioBindingSupport.bindClipAudio(timeline, clip.getId(), asset, audio.toString(), true);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, clip.getId(), 2.0);
+
+		timeline.addFeatureEvent("kick", new FeatureEvent(1.0, 0.4f)); // before window
+		timeline.addFeatureEvent("kick", new FeatureEvent(3.0, 0.8f)); // in window
+		timeline.addFeatureEvent("kick", new FeatureEvent(7.0, 0.6f)); // after window
+
+		TimelineAudioFeatureFillSupport.remapFeatureEventsForAudioClips(
+			timeline, asset.getId(), TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset));
+
+		var events = timeline.getFeatureTracks().get("kick").getEvents();
+		assertEquals(1, events.size());
+		assertEquals(6.0, events.getFirst().getTimeSeconds(), 1e-9); // 5 + 3 - 2
+	}
+
+	@Test
+	void repeatedAssetClipsMapFeaturesIndependently() throws Exception {
+		Path audio = Files.write(temp.resolve("multi-clip.wav"), new byte[]{1, 2, 3});
+		AudioAsset asset = AudioAssetManager.getInstance().addFromPath(audio.toString());
+		asset.setDurationSeconds(30.0);
+		String key = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
+
+		Timeline timeline = Timeline.createDefault();
+		var left = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 4.0);
+		var right = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 10.0, 14.0);
+		TimelineAudioBindingSupport.bindClipAudio(timeline, left.getId(), asset, audio.toString(), true);
+		TimelineAudioBindingSupport.bindClipAudio(timeline, right.getId(), asset, audio.toString(), true);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, left.getId(), 0.0);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, right.getId(), 4.0);
+
+		timeline.addFeatureEvent("kick", new FeatureEvent(1.0, 0.5f));
+		timeline.addFeatureEvent("kick", new FeatureEvent(5.0, 0.7f));
+
+		TimelineAudioFeatureFillSupport.remapFeatureEventsForAudioClips(timeline, asset.getId(), key);
+
+		var events = timeline.getFeatureTracks().get("kick").getEvents();
+		assertEquals(2, events.size());
+		assertEquals(1.0, events.get(0).getTimeSeconds(), 1e-9); // left: 0 + 1 - 0
+		assertEquals(11.0, events.get(1).getTimeSeconds(), 1e-9); // right: 10 + 5 - 4
+	}
+
+	@Test
 	void normalizeAudioPathPreservesCaseAndTrims() {
 		String raw = "  " + temp.resolve("Music").resolve("Track.WAV") + "  ";
 		String normalized = TimelineAudioFeatureFillSupport.normalizeAudioPath(raw);

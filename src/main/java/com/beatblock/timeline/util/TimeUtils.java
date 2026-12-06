@@ -55,10 +55,24 @@ public final class TimeUtils {
 	}
 
 	/**
+	 * Export frame sample time shared by frame-count and {@code VideoExportFrameClock}:
+	 * {@code start + frameIndex / (double) fps}. Do not reimplement with {@code * (1/fps)}.
+	 */
+	public static double exportFrameTimeSeconds(double startSeconds, int frameIndex, int fps) {
+		requireFinite(startSeconds, "startSeconds");
+		if (fps <= 0) {
+			throw new IllegalArgumentException("fps must be positive");
+		}
+		if (frameIndex < 0) {
+			throw new IllegalArgumentException("frameIndex must be >= 0");
+		}
+		return startSeconds + frameIndex / (double) fps;
+	}
+
+	/**
 	 * Frame count for half-open export range {@code [start, end)} at the given fps:
-	 * largest {@code N ≥ 1} such that frame {@code N-1} samples at {@code start + (N-1)/fps < end}.
-	 * Adjusts a {@code ceil(span*fps)} candidate by actual sampling times (avoids relative-eps
-	 * swallowing valid fractional tails on long exports, and dropping near-integer float noise extras).
+	 * largest {@code N ≥ 1} such that frame {@code N-1} samples at
+	 * {@link #exportFrameTimeSeconds(start, N-1, fps) < end}.
 	 */
 	public static int halfOpenFrameCount(double startSeconds, double endSeconds, int fps) {
 		requireFinite(startSeconds, "startSeconds");
@@ -78,11 +92,10 @@ public final class TimeUtils {
 		if (frames < 1) {
 			frames = 1;
 		}
-		double invFps = 1.0 / (double) fps;
-		while (frames > 1 && startSeconds + (frames - 1) * invFps >= endSeconds) {
+		while (frames > 1 && exportFrameTimeSeconds(startSeconds, frames - 1, fps) >= endSeconds) {
 			frames--;
 		}
-		while (startSeconds + frames * invFps < endSeconds) {
+		while (exportFrameTimeSeconds(startSeconds, frames, fps) < endSeconds) {
 			if (frames == Integer.MAX_VALUE) {
 				throw new IllegalArgumentException("frame count overflows int range");
 			}

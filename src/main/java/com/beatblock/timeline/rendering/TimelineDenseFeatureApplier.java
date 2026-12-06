@@ -11,6 +11,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
@@ -90,18 +91,20 @@ public final class TimelineDenseFeatureApplier {
 		AudioAsset matched = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(assetId, timelineAudioKey);
 		if (matched == null || matched.getBeatmap() == null) return;
 
-		String signature = TimelineAudioFeatureFillSupport.buildBeatmapApplySignature(timelineAudioKey, matched.getBeatmap());
-		if (Objects.equals(signature, lastAutoAppliedBeatmapSignature)) return;
+			String signature = TimelineAudioFeatureFillSupport.buildBeatmapApplySignature(timelineAudioKey, matched.getBeatmap());
+			if (Objects.equals(signature, lastAutoAppliedBeatmapSignature)) return;
 
-		double startOffset = TimelineAudioFeatureFillSupport.readClipOffset(timeline, timelineAudioKey);
-		double prevDuration = timeline.getDurationSeconds();
-		Map<String, TimelineAudioFeatureFillSupport.SavedFeatureTrack> savedFeatureEvents =
-			TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
-		Objects.requireNonNull(host.context().audioAnalysisEngine()).fillTimelineFromBeatmap(
-			timeline, matched.getBeatmap(), matched.getFeatureTimeline());
-		TimelineAudioFeatureFillSupport.shiftFeatureEventsByOffset(timeline, startOffset);
-		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, savedFeatureEvents);
-		timeline.setDurationSeconds(prevDuration);
+			double prevDuration = timeline.getDurationSeconds();
+			Map<String, TimelineAudioFeatureFillSupport.SavedFeatureTrack> savedFeatureEvents =
+				TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
+			Objects.requireNonNull(host.context().audioAnalysisEngine()).fillTimelineFromBeatmap(
+				timeline, matched.getBeatmap(), matched.getFeatureTimeline());
+			List<double[]> windows = TimelineAudioFeatureFillSupport.remapFeatureEventsForAudioClips(
+				timeline, matched.getId(), timelineAudioKey);
+			TimelineAudioFeatureFillSupport.restoreFeatureEvents(
+				timeline,
+				TimelineAudioFeatureFillSupport.filterSavedOutsideWindows(savedFeatureEvents, windows));
+			timeline.setDurationSeconds(prevDuration);
 		requestEnrichment(host.context(), timeline, matched);
 		host.bindStemAudioIfDemucs(matched.getBeatmap());
 		timeline.setMetadata("awaitingAnalyzedBeatmap", null);
@@ -261,16 +264,18 @@ public final class TimelineDenseFeatureApplier {
 		AudioAsset bound = TimelineAudioFeatureFillSupport.findAssetByIdOrKey(currentAssetId, timelineAudioKey);
 		if (bound == null || !Objects.equals(bound.getId(), asset.getId())) return;
 
-		String expectedAudioKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
-		String offsetKey = expectedAudioKey != null ? expectedAudioKey : timelineAudioKey;
-		double startOffset = TimelineAudioFeatureFillSupport.readClipOffset(timeline, offsetKey);
-		double prevDuration = timeline.getDurationSeconds();
-		Map<String, TimelineAudioFeatureFillSupport.SavedFeatureTrack> savedFeatureEvents =
-			TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
-		context.audioAnalysisEngine().fillTimelineFromFeature(timeline, feature, asset.getSampleRate());
-		TimelineAudioFeatureFillSupport.shiftFeatureEventsByOffset(timeline, startOffset);
-		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, savedFeatureEvents);
-		timeline.setDurationSeconds(prevDuration);
+			String expectedAudioKey = TimelineAudioFeatureFillSupport.buildAudioAssetKey(asset);
+			String remapKey = expectedAudioKey != null ? expectedAudioKey : timelineAudioKey;
+			double prevDuration = timeline.getDurationSeconds();
+			Map<String, TimelineAudioFeatureFillSupport.SavedFeatureTrack> savedFeatureEvents =
+				TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
+			context.audioAnalysisEngine().fillTimelineFromFeature(timeline, feature, asset.getSampleRate());
+			List<double[]> windows = TimelineAudioFeatureFillSupport.remapFeatureEventsForAudioClips(
+				timeline, asset.getId(), remapKey);
+			TimelineAudioFeatureFillSupport.restoreFeatureEvents(
+				timeline,
+				TimelineAudioFeatureFillSupport.filterSavedOutsideWindows(savedFeatureEvents, windows));
+			timeline.setDurationSeconds(prevDuration);
 		if (asset.getBeatmap() != null) {
 			timeline.setMetadata("bpm", asset.getBeatmap().meta.bpm());
 			timeline.setMetadata("beatCount", asset.getBeatmap().beats.size());

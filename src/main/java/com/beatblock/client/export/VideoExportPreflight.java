@@ -2,7 +2,9 @@ package com.beatblock.client.export;
 
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.Track;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.TimelineCompilationException;
@@ -11,6 +13,8 @@ import com.beatblock.timeline.playback.TimelineDiagnostic;
 import com.beatblock.timeline.playback.TimelineDiagnosticSeverity;
 import com.beatblock.timeline.playback.TimelineValidationReport;
 import com.beatblock.timeline.playback.TimelineValidator;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
+import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.video.VideoExportPresets;
 import org.jspecify.annotations.Nullable;
@@ -129,7 +133,7 @@ public final class VideoExportPreflight {
 	 * 不要求 {@code compiledSnapshot}；不可用于 Export Ready gate。
 	 */
 	public static Status fromReport(TimelineValidationReport report) {
-		return finishStatus(report, null, false, true, null, 0, 1, 1920, 1080, 60, false, true);
+		return finishStatus(report, null, null, false, true, null, 0, 1, 1920, 1080, 60, false, true);
 	}
 
 	public static Status evaluate(Request request) {
@@ -160,6 +164,7 @@ public final class VideoExportPreflight {
 			Status partial = finishStatus(
 				report,
 				null,
+				request.timeline(),
 				true,
 				request.ffmpegAvailable(),
 				request.outputPath(),
@@ -190,6 +195,7 @@ public final class VideoExportPreflight {
 		return finishStatus(
 			report,
 			snapshot,
+			request.timeline(),
 			true,
 			request.ffmpegAvailable(),
 			request.outputPath(),
@@ -227,6 +233,7 @@ public final class VideoExportPreflight {
 	private static Status finishStatus(
 		TimelineValidationReport report,
 		@Nullable CompiledTimelineSnapshot compiledSnapshot,
+		@Nullable Timeline timeline,
 		boolean requireCompiledSnapshot,
 		boolean ffmpegAvailable,
 		@Nullable String outputPath,
@@ -290,6 +297,12 @@ public final class VideoExportPreflight {
 			blockers.add(new Finding("audio_unavailable", true,
 				localize("beatblock.export.preflight.issue.audio_unavailable",
 					"Include Audio is on, but no audio source is available")));
+		}
+
+		if (includeAudio && hasUnsupportedEditedAudio(timeline)) {
+			blockers.add(new Finding("edited_audio_unsupported", true,
+				localize("beatblock.export.preflight.issue.edited_audio_unsupported",
+					"Include Audio cannot mux edited audio clips yet (trimmed source range / multiple clips). Disable audio or wait for CompiledAudioClip export.")));
 		}
 
 		if (!(Double.isFinite(startSeconds) && Double.isFinite(endSeconds) && endSeconds > startSeconds)) {
@@ -412,6 +425,59 @@ public final class VideoExportPreflight {
 	private static boolean isAudioAssetRule(String ruleId) {
 		return TimelineValidator.RULE_AUDIO_FILE_MISSING.equals(ruleId)
 			|| TimelineValidator.RULE_MISSING_AUDIO.equals(ruleId);
+	}
+
+	/**
+	 * Single-file mux cannot represent trimmed source ranges or multi-clip audio layouts.
+	 * Blocks Include Audio so export cannot silently attach the wrong music.
+	 * Phase 1.3 / 7 will consume frozen {@code CompiledAudioClip} schedules for splice/silence.
+	 */
+	static boolean hasUnsupportedEditedAudio(@Nullable Timeline timeline) {
+		if (timeline == null) return false;
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null || audioTrack.getClips().isEmpty()) return false;
+
+		List<Clip> clips = audioTrack.getClips();
+		int pathBoundClips = 0;
+		String firstPathKey = null;
+		for (Clip clip : clips) {
+			if (clip == null) continue;
+			String clipId = clip.getId();
+			Object pathObj = timeline.getMetadata("clipAudioPath_" + clipId);
+			Object keyObj = timeline.getMetadata("clipAudioKey_" + clipId);
+			String pathKey = keyObj != null
+				? TimelineAudioFeatureFillSupport.normalizeAudioPath(String.valueOf(keyObj))
+				: (pathObj != null
+					? TimelineAudioFeatureFillSupport.normalizeAudioPath(String.valueOf(pathObj))
+					: null);
+			boolean hasBinding = pathKey != null
+				|| timeline.getMetadata("clipAudioAssetId_" + clipId) != null;
+			if (!hasBinding) {
+				// Unbound empty audio clip — treat as no edited source for mux.
+				continue;
+			}
+			pathBoundClips++;
+			if (firstPathKey == null) {
+				firstPathKey = pathKey;
+			} else if (pathKey != null && !Objects.equals(firstPathKey, pathKey)) {
+				return true;
+			}
+
+			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clipId);
+			if (sourceStart > 1e-9) {
+				return true;
+			}
+
+			double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(timeline, clipId);
+			if (assetDuration > 0.0) {
+				double clipDuration = Math.max(0.0, clip.getDurationSeconds());
+				// Clip window must equal [0, assetDuration) for single-file startTimeSeconds mux.
+				if (Math.abs(clipDuration - assetDuration) > 1e-3) {
+					return true;
+				}
+			}
+		}
+		return pathBoundClips > 1;
 	}
 
 	static String formatTimelineFinding(TimelineDiagnostic diagnostic) {

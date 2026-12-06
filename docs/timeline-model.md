@@ -23,10 +23,21 @@ BeatBlock 的**权威编辑层**是 `Timeline`：轨道（Track）、片段（Cl
 | `clipAudioPath_{id}` | 媒体路径 |
 | `clipAudioAssetId_{id}` / `clipAudioKey_{id}` | 运行时资产身份 |
 | `clipAudioPathExplicitImport_{id}` | 显式导入特权 |
-| `clipAudioSourceStartSeconds_{id}` | 媒体入点（秒），默认 `0`；无 Schema bump |
+| `clipAudioSourceStartSeconds_{id}` | 媒体入点（秒），默认 `0`；写入 `.osc` `clipMetadata` 白名单；无 Schema bump |
 | `clipLabel_{id}` | 显示标签 |
 
-本地媒体时间：`sourceStart + (timelineTime - clipStart)`（`TimelineAudioBindingSupport`）。
+本地媒体时间：`sourceStart + (timelineTime - clipStart)`；逆映射 `t_timeline = clipStart + t_source - sourceStart`（`TimelineAudioBindingSupport`）。
+
+### 音频资源边界与特征回填（Phase 1.2.1）
+
+| 主题 | 契约 |
+|------|------|
+| Persist | `clipAudioSourceStartSeconds_` 随 `.osc` 保存/加载；缺省 `0` |
+| Undo / merge | `ClipDragStateSnapshot.sourceStartByClipId` 存绝对值；禁止 delta 二次叠加 |
+| Asset bounds | `AudioAsset.getDurationSeconds() > 0` 时强制 `0 ≤ sourceStart` 且 `sourceStart + clipDuration ≤ assetDuration`；未知时长仍禁止负入点左扩 |
+| Feature map | 仅映射源窗 `[sourceStart, sourceStart + duration)`；多片段独立贡献；重分析替换片段窗内旧填入 |
+| Export audio | 编辑过的 source 范围（`sourceStart > 0` / 多 path 绑定 / 非整段素材）在 Include Audio 时 **blocking**；Phase 1.3 冻结 `CompiledAudioClip`，Phase 7 做 splice |
+| Clipboard | 空音频片段（无事件）禁用 copy/cut/duplicate，避免空剪贴板污染 |
 
 ## 轨道类型
 

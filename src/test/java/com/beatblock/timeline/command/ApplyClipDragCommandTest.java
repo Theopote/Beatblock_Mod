@@ -4,6 +4,7 @@ import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -92,5 +93,29 @@ class ApplyClipDragCommandTest {
 		merged.undo();
 		assertEquals(1.0, clip.getStartTimeSeconds(), 1e-9);
 		assertEquals(4.0, clip.getEndTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void mergedTrimCommandsDoNotDoubleApplySourceOffset() {
+		Timeline timeline = Timeline.createDefault();
+		var clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 10.0);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, clip.getId(), 1.0);
+
+		ClipDragStateSnapshot before = ClipDragStateSnapshot.capture(
+			timeline, Timeline.TRACK_ID_AUDIO, clip.getId(), Map.of(), Map.of());
+		clip.setStartTimeSeconds(1.0);
+		clip.setEndTimeSeconds(10.0);
+		ClipDragStateSnapshot mid = before.captureCurrent(timeline);
+		clip.setStartTimeSeconds(2.0);
+		clip.setEndTimeSeconds(10.0);
+		ClipDragStateSnapshot after = mid.captureCurrent(timeline);
+
+		CommandManager commands = new CommandManager();
+		long anchor = System.currentTimeMillis();
+		commands.execute(new ApplyClipDragCommand(timeline, before, mid, anchor));
+		commands.execute(new ApplyClipDragCommand(timeline, mid, after, anchor));
+
+		assertEquals(3.0, TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clip.getId()), 1e-9);
+		assertEquals(2.0, clip.getStartTimeSeconds(), 1e-9);
 	}
 }

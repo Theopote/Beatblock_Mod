@@ -134,15 +134,17 @@ public final class SplitClipCommand implements Command {
 			}
 			left.setEndTimeSeconds(splitTimeSeconds);
 			copyCameraPathVisibilityToRight();
-			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
-				timeline, clipId, rightId);
-			double leftSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
-				.getSourceStartSeconds(timeline, clipId);
-			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
-				timeline,
-				rightId,
-				leftSourceStart + (splitTimeSeconds - leftStart)
-			);
+			if (Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
+					timeline, clipId, rightId);
+				double leftSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+					.getSourceStartSeconds(timeline, clipId);
+				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+					timeline,
+					rightId,
+					leftSourceStart + (splitTimeSeconds - leftStart)
+				);
+			}
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
 			if (layer != null) {
@@ -184,11 +186,11 @@ public final class SplitClipCommand implements Command {
 			}
 			track.removeClip(rightClipId);
 		}
-		clearRightCameraPathVisibility();
-		if (rightClipId != null) {
-			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
-				timeline, rightClipId);
-		}
+			clearRightCameraPathVisibility();
+			if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
+					timeline, rightClipId);
+			}
 		left.setEndTimeSeconds(originalEndSeconds);
 		timeline.markAnimationEventsDirty(trackId);
 		if (selectionState != null && rightClipId != null) {

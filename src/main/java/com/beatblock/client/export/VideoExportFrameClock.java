@@ -17,18 +17,13 @@ public final class VideoExportFrameClock {
 
 	public static double timelineTimeSeconds(VideoExportSettings settings, int frameIndex) {
 		validate(settings, frameIndex);
-		return settings.startTimeSeconds() + frameIndex / (double) settings.fps();
+		return TimeUtils.exportFrameTimeSeconds(
+			settings.startTimeSeconds(), frameIndex, settings.fps());
 	}
 
 	public static double timelineTimeSeconds(double exportStartSeconds, int frameIndex, int fps) {
 		TimeUtils.requireFinite(exportStartSeconds, "exportStartSeconds");
-		if (fps <= 0) {
-			throw new IllegalArgumentException("fps must be positive");
-		}
-		if (frameIndex < 0) {
-			throw new IllegalArgumentException("frameIndex must be >= 0");
-		}
-		return Math.max(0.0, exportStartSeconds) + frameIndex / (double) fps;
+		return TimeUtils.exportFrameTimeSeconds(Math.max(0.0, exportStartSeconds), frameIndex, fps);
 	}
 
 	/** 导出第 {@code frameIndex} 帧时，应从音频源文件的哪一秒开始读取。 */

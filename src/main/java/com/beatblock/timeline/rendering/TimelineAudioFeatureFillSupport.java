@@ -1,8 +1,10 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.Track;
 import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.audio.assets.AudioAssetManager;
@@ -13,6 +15,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /** 音频拖放/beatmap 回填时的特征轨偏移与路径 key 工具。 */
 public final class TimelineAudioFeatureFillSupport {
@@ -94,6 +97,158 @@ public final class TimelineAudioFeatureFillSupport {
 				ft.addEvent(new FeatureEvent(e.getTimeSeconds() + offset, e.getEnergy()));
 			}
 		}
+	}
+
+	/**
+	 * Maps just-filled source-relative feature events into timeline time for bound audio clips.
+	 * <p>
+	 * Contract: {@code t_timeline = clipStart + t_source - sourceStart}, keeping only events in
+	 * {@code [sourceStart, sourceStart + clipDuration)}. Multiple clips of one asset contribute
+	 * independently. Replaces the previous whole-timeline {@code audioClipOffset_} shift when
+	 * matching clips exist; otherwise falls back to legacy offset shift.
+	 *
+	 * @return timeline windows covered by matching clips (for filtering prior fill generations)
+	 */
+	public static List<double[]> remapFeatureEventsForAudioClips(
+		@Nullable Timeline timeline,
+		@Nullable String assetId,
+		@Nullable String audioKey
+	) {
+		if (timeline == null) return List.of();
+		Map<String, FeatureTrack> tracks = timeline.getFeatureTracks();
+		if (tracks == null || tracks.isEmpty()) return List.of();
+
+		List<Clip> matching = matchingAudioClips(timeline, assetId, audioKey);
+		if (matching.isEmpty()) {
+			double legacy = readClipOffset(timeline, audioKey);
+			shiftFeatureEventsByOffset(timeline, legacy);
+			return List.of();
+		}
+
+		Map<String, SavedFeatureTrack> sourceRelative = saveFeatureEvents(timeline);
+		for (FeatureTrack ft : tracks.values()) {
+			ft.clear();
+		}
+
+		List<double[]> windows = new ArrayList<>(matching.size());
+		for (Clip clip : matching) {
+			if (clip == null) continue;
+			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clip.getId());
+			double sourceEnd = sourceStart + Math.max(0.0, clip.getDurationSeconds());
+			windows.add(new double[] { clip.getStartTimeSeconds(), clip.getEndTimeSeconds() });
+			for (Map.Entry<String, SavedFeatureTrack> entry : sourceRelative.entrySet()) {
+				String key = entry.getKey();
+				SavedFeatureTrack saved = entry.getValue();
+				for (FeatureEvent event : saved.events()) {
+					double sourceTime = event.getTimeSeconds();
+					if (sourceTime < sourceStart || sourceTime >= sourceEnd) continue;
+					double timelineTime = TimelineAudioBindingSupport.sourceToTimelineSeconds(
+						clip, sourceTime, sourceStart);
+					timeline.addFeatureEvent(
+						key,
+						saved.label(),
+						new FeatureEvent(timelineTime, event.getEnergy())
+					);
+				}
+			}
+		}
+		return List.copyOf(windows);
+	}
+
+	/**
+	 * Keeps saved feature events whose times fall outside the given half-open timeline windows.
+	 * Used so re-analyze replaces prior fill inside clip windows without duplicating.
+	 */
+	public static Map<String, SavedFeatureTrack> filterSavedOutsideWindows(
+		@Nullable Map<String, SavedFeatureTrack> saved,
+		@Nullable List<double[]> timelineWindows
+	) {
+		if (saved == null || saved.isEmpty()) return Map.of();
+		if (timelineWindows == null || timelineWindows.isEmpty()) return saved;
+		Map<String, SavedFeatureTrack> out = new HashMap<>();
+		for (Map.Entry<String, SavedFeatureTrack> entry : saved.entrySet()) {
+			List<FeatureEvent> kept = new ArrayList<>();
+			for (FeatureEvent event : entry.getValue().events()) {
+				double t = event.getTimeSeconds();
+				boolean inside = false;
+				for (double[] window : timelineWindows) {
+					if (window == null || window.length < 2) continue;
+					if (t >= window[0] && t < window[1]) {
+						inside = true;
+						break;
+					}
+				}
+				if (!inside) {
+					kept.add(event);
+				}
+			}
+			if (!kept.isEmpty()) {
+				out.put(entry.getKey(), new SavedFeatureTrack(entry.getValue().label(), kept));
+			}
+		}
+		return out;
+	}
+
+	static List<Clip> matchingAudioClips(
+		@Nullable Timeline timeline,
+		@Nullable String assetId,
+		@Nullable String audioKey
+	) {
+		if (timeline == null) return List.of();
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null || audioTrack.getClips().isEmpty()) return List.of();
+
+		String normalizedKey = audioKey != null && !audioKey.isBlank()
+			? normalizeAudioPath(audioKey)
+			: null;
+		boolean hasAssetFilter = (assetId != null && !assetId.isBlank()) || normalizedKey != null;
+
+		List<Clip> matching = new ArrayList<>();
+		for (Clip clip : audioTrack.getClips()) {
+			if (clip == null) continue;
+			if (!hasAssetFilter) {
+				matching.add(clip);
+				continue;
+			}
+			if (clipMatchesAsset(timeline, clip.getId(), assetId, normalizedKey)) {
+				matching.add(clip);
+			}
+		}
+		if (!matching.isEmpty()) return matching;
+
+		// Root / main binding with no per-clip path yet: treat all audio clips as consumers.
+		Object mainAssetId = timeline.getMetadata("audioAssetId");
+		Object mainPath = timeline.getMetadata("audioPath");
+		boolean mainMatches =
+			(assetId != null && !assetId.isBlank() && Objects.equals(String.valueOf(mainAssetId), assetId))
+				|| (normalizedKey != null && Objects.equals(normalizeAudioPath(
+					mainPath != null ? String.valueOf(mainPath) : null), normalizedKey));
+		if (mainMatches) {
+			return List.copyOf(audioTrack.getClips());
+		}
+		return List.of();
+	}
+
+	private static boolean clipMatchesAsset(
+		Timeline timeline,
+		String clipId,
+		@Nullable String assetId,
+		@Nullable String normalizedKey
+	) {
+		Object clipAssetId = timeline.getMetadata("clipAudioAssetId_" + clipId);
+		if (assetId != null && !assetId.isBlank()
+			&& clipAssetId != null
+			&& Objects.equals(String.valueOf(clipAssetId), assetId)) {
+			return true;
+		}
+		Object clipKey = timeline.getMetadata("clipAudioKey_" + clipId);
+		if (normalizedKey != null && clipKey != null
+			&& Objects.equals(normalizeAudioPath(String.valueOf(clipKey)), normalizedKey)) {
+			return true;
+		}
+		Object clipPath = timeline.getMetadata("clipAudioPath_" + clipId);
+		return normalizedKey != null && clipPath != null
+			&& Objects.equals(normalizeAudioPath(String.valueOf(clipPath)), normalizedKey);
 	}
 
 	public static void restoreFeatureEvents(Timeline timeline, Map<String, SavedFeatureTrack> saved) {

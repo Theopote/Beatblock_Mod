@@ -29,6 +29,24 @@ class TimeUtilsTest {
 	}
 
 	@Test
+	void frameCountAndFrameClockAgreeAtExactBoundary() {
+		assertBoundaryAgreement(0.0, 5.0 / 24.0, 24);
+		assertBoundaryAgreement(0.0, 23.0 / 30.0, 30);
+		assertBoundaryAgreement(0.0, 23.0 / 60.0, 60);
+		assertBoundaryAgreement(0.0, 23.0 / 120.0, 120);
+	}
+
+	private static void assertBoundaryAgreement(double start, double end, int fps) {
+		int frames = TimeUtils.halfOpenFrameCount(start, end, fps);
+		assertTrue(frames >= 1);
+		double last = TimeUtils.exportFrameTimeSeconds(start, frames - 1, fps);
+		double next = TimeUtils.exportFrameTimeSeconds(start, frames, fps);
+		assertTrue(last < end, () -> "last=" + last + " end=" + end + " fps=" + fps);
+		assertTrue(next >= end, () -> "next=" + next + " end=" + end + " fps=" + fps);
+		assertEquals(last, com.beatblock.client.export.VideoExportFrameClock.timelineTimeSeconds(start, frames - 1, fps), 0.0);
+	}
+
+	@Test
 	void requireFiniteNonNegativeRejectsNegative() {
 		assertThrows(IllegalArgumentException.class,
 			() -> TimeUtils.requireFiniteNonNegative(-0.1, "delta"));

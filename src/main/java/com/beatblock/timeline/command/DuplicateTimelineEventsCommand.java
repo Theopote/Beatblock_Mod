@@ -48,6 +48,9 @@ public final class DuplicateTimelineEventsCommand implements Command {
 		@NonNull SelectionState selectionState,
 		@Nullable TimelineTrackListState trackListState
 	) {
+		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selectionState)) {
+			return false;
+		}
 		List<TimelineInteractionClipboard.ClipboardEvent> buffer = new ArrayList<>();
 		TimelineInteractionClipboard.copy(buffer, timeline, selectionState, trackListState, true);
 		return !buffer.isEmpty();

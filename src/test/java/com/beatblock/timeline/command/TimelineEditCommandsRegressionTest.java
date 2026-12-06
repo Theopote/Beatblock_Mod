@@ -562,4 +562,27 @@ class TimelineEditCommandsRegressionTest {
 		assertNull(timeline.getMetadata(
 			com.beatblock.timeline.camera.CameraPathMetadata.metadataKey(rightId)));
 	}
+
+	@Test
+	void emptyAudioClipSelectionDoesNotPolluteClipboard() {
+		Timeline timeline = Timeline.createDefault();
+		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 4.0);
+		SelectionState selection = new SelectionState();
+		selection.selectClip(clip.getId());
+
+		assertTrue(TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection));
+		assertTrue(!DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, null));
+
+		java.util.List<TimelineInteractionClipboard.ClipboardEvent> buffer = new ArrayList<>();
+		buffer.add(new TimelineInteractionClipboard.ClipboardEvent(
+			Timeline.TRACK_ID_ANIMATION_AUTO, "keep", 1.0, EventType.ANIMATION, Map.of()));
+		TimelineInteractionClipboard.copy(buffer, timeline, selection);
+		assertTrue(buffer.isEmpty());
+
+		CutTimelineEventsCommand cut = new CutTimelineEventsCommand(
+			timeline, selection, new TimelineTrackListState(), buffer);
+		cut.execute();
+		assertTrue(!cut.wasApplied());
+		assertNotNull(timeline.getTrack(Timeline.TRACK_ID_AUDIO).getClip(clip.getId()));
+	}
 }

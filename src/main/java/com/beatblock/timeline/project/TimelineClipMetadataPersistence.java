@@ -1,6 +1,7 @@
 package com.beatblock.timeline.project;
 
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.util.BoundedJsonReader;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -26,7 +27,8 @@ public final class TimelineClipMetadataPersistence {
 	private static final List<String> PREFIXES = List.of(
 		"clipLabel_",
 		"clipAudioPath_",
-		"clipAudioKey_"
+		"clipAudioKey_",
+		TimelineAudioBindingSupport.CLIP_AUDIO_SOURCE_START_PREFIX
 	);
 
 	private TimelineClipMetadataPersistence() {}

@@ -6,6 +6,7 @@ import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -17,13 +18,17 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 片段拖动 / 缩放时受影响的时间线状态快照（片段时间、联动事件、特征轨）。
+ * 片段拖动 / 缩放时受影响的时间线状态快照（片段时间、联动事件、特征轨、音频素材起点）。
+ * <p>
+ * Audio {@code sourceStart} is stored as absolute values so execute / undo / merge never
+ * re-apply deltas on an already-mutated timeline.
  */
 public record ClipDragStateSnapshot(
 	Map<String, ClipBounds> clipsByKey,
 	Map<String, Double> eventTimesById,
 	Map<String, List<FeatureEvent>> featureTracksByKey,
-	double timelineDurationSeconds
+	double timelineDurationSeconds,
+	Map<String, Double> sourceStartByClipId
 ) {
 
 	public record ClipBounds(String trackId, String clipId, double startSeconds, double endSeconds) {}
@@ -32,6 +37,17 @@ public record ClipDragStateSnapshot(
 		clipsByKey = clipsByKey != null ? Map.copyOf(clipsByKey) : Map.of();
 		eventTimesById = eventTimesById != null ? Map.copyOf(eventTimesById) : Map.of();
 		featureTracksByKey = featureTracksByKey != null ? copyFeatureTracks(featureTracksByKey) : Map.of();
+		sourceStartByClipId = sourceStartByClipId != null ? Map.copyOf(sourceStartByClipId) : Map.of();
+	}
+
+	/** Backward-compatible constructor used by older call sites / tests. */
+	public ClipDragStateSnapshot(
+		Map<String, ClipBounds> clipsByKey,
+		Map<String, Double> eventTimesById,
+		Map<String, List<FeatureEvent>> featureTracksByKey,
+		double timelineDurationSeconds
+	) {
+		this(clipsByKey, eventTimesById, featureTracksByKey, timelineDurationSeconds, Map.of());
 	}
 
 	@Override
@@ -47,6 +63,7 @@ public record ClipDragStateSnapshot(
 		@Nullable Map<String, List<double[]>> featureSnapshot
 	) {
 		Map<String, ClipBounds> clips = new LinkedHashMap<>();
+		Map<String, Double> sourceStarts = new HashMap<>();
 		Track primaryTrack = (timeline != null && primaryTrackId != null)
 			? timeline.getTrack(primaryTrackId)
 			: null;
@@ -59,6 +76,12 @@ public record ClipDragStateSnapshot(
 					primaryClip.getStartTimeSeconds(),
 					primaryClip.getEndTimeSeconds()
 				));
+				if (Timeline.TRACK_ID_AUDIO.equals(primaryTrackId)) {
+					sourceStarts.put(
+						primaryClipId,
+						TimelineAudioBindingSupport.getSourceStartSeconds(timeline, primaryClipId)
+					);
+				}
 			}
 		}
 		Map<String, List<FeatureEvent>> features = new HashMap<>();
@@ -78,23 +101,42 @@ public record ClipDragStateSnapshot(
 			clips,
 			eventTimesById != null ? new HashMap<>(eventTimesById) : Map.of(),
 			features,
-			duration
+			duration,
+			sourceStarts
 		);
 	}
 
 	public @NonNull ClipDragStateSnapshot captureCurrent(@Nullable Timeline timeline) {
 		if (timeline == null) return this;
 		Map<String, ClipBounds> clips = new LinkedHashMap<>();
+		Map<String, Double> sourceStarts = new HashMap<>();
 		for (ClipBounds bounds : clipsByKey.values()) {
 			Track track = timeline.getTrack(bounds.trackId());
 			Clip clip = track != null ? track.getClip(bounds.clipId()) : null;
-			if (clip != null) {
-				clips.put(clipKey(bounds.trackId(), bounds.clipId()), new ClipBounds(
-					bounds.trackId(),
+			if (clip == null) continue;
+			double newStart = clip.getStartTimeSeconds();
+			double newEnd = clip.getEndTimeSeconds();
+			clips.put(clipKey(bounds.trackId(), bounds.clipId()), new ClipBounds(
+				bounds.trackId(),
+				bounds.clipId(),
+				newStart,
+				newEnd
+			));
+			if (Timeline.TRACK_ID_AUDIO.equals(bounds.trackId())) {
+				double previousSource = sourceStartByClipId.getOrDefault(
 					bounds.clipId(),
-					clip.getStartTimeSeconds(),
-					clip.getEndTimeSeconds()
-				));
+					TimelineAudioBindingSupport.getSourceStartSeconds(timeline, bounds.clipId())
+				);
+				sourceStarts.put(
+					bounds.clipId(),
+					TimelineAudioBindingSupport.nextSourceStartForBoundsChange(
+						previousSource,
+						bounds.startSeconds(),
+						bounds.endSeconds(),
+						newStart,
+						newEnd
+					)
+				);
 			}
 		}
 		Map<String, Double> eventTimes = new HashMap<>();
@@ -114,7 +156,8 @@ public record ClipDragStateSnapshot(
 			}
 			features.put(featureKey, List.copyOf(events));
 		}
-		return new ClipDragStateSnapshot(clips, eventTimes, features, timeline.getDurationSeconds());
+		return new ClipDragStateSnapshot(
+			clips, eventTimes, features, timeline.getDurationSeconds(), sourceStarts);
 	}
 
 	public void applyTo(@Nullable Timeline timeline) {
@@ -126,6 +169,10 @@ public record ClipDragStateSnapshot(
 			if (clip == null) continue;
 			clip.setStartTimeSeconds(bounds.startSeconds());
 			clip.setEndTimeSeconds(bounds.endSeconds());
+		}
+		for (Map.Entry<String, Double> entry : sourceStartByClipId.entrySet()) {
+			TimelineAudioBindingSupport.setSourceStartSeconds(
+				timeline, entry.getKey(), entry.getValue() != null ? entry.getValue() : 0.0);
 		}
 		for (Map.Entry<String, Double> entry : eventTimesById.entrySet()) {
 			TimelineEvent event = findEvent(timeline, entry.getKey());

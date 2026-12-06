@@ -267,6 +267,18 @@ class TimelineValidatorTest {
 	}
 
 	@Test
+	void duplicateTrackIdIsDetected() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.addTrack(new com.beatblock.timeline.Track(
+			Timeline.TRACK_ID_AUDIO, "dup-audio", com.beatblock.timeline.TrackType.AUDIO));
+
+		TimelineValidationReport report = TimelineValidator.validate(timeline, null);
+		assertTrue(report.hasErrors());
+		assertTrue(report.problems().stream()
+			.anyMatch(d -> TimelineValidator.RULE_DUPLICATE_TRACK_ID.equals(d.ruleId())));
+	}
+
+	@Test
 	void audioClipOverlapIsErrorButTouchingBoundaryIsOk() {
 		Timeline timeline = Timeline.createDefault();
 		var audio = timeline.getTrack(Timeline.TRACK_ID_AUDIO);

@@ -79,6 +79,9 @@ public final class TimelineEditSession {
 	}
 
 	public boolean canDuplicate() {
+		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
+			return false;
+		}
 		return DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, trackListState);
 	}
 
@@ -91,11 +94,17 @@ public final class TimelineEditSession {
 	}
 
 	public void copy() {
+		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
+			return;
+		}
 		TimelineInteractionClipboard.copy(interaction.clipboardEvents(), timeline, selection);
 	}
 
 	public void cut() {
 		if (!canDelete()) {
+			return;
+		}
+		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
 			return;
 		}
 		CutTimelineEventsCommand command = new CutTimelineEventsCommand(

@@ -163,35 +163,66 @@ class OscProjectStoreTest {
 		Clip clip = new Clip("clip-a", 0.0, 12.0);
 		audio.addClip(clip);
 		timeline.setMetadata("audioRootClipId", clip.getId());
-		timeline.setMetadata("clipLabel_" + clip.getId(), "Verse");
-		timeline.setMetadata("clipAudioPath_" + clip.getId(), "C:/music/show.wav");
-		timeline.setMetadata("clipAudioKey_" + clip.getId(), "key-show");
+			timeline.setMetadata("clipLabel_" + clip.getId(), "Verse");
+			timeline.setMetadata("clipAudioPath_" + clip.getId(), "C:/music/show.wav");
+			timeline.setMetadata("clipAudioKey_" + clip.getId(), "key-show");
+			timeline.setMetadata("clipAudioSourceStartSeconds_" + clip.getId(), "2.25");
 
-		OscProjectStore.save(file, timeline);
+			OscProjectStore.save(file, timeline);
 
-		JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-		assertTrue(root.has("clipMetadata"));
-		assertTrue(root.has("animationTracks"));
+			JsonObject root = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+			assertTrue(root.has("clipMetadata"));
+			assertTrue(root.has("animationTracks"));
+			assertEquals("2.25", root.getAsJsonObject("clipMetadata")
+				.get("clipAudioSourceStartSeconds_clip-a").getAsString());
 
-		Timeline restored = Timeline.createDefault();
-		restored.getTrack(Timeline.TRACK_ID_AUDIO).addClip(new Clip("stale", 0.0, 1.0));
-		restored.setMetadata("clipLabel_stale", "gone");
-		OscProjectStore.load(file, null, restored);
+			Timeline restored = Timeline.createDefault();
+			restored.getTrack(Timeline.TRACK_ID_AUDIO).addClip(new Clip("stale", 0.0, 1.0));
+			restored.setMetadata("clipLabel_stale", "gone");
+			OscProjectStore.load(file, null, restored);
 
-		Track restoredAudio = restored.getTrack(Timeline.TRACK_ID_AUDIO);
-		assertEquals(1, restoredAudio.getClips().size());
-		Clip restoredClip = restoredAudio.getClips().getFirst();
-		assertEquals("clip-a", restoredClip.getId());
-		assertEquals(0.0, restoredClip.getStartTimeSeconds(), 1e-9);
-		assertEquals(12.0, restoredClip.getEndTimeSeconds(), 1e-9);
-		assertEquals("Verse", restored.getMetadata("clipLabel_clip-a"));
-		assertEquals("C:/music/show.wav", String.valueOf(restored.getMetadata("clipAudioPath_clip-a")).replace('\\', '/'));
-		assertEquals("key-show", restored.getMetadata("clipAudioKey_clip-a"));
-		assertEquals("clip-a", restored.getMetadata("audioRootClipId"));
-		// Runtime asset IDs are rebuilt from paths; missing files leave soft ID cleared.
-		assertNull(restored.getMetadata("audioAssetId"));
-		assertEquals(null, restored.getMetadata("clipLabel_stale"));
-	}
+			Track restoredAudio = restored.getTrack(Timeline.TRACK_ID_AUDIO);
+			assertEquals(1, restoredAudio.getClips().size());
+			Clip restoredClip = restoredAudio.getClips().getFirst();
+			assertEquals("clip-a", restoredClip.getId());
+			assertEquals(0.0, restoredClip.getStartTimeSeconds(), 1e-9);
+			assertEquals(12.0, restoredClip.getEndTimeSeconds(), 1e-9);
+			assertEquals("Verse", restored.getMetadata("clipLabel_clip-a"));
+			assertEquals("C:/music/show.wav", String.valueOf(restored.getMetadata("clipAudioPath_clip-a")).replace('\\', '/'));
+			assertEquals("key-show", restored.getMetadata("clipAudioKey_clip-a"));
+			assertEquals(2.25, com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(restored, "clip-a"), 1e-9);
+			assertEquals("clip-a", restored.getMetadata("audioRootClipId"));
+			// Runtime asset IDs are rebuilt from paths; missing files leave soft ID cleared.
+			assertNull(restored.getMetadata("audioAssetId"));
+			assertEquals(null, restored.getMetadata("clipLabel_stale"));
+		}
+
+		@Test
+		void audioClipSourceOffsetSurvivesOscSaveLoad() throws Exception {
+			Path file = tempDir.resolve("audio-source-offset.osc");
+			Timeline timeline = Timeline.createDefault();
+			Track audio = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+			Clip left = new Clip("left", 0.0, 5.0);
+			Clip right = new Clip("right", 5.0, 10.0);
+			audio.addClip(left);
+			audio.addClip(right);
+			timeline.setMetadata("clipAudioPath_left", "C:/music/song.wav");
+			timeline.setMetadata("clipAudioPath_right", "C:/music/song.wav");
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+				timeline, "left", 0.0);
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+				timeline, "right", 5.0);
+
+			OscProjectStore.save(file, timeline);
+			Timeline restored = Timeline.createDefault();
+			OscProjectStore.load(file, null, restored);
+
+			assertEquals(0.0, com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(restored, "left"), 1e-9);
+			assertEquals(5.0, com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(restored, "right"), 1e-9);
+		}
 
 	@Test
 	void loadsLegacyV1JsonWithoutVersionField() throws Exception {

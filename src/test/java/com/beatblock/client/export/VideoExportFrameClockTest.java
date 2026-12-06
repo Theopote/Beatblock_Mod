@@ -48,6 +48,24 @@ class VideoExportFrameClockTest {
 	}
 
 	@Test
+	void frameCountAndFrameClockAgreeAtExactBoundary() {
+		assertAgree(5.0 / 24.0, 24);
+		assertAgree(23.0 / 30.0, 30);
+		assertAgree(23.0 / 60.0, 60);
+		assertAgree(23.0 / 120.0, 120);
+	}
+
+	private static void assertAgree(double end, int fps) {
+		VideoExportSettings settings = settings(0.0, end, fps);
+		int frames = settings.totalFrames();
+		double last = VideoExportFrameClock.timelineTimeSeconds(settings, frames - 1);
+		double next = VideoExportFrameClock.timelineTimeSeconds(0.0, frames, fps);
+		assertTrue(last < end);
+		assertTrue(next >= end);
+		assertEquals(last, com.beatblock.timeline.util.TimeUtils.exportFrameTimeSeconds(0.0, frames - 1, fps), 0.0);
+	}
+
+	@Test
 	void exportFrameIndexOutsideRangeIsRejected() {
 		VideoExportSettings settings = settings(0.0, 1.0, 60);
 		assertThrows(IllegalArgumentException.class,

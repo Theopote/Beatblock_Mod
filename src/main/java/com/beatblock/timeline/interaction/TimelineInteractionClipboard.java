@@ -64,6 +64,35 @@ public final class TimelineInteractionClipboard {
 	}
 
 	/**
+	 * Event clipboard cannot round-trip empty audio clips. When the selection is only
+	 * audio-track clips that contain no events (and no discrete event selection), copy/cut/
+	 * duplicate must no-op instead of polluting the clipboard with an empty payload.
+	 */
+	public static boolean isEmptyAudioClipOnlySelection(
+		@Nullable Timeline timeline,
+		@Nullable SelectionState selectionState
+	) {
+		if (timeline == null || selectionState == null) return false;
+		if (!selectionState.getSelectedEvents().isEmpty()) return false;
+		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
+		if (selectedClips.isEmpty()) return false;
+		boolean sawAudioClip = false;
+		for (Track track : timeline.getTracks()) {
+			for (Clip clip : track.getClips()) {
+				if (!selectedClips.contains(clip.getId())) continue;
+				if (!Timeline.TRACK_ID_AUDIO.equals(track.getId())) {
+					return false;
+				}
+				if (!clip.getEvents().isEmpty()) {
+					return false;
+				}
+				sawAudioClip = true;
+			}
+		}
+		return sawAudioClip;
+	}
+
+	/**
 	 * Copy selection into {@code target}.
 	 * When {@code skipLocked} is true, locked-track content is omitted (used by Cut/Duplicate so
 	 * clipboard matches what Delete will remove / what Paste can accept).
@@ -77,6 +106,7 @@ public final class TimelineInteractionClipboard {
 	) {
 		target.clear();
 		if (timeline == null || selectionState == null) return;
+		if (isEmptyAudioClipOnlySelection(timeline, selectionState)) return;
 		Set<String> selectedEvents = new HashSet<>(selectionState.getSelectedEvents());
 		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
 		if (selectedEvents.isEmpty() && selectedClips.isEmpty()) return;

@@ -72,6 +72,10 @@ public final class CutTimelineEventsCommand implements Command {
 			return;
 		}
 
+		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selectionState)) {
+			return;
+		}
+
 		previousClipboard = snapshotClipboard(clipboardBuffer);
 		TimelineInteractionClipboard.copy(
 			clipboardBuffer, timeline, selectionState, trackListState, true);
