@@ -81,7 +81,8 @@ class AutoMapSettingsPanelPresenterTest {
 			asset.setStatus(AudioAssetStatus.COMPLETED);
 
 			Timeline timeline = Timeline.createDefault();
-			timeline.setMetadata("audioPath", temp.toAbsolutePath().normalize().toString());
+			// Prefer the policy-resolved asset path; lexical Temp paths may diverge on Windows.
+			timeline.setMetadata("audioPath", asset.getPath().toString());
 			TimelineEditor editor = new TimelineEditor(timeline);
 			AudioAnalysisEngine engine = new AudioAnalysisEngine();
 

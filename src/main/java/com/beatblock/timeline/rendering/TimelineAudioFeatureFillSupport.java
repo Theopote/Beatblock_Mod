@@ -1,11 +1,13 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.audio.assets.AudioAssetManager;
 
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -100,6 +102,19 @@ public final class TimelineAudioFeatureFillSupport {
 		for (AudioAsset asset : AudioAssetManager.getInstance().getAssets()) {
 			String key = buildAudioAssetKey(asset);
 			if (java.util.Objects.equals(key, audioKey)) {
+				return asset;
+			}
+		}
+		// Windows junctions / short names can make lexical timeline keys diverge from
+		// resolveImport real paths; fall back to file identity (not used on play ticks).
+		Path needle;
+		try {
+			needle = Path.of(audioKey.trim());
+		} catch (RuntimeException ex) {
+			return null;
+		}
+		for (AudioAsset asset : AudioAssetManager.getInstance().getAssets()) {
+			if (asset.getPath() != null && AudioPathPolicy.sameFile(asset.getPath(), needle)) {
 				return asset;
 			}
 		}
