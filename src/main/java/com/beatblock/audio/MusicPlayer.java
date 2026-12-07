@@ -57,7 +57,14 @@ public class MusicPlayer implements IAudioPlayer {
 		void install(PreparedAudio audio) throws Exception;
 	}
 
-	private record PendingLoad(String rawPath, @Nullable Path containmentRoot, long generation, String requestKey) {}
+	private record PendingLoad(
+		String rawPath,
+		@Nullable Path containmentRoot,
+		long generation,
+		String requestKey,
+		double seekSeconds,
+		boolean playWhenReady
+	) {}
 
 	public MusicPlayer() {
 		this(AudioPreparationService.shared(), null);
@@ -97,7 +104,17 @@ public class MusicPlayer implements IAudioPlayer {
 	public synchronized void play() {
 		syncClipState();
 		if (pendingLoad != null) {
+			// Keep frozen seekSeconds; only flip play-when-ready on the pending request.
 			playWhenReady = true;
+			pendingLoad = new PendingLoad(
+				pendingLoad.rawPath(),
+				pendingLoad.containmentRoot(),
+				pendingLoad.generation(),
+				pendingLoad.requestKey(),
+				pendingLoad.seekSeconds(),
+				true
+			);
+			pendingSeekSeconds = pendingLoad.seekSeconds();
 		}
 		if (audioClip != null) {
 			if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds - 0.001) {
@@ -130,21 +147,26 @@ public class MusicPlayer implements IAudioPlayer {
 			openAlBackend.play(restart, currentTimeSeconds);
 			LOGGER.info("BeatBlock MusicPlayer: OpenAL playback started path={} time={}s", loadedAudioPath, String.format("%.3f", currentTimeSeconds));
 		} else if (pendingLoad != null) {
-			// Decoding is in flight. Keep the transport playing; tick() advances the
-			// fallback clock until the client-thread callback atomically installs PCM.
-			playWhenReady = true;
+			// Decoding in flight: frozen seek lives on PendingLoad; tick must not advance it.
 		} else {
 			LOGGER.warn("BeatBlock MusicPlayer: play requested but no audio clip is loaded. lastLoadError={}", lastLoadError);
 		}
 		applyOutputGain();
-		if (pendingLoad != null) {
-			pendingSeekSeconds = currentTimeSeconds;
-		}
 		playing = true;
 	}
 
 	public synchronized void pause() {
 		playWhenReady = false;
+		if (pendingLoad != null) {
+			pendingLoad = new PendingLoad(
+				pendingLoad.rawPath(),
+				pendingLoad.containmentRoot(),
+				pendingLoad.generation(),
+				pendingLoad.requestKey(),
+				pendingLoad.seekSeconds(),
+				false
+			);
+		}
 		if (audioClip != null) {
 			audioClip.stop();
 			currentTimeSeconds = clipPositionSeconds();
@@ -188,16 +210,26 @@ public class MusicPlayer implements IAudioPlayer {
 		return currentTimeSeconds;
 	}
 
-	public synchronized void setCurrentTimeSeconds(double currentTimeSeconds) {
-		pendingSeekSeconds = currentTimeSeconds;
-		if (durationSeconds > 0) {
-			this.currentTimeSeconds = Math.max(0, Math.min(currentTimeSeconds, durationSeconds));
-		} else {
-			this.currentTimeSeconds = Math.max(0, currentTimeSeconds);
-		}
-		// A pending request owns its future seek position. Do not disturb the old
-		// backend before the generation-checked callback commits the new audio.
-		if (pendingLoad != null) return;
+		public synchronized void setCurrentTimeSeconds(double currentTimeSeconds) {
+			if (durationSeconds > 0) {
+				this.currentTimeSeconds = Math.max(0, Math.min(currentTimeSeconds, durationSeconds));
+			} else {
+				this.currentTimeSeconds = Math.max(0, currentTimeSeconds);
+			}
+			pendingSeekSeconds = this.currentTimeSeconds;
+			// A pending request owns its future seek position. Update the frozen seek;
+			// do not disturb the old backend before the generation-checked callback commits.
+			if (pendingLoad != null) {
+				pendingLoad = new PendingLoad(
+					pendingLoad.rawPath(),
+					pendingLoad.containmentRoot(),
+					pendingLoad.generation(),
+					pendingLoad.requestKey(),
+					pendingSeekSeconds,
+					pendingLoad.playWhenReady() || playWhenReady
+				);
+				return;
+			}
 
 		if (audioClip != null) {
 			boolean restart = playing && audioClip.isRunning();
@@ -425,28 +457,28 @@ public class MusicPlayer implements IAudioPlayer {
 			return true;
 		}
 
-		long generation = ++loadGeneration;
-		pendingLoad = new PendingLoad(path, projectRoot, generation, key);
-		playWhenReady = playing;
-		pendingSeekSeconds = currentTimeSeconds;
-		failedRequestKey = null;
-		lastLoadError = null;
-		preparationService.submit(path, projectRoot,
-			prepared -> completeLoad(generation, key, prepared),
-			error -> failLoad(generation, key, error));
-		LOGGER.debug("BeatBlock MusicPlayer: queued audio path={} root={} generation={}",
-			path, projectRoot, generation);
-		return true;
-	}
+			long generation = ++loadGeneration;
+			playWhenReady = playing;
+			pendingSeekSeconds = currentTimeSeconds;
+			pendingLoad = new PendingLoad(path, projectRoot, generation, key, pendingSeekSeconds, playWhenReady);
+			failedRequestKey = null;
+			lastLoadError = null;
+			preparationService.submit(path, projectRoot,
+				prepared -> completeLoad(generation, key, prepared),
+				error -> failLoad(generation, key, error));
+			LOGGER.debug("BeatBlock MusicPlayer: queued audio path={} root={} generation={}",
+				path, projectRoot, generation);
+			return true;
+		}
 
-	private void completeLoad(long generation, String requestKey, PreparedAudio audio) {
-		synchronized (this) {
-			if (!isCurrentRequest(generation, requestKey)) return;
-			boolean shouldPlay = playWhenReady;
-			double seekSeconds = pendingSeekSeconds;
-			PendingLoad completed = pendingLoad;
-			pendingLoad = null;
-			playWhenReady = false;
+		private void completeLoad(long generation, String requestKey, PreparedAudio audio) {
+			synchronized (this) {
+				if (!isCurrentRequest(generation, requestKey)) return;
+				PendingLoad completed = pendingLoad;
+				boolean shouldPlay = completed != null ? completed.playWhenReady() : playWhenReady;
+				double seekSeconds = completed != null ? completed.seekSeconds() : pendingSeekSeconds;
+				pendingLoad = null;
+				playWhenReady = false;
 			try {
 				installPreparedAudio(audio);
 			} catch (Throwable error) {
@@ -546,24 +578,23 @@ public class MusicPlayer implements IAudioPlayer {
 		return lastLoadError;
 	}
 
-	public synchronized void tick(double deltaSeconds) {
-		if (audioClip != null || streamBackend.isActive() || openAlBackend.isActive()) {
-			syncClipState();
-			if (pendingLoad != null) {
-				pendingSeekSeconds = currentTimeSeconds;
+		public synchronized void tick(double deltaSeconds) {
+			if (audioClip != null || streamBackend.isActive() || openAlBackend.isActive()) {
+				syncClipState();
+				// Never clobber a pending replacement request's frozen seek with old backend time.
+				return;
 			}
-			return;
+			if (pendingLoad != null) {
+				// Replacement in flight: do not advance or overwrite frozen seek from a missing backend.
+				return;
+			}
+			if (!playing) return;
+			currentTimeSeconds = Math.max(0, currentTimeSeconds + deltaSeconds * playbackSpeed);
+			if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds) {
+				currentTimeSeconds = durationSeconds;
+				playing = false;
+			}
 		}
-		if (!playing) return;
-		currentTimeSeconds = Math.max(0, currentTimeSeconds + deltaSeconds * playbackSpeed);
-		if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds) {
-			currentTimeSeconds = durationSeconds;
-			playing = false;
-		}
-		if (pendingLoad != null) {
-			pendingSeekSeconds = currentTimeSeconds;
-		}
-	}
 
 	private void installPreparedAudio(PreparedAudio audio) throws Exception {
 		if (preparedAudioInstaller != null) {

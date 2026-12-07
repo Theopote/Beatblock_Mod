@@ -88,6 +88,16 @@ Preview（`StagePlaybackCoordinator.syncPreview`）与 Export（`VideoExportPref
 - **Restore**：进入 RESTORING/FAILED 时暂停真实设备输出（不仅跳过 `MusicPlayer.tick`）；FAILED 不自动 resume
 - **Hot reload**：compile → pause/freeze → restore → switch snapshot → reconstruct → sync audio → resume；compile/restore 失败保留旧 program
 
+## Phase 1.4.1 播放事务与时钟权威收口
+
+- **唯一时钟驱动**：`BeatBlockClientDriver` 在 REALTIME 下调用 `PlaybackSession.tick(delta)`；`PLAYING_SILENT` 用 `TimelineClock.update`，UI 不承担推进
+- **间隙不跳时**：clip 结束后 clamp 到 end 再进静音；禁止把 playhead 跳到 `next.start`
+- **异步 seek 冻结**：`MusicPlayer.PendingLoad` 持有 `seekSeconds` / `playWhenReady`；pending 期间旧 backend `tick` 不得覆盖目标
+- **Stop**：`resetPlayhead`，不再走会重新加载的普通 `seek(0)`
+- **Restore 事务**：Freeze → Restore → Reconstruct → `syncPlayhead` → `completeTransportAfterReconstruct`（只认最新 `userWantsPlaying`）
+- **Hot reload 原子提交**：`pendingFormalProgram` 直至 CONFIRMED；RESTORING 不替换 `formalProgram`；失败保留旧快照；paused 不得因 driving 自动 play
+- **正式绑定**：`bindFormalProgram(snapshot)`；已绑定空 schedule ≠ 未绑定；禁止 live metadata 回退
+
 ## 隔离与不可变
 
 - 编译后修改 live `Timeline` / StageObject / BuildLayer / 预设目录 **不会**改变已加载快照

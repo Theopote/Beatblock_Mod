@@ -257,6 +257,59 @@ class MusicPlayerTest {
 	}
 
 	@Test
+	void pendingAudioSeekIsNotOverwrittenByOldBackend() throws Exception {
+		Path first = Files.write(temp.resolve("seek-a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("seek-b.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		player.setCurrentTimeSeconds(1.0);
+		player.play();
+		player.tick(2.0);
+
+		assertTrue(player.loadAudio(second.toString()));
+		assertTrue(player.isLoading());
+		player.setCurrentTimeSeconds(7.0);
+		player.play();
+		for (int i = 0; i < 10; i++) {
+			player.tick(0.5);
+		}
+		workers.remove(0).run();
+		assertFalse(player.isLoading());
+		assertEquals(7.0, player.getCurrentTimeSeconds(), 1e-6);
+	}
+
+	@Test
+	void staleAudioCompletionCannotOverrideLatestRequest() throws Exception {
+		Path first = Files.write(temp.resolve("stale-a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("stale-b.wav"), new byte[]{2});
+		Path third = Files.write(temp.resolve("stale-c.wav"), new byte[]{3});
+		List<Runnable> workers = new ArrayList<>();
+		List<Path> installed = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> installed.add(audio.path()));
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		assertEquals(1, installed.size());
+
+		assertTrue(player.loadAudio(second.toString()));
+		Runnable staleB = workers.remove(0);
+		assertTrue(player.loadAudio(third.toString()));
+		assertEquals(1, workers.size());
+		staleB.run();
+		assertEquals(1, installed.size(), "stale B must not install over pending C");
+		workers.remove(0).run();
+		assertEquals(2, installed.size());
+		assertTrue(AudioPathPolicy.sameFile(third, installed.get(1)));
+	}
+
+	@Test
 	void sameFileAliasDoesNotTriggerDuplicateDecode() throws Exception {
 		Path audio = Files.write(temp.resolve("alias.wav"), new byte[]{1});
 		AtomicInteger decodes = new AtomicInteger();

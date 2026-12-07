@@ -666,6 +666,10 @@ public final class BeatBlockClientDriver {
 			lastTickNanos = now;
 
 			if (!freezeClock) {
+				var editor = ctx().timelineEditor();
+				if (editor != null) {
+					editor.getPlaybackSession().tick(delta);
+				}
 				var musicPlayer = ctx().musicPlayer();
 				if (musicPlayer != null) {
 					musicPlayer.tick(delta);
@@ -905,11 +909,7 @@ public final class BeatBlockClientDriver {
 			return WorldRestorePhase.FAILED;
 		}
 
-		private boolean hotReloadWasPlaying;
-
 		private void pauseTransportForHotReload() {
-			var editor = ctx().timelineEditor();
-			hotReloadWasPlaying = editor != null && editor.getPlaybackSession().isPlaying();
 			pauseRealAudioOutputDuringRestore();
 		}
 
@@ -920,10 +920,8 @@ public final class BeatBlockClientDriver {
 			if (session.phase() == PlaybackPhase.FAILED) {
 				return;
 			}
-			session.seek(timeSeconds);
-			if (hotReloadWasPlaying || driving) {
-				session.play();
-			}
+			// Honor latest userWantsPlaying only — never auto-play because driving is still true.
+			session.completeTransportAfterReconstruct(timeSeconds);
 		}
 
 	BarrierResult awaitMutationBarrier(Duration timeout) {

@@ -430,6 +430,189 @@ class PlaybackSessionTest {
 		assertEquals(3.0, editor.getClock().getCurrentTimeSeconds(), 1e-9);
 	}
 
+	// ── Phase 1.4.1 named regressions ─────────────────────────────────
+
+	@Test
+	void silentPlaybackAdvancesActualClock() {
+		session.play();
+		audio.playing = false;
+		session.syncFromAudio(audio);
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		session.tick(1.25);
+		assertEquals(1.25, clock.getCurrentTimeSeconds(), 1e-9);
+		assertTrue(session.isPlaying());
+	}
+
+	@Test
+	void silentPlaybackRunsWithoutTimelineRendering() {
+		session.play();
+		audio.playing = false;
+		session.syncFromAudio(audio);
+		session.tick(0.5);
+		session.tick(0.5);
+		assertEquals(1.0, session.currentTimeSeconds(), 1e-9);
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+	}
+
+	@Test
+	void audioGapIsTraversedWithoutTimeJump() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "a.wav", null, 0.0, 2.0, 0.0, 2.0, true, null),
+			new CompiledAudioClip("b", "b.wav", null, 5.0, 8.0, 0.0, 3.0, true, null)));
+		session.seek(1.5);
+		session.play();
+		segmented.forceLoading = false;
+		segmented.time = 2.0;
+		clock.setCurrentTimeSeconds(1.5);
+		session.syncFromAudio(segmented);
+		assertEquals(2.0, clock.getCurrentTimeSeconds(), 1e-9);
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		assertTrue(clock.getCurrentTimeSeconds() < 5.0 - 1e-6, "must not jump to next clip start");
+		session.tick(1.0);
+		assertEquals(3.0, clock.getCurrentTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void enteringAudioClipSeeksToCorrectSourceTime() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "a.wav", null, 2.0, 6.0, 1.0, 5.0, true, null)));
+		session.seek(0.0);
+		session.play();
+		session.syncFromAudio(segmented);
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		session.tick(2.0);
+		assertEquals(PlaybackPhase.PLAYING_AUDIO, session.phase());
+		assertEquals(1.0, segmented.time, 1e-9);
+		assertEquals("a.wav", segmented.lastLoadedPath);
+	}
+
+	@Test
+	void stopDoesNotCreateNewAudioLoad() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "a.wav", null, 0.0, 4.0, 0.0, 4.0, true, null)));
+		session.seek(1.0);
+		session.play();
+		int loads = segmented.loadAudioCalls.get();
+		session.stop();
+		assertEquals(PlaybackPhase.STOPPED, session.phase());
+		assertEquals(0.0, session.currentTimeSeconds(), 1e-9);
+		assertEquals(loads, segmented.loadAudioCalls.get(), "stop must not queue a new load via seek");
+		session.syncFromAudio(segmented);
+		assertEquals(loads, segmented.loadAudioCalls.get());
+	}
+
+	@Test
+	void reconstructionFreezesClockAndAudio() {
+		session.play();
+		audio.time = 4.0;
+		session.syncFromAudio(audio);
+		session.pauseRealAudioOutput();
+		assertEquals(PlaybackPhase.RECONSTRUCTING, session.phase());
+		assertFalse(audio.playing);
+		assertFalse(clock.isPlaying());
+		double frozen = clock.getCurrentTimeSeconds();
+		session.tick(1.0);
+		assertEquals(frozen, clock.getCurrentTimeSeconds(), 1e-9);
+		session.syncFromAudio(audio);
+		assertEquals(frozen, clock.getCurrentTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void restoreCompletionResumesOnlyLatestUserIntent() {
+		session.play();
+		session.pause();
+		assertFalse(session.userWantsPlaying());
+		session.pauseRealAudioOutput();
+		session.completeTransportAfterReconstruct(2.5);
+		assertEquals(2.5, clock.getCurrentTimeSeconds(), 1e-9);
+		assertEquals(PlaybackPhase.PAUSED, session.phase());
+		assertFalse(audio.playing);
+		assertFalse(clock.isPlaying());
+
+		session.play();
+		session.pauseRealAudioOutput();
+		session.completeTransportAfterReconstruct(3.0);
+		assertTrue(session.userWantsPlaying());
+		assertTrue(session.isPlaying());
+	}
+
+	@Test
+	void emptyFrozenAudioScheduleNeverFallsBackToLiveDocument() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		var live = TimelineOperations.addClip(timeline.getTrack(Timeline.TRACK_ID_AUDIO), 0.0, 4.0);
+		timeline.setMetadata("clipAudioPath_" + live.getId(), "live.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + live.getId(), true);
+		session.bindFormalProgram(formalSnapshot(20.0, List.of()));
+		assertTrue(session.isFormalBound());
+		session.seek(1.0);
+		session.play();
+		session.syncFromAudio(segmented);
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		assertFalse(segmented.lastLoadedPath.contains("live.wav"));
+		assertEquals(0, segmented.loadAudioCalls.get());
+	}
+
+	@Test
+	void frozenProgramDurationIgnoresUncommittedEdits() {
+		session.bindFormalProgram(formalSnapshot(12.0, List.of()));
+		timeline.setDurationSeconds(99.0);
+		assertEquals(12.0, session.durationSeconds(), 1e-9);
+		session.seek(50.0);
+		assertEquals(12.0, session.currentTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void silentLoopRequestsReconstructAtLoopIn() {
+		toolbar.setLoop(true);
+		toolbar.setLoopInSeconds(1.0);
+		toolbar.setLoopOutSeconds(3.0);
+		session.play();
+		audio.playing = false;
+		session.syncFromAudio(audio);
+		clock.setCurrentTimeSeconds(2.5);
+		session.tick(1.0);
+		assertEquals(1.0, clock.getCurrentTimeSeconds(), 1e-9);
+		assertTrue(session.hasPendingWorldReconstruct());
+	}
+
+	@Test
+	void performanceEndTransitionsOutOfPlayingState() {
+		clock.setDurationSeconds(2.0);
+		timeline.setDurationSeconds(2.0);
+		session.play();
+		audio.playing = false;
+		session.syncFromAudio(audio);
+		session.tick(2.5);
+		assertFalse(clock.isPlaying());
+		assertEquals(PlaybackPhase.PAUSED, session.phase());
+		assertFalse(session.userWantsPlaying());
+	}
+
+	private static CompiledTimelineSnapshot formalSnapshot(double duration, List<CompiledAudioClip> clips) {
+		return new CompiledTimelineSnapshot(
+			List.of(),
+			List.of(),
+			new CompiledCameraTrack(List.of()),
+			List.of(),
+			List.of(),
+			List.of(),
+			new CompiledAudioReference("", false, false, 0, null, clips),
+			new double[0],
+			120.0,
+			duration,
+			true,
+			0,
+			null
+		);
+	}
+
 	static class FakeMusicPlayer extends MusicPlayer {
 		boolean playing;
 		double time;

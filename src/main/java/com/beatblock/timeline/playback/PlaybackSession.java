@@ -61,7 +61,10 @@ public final class PlaybackSession {
 	/** Tick jitter tolerance only — never gates explicit Seek / Loop reconstruct. */
 	private static final double TICK_STABILITY_EPSILON = 1e-4;
 	private PlaybackPhase phase = PlaybackPhase.STOPPED;
+	/** When true, formal snapshot is bound (empty schedule ≠ unbound preview). */
+	private boolean formalBound;
 	private @Nullable List<CompiledAudioClip> formalAudioSchedule;
+	private double formalDurationSeconds = -1.0;
 	private boolean userWantsPlaying;
 	private @Nullable String desiredClipId;
 	private @Nullable String desiredPath;
@@ -113,14 +116,48 @@ public final class PlaybackSession {
 	}
 
 	/**
-	 * Bind formal compiled audio schedule while driving. Null clears to live-timeline preview path.
+	 * Bind a full formal compiled program. {@code null} unbinds (editor preview may use live Timeline).
+	 * Bound empty audio schedule stays bound — never falls back to live metadata.
+	 */
+	public void bindFormalProgram(@Nullable CompiledTimelineSnapshot snapshot) {
+		if (snapshot == null) {
+			clearFormalProgram();
+			return;
+		}
+		formalBound = true;
+		formalDurationSeconds = Math.max(0.0, snapshot.durationSeconds());
+		if (formalDurationSeconds > 0) {
+			clock.setDurationSeconds(formalDurationSeconds);
+		}
+		List<CompiledAudioClip> clips = snapshot.audio() != null ? snapshot.audio().clips() : List.of();
+		formalAudioSchedule = List.copyOf(clips);
+	}
+
+	/**
+	 * Bind formal audio schedule only. Empty list is a bound empty schedule (not unbound).
+	 * Prefer {@link #bindFormalProgram} for production formal driving.
 	 */
 	public void bindFormalAudioSchedule(@Nullable List<CompiledAudioClip> clips) {
-		formalAudioSchedule = clips != null && !clips.isEmpty() ? List.copyOf(clips) : null;
+		formalBound = true;
+		formalAudioSchedule = clips != null ? List.copyOf(clips) : List.of();
 	}
 
 	public void clearFormalAudioSchedule() {
+		clearFormalProgram();
+	}
+
+	public void clearFormalProgram() {
+		formalBound = false;
 		formalAudioSchedule = null;
+		formalDurationSeconds = -1.0;
+	}
+
+	public boolean isFormalBound() {
+		return formalBound;
+	}
+
+	public boolean userWantsPlaying() {
+		return userWantsPlaying;
 	}
 
 	/**
@@ -153,6 +190,9 @@ public final class PlaybackSession {
 	}
 
 	public double durationSeconds() {
+		if (formalBound && formalDurationSeconds >= 0.0) {
+			return formalDurationSeconds > 0 ? formalDurationSeconds : Math.max(clock.getDurationSeconds(), 0.0);
+		}
 		double d = timeline.getDurationSeconds();
 		if (d > 0) return d;
 		if (musicPlayer != null && musicPlayer.getDurationSeconds() > 0) {
@@ -162,32 +202,139 @@ public final class PlaybackSession {
 		return cd > 0 ? cd : 60.0;
 	}
 
+	/**
+	 * Production clock drive from {@code BeatBlockClientDriver}. UI must not be required to advance time.
+	 */
+	public void tick(double deltaSeconds) {
+		if (!Double.isFinite(deltaSeconds) || deltaSeconds < 0) return;
+		if (!userWantsPlaying) return;
+		if (phase == PlaybackPhase.STOPPED
+			|| phase == PlaybackPhase.FAILED
+			|| phase == PlaybackPhase.PAUSED
+			|| phase == PlaybackPhase.RECONSTRUCTING) {
+			return;
+		}
+		if (phase == PlaybackPhase.PREPARING) {
+			if (musicPlayer != null && musicPlayer.isLoading()) {
+				return;
+			}
+			leavePreparingIntoPlayback();
+			return;
+		}
+		if (phase == PlaybackPhase.PLAYING_SILENT) {
+			boolean loop = toolbarState != null && toolbarState.isLoop();
+			clock.update(deltaSeconds, false);
+			double t = clock.getCurrentTimeSeconds();
+			if (applyToolbarLoopAt(t)) {
+				return;
+			}
+			if (!clock.isPlaying()) {
+				userWantsPlaying = false;
+				phase = PlaybackPhase.PAUSED;
+				return;
+			}
+			if (resolveVoicedAt(t) != null) {
+				enterVoicedAt(t);
+			} else if (loop) {
+				// loop handled above
+			}
+			return;
+		}
+		if (phase == PlaybackPhase.PLAYING_AUDIO) {
+			syncFromAudio(activeAudio());
+		}
+	}
+
+	/** Explicit user/API/Loop Seek — always requests world reconstruct. */
 	public void seek(double timeSeconds) {
 		failedAudioRequest = null;
 		double t = clampTime(timeSeconds);
 		phase = PlaybackPhase.RECONSTRUCTING;
 		clock.seek(t);
-		// Explicit Seek always reconstructs — even tiny deltas may cross BUILD boundaries (BB-133).
 		requestWorldReconstruct();
+		alignAudioAt(t);
+		resolvePhaseAfterSeek(t);
+		notifyCameraTick();
+	}
+
+	/**
+	 * Internal playhead sync (hot-reload / reconstruct complete) — does not latch reconstruct.
+	 */
+	public void syncPlayhead(double timeSeconds) {
+		failedAudioRequest = null;
+		double t = clampTime(timeSeconds);
+		clock.seek(t);
+		alignAudioAt(t);
+		resolvePhaseAfterSeek(t);
+		notifyCameraTick();
+	}
+
+	/** Stop/reset without reloading audio or requesting reconstruct. */
+	public void resetPlayhead(double timeSeconds) {
+		double t = clampTime(timeSeconds);
+		clock.seek(t);
 		IAudioPlayer audio = activeAudio();
-		if (audio == null) {
-			phase = userWantsPlaying ? PlaybackPhase.PLAYING_SILENT : PlaybackPhase.PAUSED;
-			notifyCameraTick();
-			return;
+		if (audio != null) {
+			audio.setCurrentTimeSeconds(t);
 		}
+		desiredClipId = null;
+		desiredPath = null;
+		notifyCameraTick();
+	}
+
+	/** After restore CONFIRMED + reconstruct: align audio then honor latest play intent. */
+	public void completeTransportAfterReconstruct(double targetTime) {
+		syncPlayhead(targetTime);
+		if (userWantsPlaying) {
+			play();
+		} else {
+			clock.pause();
+			phase = PlaybackPhase.PAUSED;
+			IAudioPlayer audio = activeAudio();
+			if (audio != null && audio.isPlaying()) {
+				audio.pause();
+			}
+		}
+	}
+
+	private void alignAudioAt(double t) {
+		IAudioPlayer audio = activeAudio();
+		if (audio == null) return;
 		applyAudioSeek(audio, t);
-		// 分轨时仍同步全曲混音进度，便于切换
 		if (musicPlayer != null && audio != musicPlayer) {
 			musicPlayer.setCurrentTimeSeconds(t);
 		}
+	}
+
+	private void resolvePhaseAfterSeek(double t) {
 		if (userWantsPlaying) {
-			phase = resolveActiveCompiledClip(t) != null || resolveActiveLiveClip(t) != null
+			phase = resolveVoicedAt(t) != null
 				? PlaybackPhase.PLAYING_AUDIO
 				: PlaybackPhase.PLAYING_SILENT;
+			if (phase == PlaybackPhase.PLAYING_SILENT && !clock.isPlaying()) {
+				clock.play();
+			}
 		} else {
 			phase = PlaybackPhase.PAUSED;
 		}
-		notifyCameraTick();
+	}
+
+	private @Nullable Object resolveVoicedAt(double t) {
+		CompiledAudioClip frozen = resolveActiveCompiledClip(t);
+		if (frozen != null) return frozen;
+		return resolveActiveLiveClip(t);
+	}
+
+	private void enterVoicedAt(double t) {
+		phase = PlaybackPhase.PLAYING_AUDIO;
+		IAudioPlayer audio = activeAudio();
+		if (audio != null) {
+			applyAudioSeek(audio, t);
+			if (userWantsPlaying) {
+				audio.setPlaybackSpeed(clock.getPlaybackSpeed());
+				audio.play();
+			}
+		}
 	}
 
 	/** Loop wrap 或显式 seek 后，下一帧正式播放应重建舞台世界态。 */
@@ -227,13 +374,43 @@ public final class PlaybackSession {
 				audio.setPlaybackSpeed(clock.getPlaybackSpeed());
 				audio.play();
 			}
-			phase = (voiced != null || live != null || audio != null)
-				? PlaybackPhase.PLAYING_AUDIO
-				: PlaybackPhase.PLAYING_SILENT;
+			boolean waitingOnLoad = musicPlayer != null
+				&& musicPlayer.isLoading()
+				&& (voiced != null || live != null);
+			if (waitingOnLoad) {
+				phase = PlaybackPhase.PREPARING;
+			} else {
+				phase = (voiced != null || live != null || audio != null)
+					? PlaybackPhase.PLAYING_AUDIO
+					: PlaybackPhase.PLAYING_SILENT;
+			}
 		}
 		clock.play();
 		if (!driveControl.isDriving()) {
 			driveControl.startDriving();
+		}
+	}
+
+	private void leavePreparingIntoPlayback() {
+		double t = clock.getCurrentTimeSeconds();
+		Object voiced = resolveVoicedAt(t);
+		if (voiced != null) {
+			enterVoicedAt(t);
+			return;
+		}
+		if (hasSegmentedClipAudio()) {
+			phase = PlaybackPhase.PLAYING_SILENT;
+			if (!clock.isPlaying()) clock.play();
+			return;
+		}
+		IAudioPlayer audio = activeAudio();
+		if (audio != null) {
+			phase = PlaybackPhase.PLAYING_AUDIO;
+			if (!clock.isPlaying()) clock.play();
+			syncFromAudio(audio);
+		} else {
+			phase = PlaybackPhase.PLAYING_SILENT;
+			if (!clock.isPlaying()) clock.play();
 		}
 	}
 
@@ -248,11 +425,12 @@ public final class PlaybackSession {
 		phase = PlaybackPhase.PAUSED;
 	}
 
-	/** Pause real device output during world restore without clearing user intent. */
+	/** Pause real device output + logic clock during world restore without clearing user intent. */
 	public void pauseRealAudioOutput() {
 		if (phase != PlaybackPhase.FAILED) {
 			phase = PlaybackPhase.RECONSTRUCTING;
 		}
+		clock.pause();
 		IAudioPlayer audio = activeAudio();
 		if (audio != null && audio.isPlaying()) {
 			audio.pause();
@@ -274,7 +452,9 @@ public final class PlaybackSession {
 		userWantsPlaying = false;
 		desiredClipId = null;
 		desiredPath = null;
+		desiredContainmentRoot = null;
 		audioDesireGeneration++;
+		pendingWorldReconstruct = false;
 		IAudioPlayer audio = activeAudio();
 		if (audio != null) {
 			audio.stop();
@@ -284,8 +464,7 @@ public final class PlaybackSession {
 		}
 		clock.pause();
 		driveControl.stopDriving();
-		phase = PlaybackPhase.STOPPED;
-		seek(0);
+		resetPlayhead(0);
 		phase = PlaybackPhase.STOPPED;
 	}
 
@@ -317,7 +496,10 @@ public final class PlaybackSession {
 	 * @param preferredAudio 面板传入的活跃播放器（可与 supplier 一致）；null 则用 supplier
 	 */
 	public void syncFromAudio(@Nullable IAudioPlayer preferredAudio) {
-		if (phase == PlaybackPhase.FAILED || phase == PlaybackPhase.STOPPED) {
+		if (phase == PlaybackPhase.FAILED
+			|| phase == PlaybackPhase.STOPPED
+			|| phase == PlaybackPhase.RECONSTRUCTING
+			|| phase == PlaybackPhase.PREPARING) {
 			return;
 		}
 		IAudioPlayer playback = preferredAudio != null ? preferredAudio : activeAudio();
@@ -350,19 +532,47 @@ public final class PlaybackSession {
 	}
 
 	private boolean applyToolbarLoopIfNeeded(IAudioPlayer playback, double globalTime) {
+		if (!shouldLoopWrap(globalTime)) {
+			return false;
+		}
+		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
+		clock.seek(loopIn);
+		applyAudioSeek(playback, loopIn);
+		requestWorldReconstruct();
+		return true;
+	}
+
+	private boolean applyToolbarLoopAt(double globalTime) {
+		if (!shouldLoopWrap(globalTime)) {
+			return false;
+		}
+		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
+		clock.seek(loopIn);
+		IAudioPlayer playback = activeAudio();
+		if (playback != null) {
+			applyAudioSeek(playback, loopIn);
+		}
+		requestWorldReconstruct();
+		phase = resolveVoicedAt(loopIn) != null
+			? PlaybackPhase.PLAYING_AUDIO
+			: PlaybackPhase.PLAYING_SILENT;
+		if (phase == PlaybackPhase.PLAYING_SILENT) {
+			clock.play();
+		}
+		return true;
+	}
+
+	private boolean shouldLoopWrap(double globalTime) {
 		if (toolbarState == null || !toolbarState.isLoop()) {
 			return false;
 		}
-		double duration = timeline.getDurationSeconds();
+		double duration = durationSeconds();
 		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
 		double loopOut = toolbarState.hasLoopRange() ? toolbarState.getLoopOutSeconds() : duration;
 		if (loopOut <= loopIn) loopOut = duration;
 		if (loopOut <= 0 || (globalTime >= loopIn && globalTime < loopOut)) {
 			return false;
 		}
-		clock.seek(loopIn);
-		applyAudioSeek(playback, loopIn);
-		requestWorldReconstruct();
 		return true;
 	}
 
@@ -417,6 +627,12 @@ public final class PlaybackSession {
 			timeline.setMetadata("activeAudioClipId", frozen.clipId());
 			return;
 		}
+		if (formalBound) {
+			timeline.setMetadata("activeAudioClipId", null);
+			desiredClipId = null;
+			if (audio.isPlaying()) audio.pause();
+			return;
+		}
 
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null || audioTrack.getClips().isEmpty()) {
@@ -463,7 +679,7 @@ public final class PlaybackSession {
 
 		double clockTime = clock.getCurrentTimeSeconds();
 		CompiledAudioClip frozen = resolveActiveCompiledClip(clockTime);
-		if (formalAudioSchedule != null) {
+		if (formalBound) {
 			if (frozen == null) {
 				if (musicPlayer.isPlaying()) {
 					musicPlayer.pause();
@@ -502,14 +718,16 @@ public final class PlaybackSession {
 		boolean desireShifted = desireChanged(activeClip.getId(), targetPath, root);
 		updateDesire(activeClip.getId(), targetPath, root, explicitImport, -1);
 		// Always re-enter requestLoad when desire changed so A→B→A cancels stale B (BB-131).
-		if (desireShifted || !musicPlayer.isAudioReadyOrPending(targetPath, root)) {
-			if (!requestMusic(targetPath, explicitImport)) return true;
-			if (musicPlayer.isLoading() || !musicPlayer.isAudioReadyOrPending(targetPath, root)) {
+			if (desireShifted || !musicPlayer.isAudioReadyOrPending(targetPath, root)) {
+				if (!requestMusic(targetPath, explicitImport)) return true;
+				if (musicPlayer.isLoading() || !musicPlayer.isAudioReadyOrPending(targetPath, root)) {
+					if (userWantsPlaying) phase = PlaybackPhase.PREPARING;
+					return true;
+				}
+			} else if (musicPlayer.isLoading()) {
+				if (userWantsPlaying) phase = PlaybackPhase.PREPARING;
 				return true;
 			}
-		} else if (musicPlayer.isLoading()) {
-			return true;
-		}
 
 		Clip next = nextClipAtOrAfter(audioTrack, activeClip.getEndTimeSeconds());
 		if (next != null) {
@@ -526,20 +744,31 @@ public final class PlaybackSession {
 		if (applyToolbarLoopIfNeeded(musicPlayer, globalTime)) {
 			return true;
 		}
-		if (globalTime >= activeClip.getEndTimeSeconds() && next != null) {
-			Object nextPathObj = timeline.getMetadata("clipAudioPath_" + next.getId());
-			if (nextPathObj != null) {
-				String nextPath = nextPathObj.toString();
-				boolean nextExplicit = isExplicitClipImport(next.getId());
-				boolean wasPlaying = musicPlayer.isPlaying() || userWantsPlaying;
-				if (requestMusic(nextPath, nextExplicit)) {
-					double nextSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
-						.getSourceStartSeconds(timeline, next.getId());
-					musicPlayer.setCurrentTimeSeconds(nextSourceStart);
-					if (wasPlaying && userWantsPlaying) musicPlayer.play();
-					globalTime = next.getStartTimeSeconds();
-					desiredClipId = next.getId();
+		if (globalTime >= activeClip.getEndTimeSeconds()) {
+			if (next != null
+				&& next.getStartTimeSeconds() <= activeClip.getEndTimeSeconds() + TICK_STABILITY_EPSILON) {
+				Object nextPathObj = timeline.getMetadata("clipAudioPath_" + next.getId());
+				if (nextPathObj != null) {
+					String nextPath = nextPathObj.toString();
+					boolean nextExplicit = isExplicitClipImport(next.getId());
+					boolean wasPlaying = musicPlayer.isPlaying() || userWantsPlaying;
+					if (requestMusic(nextPath, nextExplicit)) {
+						double nextSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+							.getSourceStartSeconds(timeline, next.getId());
+						musicPlayer.setCurrentTimeSeconds(nextSourceStart);
+						if (wasPlaying && userWantsPlaying) musicPlayer.play();
+						globalTime = next.getStartTimeSeconds();
+						desiredClipId = next.getId();
+					}
 				}
+			} else {
+				if (musicPlayer.isPlaying()) musicPlayer.pause();
+				clock.setCurrentTimeSeconds(activeClip.getEndTimeSeconds());
+				if (userWantsPlaying) {
+					phase = PlaybackPhase.PLAYING_SILENT;
+					if (!clock.isPlaying()) clock.play();
+				}
+				return true;
 			}
 		}
 		clock.setCurrentTimeSeconds(globalTime);
@@ -554,15 +783,17 @@ public final class PlaybackSession {
 		boolean desireShifted = desireChanged(activeClip.clipId(), activeClip.path(), root);
 		updateDesire(activeClip.clipId(), activeClip.path(), root, activeClip.explicitImport(), -1);
 		// Desire change always re-enters requestLoad (A→B→A). Same-asset adjacent clips reuse backend.
-		if (desireShifted || !player.isAudioReadyOrPending(activeClip.path(), root)) {
-			if (!requestFrozenMusic(activeClip)) return true;
-			if (player.isLoading() || !player.isAudioReadyOrPending(activeClip.path(), root)) {
+			if (desireShifted || !player.isAudioReadyOrPending(activeClip.path(), root)) {
+				if (!requestFrozenMusic(activeClip)) return true;
+				if (player.isLoading() || !player.isAudioReadyOrPending(activeClip.path(), root)) {
+					if (userWantsPlaying) phase = PlaybackPhase.PREPARING;
+					return true;
+				}
+				// Ready immediately (same asset): fall through and seek source time.
+			} else if (player.isLoading()) {
+				if (userWantsPlaying) phase = PlaybackPhase.PREPARING;
 				return true;
 			}
-			// Ready immediately (same asset): fall through and seek source time.
-		} else if (player.isLoading()) {
-			return true;
-		}
 
 		CompiledAudioClip next = nextCompiledClipAtOrAfter(activeClip.timelineEndSeconds());
 		if (next != null) {
@@ -574,22 +805,26 @@ public final class PlaybackSession {
 		if (applyToolbarLoopIfNeeded(player, globalTime)) {
 			return true;
 		}
-		if (globalTime >= activeClip.timelineEndSeconds() && next != null) {
-			boolean wasPlaying = player.isPlaying() || userWantsPlaying;
-			if (requestFrozenMusic(next)) {
-				player.setCurrentTimeSeconds(next.sourceStartSeconds());
-				if (wasPlaying && userWantsPlaying) player.play();
-				globalTime = next.timelineStartSeconds();
-				desiredClipId = next.clipId();
+		if (globalTime >= activeClip.timelineEndSeconds()) {
+			if (next != null
+				&& next.timelineStartSeconds() <= activeClip.timelineEndSeconds() + TICK_STABILITY_EPSILON) {
+				boolean wasPlaying = player.isPlaying() || userWantsPlaying;
+				if (requestFrozenMusic(next)) {
+					player.setCurrentTimeSeconds(next.sourceStartSeconds());
+					if (wasPlaying && userWantsPlaying) player.play();
+					globalTime = next.timelineStartSeconds();
+					desiredClipId = next.clipId();
+				}
+			} else {
+				// Gap or tail: never jump to next.start — enter silent and let tick advance.
+				if (player.isPlaying()) player.pause();
+				clock.setCurrentTimeSeconds(activeClip.timelineEndSeconds());
+				if (userWantsPlaying) {
+					phase = PlaybackPhase.PLAYING_SILENT;
+					if (!clock.isPlaying()) clock.play();
+				}
+				return true;
 			}
-		} else if (globalTime >= activeClip.timelineEndSeconds()) {
-			if (player.isPlaying()) player.pause();
-			if (userWantsPlaying) {
-				phase = PlaybackPhase.PLAYING_SILENT;
-				if (!clock.isPlaying()) clock.play();
-			}
-			clock.setCurrentTimeSeconds(Math.max(clockTime, activeClip.timelineEndSeconds()));
-			return true;
 		}
 		clock.setCurrentTimeSeconds(globalTime);
 		phase = PlaybackPhase.PLAYING_AUDIO;
@@ -642,7 +877,7 @@ public final class PlaybackSession {
 	}
 
 	private @Nullable CompiledAudioClip resolveActiveCompiledClip(double timelineTime) {
-		if (formalAudioSchedule == null) return null;
+		if (!formalBound || formalAudioSchedule == null) return null;
 		CompiledAudioClip match = null;
 		for (CompiledAudioClip c : formalAudioSchedule) {
 			if (c == null) continue;
@@ -654,7 +889,7 @@ public final class PlaybackSession {
 	}
 
 	private @Nullable CompiledAudioClip nextCompiledClipAtOrAfter(double timeSeconds) {
-		if (formalAudioSchedule == null) return null;
+		if (!formalBound || formalAudioSchedule == null) return null;
 		CompiledAudioClip next = null;
 		for (CompiledAudioClip clip : formalAudioSchedule) {
 			if (clip != null && clip.timelineStartSeconds() >= timeSeconds) {
@@ -667,6 +902,7 @@ public final class PlaybackSession {
 	}
 
 	private @Nullable Clip resolveActiveLiveClip(double timelineTime) {
+		if (formalBound) return null;
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null) return null;
 		return resolveActiveAudioClip(audioTrack, timelineTime);
@@ -685,8 +921,9 @@ public final class PlaybackSession {
 	}
 
 	private boolean hasSegmentedClipAudio() {
-		if (formalAudioSchedule != null && !formalAudioSchedule.isEmpty()) {
-			return true;
+		if (formalBound) {
+			// Bound empty schedule still owns audio mapping — never fall back to live clips.
+			return formalAudioSchedule != null;
 		}
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null) return false;
@@ -722,6 +959,14 @@ public final class PlaybackSession {
 
 	private void ensureMusicBound() {
 		if (musicPlayer == null) return;
+		if (formalBound) {
+			// Formal sessions never re-bind from live Timeline audio metadata.
+			if (musicPlayer.getDurationSeconds() <= 0) {
+				double d = durationSeconds();
+				if (d > 0) musicPlayer.setDurationSeconds(d);
+			}
+			return;
+		}
 		Object audioPath = timeline.getMetadata("audioPath");
 		if (audioPath instanceof String path && !path.isBlank()) {
 			requestMusic(path, isExplicitMainImport());

@@ -150,6 +150,89 @@ class StagePlaybackCoordinatorTest {
 	}
 
 	@Test
+	void asyncHotReloadFailurePreservesPreviousProgram() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		CompiledTimelineSnapshot previous = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.RESTORING);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		HotReloadHost host = new HotReloadHost(timeline, engine, phase, clearCalls, resumeCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(previous);
+		coordinator.formalEngine().load(previous);
+
+		timeline.setDurationSeconds(14.0);
+		assertTrue(coordinator.hotReloadFormal(2.0));
+		assertEquals(previous, coordinator.formalProgram(), "formalProgram stays previous while RESTORING");
+
+		phase.set(WorldRestorePhase.FAILED);
+		coordinator.sync(2.0, false);
+		assertEquals(previous, coordinator.formalProgram());
+		assertEquals(0, resumeCalls.get(), "FAILED async hot-reload must not resume transport");
+	}
+
+	@Test
+	void asyncHotReloadSuccessCommitsExactlyOnce() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		CompiledTimelineSnapshot previous = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.RESTORING);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		HotReloadHost host = new HotReloadHost(timeline, engine, phase, clearCalls, resumeCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(previous);
+		coordinator.formalEngine().load(previous);
+
+		timeline.setDurationSeconds(16.0);
+		assertTrue(coordinator.hotReloadFormal(3.0));
+		assertEquals(previous, coordinator.formalProgram());
+
+		phase.set(WorldRestorePhase.CONFIRMED);
+		coordinator.sync(3.0, false);
+		CompiledTimelineSnapshot committed = coordinator.formalProgram();
+		assertTrue(committed != previous);
+		assertEquals(16.0, committed.durationSeconds(), 1e-9);
+		assertEquals(1, resumeCalls.get());
+
+		coordinator.sync(3.5, false);
+		assertEquals(committed, coordinator.formalProgram());
+		assertEquals(1, resumeCalls.get(), "resume must fire exactly once after commit");
+	}
+
+	@Test
+	void pausedHotReloadRemainsPaused() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		editor.getPlaybackSession().play();
+		editor.getPlaybackSession().pause();
+		assertFalse(editor.getPlaybackSession().userWantsPlaying());
+		CompiledTimelineSnapshot previous = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		TransportHotReloadHost host = new TransportHotReloadHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(previous);
+		coordinator.formalEngine().load(previous);
+
+		timeline.setDurationSeconds(11.0);
+		assertTrue(coordinator.hotReloadFormal(1.5));
+		assertEquals(1, resumeCalls.get());
+		assertFalse(editor.getPlaybackSession().userWantsPlaying());
+		assertFalse(editor.getPlaybackSession().isPlaying());
+		assertEquals(
+			com.beatblock.timeline.playback.PlaybackPhase.PAUSED,
+			editor.getPlaybackSession().phase());
+	}
+
+	@Test
 	void audioGapDoesNotSkipStageEvents() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(20.0);
@@ -252,16 +335,62 @@ class StagePlaybackCoordinatorTest {
 	}
 
 	private static final class HotReloadHost extends GatedHost {
+		private final AtomicInteger resumeCalls;
+
 		private HotReloadHost(
 			Timeline timeline,
 			BlockAnimationEngine engine,
 			AtomicReference<WorldRestorePhase> phase,
 			AtomicInteger clearCalls
 		) {
+			this(timeline, engine, phase, clearCalls, new AtomicInteger());
+		}
+
+		private HotReloadHost(
+			Timeline timeline,
+			BlockAnimationEngine engine,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls,
+			AtomicInteger resumeCalls
+		) {
 			super(BeatBlockContext.builder()
 				.timeline(timeline)
 				.blockAnimationEngine(engine)
 				.build(), phase, clearCalls);
+			this.resumeCalls = resumeCalls;
+		}
+
+		@Override
+		public void resumeTransportAfterHotReload(double timeSeconds) {
+			resumeCalls.incrementAndGet();
+		}
+	}
+
+	private static final class TransportHotReloadHost extends GatedHost {
+		private final com.beatblock.timeline.TimelineEditor editor;
+		private final AtomicInteger resumeCalls;
+
+		private TransportHotReloadHost(
+			Timeline timeline,
+			BlockAnimationEngine engine,
+			com.beatblock.timeline.TimelineEditor editor,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls,
+			AtomicInteger resumeCalls
+		) {
+			super(BeatBlockContext.builder()
+				.timeline(timeline)
+				.blockAnimationEngine(engine)
+				.timelineEditor(editor)
+				.build(), phase, clearCalls);
+			this.editor = editor;
+			this.resumeCalls = resumeCalls;
+		}
+
+		@Override
+		public void resumeTransportAfterHotReload(double timeSeconds) {
+			resumeCalls.incrementAndGet();
+			editor.getPlaybackSession().completeTransportAfterReconstruct(timeSeconds);
 		}
 	}
 

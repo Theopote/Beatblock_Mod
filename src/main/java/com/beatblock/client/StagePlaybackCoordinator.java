@@ -83,6 +83,9 @@ public final class StagePlaybackCoordinator {
 		private final PlaybackEngine previewEngine = new PlaybackEngine();
 		private final Map<String, String> appliedFormalStageLabels = new LinkedHashMap<>();
 		private @Nullable CompiledTimelineSnapshot formalProgram;
+		/** Awaiting restore CONFIRMED before replacing {@link #formalProgram}. */
+		private @Nullable CompiledTimelineSnapshot pendingFormalProgram;
+		private volatile boolean pendingHotReloadResume;
 		private @Nullable CompiledTimelineSnapshot previewProgram;
 		private volatile double lastStageEventTime;
 		private volatile int lastStageEventsGeneration = -1;
@@ -105,7 +108,9 @@ public final class StagePlaybackCoordinator {
 
 		public void setFormalProgram(@Nullable CompiledTimelineSnapshot snapshot) {
 			formalProgram = snapshot;
-			bindFormalAudioSchedule(snapshot);
+			pendingFormalProgram = null;
+			pendingHotReloadResume = false;
+			bindFormalProgram(snapshot);
 		}
 
 	public double lastStageEventTime() {
@@ -135,8 +140,10 @@ public final class StagePlaybackCoordinator {
 				host.ctx().buildLayerManager(),
 				resolved
 			).snapshot();
+			pendingFormalProgram = null;
+			pendingHotReloadResume = false;
 			formalEngine.load(formalProgram);
-			bindFormalAudioSchedule(formalProgram);
+			bindFormalProgram(formalProgram);
 		}
 
 	public CompilePolicy consumeStartDrivingPolicy() {
@@ -147,8 +154,10 @@ public final class StagePlaybackCoordinator {
 		public void resetFormal() {
 			formalEngine.reset();
 			formalProgram = null;
+			pendingFormalProgram = null;
+			pendingHotReloadResume = false;
 			appliedFormalStageLabels.clear();
-			bindFormalAudioSchedule(null);
+			bindFormalProgram(null);
 		}
 
 		/**
@@ -186,49 +195,66 @@ public final class StagePlaybackCoordinator {
 			if (restorePhase == WorldRestorePhase.FAILED) {
 				BeatBlock.LOGGER.warn(
 					"Timeline hot-reload restore failed; keeping previous compiled playback");
+				pendingFormalProgram = null;
+				pendingHotReloadResume = false;
 				formalProgram = previous;
 				if (previous != null) {
 					formalEngine.load(previous);
-					bindFormalAudioSchedule(previous);
+					bindFormalProgram(previous);
 				}
 				return false;
 			}
 			if (restorePhase == WorldRestorePhase.RESTORING) {
-				// Latch switch after restore confirms via pending reconstruct.
+				// Do not replace formalProgram until CONFIRMED — latest pending wins.
+				pendingFormalProgram = next;
 				pendingReconstructTimeSeconds = currentTime;
-				formalProgram = next;
-				formalEngine.load(formalProgram);
-				bindFormalAudioSchedule(formalProgram);
+				pendingHotReloadResume = true;
 				return true;
 			}
 
+			pendingFormalProgram = null;
+			pendingHotReloadResume = false;
 			formalProgram = next;
 			formalEngine.load(formalProgram);
-			bindFormalAudioSchedule(formalProgram);
+			bindFormalProgram(formalProgram);
 			performFormalReconstruct(Math.max(0, currentTime));
 			host.resumeTransportAfterHotReload(currentTime);
 			return true;
 		}
 
-		private void bindFormalAudioSchedule(@Nullable CompiledTimelineSnapshot snapshot) {
+		private void commitPendingFormalIfReady() {
+			if (pendingFormalProgram == null) return;
+			formalProgram = pendingFormalProgram;
+			pendingFormalProgram = null;
+			formalEngine.load(formalProgram);
+			bindFormalProgram(formalProgram);
+		}
+
+		private void bindFormalProgram(@Nullable CompiledTimelineSnapshot snapshot) {
 			var editor = host.ctx() != null ? host.ctx().timelineEditor() : null;
 			if (editor == null) return;
-			var session = editor.getPlaybackSession();
-			if (snapshot == null || snapshot.audio() == null) {
-				session.clearFormalAudioSchedule();
-				return;
-			}
-			session.bindFormalAudioSchedule(snapshot.audio().clips());
+			editor.getPlaybackSession().bindFormalProgram(snapshot);
 		}
 
 	public void reconstructFormalAt(double currentTime) {
 		pendingReconstructTimeSeconds = Math.max(0, currentTime);
 		WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
 		if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
+			if (restorePhase == WorldRestorePhase.FAILED) {
+				pendingFormalProgram = null;
+				pendingHotReloadResume = false;
+			}
 			return;
 		}
-		performFormalReconstruct(pendingReconstructTimeSeconds);
+		boolean resumeHotReload = pendingHotReloadResume;
+		commitPendingFormalIfReady();
+		double target = pendingReconstructTimeSeconds != null ? pendingReconstructTimeSeconds : currentTime;
 		pendingReconstructTimeSeconds = null;
+		performFormalReconstruct(target);
+		if (resumeHotReload) {
+			pendingHotReloadResume = false;
+			host.resumeTransportAfterHotReload(target);
+		}
 	}
 
 	private void performFormalReconstruct(double currentTime) {
@@ -331,9 +357,11 @@ public final class StagePlaybackCoordinator {
 			// Latch latest reconstruct target; do not clear while RESTORING.
 			pendingReconstructTimeSeconds = currentTime;
 		}
-		if (rewinding || pendingReconstructTimeSeconds != null) {
+		if (rewinding || pendingReconstructTimeSeconds != null || pendingFormalProgram != null) {
 			WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
 			if (restorePhase == WorldRestorePhase.FAILED) {
+				pendingFormalProgram = null;
+				pendingHotReloadResume = false;
 				// Keep latch; next Seek / reconstructFormalAt can clear FAILED via retry path.
 				return;
 			}
@@ -344,23 +372,29 @@ public final class StagePlaybackCoordinator {
 				? pendingReconstructTimeSeconds
 				: currentTime;
 			pendingReconstructTimeSeconds = null;
-				CompiledTimelineSnapshot playback = formalProgram;
-				if (playback == null) {
-					playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
-					formalProgram = playback;
-					formalEngine.load(playback);
-					bindFormalAudioSchedule(playback);
-				}
-				performFormalReconstruct(target);
-				return;
-			}
+			boolean resumeHotReload = pendingHotReloadResume;
+			commitPendingFormalIfReady();
 			CompiledTimelineSnapshot playback = formalProgram;
 			if (playback == null) {
 				playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
 				formalProgram = playback;
 				formalEngine.load(playback);
-				bindFormalAudioSchedule(playback);
+				bindFormalProgram(playback);
 			}
+			performFormalReconstruct(target);
+			if (resumeHotReload) {
+				pendingHotReloadResume = false;
+				host.resumeTransportAfterHotReload(target);
+			}
+			return;
+		}
+		CompiledTimelineSnapshot playback = formalProgram;
+		if (playback == null) {
+			playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
+			formalProgram = playback;
+			formalEngine.load(playback);
+			bindFormalProgram(playback);
+		}
 		double[] referenceBeats = playback.referenceBeatTimesSeconds();
 		double bpm = playback.bpm();
 		PlaybackEngine.StageEventHandler stageHandler =
