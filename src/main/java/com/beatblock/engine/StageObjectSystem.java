@@ -10,9 +10,13 @@ import java.util.*;
 public final class StageObjectSystem {
 
 	private final Map<String, RuntimeStageObject> objects = new LinkedHashMap<>();
+	private final java.util.concurrent.atomic.AtomicLong contentRevision = new java.util.concurrent.atomic.AtomicLong();
 
 	public void register(RuntimeStageObject stageObject) {
-		if (stageObject != null) objects.put(stageObject.getId(), stageObject);
+		if (stageObject != null) {
+			objects.put(stageObject.getId(), stageObject);
+			bumpContentRevision();
+		}
 	}
 
 	public RuntimeStageObject get(String id) {
@@ -24,7 +28,9 @@ public final class StageObjectSystem {
 	}
 
 	public boolean remove(String id) {
-		return objects.remove(id) != null;
+		boolean removed = objects.remove(id) != null;
+		if (removed) bumpContentRevision();
+		return removed;
 	}
 
 	public int size() {
@@ -32,7 +38,19 @@ public final class StageObjectSystem {
 	}
 
 	public void clear() {
-		objects.clear();
+		if (!objects.isEmpty()) {
+			objects.clear();
+			bumpContentRevision();
+		}
+	}
+
+	/** Monotone revision for compile dependency freshness (not a content hash). */
+	public long getContentRevision() {
+		return contentRevision.get();
+	}
+
+	public void bumpContentRevision() {
+		contentRevision.incrementAndGet();
 	}
 
 	/** 从方块列表快速创建一个临时 RuntimeStageObject（中心自动计算） */

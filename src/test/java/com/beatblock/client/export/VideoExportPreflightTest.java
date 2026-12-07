@@ -146,6 +146,66 @@ class VideoExportPreflightTest {
 	}
 
 	@Test
+	void exactExportTimeRangeHasDistinctCacheKey() {
+		Timeline timeline = Timeline.createDefault();
+		var a = new VideoExportPreflight.Request(
+			timeline, null, null, true, null, 1.000, 2.0, 1920, 1080, 60, false, true);
+		var b = new VideoExportPreflight.Request(
+			timeline, null, null, true, null, 1.0005, 2.0, 1920, 1080, 60, false, true);
+		assertFalse(a.cacheKey().equals(b.cacheKey()));
+	}
+
+	@Test
+	void runtimeMetadataDoesNotInvalidateCompiledProgram() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		var status = evaluateTimeline(timeline, null);
+		assertNotNull(status.compiledSnapshot());
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
+		timeline.setMetadata("activeAudioClipId", "clip-runtime");
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
+	}
+
+	@Test
+	void buildLayerEditInvalidatesExportSnapshot() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var layers = engine.getBuildLayerManager();
+		var status = VideoExportPreflight.evaluate(new VideoExportPreflight.Request(
+			timeline, engine, layers, true, null, 0, 5, 1920, 1080, 60, false, true));
+		assertNotNull(status.compiledSnapshot());
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(
+			status.compiledSnapshot(), timeline, engine, layers));
+		layers.bumpContentRevision();
+		assertFalse(VideoExportPreflight.isSnapshotCurrent(
+			status.compiledSnapshot(), timeline, engine, layers));
+	}
+
+	@Test
+	void cameraEditInvalidatesCompiledSnapshot() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		var status = evaluateTimeline(timeline, null);
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
+		timeline.addCameraKeyframe(new CameraKeyframe(1.5));
+		assertFalse(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
+	}
+
+	@Test
+	void projectSwitchCannotReusePreviousSnapshot() {
+		Timeline projectA = Timeline.createDefault();
+		projectA.setMetadata("projectId", "a");
+		projectA.setDurationSeconds(8);
+		Timeline projectB = Timeline.createDefault();
+		projectB.setMetadata("projectId", "b");
+		projectB.setDurationSeconds(8);
+		var snapshot = evaluateTimeline(projectA, null).compiledSnapshot();
+		assertNotNull(snapshot);
+		assertFalse(VideoExportPreflight.isSnapshotCurrent(snapshot, projectB));
+	}
+
+	@Test
 	void ffmpegMissingAndInvalidRangeBlock() throws Exception {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10);

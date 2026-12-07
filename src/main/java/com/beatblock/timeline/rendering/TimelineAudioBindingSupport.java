@@ -95,6 +95,7 @@ public final class TimelineAudioBindingSupport {
 
 	/**
 	 * Absolute next sourceStart after a bounds change (left-edge trim advances; move/right keep).
+	 * Does not clamp timeline start — use {@link #clampAudioClipTiming} for asset-zero left-expand.
 	 */
 	public static double nextSourceStartForBoundsChange(
 		double previousSourceStart,
@@ -112,6 +113,17 @@ public final class TimelineAudioBindingSupport {
 			return previous;
 		}
 		return Math.max(0.0, previous + startDelta);
+	}
+
+	/** Leftmost timeline start that keeps media mapping: {@code max(0, oldStart - sourceStart)}. */
+	public static double minimumTimelineStartForSource(
+		double oldStartSeconds,
+		double previousSourceStart
+	) {
+		double previous = Double.isFinite(previousSourceStart) && previousSourceStart > 0.0
+			? previousSourceStart
+			: 0.0;
+		return Math.max(0.0, oldStartSeconds - previous);
 	}
 
 	/**
@@ -163,8 +175,10 @@ public final class TimelineAudioBindingSupport {
 	}
 
 	/**
-	 * Clamp proposed audio clip timing so {@code 0 ≤ sourceStart} and
+	 * Clamp proposed audio clip timing so left-expand cannot cross source zero
+	 * ({@code minimumStart = max(0, oldStart - sourceStart)}) and
 	 * {@code sourceStart + duration ≤ assetDuration} when asset duration is known.
+	 * Preserves already-audible media mapping on left-expand.
 	 */
 	public static double[] clampAudioClipTiming(
 		double oldStart,
@@ -174,30 +188,43 @@ public final class TimelineAudioBindingSupport {
 		double previousSourceStart,
 		double assetDurationSeconds
 	) {
+		double previous = Double.isFinite(previousSourceStart) && previousSourceStart > 0.0
+			? previousSourceStart
+			: 0.0;
 		double start = Math.max(0.0, requestedStart);
 		double end = requestedEnd;
 		if (!(end > start)) {
 			end = start + Math.max(0.01, oldEnd - oldStart);
 		}
+		double startDelta = start - oldStart;
+		double endDelta = end - oldEnd;
+		boolean leftEdgeOnly = Math.abs(startDelta) > 1e-12 && Math.abs(endDelta) <= 1e-12;
+		if (leftEdgeOnly) {
+			double minStart = minimumTimelineStartForSource(oldStart, previous);
+			if (start < minStart) {
+				start = minStart;
+			}
+		}
 		double sourceStart = nextSourceStartForBoundsChange(
-			previousSourceStart, oldStart, oldEnd, start, end);
+			previous, oldStart, oldEnd, start, end);
 		double duration = end - start;
 		if (assetDurationSeconds > 0.0) {
 			double maxDuration = Math.max(0.01, assetDurationSeconds - sourceStart);
 			if (duration > maxDuration + 1e-12) {
-				// Prefer keeping start (right-trim / move); shrink end.
-				end = start + maxDuration;
-				duration = maxDuration;
+				if (leftEdgeOnly) {
+					// End fixed: pull start right so window fits remaining media.
+					start = Math.max(start, end - maxDuration);
+					sourceStart = nextSourceStartForBoundsChange(
+						previous, oldStart, oldEnd, start, end);
+					duration = end - start;
+				} else {
+					end = start + maxDuration;
+					duration = maxDuration;
+				}
 			}
 			if (sourceStart + duration > assetDurationSeconds + 1e-12) {
 				sourceStart = Math.max(0.0, assetDurationSeconds - duration);
 			}
-		}
-		if (sourceStart < 0.0) {
-			double shift = -sourceStart;
-			sourceStart = 0.0;
-			start = Math.max(0.0, start + shift);
-			end = start + duration;
 		}
 		return new double[] { start, end, sourceStart };
 	}

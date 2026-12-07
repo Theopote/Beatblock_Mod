@@ -116,28 +116,33 @@ public record ClipDragStateSnapshot(
 			if (clip == null) continue;
 			double newStart = clip.getStartTimeSeconds();
 			double newEnd = clip.getEndTimeSeconds();
+			if (Timeline.TRACK_ID_AUDIO.equals(bounds.trackId())) {
+				double previousSource = sourceStartByClipId.getOrDefault(
+					bounds.clipId(),
+					TimelineAudioBindingSupport.getSourceStartSeconds(timeline, bounds.clipId())
+				);
+				double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(
+					timeline, bounds.clipId());
+				double[] clamped = TimelineAudioBindingSupport.clampAudioClipTiming(
+					bounds.startSeconds(),
+					bounds.endSeconds(),
+					newStart,
+					newEnd,
+					previousSource,
+					assetDuration
+				);
+				newStart = clamped[0];
+				newEnd = clamped[1];
+				clip.setStartTimeSeconds(newStart);
+				clip.setEndTimeSeconds(newEnd);
+				sourceStarts.put(bounds.clipId(), clamped[2]);
+			}
 			clips.put(clipKey(bounds.trackId(), bounds.clipId()), new ClipBounds(
 				bounds.trackId(),
 				bounds.clipId(),
 				newStart,
 				newEnd
 			));
-			if (Timeline.TRACK_ID_AUDIO.equals(bounds.trackId())) {
-				double previousSource = sourceStartByClipId.getOrDefault(
-					bounds.clipId(),
-					TimelineAudioBindingSupport.getSourceStartSeconds(timeline, bounds.clipId())
-				);
-				sourceStarts.put(
-					bounds.clipId(),
-					TimelineAudioBindingSupport.nextSourceStartForBoundsChange(
-						previousSource,
-						bounds.startSeconds(),
-						bounds.endSeconds(),
-						newStart,
-						newEnd
-					)
-				);
-			}
 		}
 		Map<String, Double> eventTimes = new HashMap<>();
 		for (String eventId : eventTimesById.keySet()) {

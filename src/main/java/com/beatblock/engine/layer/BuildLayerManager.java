@@ -38,9 +38,20 @@ public final class BuildLayerManager {
 	private final BuildLayerSelectionState selectionState = new BuildLayerSelectionState();
 	private final BuildLayerGroupCoordinator groupCoordinator = new BuildLayerGroupCoordinator();
 	private final BuildLayerWorldSyncService worldSyncService = new BuildLayerWorldSyncService();
+	private final java.util.concurrent.atomic.AtomicLong contentRevision =
+		new java.util.concurrent.atomic.AtomicLong();
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
+	}
+
+	/** Monotone revision for compile dependency freshness (not a content hash). */
+	public long getContentRevision() {
+		return contentRevision.get();
+	}
+
+	public void bumpContentRevision() {
+		contentRevision.incrementAndGet();
 	}
 
 	public StageObjectSystem getStageObjectSystem() {
@@ -259,6 +270,7 @@ public final class BuildLayerManager {
 			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, initialNbt, null);
 		layers.put(id, layer);
 		claimBlocks(layer);
+		bumpContentRevision();
 		if (world != null) {
 			worldSyncService.applyHiddenBlocks(layer, world);
 		}
@@ -277,6 +289,7 @@ public final class BuildLayerManager {
 		layers.remove(id);
 		removeFromSelection(id);
 		releaseBlocks(layer);
+		bumpContentRevision();
 		return true;
 	}
 
@@ -307,6 +320,7 @@ public final class BuildLayerManager {
 			id, layerName, stageObject, LayerVisibilityState.FREE_HIDDEN, initialCapture, initialNbt, null);
 		layers.put(id, layer);
 		claimBlocks(layer);
+		bumpContentRevision();
 		if (world != null) {
 			worldSyncService.applyHiddenBlocks(layer, world);
 		}
@@ -394,6 +408,7 @@ public final class BuildLayerManager {
 			stageObjectSystem.register(layer.getStageObject());
 		}
 		claimBlocks(layer);
+		bumpContentRevision();
 	}
 
 	public boolean deleteLayer(BuildLayer layer, World world) {
@@ -408,6 +423,7 @@ public final class BuildLayerManager {
 		removeFromSelection(id);
 		releaseBlocks(layer);
 		stageObjectSystem.remove(layer.getStageObjectId());
+		bumpContentRevision();
 		return true;
 	}
 
@@ -417,6 +433,7 @@ public final class BuildLayerManager {
 		}
 		layer.setBoundClipId(clipId);
 		layer.setState(LayerVisibilityState.BOUND_TO_TRACK);
+		bumpContentRevision();
 	}
 
 	public void unbindFromClip(BuildLayer layer) {
@@ -427,6 +444,7 @@ public final class BuildLayerManager {
 		if (layer.getState() == LayerVisibilityState.BOUND_TO_TRACK) {
 			layer.setState(LayerVisibilityState.FREE_HIDDEN);
 		}
+		bumpContentRevision();
 	}
 
 	public void restoreBinding(BuildLayer layer, String clipId, LayerVisibilityState state) {
@@ -435,6 +453,7 @@ public final class BuildLayerManager {
 		}
 		layer.setBoundClipId(clipId);
 		layer.setState(state != null ? state : LayerVisibilityState.FREE_HIDDEN);
+		bumpContentRevision();
 	}
 
 	public void clear() {
@@ -442,6 +461,7 @@ public final class BuildLayerManager {
 		layers.clear();
 		groupCoordinator.clear();
 		blockOwnerByPos.clear();
+		bumpContentRevision();
 	}
 
 	/** 删除全部图层并释放舞台对象与方块占用（用于切换世界/维度前卸载）。 */
@@ -517,6 +537,7 @@ public final class BuildLayerManager {
 		merged.setColorArgb(mergedColor);
 		layers.put(id, merged);
 		claimBlocks(merged);
+		bumpContentRevision();
 		return merged;
 	}
 
@@ -532,6 +553,7 @@ public final class BuildLayerManager {
 		releaseBlocks(layer);
 		stageObjectSystem.remove(layer.getStageObjectId());
 		groupCoordinator.pruneIfEmpty(groupId, layers.values());
+		bumpContentRevision();
 	}
 
 	// ── World synchronization (delegated to BuildLayerWorldSyncService) ──────

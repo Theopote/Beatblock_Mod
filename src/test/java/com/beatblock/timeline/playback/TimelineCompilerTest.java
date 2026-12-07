@@ -8,13 +8,21 @@ import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.layer.CreateLayerCommand;
+import com.beatblock.engine.AnimationDefinition;
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.GroupSortingStrategy;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.engine.influence.BlockInfluencePreset;
+import com.beatblock.engine.influence.ChannelSpec;
+import com.beatblock.engine.influence.CurveKind;
+import com.beatblock.engine.influence.InfluenceDimension;
+import com.beatblock.engine.influence.PathKind;
 import com.beatblock.engine.layer.BlockEntitySnapshotCodec;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import net.minecraft.block.Blocks;
@@ -376,5 +384,142 @@ class TimelineCompilerTest {
 			TimelineValidator.RULE_UNBOUND_TARGET.equals(d.ruleId())
 				&& d.eventId() == null
 				&& location.equals(d.sourceLocation())));
+	}
+
+	@Test
+	void stageTargetBlocksChangeProgramFingerprint() {
+		assertNotEquals(
+			fingerprintForStageBlocks(List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0))),
+			fingerprintForStageBlocks(List.of(new BlockPos(0, 64, 0), new BlockPos(2, 64, 0))));
+	}
+
+	@Test
+	void orderedBlocksChangeProgramFingerprint() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		BlockPos a = new BlockPos(0, 64, 0);
+		BlockPos b = new BlockPos(1, 64, 0);
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "S", List.of(a, b)));
+		Timeline wall = Timeline.createDefault();
+		wall.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 1.0, "build", "stage", 1f,
+			Map.of("actionMode", "BUILD", "buildMode", "wall", "placeBlockId", "minecraft:stone")));
+		Timeline reverse = Timeline.createDefault();
+		reverse.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build", 1.0, 1.0, "build", "stage", 1f,
+			Map.of("actionMode", "BUILD", "buildMode", "wall", "buildDissolve", "true",
+				"placeBlockId", "minecraft:stone")));
+		assertNotEquals(
+			CompiledProgramFingerprint.compute(TimelineCompiler.compile(wall, engine)),
+			CompiledProgramFingerprint.compute(TimelineCompiler.compile(reverse, engine)));
+	}
+
+	@Test
+	void presetContentChangeInvalidatesCompiledSnapshot() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "S", List.of(new BlockPos(0, 64, 0))));
+		String animId = "bb-phase13-preset";
+		engine.getAnimationLibrary().register(new AnimationDefinition(
+			BlockInfluencePreset.builder(animId, "A")
+				.durationSeconds(0.5f)
+				.channel(ChannelSpec.enabled(
+					InfluenceDimension.TRANSFORM_SCALE, PathKind.SCALE_UNIFORM, CurveKind.LINEAR, 1f, 1.2f))
+				.build()));
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev", 1.0, 0.5, animId, "stage", 1f,
+			Map.of("animationType", animId, "targetObject", "stage", "durationSeconds", 0.5)));
+		CompiledTimelineSnapshot first = TimelineCompiler.compile(timeline, engine);
+		String fp1 = CompiledProgramFingerprint.compute(first);
+		engine.getAnimationLibrary().register(new AnimationDefinition(
+			BlockInfluencePreset.builder(animId, "A")
+				.durationSeconds(0.5f)
+				.channel(ChannelSpec.enabled(
+					InfluenceDimension.TRANSFORM_SCALE, PathKind.SCALE_UNIFORM, CurveKind.LINEAR, 1f, 2.0f))
+				.build()));
+		assertFalse(CompileDependencyStamp.capture(
+			timeline, engine, null, TimelineCompiler.COMPILER_VERSION)
+			.matches(first.metadata().dependencyStamp()));
+		CompiledTimelineSnapshot second = TimelineCompiler.compile(timeline, engine);
+		assertNotEquals(fp1, CompiledProgramFingerprint.compute(second));
+	}
+
+	@Test
+	void audioSourceOffsetChangesCompiledAudioSchedule() {
+		Timeline timeline = Timeline.createDefault();
+		var track = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clip = TimelineOperations.addClip(track, 0.0, 4.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "track.wav");
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, clip.getId(), 1.25);
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compile(timeline);
+		assertEquals(1, snapshot.audio().clips().size());
+		CompiledAudioClip compiled = snapshot.audio().clips().getFirst();
+		assertEquals(1.25, compiled.sourceStartSeconds(), 1e-9);
+		assertEquals(5.25, compiled.sourceEndSeconds(), 1e-9);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, clip.getId(), 2.0);
+		CompiledTimelineSnapshot next = TimelineCompiler.compile(timeline);
+		assertNotEquals(
+			CompiledProgramFingerprint.compute(snapshot),
+			CompiledProgramFingerprint.compute(next));
+		assertEquals(2.0, next.audio().clips().getFirst().sourceStartSeconds(), 1e-9);
+	}
+
+	@Test
+	void compiledSnapshotIsUnaffectedBySourceMutation() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromSelectionSnapshot(
+			"stage", "S", List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0)),
+			GroupSortingStrategy.SEQUENTIAL, 0.1));
+		String animId = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev", 1.0, 1.0, animId, "stage", 1f,
+			Map.of("animationType", animId, "targetObject", "stage", "durationSeconds", 1.0)));
+		CompiledTimelineSnapshot snapshot = TimelineCompiler.compile(timeline, engine);
+		String fingerprint = CompiledProgramFingerprint.compute(snapshot);
+		engine.getStageObjectSystem().clear();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromSelectionSnapshot(
+			"stage", "S", List.of(new BlockPos(9, 9, 9)),
+			GroupSortingStrategy.RADIAL, 0.9));
+		assertEquals(fingerprint, CompiledProgramFingerprint.compute(snapshot));
+		assertEquals(List.of(new BlockPos(0, 64, 0), new BlockPos(1, 64, 0)),
+			snapshot.compiledStageEvents().getFirst().target().blocks());
+		assertEquals(GroupSortingStrategy.SEQUENTIAL,
+			snapshot.compiledStageEvents().getFirst().target().sorting());
+		assertEquals(0.1, snapshot.compiledStageEvents().getFirst().target().staggerDelaySeconds(), 1e-9);
+	}
+
+	@Test
+	void compileStatsMeasureScaledEventCounts() {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "S", List.of(new BlockPos(0, 64, 0))));
+		String animId = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		for (int n : new int[] {100, 1000, 10000}) {
+			Timeline timeline = Timeline.createDefault();
+			for (int i = 0; i < n; i++) {
+				timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+					"e" + i, i * 0.01, 0.05, animId, "stage", 1f,
+					Map.of("animationType", animId, "targetObject", "stage", "durationSeconds", 0.05)));
+			}
+			TimelineCompiler.compileStats().reset();
+			TimelineCompiler.compile(timeline, engine);
+			var stats = TimelineCompiler.compileStats().snapshot();
+			assertEquals(1L, stats.compileCount());
+			assertEquals(n, stats.lastStageEventCount());
+			assertTrue(stats.lastCompileMs() >= 0.0);
+		}
+	}
+
+	private static String fingerprintForStageBlocks(List<BlockPos> blocks) {
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks("stage", "S", blocks));
+		String animId = engine.getAnimationLibrary().getAll().keySet().iterator().next();
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev", 1.0, 1.0, animId, "stage", 1f,
+			Map.of("animationType", animId, "targetObject", "stage", "durationSeconds", 1.0)));
+		return CompiledProgramFingerprint.compute(TimelineCompiler.compile(timeline, engine));
 	}
 }

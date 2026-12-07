@@ -5,7 +5,9 @@
 ## 数据流
 
 ```
-Timeline (+ BuildLayerManager + BlockAnimationEngine)
+Timeline (+ BuildLayerManager + BlockAnimationEngine + AudioClip schedule)
+        ↓
+CompileDependencyStamp.capture   (轻量修订号，每 tick 可算)
         ↓
 TimelineValidator
         ↓
@@ -13,12 +15,15 @@ TimelineCompiler  (COMPILER_VERSION = 2)
         ↓
 CompiledTimelineSnapshot
         ├── stageEvents / compiledStageEvents
+        │     (target blocks/center/sorting/stagger, orderedBlocks, frozen preset channels)
         ├── cameraTrack
         ├── buildLayers
         ├── markers
         ├── globalEvents
-        ├── audio reference
+        ├── audio reference + CompiledAudioClip[] schedule
         ├── referenceBeatTimes / bpm / duration
+        ├── CompiledProgramMetadata
+        │     (projectId, sourceRevision, sourceFingerprint, dependencyStamp)
         └── validationReport
 ```
 
@@ -31,6 +36,16 @@ TimelineCompiler.compileForPlayback(timeline, engine, layers); // Preview / Play
 ```
 
 `StagePlaybackCoordinator` 与导出路径使用 `compileForPlayback`；`PlaybackEngine.load` 拒绝仍含 unresolved STEP 的快照。
+
+## 依赖戳 vs 指纹 vs projectId
+
+| 机制 | 用途 | 内容 |
+|------|------|------|
+| `CompileDependencyStamp` | Preview / Export **freshness**（`isSnapshotCurrent`） | projectId + document/stage/layer/preset/audio 修订号 + compilerVersion；**禁止**每帧全量 SHA |
+| `CompiledProgramFingerprint` | 可执行内容身份（回归 / 缓存诊断） | stage target / orderedBlocks / preset channels / camera / global / markers / layers / **per-clip audio schedule** |
+| `projectId` | 工程身份 | 不能单独充当 freshness；换工程不得复用旧快照 |
+
+Preview（`StagePlaybackCoordinator.syncPreview`）与 Export（`VideoExportPreflight.isSnapshotCurrent(..., engine, layers)`）共用同一套 stamp 比较。
 
 ## 校验策略
 
@@ -46,17 +61,29 @@ TimelineCompiler.compileForPlayback(timeline, engine, layers); // Preview / Play
 
 `CompilePolicy.STRICT` 遇 ERROR 失败；`SKIP_INVALID_EVENTS` 可跳过部分事件（不绕过 fatal）。
 
+## Metadata 与缓存失效
+
+`Timeline.setMetadata`：
+
+- **same-value**：写入与现值相等 → 不 bump `documentGeneration`
+- **runtime / UI**（不 bump）：`activeAudioClipId`、`awaitingAnalyzedBeatmap`、`clipLabel_*`
+- **content**：其余键 bump，使 stamp / 导出预检失效
+
+导出预检 `Request.cacheKey` 对时间范围使用 `Double.doubleToLongBits`（亚毫秒可区分）。
+
 ## 播放语义
 
 - `PlaybackEngine.advance` / `seek(RECONSTRUCT_STATE)` 派发已编译事件
 - `PlaybackStateDigest` 用于回归：playTo 与 reconstructAt 在探针时刻应一致
 - `CompiledProgramFingerprint` 标识可执行内容哈希
+- `CompiledAudioClip` 冻结 clip 时间表；mux 仍为单文件，Phase 1.4 / 7 消费 schedule
 
-## 隔离保证
+## 隔离与不可变
 
-- 编译后修改 live `Timeline` **不会**改变已加载快照
+- 编译后修改 live `Timeline` / StageObject / BuildLayer / 预设目录 **不会**改变已加载快照
+- `BlockInfluencePreset` / `ChannelSpec` 为不可变拷贝；`AnimationLibrary.register` 以新实例替换，不就地改通道
 - 摄像机正式路径只读 `CompiledCameraTrack`，不采样 live 文档
-- 未烘焙 `dispatchModel=STEP` 在编译期展开为 BURST；镜头相关排序冻结自编译相机轨，不读 live camera
+- 未烘焙 `dispatchModel=STEP` 在编译期展开为 BURST
 - 视频导出通过 `prepareExportFrameFromSnapshot` 冻结同一快照
 
 ## 线程模型
@@ -73,9 +100,12 @@ TimelineCompiler.compileForPlayback(timeline, engine, layers); // Preview / Play
 ## 相关代码
 
 - `com.beatblock.timeline.playback.TimelineCompiler`
-- `com.beatblock.timeline.playback.PlaybackEngine`
+- `com.beatblock.timeline.playback.CompileDependencyStamp`
 - `com.beatblock.timeline.playback.CompiledProgramFingerprint`
-- `com.beatblock.client.BeatBlockClientDriver`
+- `com.beatblock.timeline.playback.CompiledAudioClip`
+- `com.beatblock.timeline.playback.PlaybackEngine`
+- `com.beatblock.client.StagePlaybackCoordinator`
+- `com.beatblock.client.export.VideoExportPreflight`
 
 ## 历史阶段笔记
 

@@ -25,4 +25,26 @@ class TimelineMetadataTest {
 		assertTrue(Timeline.isBlockAnimationFeatureTrackId(trackId));
 		assertEquals("kick", Timeline.blockAnimationFeatureKeyFromTrackId(trackId));
 	}
+
+	@Test
+	void unchangedMetadataDoesNotBumpRevision() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setMetadata("bpm", 120.0);
+		long gen = timeline.getDocumentGeneration();
+		timeline.setMetadata("bpm", 120.0);
+		assertEquals(gen, timeline.getDocumentGeneration());
+		timeline.setMetadata("bpm", 128.0);
+		assertTrue(timeline.getDocumentGeneration() > gen);
+	}
+
+	@Test
+	void runtimeMetadataDoesNotBumpRevision() {
+		Timeline timeline = Timeline.createDefault();
+		long gen = timeline.getDocumentGeneration();
+		timeline.setMetadata("activeAudioClipId", "clip-a");
+		timeline.setMetadata("awaitingAnalyzedBeatmap", "key");
+		timeline.setMetadata("clipLabel_clip-a", "Intro");
+		assertEquals(gen, timeline.getDocumentGeneration());
+		assertEquals("clip-a", timeline.getMetadata("activeAudioClipId"));
+	}
 }

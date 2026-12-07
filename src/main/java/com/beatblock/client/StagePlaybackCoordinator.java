@@ -4,6 +4,7 @@ import com.beatblock.BeatBlock;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.playback.CompileDependencyStamp;
 import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.CompilePolicy;
@@ -79,7 +80,8 @@ public final class StagePlaybackCoordinator {
 		private @Nullable CompiledTimelineSnapshot previewProgram;
 		private volatile double lastStageEventTime;
 		private volatile int lastStageEventsGeneration = -1;
-		private volatile long lastPreviewDocumentGeneration = -1L;
+		private volatile CompileDependencyStamp lastPreviewDependencyStamp =
+			CompileDependencyStamp.unknown();
 		/** Latest Seek/Loop reconstruct target retained while restore is in progress. */
 		private @Nullable Double pendingReconstructTimeSeconds;
 
@@ -266,7 +268,7 @@ public final class StagePlaybackCoordinator {
 			formalEngine.load(formalProgram);
 		}
 		previewProgram = null;
-		lastPreviewDocumentGeneration = -1L;
+		lastPreviewDependencyStamp = CompileDependencyStamp.unknown();
 		previewEngine.reset();
 	}
 
@@ -354,11 +356,14 @@ public final class StagePlaybackCoordinator {
 	) {
 		long documentGeneration = timeline.getDocumentGeneration();
 		int stageGeneration = timeline.getStageEventsGeneration();
-		boolean documentChanged = documentGeneration != lastPreviewDocumentGeneration
+		var layers = host.ctx() != null ? host.ctx().buildLayerManager() : null;
+		CompileDependencyStamp stamp = CompileDependencyStamp.capture(
+			timeline, engine, layers, TimelineCompiler.COMPILER_VERSION);
+		boolean dependenciesChanged = !stamp.matches(lastPreviewDependencyStamp)
 			|| stageGeneration != lastStageEventsGeneration;
 		boolean rewinding = currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
-		if (documentChanged || rewinding) {
-			CompiledTimelineSnapshot reusablePreview = !documentChanged ? previewProgram : null;
+		if (dependenciesChanged || rewinding) {
+			CompiledTimelineSnapshot reusablePreview = !dependenciesChanged ? previewProgram : null;
 			host.resetTimelineAnimationScheduling();
 			if (reusablePreview != null) {
 				previewProgram = reusablePreview;
@@ -366,15 +371,17 @@ public final class StagePlaybackCoordinator {
 			} else {
 				previewProgram = null;
 			}
-			lastPreviewDocumentGeneration = documentGeneration;
+			lastPreviewDependencyStamp = stamp;
+			lastStageEventsGeneration = stageGeneration;
 		}
 
 		CompiledTimelineSnapshot playback = previewProgram;
 		if (playback == null) {
 			TimelineCompiler.compileStats().recordCacheMiss(documentGeneration);
-			playback = TimelineCompiler.compileForPlayback(timeline, engine, host.ctx().buildLayerManager());
+			playback = TimelineCompiler.compileForPlayback(timeline, engine, layers);
 			previewProgram = playback;
 			previewEngine.load(playback);
+			lastPreviewDependencyStamp = playback.metadata().dependencyStamp();
 		} else {
 			TimelineCompiler.compileStats().recordCacheHit(documentGeneration);
 		}

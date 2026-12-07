@@ -214,19 +214,8 @@ public final class TimelineAudioFeatureFillSupport {
 				matching.add(clip);
 			}
 		}
-		if (!matching.isEmpty()) return matching;
-
-		// Root / main binding with no per-clip path yet: treat all audio clips as consumers.
-		Object mainAssetId = timeline.getMetadata("audioAssetId");
-		Object mainPath = timeline.getMetadata("audioPath");
-		boolean mainMatches =
-			(assetId != null && !assetId.isBlank() && Objects.equals(String.valueOf(mainAssetId), assetId))
-				|| (normalizedKey != null && Objects.equals(normalizeAudioPath(
-					mainPath != null ? String.valueOf(mainPath) : null), normalizedKey));
-		if (mainMatches) {
-			return List.copyOf(audioTrack.getClips());
-		}
-		return List.of();
+		// Do not fall back to every audio-track clip on main binding match (BB-116).
+		return matching;
 	}
 
 	private static boolean clipMatchesAsset(

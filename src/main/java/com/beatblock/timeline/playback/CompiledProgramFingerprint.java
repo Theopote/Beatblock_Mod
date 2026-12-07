@@ -33,6 +33,28 @@ public final class CompiledProgramFingerprint {
 				field(out, "target", event.getTargetObjectId()); field(out, "energy", event.getEnergy());
 				value(out, event.getParameters());
 			}
+			var target = compiled.target();
+			if (target != null) {
+				value(out, target);
+			}
+			value(out, compiled.orderedBlocks());
+			var buildLayer = compiled.buildLayer();
+			if (buildLayer != null) {
+				value(out, buildLayer);
+			}
+			var def = compiled.animationDefinition();
+			if (def != null) {
+				field(out, "animDefId", def.getId());
+				field(out, "animDefName", def.getName());
+				field(out, "animDefDuration", def.getDurationSeconds());
+				var preset = def.getPreset();
+				field(out, "presetId", preset.getId());
+				field(out, "presetName", preset.getDisplayName());
+				field(out, "presetDuration", preset.getDefaultDurationSeconds());
+				field(out, "presetSemantics",
+					preset.getPlaybackSemantics().map(Enum::name).orElse(""));
+				value(out, preset.getChannels());
+			}
 			out.append('}');
 		}
 		for (var clip : snapshot.cameraTrack().clips()) {
@@ -51,6 +73,9 @@ public final class CompiledProgramFingerprint {
 		for (CompiledBuildLayer layer : snapshot.buildLayers()) value(out, layer);
 		var audio = snapshot.audio();
 		field(out, "audioPath", audio.path()); field(out, "audioDuration", audio.durationSeconds()); field(out, "audioId", audio.assetId());
+		for (CompiledAudioClip clip : audio.clips()) {
+			value(out, clip);
+		}
 		return sha256(out.toString());
 	}
 

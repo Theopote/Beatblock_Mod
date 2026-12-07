@@ -98,12 +98,24 @@ public class Timeline {
 	public @NonNull Map<String, Object> getMetadata() { return Collections.unmodifiableMap(metadata); }
 	public void setMetadata(@Nullable String key, @Nullable Object value) {
 		if (key == null) return;
+		Object previous = metadata.get(key);
 		if (value == null) {
+			if (!metadata.containsKey(key)) return;
 			metadata.remove(key);
+		} else if (metadata.containsKey(key) && java.util.Objects.equals(previous, value)) {
+			return;
 		} else {
 			metadata.put(key, value);
 		}
+		if (isRuntimeOrUiMetadataKey(key)) return; // runtime/UI keys must not invalidate compile
 		bumpDocumentGeneration();
+	}
+	/** Runtime/UI metadata never bumps documentGeneration (BB-120). */
+	static boolean isRuntimeOrUiMetadataKey(@Nullable String key) {
+		if (key == null || key.isBlank()) return false;
+		return "activeAudioClipId".equals(key)
+			|| "awaitingAnalyzedBeatmap".equals(key)
+			|| key.startsWith("clipLabel_");
 	}
 	public @Nullable Object getMetadata(@Nullable String key) {
 		return key != null ? metadata.get(key) : null;

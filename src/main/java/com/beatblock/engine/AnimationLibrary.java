@@ -14,6 +14,7 @@ import java.util.Map;
 public final class AnimationLibrary {
 
 	private final Map<String, AnimationDefinition> animations = new LinkedHashMap<>();
+	private final java.util.concurrent.atomic.AtomicLong catalogRevision = new java.util.concurrent.atomic.AtomicLong();
 
 	public AnimationLibrary() {
 		registerBuiltIns();
@@ -26,7 +27,15 @@ public final class AnimationLibrary {
 	}
 
 	public void register(AnimationDefinition definition) {
-		if (definition != null) animations.put(definition.getId(), definition);
+		if (definition != null) {
+			animations.put(definition.getId(), definition);
+			catalogRevision.incrementAndGet();
+		}
+	}
+
+	/** Monotone catalog revision for compile dependency freshness. */
+	public long getCatalogRevision() {
+		return catalogRevision.get();
 	}
 
 	public @Nullable AnimationDefinition get(String id) {

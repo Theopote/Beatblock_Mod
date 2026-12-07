@@ -100,6 +100,28 @@ class StagePlaybackCoordinatorTest {
 		assertEquals(0, clearCalls.get());
 	}
 
+	@Test
+	void repeatedSeekReusesUnchangedCompiledSnapshot() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "Stage", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev", 1.0, 1.0, "Pulse", "stage", 1f,
+			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+		PreviewHost host = new PreviewHost(timeline, engine);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		TimelineCompiler.compileStats().reset();
+		coordinator.syncPreviewForTests(2.0);
+		coordinator.syncPreviewForTests(3.0);
+		coordinator.syncPreviewForTests(1.0);
+		var stats = TimelineCompiler.compileStats().snapshot();
+		assertEquals(1L, stats.compileCount());
+		assertEquals(1L, stats.cacheMisses());
+		assertEquals(2L, stats.cacheHits());
+	}
+
 	private static final class GatedHost extends TestHost {
 		private final AtomicReference<WorldRestorePhase> phase;
 		private final AtomicInteger clearCalls;
@@ -127,13 +149,26 @@ class StagePlaybackCoordinatorTest {
 		}
 	}
 
+	private static final class PreviewHost extends TestHost {
+		private PreviewHost(Timeline timeline, BlockAnimationEngine engine) {
+			super(BeatBlockContext.builder()
+				.timeline(timeline)
+				.blockAnimationEngine(engine)
+				.build(), new HashMap<>(), List.of());
+		}
+	}
+
 	private static class TestHost implements StagePlaybackCoordinator.Host {
 		private final BeatBlockContext context;
 		private final Map<BlockPos, BlockState> world;
 		private final List<BlockPos> blocks;
 
 		private TestHost(BlockAnimationEngine engine, Map<BlockPos, BlockState> world, List<BlockPos> blocks) {
-			this.context = BeatBlockContext.builder().blockAnimationEngine(engine).build();
+			this(BeatBlockContext.builder().blockAnimationEngine(engine).build(), world, blocks);
+		}
+
+		private TestHost(BeatBlockContext context, Map<BlockPos, BlockState> world, List<BlockPos> blocks) {
+			this.context = context;
 			this.world = world;
 			this.blocks = blocks;
 		}

@@ -166,12 +166,15 @@ public final class TimelineCompiler {
 			report
 		);
 		String sourceFingerprint = CompiledProgramFingerprint.compute(snapshot);
+		CompileDependencyStamp stamp = CompileDependencyStamp.capture(
+			document, engine, layerManager, COMPILER_VERSION);
 		snapshot.attachMetadata(new CompiledProgramMetadata(
 			COMPILER_VERSION,
-			String.valueOf(document.getMetadata("projectId") != null ? document.getMetadata("projectId") : ""),
+			stamp.projectId(),
 			document.getDocumentGeneration(),
 			sourceFingerprint,
-			presetCatalogFingerprint(engine)
+			presetCatalogFingerprint(engine),
+			stamp
 		));
 		COMPILE_STATS.recordCompile(
 			System.nanoTime() - startNanos,

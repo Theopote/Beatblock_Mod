@@ -317,13 +317,22 @@ public final class VideoExportCoordinator {
 			LOGGER.warn("ExportRenderTarget unavailable; native export falls back to viewport capture/scale");
 		}
 
-		updateProgress(run, VideoExportProgress.State.STARTING, BBTexts.get("beatblock.export.progress.preparing"), 0);
-		try {
-			Path audioPath = resolveAudioPath(exportSettings);
-			if (exportSettings.includeAudio() && audioPath == null) {
-				failRun(run, BBTexts.get("beatblock.export.error.audio_unavailable"));
-				return;
-			}
+			updateProgress(run, VideoExportProgress.State.STARTING, BBTexts.get("beatblock.export.progress.preparing"), 0);
+			try {
+				var context = BeatBlock.getContext();
+				var timeline = context.timeline();
+				if (exportSettings.includeAudio()
+					&& VideoExportPreflight.hasUnsupportedEditedAudio(timeline)) {
+					failRun(run, VideoExportPreflight.localize(
+						"beatblock.export.preflight.issue.edited_audio_unsupported",
+						"Include Audio cannot mux edited audio clips yet (trimmed source range / multiple clips). Disable audio or wait for CompiledAudioClip export."));
+					return;
+				}
+				Path audioPath = resolveAudioPath(exportSettings);
+				if (exportSettings.includeAudio() && audioPath == null) {
+					failRun(run, BBTexts.get("beatblock.export.error.audio_unavailable"));
+					return;
+				}
 			run.tempOutputPath = VideoExportAtomicOutput.createTempOutput(exportSettings.outputPath());
 			run.encoder = new FfmpegVideoEncoder(
 				ffmpeg,
@@ -336,9 +345,8 @@ public final class VideoExportCoordinator {
 				audioPath != null ? exportSettings.startTimeSeconds() : 0.0,
 				(message, percent) -> scheduleProgress(run.progressContext, message, percent)
 			);
-			run.framePipeline = new AsyncVideoFramePipeline(run.encoder::writeFrame);
-			var context = BeatBlock.getContext();
-			run.exportProgram = resolveExportProgram(preflightProgram, context);
+				run.framePipeline = new AsyncVideoFramePipeline(run.encoder::writeFrame);
+				run.exportProgram = resolveExportProgram(preflightProgram, context);
 			scheduleNextFrame(run);
 		} catch (IOException e) {
 			failRun(run, BBTexts.get("beatblock.export.error.start_ffmpeg", e.getMessage()));
@@ -347,24 +355,22 @@ public final class VideoExportCoordinator {
 		}
 	}
 
-	private static CompiledTimelineSnapshot resolveExportProgram(
-		@Nullable CompiledTimelineSnapshot preflightProgram,
-		com.beatblock.runtime.BeatBlockContext context
-	) {
-		var timeline = context != null ? context.timeline() : null;
-		if (preflightProgram != null && VideoExportPreflight.isSnapshotCurrent(preflightProgram, timeline)) {
-			return preflightProgram;
+		private static CompiledTimelineSnapshot resolveExportProgram(
+			@Nullable CompiledTimelineSnapshot preflightProgram,
+			com.beatblock.runtime.BeatBlockContext context
+		) {
+			var timeline = context.timeline();
+			var engine = context.blockAnimationEngine();
+			var layers = context.buildLayerManager();
+			if (preflightProgram != null
+				&& VideoExportPreflight.isSnapshotCurrent(preflightProgram, timeline, engine, layers)) {
+				return preflightProgram;
+			}
+			if (engine == null) {
+				throw new IllegalStateException("export compile requires BlockAnimationEngine");
+			}
+			return TimelineCompiler.compileForPlayback(timeline, engine, layers);
 		}
-		var engine = context != null ? context.blockAnimationEngine() : null;
-		if (engine == null) {
-			throw new IllegalStateException("export compile requires BlockAnimationEngine");
-		}
-		return TimelineCompiler.compileForPlayback(
-			timeline,
-			engine,
-			context != null ? context.buildLayerManager() : null
-		);
-	}
 
 	public void cancel() {
 		ExportRun run = activeRun;

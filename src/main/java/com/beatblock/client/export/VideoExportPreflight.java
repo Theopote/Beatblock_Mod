@@ -5,6 +5,7 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.playback.CompileDependencyStamp;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.TimelineCompilationException;
@@ -120,7 +121,9 @@ public final class VideoExportPreflight {
 				timeline != null ? Long.toString(timeline.getDocumentGeneration()) : "",
 				String.valueOf(ffmpegAvailable),
 				outputPath != null ? outputPath.trim() : "",
-				String.format(Locale.ROOT, "%.3f:%.3f", startSeconds, endSeconds),
+				Long.toHexString(Double.doubleToLongBits(startSeconds))
+					+ ":"
+					+ Long.toHexString(Double.doubleToLongBits(endSeconds)),
 				width + "x" + height + "@" + fps,
 				String.valueOf(includeAudio),
 				String.valueOf(audioSourceAvailable)
@@ -219,9 +222,29 @@ public final class VideoExportPreflight {
 		@Nullable CompiledTimelineSnapshot snapshot,
 		@Nullable Timeline timeline
 	) {
+		return isSnapshotCurrent(snapshot, timeline, null, null);
+	}
+
+	public static boolean isSnapshotCurrent(
+		@Nullable CompiledTimelineSnapshot snapshot,
+		@Nullable Timeline timeline,
+		com.beatblock.engine.@Nullable BlockAnimationEngine engine,
+		com.beatblock.engine.layer.@Nullable BuildLayerManager layers
+	) {
 		if (snapshot == null || timeline == null) {
 			return false;
 		}
+		CompileDependencyStamp current = CompileDependencyStamp.capture(
+			timeline,
+			engine,
+			layers != null ? layers : (engine != null ? engine.getBuildLayerManager() : null),
+			com.beatblock.timeline.playback.TimelineCompiler.COMPILER_VERSION
+		);
+		CompileDependencyStamp frozen = snapshot.metadata().dependencyStamp();
+		if (frozen != null && frozen.documentRevision() >= 0) {
+			return frozen.matches(current);
+		}
+		// Legacy snapshots without stamp: fall back to document generation + project id.
 		Object projectId = timeline.getMetadata("projectId");
 		String currentProjectId = projectId != null ? String.valueOf(projectId) : "";
 		long currentGeneration = timeline.getDocumentGeneration();
@@ -432,7 +455,7 @@ public final class VideoExportPreflight {
 	 * Blocks Include Audio so export cannot silently attach the wrong music.
 	 * Phase 1.3 / 7 will consume frozen {@code CompiledAudioClip} schedules for splice/silence.
 	 */
-	static boolean hasUnsupportedEditedAudio(@Nullable Timeline timeline) {
+	public static boolean hasUnsupportedEditedAudio(@Nullable Timeline timeline) {
 		if (timeline == null) return false;
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null || audioTrack.getClips().isEmpty()) return false;
@@ -463,22 +486,26 @@ public final class VideoExportPreflight {
 				return true;
 			}
 
-			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clipId);
-			if (sourceStart > 1e-9) {
-				return true;
-			}
-
-			double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(timeline, clipId);
-			if (assetDuration > 0.0) {
-				double clipDuration = Math.max(0.0, clip.getDurationSeconds());
-				// Clip window must equal [0, assetDuration) for single-file startTimeSeconds mux.
-				if (Math.abs(clipDuration - assetDuration) > 1e-3) {
+				double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clipId);
+				if (sourceStart > 1e-9) {
 					return true;
 				}
+				// Leading timeline silence cannot be represented by single-file ffmpeg -ss mux.
+				if (clip.getStartTimeSeconds() > 1e-9) {
+					return true;
+				}
+
+				double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(timeline, clipId);
+				if (assetDuration > 0.0) {
+					double clipDuration = Math.max(0.0, clip.getDurationSeconds());
+					// Clip window must equal [0, assetDuration) for single-file startTimeSeconds mux.
+					if (Math.abs(clipDuration - assetDuration) > 1e-3) {
+						return true;
+					}
+				}
 			}
+			return pathBoundClips > 1;
 		}
-		return pathBoundClips > 1;
-	}
 
 	static String formatTimelineFinding(TimelineDiagnostic diagnostic) {
 		String rule = diagnostic.ruleId();

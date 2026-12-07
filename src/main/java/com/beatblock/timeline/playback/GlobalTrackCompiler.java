@@ -1,11 +1,13 @@
 package com.beatblock.timeline.playback;
 
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.GlobalEvent;
 import com.beatblock.timeline.MarkerType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -98,6 +100,45 @@ final class GlobalTrackCompiler {
 			assetId = null;
 		}
 		double duration = Math.max(0, document.getDurationSeconds());
-		return new CompiledAudioReference(path, present, exists, duration, assetId);
+		List<CompiledAudioClip> clips = compileAudioClips(document);
+		return new CompiledAudioReference(path, present, exists, duration, assetId, clips);
+	}
+
+	static List<CompiledAudioClip> compileAudioClips(Timeline document) {
+		if (document == null) return List.of();
+		Track audioTrack = document.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null || audioTrack.getClips().isEmpty()) return List.of();
+		List<CompiledAudioClip> out = new ArrayList<>();
+		for (Clip clip : audioTrack.getClips()) {
+			if (clip == null) continue;
+			String clipId = clip.getId();
+			Object pathObj = document.getMetadata("clipAudioPath_" + clipId);
+			Object assetObj = document.getMetadata("clipAudioAssetId_" + clipId);
+			String clipPath = pathObj != null ? String.valueOf(pathObj).trim() : "";
+			String clipAssetId = assetObj != null ? String.valueOf(assetObj).trim() : null;
+			if (clipAssetId != null && clipAssetId.isBlank()) clipAssetId = null;
+			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(document, clipId);
+			double timelineStart = clip.getStartTimeSeconds();
+			double timelineEnd = clip.getEndTimeSeconds();
+			double sourceEnd = sourceStart + Math.max(0.0, clip.getDurationSeconds());
+			double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(document, clipId);
+			boolean leadingSilence = timelineStart > 1e-9;
+			boolean trailingSilence = assetDuration > 0.0 && sourceEnd + 1e-9 < assetDuration;
+			out.add(new CompiledAudioClip(
+				clipId,
+				clipPath,
+				clipAssetId,
+				timelineStart,
+				timelineEnd,
+				sourceStart,
+				sourceEnd,
+				leadingSilence,
+				trailingSilence
+			));
+		}
+		out.sort(Comparator
+			.comparingDouble(CompiledAudioClip::timelineStartSeconds)
+			.thenComparing(CompiledAudioClip::clipId));
+		return List.copyOf(out);
 	}
 }
