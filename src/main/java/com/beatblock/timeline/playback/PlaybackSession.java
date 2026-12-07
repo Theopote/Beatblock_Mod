@@ -312,19 +312,65 @@ public final class PlaybackSession {
 		notifyCameraTick();
 	}
 
-	/** After restore CONFIRMED + reconstruct: align audio then honor latest play intent. */
+	/**
+	 * After restore CONFIRMED + reconstruct settle: align audio then honor latest play intent.
+	 * Must not call {@link DriveControl#startDriving()} (BB-149).
+	 */
 	public void completeTransportAfterReconstruct(double targetTime) {
+		resumeTransportAfterReconstruct(targetTime);
+	}
+
+	/** Internal transport resume after reconstruct — never re-enters Driver start. */
+	public void resumeTransportAfterReconstruct(double targetTime) {
 		syncPlayhead(targetTime);
 		if (userWantsPlaying) {
-			play();
+			enterPlaybackWithoutStartingDriver();
 		} else {
 			clock.pause();
 			phase = PlaybackPhase.PAUSED;
 			IAudioPlayer audio = activeAudio();
-			if (audio != null && audio.isPlaying()) {
+			if (audio != null) {
 				audio.pause();
 			}
+			if (musicPlayer != null) {
+				musicPlayer.pause();
+			}
 		}
+	}
+
+	/** Like {@link #play()} audio/phase path but skips {@link DriveControl#startDriving()}. */
+	private void enterPlaybackWithoutStartingDriver() {
+		failedAudioRequest = null;
+		userWantsPlaying = true;
+		phase = PlaybackPhase.PREPARING;
+		ensureMusicBound();
+		pauseFullMixIfStem();
+		IAudioPlayer audio = activeAudio();
+		CompiledAudioClip voiced = resolveActiveCompiledClip(clock.getCurrentTimeSeconds());
+		Clip live = voiced == null ? resolveActiveLiveClip(clock.getCurrentTimeSeconds()) : null;
+		boolean silentGap = hasSegmentedClipAudio() && voiced == null && live == null;
+		if (silentGap) {
+			if (audio != null) {
+				audio.pause();
+			}
+			phase = PlaybackPhase.PLAYING_SILENT;
+		} else {
+			if (audio != null) {
+				audio.setPlaybackSpeed(clock.getPlaybackSpeed());
+				audio.play();
+			}
+			boolean waitingOnLoad = musicPlayer != null
+				&& musicPlayer.isLoading()
+				&& (voiced != null || live != null);
+			if (waitingOnLoad) {
+				phase = PlaybackPhase.PREPARING;
+			} else {
+				phase = (voiced != null || live != null || audio != null)
+					? PlaybackPhase.PLAYING_AUDIO
+					: PlaybackPhase.PLAYING_SILENT;
+			}
+		}
+		clock.play();
 	}
 
 	private void alignAudioAt(double t) {
@@ -529,12 +575,13 @@ public final class PlaybackSession {
 
 	public void pause() {
 		userWantsPlaying = false;
+		// BB-153: clear playWhenReady even when device is already silent.
 		IAudioPlayer audio = activeAudio();
-		if (audio != null && audio.isPlaying()) {
+		if (audio != null) {
 			audio.pause();
 		}
 		pauseFullMixIfStem();
-		if (musicPlayer != null && musicPlayer.isPlaying()) {
+		if (musicPlayer != null) {
 			musicPlayer.pause();
 		}
 		if (phase == PlaybackPhase.RECONSTRUCTING) {
@@ -552,12 +599,13 @@ public final class PlaybackSession {
 			phase = PlaybackPhase.RECONSTRUCTING;
 		}
 		clock.pause();
+		// BB-153: always clear async autoplay intent, not only when isPlaying().
 		IAudioPlayer audio = activeAudio();
-		if (audio != null && audio.isPlaying()) {
+		if (audio != null) {
 			audio.pause();
 		}
 		pauseFullMixIfStem();
-		if (musicPlayer != null && musicPlayer.isPlaying()) {
+		if (musicPlayer != null) {
 			musicPlayer.pause();
 		}
 	}
@@ -580,7 +628,8 @@ public final class PlaybackSession {
 		if (audio != null) {
 			audio.stop();
 		}
-		if (isStemMode() && musicPlayer != null) {
+		// BB-153: clear pending autoplay even when stem/full-mix was already silent.
+		if (musicPlayer != null) {
 			musicPlayer.pause();
 		}
 		clock.pause();
@@ -652,16 +701,15 @@ public final class PlaybackSession {
 		phase = PlaybackPhase.PLAYING_AUDIO;
 	}
 
-	private boolean applyToolbarLoopIfNeeded(IAudioPlayer playback, double globalTime) {
-		if (!shouldLoopWrap(globalTime)) {
-			return false;
+		private boolean applyToolbarLoopIfNeeded(IAudioPlayer playback, double globalTime) {
+			if (!shouldLoopWrap(globalTime)) {
+				return false;
+			}
+			double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
+			// BB-154: voiced Loop shares the same Seek / RECONSTRUCTING transaction as silent Loop.
+			seek(loopIn);
+			return true;
 		}
-		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
-		clock.seek(loopIn);
-		applyAudioSeek(playback, loopIn);
-		requestWorldReconstruct();
-		return true;
-	}
 
 	private boolean applyToolbarLoopAt(double globalTime) {
 		if (!shouldLoopWrap(globalTime)) {

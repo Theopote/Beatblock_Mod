@@ -694,6 +694,23 @@ class PlaybackSessionTest {
 		session.tick(1.0);
 		assertEquals(1.0, clock.getCurrentTimeSeconds(), 1e-9);
 		assertTrue(session.hasPendingWorldReconstruct());
+		assertEquals(PlaybackPhase.RECONSTRUCTING, session.phase());
+	}
+
+	@Test
+	void voicedAndSilentLoopsUseSameTransaction() {
+		toolbar.setLoop(true);
+		toolbar.setLoopInSeconds(2.0);
+		toolbar.setLoopOutSeconds(5.0);
+		session.play();
+		audio.playing = true;
+		audio.time = 5.0;
+		session.syncFromAudio(audio);
+		assertEquals(2.0, clock.getCurrentTimeSeconds(), 1e-9);
+		assertTrue(session.hasPendingWorldReconstruct());
+		assertEquals(PlaybackPhase.RECONSTRUCTING, session.phase(),
+			"voiced Loop must enter RECONSTRUCTING via seek()");
+		assertFalse(audio.playing);
 	}
 
 	@Test

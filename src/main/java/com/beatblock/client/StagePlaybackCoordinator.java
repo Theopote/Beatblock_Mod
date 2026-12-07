@@ -75,11 +75,16 @@ public final class StagePlaybackCoordinator {
 				default void pauseTransportForHotReload() {}
 
 				/**
-				 * True when reconstruct-session mutation writes have settled enough to resume transport.
-				 * Default true for hosts without a barrier (unit tests).
+				 * Settle state for transport resume after formal reconstruct (BB-150 / BB-151).
+				 * Default READY for hosts without a barrier (unit tests).
 				 */
+				default ReconstructSettle reconstructionSettle() {
+					return ReconstructSettle.READY;
+				}
+
+				/** @deprecated Prefer {@link #reconstructionSettle()}. */
 				default boolean reconstructionWritesSettled() {
-					return true;
+					return reconstructionSettle() == ReconstructSettle.READY;
 				}
 
 				/** Shared Play/Seek/Loop/HotReload transport resume after reconstruct settle. */
@@ -89,6 +94,9 @@ public final class StagePlaybackCoordinator {
 
 				/** @deprecated Prefer {@link #completeTransportAfterReconstruct(double)}. */
 				default void resumeTransportAfterHotReload(double timeSeconds) {}
+
+				/** Invoked when settle is FAILED — keep transport frozen; do not auto-play. */
+				default void onReconstructionSettleFailed() {}
 			}
 
 		private final Host host;
@@ -107,6 +115,10 @@ public final class StagePlaybackCoordinator {
 		private @Nullable Double pendingReconstructTimeSeconds;
 		/** Reconstruct finished; waiting for mutation settle before transport resume. */
 		private @Nullable Double pendingTransportResumeTarget;
+		/** Generation of the reconstruct that owns {@link #pendingTransportResumeTarget} (BB-152). */
+		private volatile long pendingTransportResumeGeneration;
+		/** Monotonic reconstruct generation; bumped on each formal reconstruct latch. */
+		private volatile long reconstructGeneration;
 
 	public StagePlaybackCoordinator(Host host) {
 		this.host = host;
@@ -120,12 +132,12 @@ public final class StagePlaybackCoordinator {
 		return formalProgram;
 	}
 
-			public void setFormalProgram(@Nullable CompiledTimelineSnapshot snapshot) {
-				formalProgram = snapshot;
-				pendingFormalProgram = null;
-				pendingTransportResumeTarget = null;
-				bindFormalProgram(snapshot);
-			}
+				public void setFormalProgram(@Nullable CompiledTimelineSnapshot snapshot) {
+					formalProgram = snapshot;
+					pendingFormalProgram = null;
+					clearPendingTransportResume();
+					bindFormalProgram(snapshot);
+				}
 
 	public double lastStageEventTime() {
 		return lastStageEventTime;
@@ -148,17 +160,17 @@ public final class StagePlaybackCoordinator {
 		public void compileAndLoadFormal(CompilePolicy policy) {
 			CompilePolicy resolved = policy != null ? policy : CompilePolicy.STRICT;
 			host.setDrivingCompilePolicy(resolved);
-				formalProgram = TimelineCompiler.compileForPlayback(
-					host.ctx().timeline(),
-					host.ctx().blockAnimationEngine(),
-					host.ctx().buildLayerManager(),
-					resolved
-				).snapshot();
-				pendingFormalProgram = null;
-				pendingTransportResumeTarget = null;
-				formalEngine.load(formalProgram);
-				bindFormalProgram(formalProgram);
-			}
+			formalProgram = TimelineCompiler.compileForPlayback(
+				host.ctx().timeline(),
+				host.ctx().blockAnimationEngine(),
+				host.ctx().buildLayerManager(),
+				resolved
+			).snapshot();
+			pendingFormalProgram = null;
+			clearPendingTransportResume();
+			formalEngine.load(formalProgram);
+			bindFormalProgram(formalProgram);
+		}
 
 	public CompilePolicy consumeStartDrivingPolicy() {
 		CompilePolicy policy = PerformanceCheckController.consumeNextCompilePolicy();
@@ -169,7 +181,7 @@ public final class StagePlaybackCoordinator {
 				formalEngine.reset();
 				formalProgram = null;
 				pendingFormalProgram = null;
-				pendingTransportResumeTarget = null;
+				clearPendingTransportResume();
 				appliedFormalStageLabels.clear();
 				bindFormalProgram(null);
 			}
@@ -210,7 +222,7 @@ public final class StagePlaybackCoordinator {
 					BeatBlock.LOGGER.warn(
 						"Timeline hot-reload restore failed; keeping previous compiled playback");
 					pendingFormalProgram = null;
-					pendingTransportResumeTarget = null;
+					clearPendingTransportResume();
 					formalProgram = previous;
 					if (previous != null) {
 						formalEngine.load(previous);
@@ -254,7 +266,7 @@ public final class StagePlaybackCoordinator {
 			if (restorePhase == WorldRestorePhase.RESTORING || restorePhase == WorldRestorePhase.FAILED) {
 				if (restorePhase == WorldRestorePhase.FAILED) {
 					pendingFormalProgram = null;
-					pendingTransportResumeTarget = null;
+					clearPendingTransportResume();
 				}
 				return;
 			}
@@ -266,24 +278,48 @@ public final class StagePlaybackCoordinator {
 		}
 
 	/**
-	 * Shared Play/Seek/Loop/HotReload completion: reconstruct, wait for settle, then resume transport.
+	 * Shared Play/Seek/Loop/HotReload completion: reconstruct then latch resume.
+	 * Transport resume happens only via {@link #tryCompletePendingTransportResume()} after settle (BB-151).
 	 */
-	private void finishFormalReconstruct(double target) {
-		performFormalReconstruct(target);
-		if (host.reconstructionWritesSettled()) {
-			pendingTransportResumeTarget = null;
-			host.completeTransportAfterReconstruct(target);
-		} else {
+		private void finishFormalReconstruct(double target) {
+			long generation = ++reconstructGeneration;
+			performFormalReconstruct(target);
 			pendingTransportResumeTarget = target;
+			pendingTransportResumeGeneration = generation;
+			// May no-op when host still WAITING for post-tick BUILD flush (BB-151).
+			tryCompletePendingTransportResume();
 		}
+
+	/**
+	 * Attempt transport resume after post-reconstruct settle (Driver tick / tests).
+	 * Never resumes a stale generation superseded by a newer Seek (BB-152).
+	 */
+	public void tryCompletePendingTransportResume() {
+		if (pendingTransportResumeTarget == null) return;
+		if (pendingTransportResumeGeneration != reconstructGeneration) {
+			clearPendingTransportResume();
+			return;
+		}
+		ReconstructSettle settle = host.reconstructionSettle();
+		if (settle == ReconstructSettle.WAITING) return;
+		if (settle == ReconstructSettle.FAILED) {
+			clearPendingTransportResume();
+			host.onReconstructionSettleFailed();
+			return;
+		}
+		double target = pendingTransportResumeTarget;
+		clearPendingTransportResume();
+		host.completeTransportAfterReconstruct(target);
 	}
 
-	private void tryCompletePendingTransportResume() {
-		if (pendingTransportResumeTarget == null) return;
-		if (!host.reconstructionWritesSettled()) return;
-		double target = pendingTransportResumeTarget;
+	private void clearPendingTransportResume() {
 		pendingTransportResumeTarget = null;
-		host.completeTransportAfterReconstruct(target);
+		pendingTransportResumeGeneration = 0L;
+	}
+
+	private void invalidatePendingTransportResumeForNewerIntent() {
+		// Newer Seek/Loop owns the next reconstruct; old resume must not fire (BB-152).
+		clearPendingTransportResume();
 	}
 
 	private void performFormalReconstruct(double currentTime) {
@@ -370,7 +406,7 @@ public final class StagePlaybackCoordinator {
 		lastStageEventTime = 0.0;
 		appliedFormalStageLabels.clear();
 		pendingReconstructTimeSeconds = null;
-		pendingTransportResumeTarget = null;
+		clearPendingTransportResume();
 		if (formalEngine.isLoaded()) {
 			formalEngine.load(formalProgram);
 		}
@@ -380,19 +416,22 @@ public final class StagePlaybackCoordinator {
 	}
 
 	private void syncFormal(double currentTime, Timeline timeline, com.beatblock.engine.BlockAnimationEngine engine) {
-		tryCompletePendingTransportResume();
+		// BB-152: consume latest Seek/Loop intent before any stale resume callback.
 		boolean loopOrSeekReconstruct = host.consumePendingWorldReconstruct();
 		boolean rewinding = loopOrSeekReconstruct
 			|| currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
 		if (loopOrSeekReconstruct || rewinding) {
 			// Latch latest reconstruct target; do not clear while RESTORING.
 			pendingReconstructTimeSeconds = currentTime;
+			invalidatePendingTransportResumeForNewerIntent();
+		} else {
+			tryCompletePendingTransportResume();
 		}
 		if (rewinding || pendingReconstructTimeSeconds != null || pendingFormalProgram != null) {
 			WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
 			if (restorePhase == WorldRestorePhase.FAILED) {
 				pendingFormalProgram = null;
-				pendingTransportResumeTarget = null;
+				clearPendingTransportResume();
 				// Keep latch; next Seek / reconstructFormalAt can clear FAILED via retry path.
 				return;
 			}

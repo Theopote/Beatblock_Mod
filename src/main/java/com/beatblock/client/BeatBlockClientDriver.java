@@ -59,6 +59,8 @@ public final class BeatBlockClientDriver {
 
 	private volatile long lastTickNanos;
 	private volatile boolean driving;
+	/** True after formal reconstruct until the next authoritative engine.tick (BB-151). */
+	private volatile boolean reconstructAwaitingEngineTick;
 	/** Compile policy chosen when driving started; reused for hot-reload. */
 	private CompilePolicy drivingCompilePolicy = CompilePolicy.STRICT;
 	private final PresentationStateCoordinator presentation;
@@ -184,13 +186,18 @@ public final class BeatBlockClientDriver {
 						}
 
 						@Override
-						public boolean reconstructionWritesSettled() {
-							return BeatBlockClientDriver.this.reconstructionWritesSettled();
+						public ReconstructSettle reconstructionSettle() {
+							return BeatBlockClientDriver.this.reconstructionSettle();
 						}
 
 						@Override
 						public void completeTransportAfterReconstruct(double timeSeconds) {
 							BeatBlockClientDriver.this.completeTransportAfterReconstruct(timeSeconds);
+						}
+
+						@Override
+						public void onReconstructionSettleFailed() {
+							BeatBlockClientDriver.this.onReconstructionSettleFailed();
 						}
 					});
 			this.exportBridge = new ExportPlaybackBridge(new ExportPlaybackBridge.Host() {
@@ -751,6 +758,11 @@ public final class BeatBlockClientDriver {
 				throw ex;
 			}
 		}
+		if (mode.writesAuthoritativeWorld()) {
+			// BB-151: target BUILD may only submit during this tick — settle after flush.
+			reconstructAwaitingEngineTick = false;
+			stagePlayback.tryCompletePendingTransportResume();
+		}
 		if (mode.writesAuthoritativeWorld() && world != null) {
 			VfxEmitter.emit(MinecraftClient.getInstance(), engine.getLastInfluenceFrame());
 		}
@@ -802,6 +814,11 @@ public final class BeatBlockClientDriver {
 
 	private void startDrivingInternal() {
 		ClientThreadGuard.assertClientThread();
+		// BB-149: establish driving before sync reconstruct callbacks can re-enter play→startDriving.
+		if (driving) {
+			return;
+		}
+		driving = true;
 		lastTickNanos = 0;
 		clearFailedRestoreForRetry();
 		long session = BeatBlockAuthoritativeWorldMutator.beginMutationSession();
@@ -810,11 +827,30 @@ public final class BeatBlockClientDriver {
 		exportStrictMutationAbort = false;
 		resetTimelineAnimationScheduling();
 		double startTime = ctx().playbackTimeSeconds();
-		stagePlayback.compileAndLoadFormal(stagePlayback.consumeStartDrivingPolicy());
-		// Always poll pending restore — including play-from-zero (BB-057).
 		double reconstructAt = Double.isFinite(startTime) ? Math.max(0, startTime) : 0.0;
-		stagePlayback.reconstructFormalAt(reconstructAt);
-		driving = true;
+		try {
+			if (ctx().timeline() == null) {
+				throw new IllegalStateException("Formal playback requires a Timeline");
+			}
+			stagePlayback.compileAndLoadFormal(stagePlayback.consumeStartDrivingPolicy());
+			// Always poll pending restore — including play-from-zero (BB-057).
+			stagePlayback.reconstructFormalAt(reconstructAt);
+		} catch (RuntimeException error) {
+			BeatBlock.LOGGER.warn("Formal playback startup failed; rolling back driving state", error);
+			rollbackFailedStartup();
+			throw error;
+		}
+	}
+
+	private void rollbackFailedStartup() {
+		driving = false;
+		reconstructAwaitingEngineTick = false;
+		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+		stagePlayback.resetFormal();
+		var editor = ctx().timelineEditor();
+		if (editor != null) {
+			editor.getPlaybackSession().pause();
+		}
 	}
 
 	public static void stopDriving() {
@@ -825,6 +861,7 @@ public final class BeatBlockClientDriver {
 		ClientThreadGuard.assertClientThread();
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
 		driving = false;
+		reconstructAwaitingEngineTick = false;
 		drivingCompilePolicy = CompilePolicy.STRICT;
 		resetTimelineAnimationScheduling();
 		stagePlayback.resetFormal();
@@ -890,12 +927,13 @@ public final class BeatBlockClientDriver {
 			if (editor != null) {
 				editor.getPlaybackSession().pauseRealAudioOutput();
 			}
+			// BB-153: clear playWhenReady even when device is already silent.
 			var musicPlayer = ctx().musicPlayer();
-			if (musicPlayer != null && musicPlayer.isPlaying()) {
+			if (musicPlayer != null) {
 				musicPlayer.pause();
 			}
 			var stemMixer = ctx().stemMixer();
-			if (stemMixer != null && stemMixer.isPlaying()) {
+			if (stemMixer != null) {
 				stemMixer.pause();
 			}
 		}
@@ -918,8 +956,34 @@ public final class BeatBlockClientDriver {
 			pauseRealAudioOutputDuringRestore();
 		}
 
-		private boolean reconstructionWritesSettled() {
-			return mutationBarrier.poll().canProceed();
+		private ReconstructSettle reconstructionSettle() {
+			// BB-151: BUILD scheduled during reconstruct is not flushed until engine.tick.
+			if (reconstructAwaitingEngineTick) {
+				return ReconstructSettle.WAITING;
+			}
+			BarrierResult barrier = mutationBarrier.poll();
+			if (barrier.pending() > 0) {
+				return ReconstructSettle.WAITING;
+			}
+			MutationReceipt receipt = MutationReceipt.merge(barrier.completed(), receiptAccumulator.snapshot());
+			if (exportStrictMutationAbort
+				|| receipt.failed() > 0
+				|| receipt.outcome() == MutationOutcome.CANCELLED
+				|| receipt.outcome() == MutationOutcome.UNSUPPORTED
+				|| receipt.outcome() == MutationOutcome.FAILED) {
+				return ReconstructSettle.FAILED;
+			}
+			// Deferred / partial unresolved work may still retry after chunk load (BB-150).
+			if (receipt.deferred() > 0
+				|| receipt.outcome() == MutationOutcome.DEFERRED
+				|| receipt.outcome() == MutationOutcome.PARTIAL) {
+				return ReconstructSettle.WAITING;
+			}
+			return ReconstructSettle.READY;
+		}
+
+		private void onReconstructionSettleFailed() {
+			markPlaybackRestoreFailed();
 		}
 
 		private void completeTransportAfterReconstruct(double timeSeconds) {
@@ -929,8 +993,8 @@ public final class BeatBlockClientDriver {
 			if (session.phase() == PlaybackPhase.FAILED) {
 				return;
 			}
-			// Honor latest userWantsPlaying only — never auto-play because driving is still true.
-			session.completeTransportAfterReconstruct(timeSeconds);
+			// Honor latest userWantsPlaying only — never re-enter startDriving (BB-149).
+			session.resumeTransportAfterReconstruct(timeSeconds);
 		}
 
 	BarrierResult awaitMutationBarrier(Duration timeout) {
@@ -944,6 +1008,7 @@ public final class BeatBlockClientDriver {
 		receiptAccumulator.clear();
 		receiptAccumulator.bindMutationSession(session);
 		exportStrictMutationAbort = false;
+		reconstructAwaitingEngineTick = true;
 	}
 
 	private void stopPlaybackInternal() {

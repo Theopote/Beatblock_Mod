@@ -387,6 +387,48 @@ class MusicPlayerTest {
 	}
 
 	@Test
+	void pauseDuringPendingAudioLoadPreventsAutoplay() throws Exception {
+		Path first = Files.write(temp.resolve("pause-a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("pause-b.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		assertTrue(player.loadAudio(second.toString()));
+		assertTrue(player.isLoading());
+		player.play(); // playWhenReady on pending
+		assertFalse(player.isPlaying());
+		player.pause(); // BB-153: must clear playWhenReady
+		workers.remove(0).run();
+		assertFalse(player.isLoading());
+		assertFalse(player.isPlaying(), "paused pending load must not autoplay on complete");
+	}
+
+	@Test
+	void restoreDuringPendingAudioLoadPreventsAutoplay() throws Exception {
+		Path first = Files.write(temp.resolve("restore-a.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("restore-b.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		assertTrue(player.loadAudio(second.toString()));
+		player.play();
+		assertTrue(player.isLoading());
+		assertFalse(player.isPlaying());
+		// Restore path: unconditional pause clears playWhenReady (BB-153).
+		player.pause();
+		workers.remove(0).run();
+		assertFalse(player.isPlaying(), "restore during pending load must not autoplay");
+	}
+
+	@Test
 	void pendingSeekUsesTargetAssetDuration() throws Exception {
 		Path shortClip = Files.write(temp.resolve("short.wav"), new byte[]{1});
 		Path longClip = Files.write(temp.resolve("long.wav"), new byte[]{2});

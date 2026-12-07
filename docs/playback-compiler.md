@@ -107,6 +107,14 @@ Preview（`StagePlaybackCoordinator.syncPreview`）与 Export（`VideoExportPref
 - **单一时钟权威（BB-146）**：formal-bound `syncClockDuration` 用冻结时长；`renderRulerOnly` / UI 不得在 formal driving 时 `syncFromAudio`
 - **静音边界（BB-148）**：`PLAYING_SILENT` tick 将步进 clamp 到 delta 窗内下一有声 clip start
 
+## Phase 1.4 Production Integration Fix
+
+- **不可重入（BB-149）**：`driving=true` 在 `reconstructFormalAt` 之前；重建 resume 走 `resumeTransportAfterReconstruct`，不调用 `DriveControl.startDriving`
+- **Settle 三态（BB-150/151）**：`ReconstructSettle.WAITING|READY|FAILED`；禁止把 `BarrierResult.canProceed` 当成功；`engine.tick` 冲刷目标 BUILD 后再 resume
+- **最新意图（BB-152）**：新 Seek 提升 reconstruct generation，作废旧 `pendingTransportResumeTarget`
+- **异步意图清除（BB-153）**：Pause/Restore/Stop 无条件 `MusicPlayer.pause()` 清 `playWhenReady`
+- **Loop 统一（BB-154）**：有声 / 静音 Loop 均走 `seek(loopIn)`
+
 ## 隔离与不可变
 
 - 编译后修改 live `Timeline` / StageObject / BuildLayer / 预设目录 **不会**改变已加载快照

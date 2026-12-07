@@ -1,5 +1,6 @@
 package com.beatblock.engine;
 
+import com.beatblock.client.ReconstructSettle;
 import com.beatblock.client.StagePlaybackCoordinator;
 import com.beatblock.client.WorldRestorePhase;
 import com.beatblock.engine.influence.InfluenceFrame;
@@ -388,10 +389,129 @@ class StagePlaybackCoordinatorTest {
 		assertEquals(0, resumeCalls.get(), "must not resume while mutation writes unsettled");
 		assertEquals(com.beatblock.timeline.playback.PlaybackPhase.RECONSTRUCTING, session.phase());
 		settled.set(true);
-		coordinator.sync(3.0, false);
+		coordinator.tryCompletePendingTransportResume();
 		assertEquals(1, resumeCalls.get());
 		assertTrue(session.isPlaying());
 		assertEquals(3.0, session.currentTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void newerSeekSupersedesPendingTransportResume() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		var session = editor.getPlaybackSession();
+		session.play();
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		AtomicReference<ReconstructSettle> settle = new AtomicReference<>(ReconstructSettle.WAITING);
+		EnumSettleHost host = new EnumSettleHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls, settle);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		session.pauseRealAudioOutput();
+		coordinator.reconstructFormalAt(5.0);
+		assertEquals(0, resumeCalls.get());
+		session.seek(12.0);
+		coordinator.sync(12.0, false); // new reconstruct latches; stale 5s resume must die
+		assertEquals(0, resumeCalls.get());
+		settle.set(ReconstructSettle.READY);
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(1, resumeCalls.get());
+		assertEquals(12.0, session.currentTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void failedMutationReceiptCannotResumeTransport() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		var session = editor.getPlaybackSession();
+		session.play();
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		AtomicInteger failCalls = new AtomicInteger();
+		AtomicReference<ReconstructSettle> settle = new AtomicReference<>(ReconstructSettle.FAILED);
+		EnumSettleHost host = new EnumSettleHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls, settle) {
+			@Override
+			public void onReconstructionSettleFailed() {
+				failCalls.incrementAndGet();
+				editor.getPlaybackSession().markRestoreFailed();
+			}
+		};
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		session.pauseRealAudioOutput();
+		coordinator.reconstructFormalAt(2.0);
+		assertEquals(0, resumeCalls.get());
+		assertEquals(1, failCalls.get());
+		assertEquals(com.beatblock.timeline.playback.PlaybackPhase.FAILED, session.phase());
+	}
+
+	@Test
+	void deferredBuildWorkCannotConfirmReconstruction() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		var session = editor.getPlaybackSession();
+		session.play();
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		AtomicReference<ReconstructSettle> settle = new AtomicReference<>(ReconstructSettle.WAITING);
+		EnumSettleHost host = new EnumSettleHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls, settle);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		coordinator.reconstructFormalAt(1.0);
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(0, resumeCalls.get(), "deferred/waiting settle must not resume");
+		settle.set(ReconstructSettle.READY);
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(1, resumeCalls.get());
+	}
+
+	@Test
+	void targetBuildProgressMustSettleBeforeResume() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		var session = editor.getPlaybackSession();
+		session.play();
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		// Simulate BB-151: post-reconstruct WAITING until engine.tick flush → READY.
+		AtomicReference<ReconstructSettle> settle = new AtomicReference<>(ReconstructSettle.WAITING);
+		EnumSettleHost host = new EnumSettleHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls, settle);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		session.pauseRealAudioOutput();
+		coordinator.reconstructFormalAt(4.0);
+		assertEquals(0, resumeCalls.get(), "must wait for target BUILD flush");
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(0, resumeCalls.get());
+		settle.set(ReconstructSettle.READY);
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(1, resumeCalls.get());
+		assertEquals(4.0, session.currentTimeSeconds(), 1e-9);
+		assertTrue(session.isPlaying());
 	}
 
 	private static class GatedHost extends TestHost {
@@ -520,7 +640,7 @@ class StagePlaybackCoordinatorTest {
 		}
 	}
 
-	private static final class SettleGatedTransportHost extends TransportHotReloadHost {
+	private static class SettleGatedTransportHost extends TransportHotReloadHost {
 		private final AtomicReference<Boolean> settled;
 
 		private SettleGatedTransportHost(
@@ -537,8 +657,32 @@ class StagePlaybackCoordinatorTest {
 		}
 
 		@Override
-		public boolean reconstructionWritesSettled() {
-			return Boolean.TRUE.equals(settled.get());
+		public ReconstructSettle reconstructionSettle() {
+			return Boolean.TRUE.equals(settled.get())
+				? ReconstructSettle.READY
+				: ReconstructSettle.WAITING;
+		}
+	}
+
+	private static class EnumSettleHost extends TransportHotReloadHost {
+		private final AtomicReference<ReconstructSettle> settle;
+
+		private EnumSettleHost(
+			Timeline timeline,
+			BlockAnimationEngine engine,
+			com.beatblock.timeline.TimelineEditor editor,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls,
+			AtomicInteger resumeCalls,
+			AtomicReference<ReconstructSettle> settle
+		) {
+			super(timeline, engine, editor, phase, clearCalls, resumeCalls);
+			this.settle = settle;
+		}
+
+		@Override
+		public ReconstructSettle reconstructionSettle() {
+			return settle.get() != null ? settle.get() : ReconstructSettle.WAITING;
 		}
 	}
 

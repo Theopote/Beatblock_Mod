@@ -64,6 +64,87 @@ class BeatBlockClientDriverTest {
 	}
 
 	@Test
+	void firstPlayCannotReenterStartDriving() {
+		java.util.concurrent.atomic.AtomicInteger starts = new java.util.concurrent.atomic.AtomicInteger();
+		editor.getPlaybackSession().setDriveControl(new com.beatblock.timeline.playback.PlaybackSession.DriveControl() {
+			@Override
+			public boolean isDriving() {
+				return BeatBlockClientDriver.isDriving();
+			}
+
+			@Override
+			public void startDriving() {
+				starts.incrementAndGet();
+				BeatBlockClientDriver.startDriving();
+			}
+
+			@Override
+			public void stopDriving() {
+				BeatBlockClientDriver.stopDriving();
+			}
+		});
+		editor.getPlaybackSession().play();
+		assertEquals(1, starts.get(), "one Play must open one startDriving transaction");
+		assertTrue(BeatBlockClientDriver.isDriving());
+		// Reconstruct resume must not re-enter startDriving (BB-149).
+		editor.getPlaybackSession().resumeTransportAfterReconstruct(0.0);
+		assertEquals(1, starts.get());
+	}
+
+	@Test
+	void synchronousReconstructCompletesWithoutRecursivePlay() {
+		java.util.concurrent.atomic.AtomicInteger starts = new java.util.concurrent.atomic.AtomicInteger();
+		editor.getPlaybackSession().setDriveControl(new com.beatblock.timeline.playback.PlaybackSession.DriveControl() {
+			@Override
+			public boolean isDriving() {
+				return BeatBlockClientDriver.isDriving();
+			}
+
+			@Override
+			public void startDriving() {
+				starts.incrementAndGet();
+				BeatBlockClientDriver.startDriving();
+			}
+
+			@Override
+			public void stopDriving() {
+				BeatBlockClientDriver.stopDriving();
+			}
+		});
+		editor.getPlaybackSession().play();
+		assertEquals(1, starts.get());
+		assertTrue(BeatBlockClientDriver.isDriving());
+		// Sync reconstruct completion path must resume audio without another startDriving.
+		for (int i = 0; i < 3; i++) {
+			editor.getPlaybackSession().resumeTransportAfterReconstruct(i * 0.5);
+		}
+		assertEquals(1, starts.get(), "reconstruct resume must never re-enter startDriving");
+		assertTrue(BeatBlockClientDriver.isDriving());
+	}
+
+	@Test
+	void failedStartupRollsBackDrivingState() {
+		BeatBlockClientDriver.resetForTests();
+		BeatBlockContext broken = BeatBlockContext.builder()
+			.timeline(null)
+			.timelineEditor(editor)
+			.musicPlayer(musicPlayer)
+			.build();
+		BeatBlockClientDriver.install(() -> broken);
+		boolean threw = false;
+		try {
+			BeatBlockClientDriver.startDriving();
+		} catch (RuntimeException expected) {
+			threw = true;
+		} finally {
+			assertTrue(threw, "null Timeline must fail startup");
+			assertFalse(BeatBlockClientDriver.isDriving(), "startup failure must roll back driving");
+			BeatBlockClientDriver.resetForTests();
+			BeatBlockClientDriver.install(() -> context);
+		}
+	}
+
+	@Test
 	void stopPlaybackPausesMusicAndClearsDriving() {
 		musicPlayer.setDurationSeconds(30.0);
 		musicPlayer.play();
