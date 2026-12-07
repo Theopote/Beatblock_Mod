@@ -61,10 +61,19 @@ public class TimelineEditorState {
 		return trackUIStates.computeIfAbsent(trackId, k -> new TrackUIState());
 	}
 
-	/** 同步时钟时长与 Timeline 一致 */
+	/**
+	 * Sync clock duration with Timeline for editor/preview.
+	 * Formal-bound sessions must pass the frozen duration explicitly — see
+	 * {@link #syncClockDuration(double)}.
+	 */
 	public void syncClockDuration() {
 		if (timeline != null) {
 			clock.setDurationSeconds(timeline.getDurationSeconds());
 		}
+	}
+
+	/** Sync clock duration to an explicit authority (formal snapshot duration). */
+	public void syncClockDuration(double durationSeconds) {
+		clock.setDurationSeconds(Math.max(0, durationSeconds));
 	}
 }

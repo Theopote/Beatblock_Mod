@@ -269,9 +269,28 @@ public final class TimelineEditor {
 		);
 	}
 
-	/** 同步时钟时长与 Timeline 一致 */
+	/** 同步时钟时长与 Timeline 一致（正式绑定期间使用冻结时长）。 */
 	public void syncClockDuration() {
-		state.syncClockDuration();
+		if (playbackSession.isFormalBound()) {
+			state.syncClockDuration(playbackSession.durationSeconds());
+		} else {
+			state.syncClockDuration();
+		}
+	}
+
+	/**
+	 * Whether the timeline ruler/UI may advance transport from audio this frame.
+	 * Formal driving / restore / prepare is owned by {@code BeatBlockClientDriver} → {@link PlaybackSession#tick}.
+	 */
+	public boolean shouldSyncTransportFromUi() {
+		if (!playbackSession.isFormalBound()) {
+			return true;
+		}
+		var phase = playbackSession.phase();
+		return phase != com.beatblock.timeline.playback.PlaybackPhase.PLAYING_AUDIO
+			&& phase != com.beatblock.timeline.playback.PlaybackPhase.PLAYING_SILENT
+			&& phase != com.beatblock.timeline.playback.PlaybackPhase.PREPARING
+			&& phase != com.beatblock.timeline.playback.PlaybackPhase.RECONSTRUCTING;
 	}
 
 	/**
@@ -282,11 +301,16 @@ public final class TimelineEditor {
 	 */
 	public void renderRulerOnly(@Nullable IAudioPlayer activePlaybackPlayer) {
 		if (timeline == null) return;
-		state.syncClockDuration();
-		playbackSession.syncFromAudio(activePlaybackPlayer);
+		syncClockDuration();
+		// BB-146: formal driving clock is owned by ClientDriver → PlaybackSession.tick.
+		if (shouldSyncTransportFromUi()) {
+			playbackSession.syncFromAudio(activePlaybackPlayer);
+		}
 		TimelineLayout layout = requireFrameLayout();
 		viewController.updateRulerDivider(layout);
-		double duration = timeline.getDurationSeconds() > 0 ? timeline.getDurationSeconds() : 60.0;
+		double duration = playbackSession.isFormalBound()
+			? (playbackSession.durationSeconds() > 0 ? playbackSession.durationSeconds() : 60.0)
+			: (timeline.getDurationSeconds() > 0 ? timeline.getDurationSeconds() : 60.0);
 		TimelineViewState viewState = state.getViewState();
 		if (viewState.getViewEndTimeSeconds() >= 59 && viewState.getViewEndTimeSeconds() <= 61 && duration > 0 && layout.contentWidth > 0) {
 			viewState.fitToDuration(duration, layout.contentWidth);

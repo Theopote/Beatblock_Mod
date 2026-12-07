@@ -178,16 +178,21 @@ public final class BeatBlockClientDriver {
 						BeatBlockClientDriver.this.onWorldReconstructStarting();
 					}
 
-					@Override
-					public void pauseTransportForHotReload() {
-						BeatBlockClientDriver.this.pauseTransportForHotReload();
-					}
+						@Override
+						public void pauseTransportForHotReload() {
+							BeatBlockClientDriver.this.pauseTransportForHotReload();
+						}
 
-					@Override
-					public void resumeTransportAfterHotReload(double timeSeconds) {
-						BeatBlockClientDriver.this.resumeTransportAfterHotReload(timeSeconds);
-					}
-				});
+						@Override
+						public boolean reconstructionWritesSettled() {
+							return BeatBlockClientDriver.this.reconstructionWritesSettled();
+						}
+
+						@Override
+						public void completeTransportAfterReconstruct(double timeSeconds) {
+							BeatBlockClientDriver.this.completeTransportAfterReconstruct(timeSeconds);
+						}
+					});
 			this.exportBridge = new ExportPlaybackBridge(new ExportPlaybackBridge.Host() {
 			@Override
 			public BeatBlockContext ctx() {
@@ -913,7 +918,11 @@ public final class BeatBlockClientDriver {
 			pauseRealAudioOutputDuringRestore();
 		}
 
-		private void resumeTransportAfterHotReload(double timeSeconds) {
+		private boolean reconstructionWritesSettled() {
+			return mutationBarrier.poll().canProceed();
+		}
+
+		private void completeTransportAfterReconstruct(double timeSeconds) {
 			var editor = ctx().timelineEditor();
 			if (editor == null) return;
 			var session = editor.getPlaybackSession();

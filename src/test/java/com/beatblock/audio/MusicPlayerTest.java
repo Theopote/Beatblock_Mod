@@ -145,10 +145,14 @@ class MusicPlayerTest {
 		assertTrue(player.getLastLoadError().contains("backend failed"));
 	}
 
-	private static PreparedAudio prepared(Path path) {
-		AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
-		return new PreparedAudio(path, new byte[]{0, 0}, format, 10.0, null);
-	}
+		private static PreparedAudio prepared(Path path) {
+			return prepared(path, 10.0);
+		}
+
+		private static PreparedAudio prepared(Path path, double durationSeconds) {
+			AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
+			return new PreparedAudio(path, new byte[]{0, 0}, format, durationSeconds, null);
+		}
 
 	@Test
 	void tickAdvancesTimeWhenNoBackendLoaded() {
@@ -380,6 +384,63 @@ class MusicPlayerTest {
 		assertTrue(player.getLastLoadError() != null && !player.getLastLoadError().isBlank());
 		assertTrue(player.isAudioReadyOrPending(external.toString(), null));
 		assertFalse(player.isAudioReadyOrPending("linked.wav", project));
+	}
+
+	@Test
+	void pendingSeekUsesTargetAssetDuration() throws Exception {
+		Path shortClip = Files.write(temp.resolve("short.wav"), new byte[]{1});
+		Path longClip = Files.write(temp.resolve("long.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> {
+				if (path.getFileName().toString().startsWith("long")) {
+					return prepared(path, 60.0);
+				}
+				return prepared(path, 5.0);
+			});
+		MusicPlayer player = new MusicPlayer(service, ignored -> {});
+
+		assertTrue(player.loadAudio(shortClip.toString()));
+		workers.remove(0).run();
+		assertEquals(5.0, player.getDurationSeconds(), 1e-6);
+		player.setCurrentTimeSeconds(4.0);
+
+		assertTrue(player.loadAudio(longClip.toString()));
+		assertTrue(player.isLoading());
+		// BB-144: do not clamp to old 5s duration while pending the 60s asset.
+		player.setCurrentTimeSeconds(40.0);
+		assertEquals(40.0, player.getCurrentTimeSeconds(), 1e-6);
+		workers.remove(0).run();
+		assertFalse(player.isLoading());
+		assertEquals(40.0, player.getCurrentTimeSeconds(), 1e-6);
+		assertEquals(60.0, player.getDurationSeconds(), 1e-6);
+	}
+
+	@Test
+	void oldBackendRemainsSilentDuringPreparation() throws Exception {
+		Path first = Files.write(temp.resolve("old.wav"), new byte[]{1});
+		Path second = Files.write(temp.resolve("new.wav"), new byte[]{2});
+		List<Runnable> workers = new ArrayList<>();
+		AtomicInteger backendStarts = new AtomicInteger();
+		AudioPreparationService service = new AudioPreparationService(
+			workers::add, Runnable::run, path -> prepared(path));
+		MusicPlayer player = new MusicPlayer(service, audio -> backendStarts.incrementAndGet());
+
+		assertTrue(player.loadAudio(first.toString()));
+		workers.remove(0).run();
+		assertEquals(1, backendStarts.get());
+		player.play();
+		assertTrue(player.isPlaying());
+
+		assertTrue(player.loadAudio(second.toString()));
+		assertTrue(player.isLoading());
+		player.play(); // BB-145: silence old backends; only mark playWhenReady
+		assertFalse(player.isPlaying(), "old backend must stay silent while pending");
+		assertEquals(1, backendStarts.get(), "must not install/start a second backend early");
+		workers.remove(0).run();
+		assertFalse(player.isLoading());
+		assertTrue(player.isPlaying(), "new asset plays only after completeLoad");
+		assertEquals(2, backendStarts.get());
 	}
 
 	@Test

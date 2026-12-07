@@ -98,6 +98,15 @@ Preview（`StagePlaybackCoordinator.syncPreview`）与 Export（`VideoExportPref
 - **Hot reload 原子提交**：`pendingFormalProgram` 直至 CONFIRMED；RESTORING 不替换 `formalProgram`；失败保留旧快照；paused 不得因 driving 自动 play
 - **正式绑定**：`bindFormalProgram(snapshot)`；已绑定空 schedule ≠ 未绑定；禁止 live metadata 回退
 
+## Phase 1.4 Final Closure checklist
+
+- **统一 reconstruct 收口**：`finishFormalReconstruct` → barrier settle → `completeTransportAfterReconstruct`；首播 / Seek / Loop / HotReload / FAILED retry 共用，不再仅 Hot Reload 恢复运输
+- **RECONSTRUCTING 意图冻结**：Seek 只更新 playhead + intent；Play/Pause 只翻 `userWantsPlaying`；退出相位仅经 `completeTransportAfterReconstruct`
+- **Settle 屏障（BB-147）**：`mutationBarrier.poll().canProceed()` 前不 resume；未 settle 时 latch `pendingTransportResumeTarget`，后续 `syncFormal` 再完成
+- **异步音频终态（BB-144/145）**：pending seek 不按旧 duration clamp；`play`+pending 静音旧 backend；PREPARING 失败不自旋
+- **单一时钟权威（BB-146）**：formal-bound `syncClockDuration` 用冻结时长；`renderRulerOnly` / UI 不得在 formal driving 时 `syncFromAudio`
+- **静音边界（BB-148）**：`PLAYING_SILENT` tick 将步进 clamp 到 delta 窗内下一有声 clip start
+
 ## 隔离与不可变
 
 - 编译后修改 live `Timeline` / StageObject / BuildLayer / 预设目录 **不会**改变已加载快照

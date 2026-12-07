@@ -104,7 +104,7 @@ public class MusicPlayer implements IAudioPlayer {
 	public synchronized void play() {
 		syncClipState();
 		if (pendingLoad != null) {
-			// Keep frozen seekSeconds; only flip play-when-ready on the pending request.
+			// BB-145: silence old backends; playWhenReady applies only to the pending request.
 			playWhenReady = true;
 			pendingLoad = new PendingLoad(
 				pendingLoad.rawPath(),
@@ -115,6 +115,10 @@ public class MusicPlayer implements IAudioPlayer {
 				true
 			);
 			pendingSeekSeconds = pendingLoad.seekSeconds();
+			silenceActiveBackendsWithoutClearingPending();
+			playing = false;
+			applyOutputGain();
+			return;
 		}
 		if (audioClip != null) {
 			if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds - 0.001) {
@@ -146,8 +150,6 @@ public class MusicPlayer implements IAudioPlayer {
 			}
 			openAlBackend.play(restart, currentTimeSeconds);
 			LOGGER.info("BeatBlock MusicPlayer: OpenAL playback started path={} time={}s", loadedAudioPath, String.format("%.3f", currentTimeSeconds));
-		} else if (pendingLoad != null) {
-			// Decoding in flight: frozen seek lives on PendingLoad; tick must not advance it.
 		} else {
 			LOGGER.warn("BeatBlock MusicPlayer: play requested but no audio clip is loaded. lastLoadError={}", lastLoadError);
 		}
@@ -211,25 +213,28 @@ public class MusicPlayer implements IAudioPlayer {
 	}
 
 		public synchronized void setCurrentTimeSeconds(double currentTimeSeconds) {
+			if (!Double.isFinite(currentTimeSeconds)) return;
+			// BB-144: pending seek must not be clamped by the old asset's duration.
+			if (pendingLoad != null) {
+				double seek = Math.max(0, currentTimeSeconds);
+				pendingSeekSeconds = seek;
+				this.currentTimeSeconds = seek;
+				pendingLoad = new PendingLoad(
+					pendingLoad.rawPath(),
+					pendingLoad.containmentRoot(),
+					pendingLoad.generation(),
+					pendingLoad.requestKey(),
+					seek,
+					pendingLoad.playWhenReady() || playWhenReady
+				);
+				return;
+			}
 			if (durationSeconds > 0) {
 				this.currentTimeSeconds = Math.max(0, Math.min(currentTimeSeconds, durationSeconds));
 			} else {
 				this.currentTimeSeconds = Math.max(0, currentTimeSeconds);
 			}
 			pendingSeekSeconds = this.currentTimeSeconds;
-			// A pending request owns its future seek position. Update the frozen seek;
-			// do not disturb the old backend before the generation-checked callback commits.
-			if (pendingLoad != null) {
-				pendingLoad = new PendingLoad(
-					pendingLoad.rawPath(),
-					pendingLoad.containmentRoot(),
-					pendingLoad.generation(),
-					pendingLoad.requestKey(),
-					pendingSeekSeconds,
-					pendingLoad.playWhenReady() || playWhenReady
-				);
-				return;
-			}
 
 		if (audioClip != null) {
 			boolean restart = playing && audioClip.isRunning();
@@ -542,6 +547,23 @@ public class MusicPlayer implements IAudioPlayer {
 			loadGeneration++;
 			pendingLoad = null;
 			playWhenReady = false;
+		}
+	}
+
+	/** Pause/stop installed backends without cancelling the in-flight PendingLoad. */
+	private void silenceActiveBackendsWithoutClearingPending() {
+		if (audioClip != null) {
+			audioClip.stop();
+			currentTimeSeconds = clipPositionSeconds();
+		} else if (streamBackend.isActive()) {
+			streamBackend.setStreamRunning(false);
+			streamBackend.stopPlayback(false);
+			currentTimeSeconds = streamBackend.positionSeconds(currentTimeSeconds);
+		} else if (openAlBackend.isActive()) {
+			if (ensureOpenAlBackendReady()) {
+				currentTimeSeconds = openAlBackend.positionSeconds(currentTimeSeconds);
+				openAlBackend.pause(currentTimeSeconds);
+			}
 		}
 	}
 

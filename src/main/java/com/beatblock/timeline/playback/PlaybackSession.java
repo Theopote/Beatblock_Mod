@@ -221,25 +221,38 @@ public final class PlaybackSession {
 			leavePreparingIntoPlayback();
 			return;
 		}
-		if (phase == PlaybackPhase.PLAYING_SILENT) {
-			boolean loop = toolbarState != null && toolbarState.isLoop();
-			clock.update(deltaSeconds, false);
-			double t = clock.getCurrentTimeSeconds();
-			if (applyToolbarLoopAt(t)) {
+			if (phase == PlaybackPhase.PLAYING_SILENT) {
+				boolean loop = toolbarState != null && toolbarState.isLoop();
+				double now = clock.getCurrentTimeSeconds();
+				double step = deltaSeconds * Math.max(0.1, clock.getPlaybackSpeed());
+				Double nextStart = nextVoicedStartAfter(now);
+				if (nextStart != null && nextStart > now && nextStart <= now + step + TICK_STABILITY_EPSILON) {
+					clock.setCurrentTimeSeconds(nextStart);
+					if (applyToolbarLoopAt(nextStart)) {
+						return;
+					}
+					if (!isFailedVoicedAt(nextStart)) {
+						enterVoicedAt(nextStart);
+					}
+					return;
+				}
+				clock.update(deltaSeconds, false);
+				double t = clock.getCurrentTimeSeconds();
+				if (applyToolbarLoopAt(t)) {
+					return;
+				}
+				if (!clock.isPlaying()) {
+					userWantsPlaying = false;
+					phase = PlaybackPhase.PAUSED;
+					return;
+				}
+				if (resolveVoicedAt(t) != null && !isFailedVoicedAt(t)) {
+					enterVoicedAt(t);
+				} else if (loop) {
+					// loop handled above
+				}
 				return;
 			}
-			if (!clock.isPlaying()) {
-				userWantsPlaying = false;
-				phase = PlaybackPhase.PAUSED;
-				return;
-			}
-			if (resolveVoicedAt(t) != null) {
-				enterVoicedAt(t);
-			} else if (loop) {
-				// loop handled above
-			}
-			return;
-		}
 		if (phase == PlaybackPhase.PLAYING_AUDIO) {
 			syncFromAudio(activeAudio());
 		}
@@ -249,12 +262,29 @@ public final class PlaybackSession {
 	public void seek(double timeSeconds) {
 		failedAudioRequest = null;
 		double t = clampTime(timeSeconds);
-		phase = PlaybackPhase.RECONSTRUCTING;
+		// Freeze transport; stay RECONSTRUCTING until completeTransportAfterReconstruct (BB-143).
+		pauseRealAudioOutput();
 		clock.seek(t);
 		requestWorldReconstruct();
-		alignAudioAt(t);
-		resolvePhaseAfterSeek(t);
+		// Update desire / playhead mapping without starting the device.
+		alignAudioQuiet(t);
 		notifyCameraTick();
+	}
+
+	/** Align audio mapping/desire without calling {@code play()} on the device. */
+	private void alignAudioQuiet(double t) {
+		IAudioPlayer audio = activeAudio();
+		if (audio == null) return;
+		boolean wasWants = userWantsPlaying;
+		userWantsPlaying = false;
+		try {
+			applyAudioSeek(audio, t);
+		} finally {
+			userWantsPlaying = wasWants;
+		}
+		if (musicPlayer != null && audio != musicPlayer) {
+			musicPlayer.setCurrentTimeSeconds(t);
+		}
 	}
 
 	/**
@@ -325,6 +355,25 @@ public final class PlaybackSession {
 		return resolveActiveLiveClip(t);
 	}
 
+	/** True when the voiced clip at {@code t} already failed audio preparation this desire. */
+	private boolean isFailedVoicedAt(double t) {
+		if (musicPlayer == null) return false;
+		CompiledAudioClip frozen = resolveActiveCompiledClip(t);
+		if (frozen != null) {
+			String key = audioRequestKey(frozen.path(), frozen.containmentRootPath());
+			return key.equals(failedAudioRequest)
+				|| musicPlayer.hasFailedRequest(frozen.path(), frozen.containmentRootPath());
+		}
+		Clip live = resolveActiveLiveClip(t);
+		if (live == null) return false;
+		Object pathObj = timeline.getMetadata("clipAudioPath_" + live.getId());
+		if (pathObj == null || pathObj.toString().isBlank()) return false;
+		String path = pathObj.toString();
+		Path root = desiredContainmentRoot;
+		String key = audioRequestKey(path, root);
+		return key.equals(failedAudioRequest) || musicPlayer.hasFailedRequest(path, root);
+	}
+
 	private void enterVoicedAt(double t) {
 		phase = PlaybackPhase.PLAYING_AUDIO;
 		IAudioPlayer audio = activeAudio();
@@ -356,6 +405,13 @@ public final class PlaybackSession {
 	public void play() {
 		failedAudioRequest = null;
 		userWantsPlaying = true;
+		if (phase == PlaybackPhase.RECONSTRUCTING) {
+			// Intent only until finishFormalReconstruct completes (BB-143).
+			if (!driveControl.isDriving()) {
+				driveControl.startDriving();
+			}
+			return;
+		}
 		phase = PlaybackPhase.PREPARING;
 		ensureMusicBound();
 		pauseFullMixIfStem();
@@ -391,13 +447,43 @@ public final class PlaybackSession {
 		}
 	}
 
-	private void leavePreparingIntoPlayback() {
-		double t = clock.getCurrentTimeSeconds();
-		Object voiced = resolveVoicedAt(t);
-		if (voiced != null) {
-			enterVoicedAt(t);
-			return;
-		}
+		private void leavePreparingIntoPlayback() {
+			double t = clock.getCurrentTimeSeconds();
+			String failPath = desiredPath;
+			Path failRoot = desiredContainmentRoot;
+			if (failPath == null) {
+				CompiledAudioClip active = resolveActiveCompiledClip(t);
+				if (active != null) {
+					failPath = active.path();
+					failRoot = active.containmentRootPath();
+				}
+			}
+			if (musicPlayer != null && failPath != null
+				&& musicPlayer.hasFailedRequest(failPath, failRoot)) {
+				// BB-145: failed preparation must not spin PREPARING forever.
+				failedAudioRequest = audioRequestKey(failPath, failRoot);
+				phase = PlaybackPhase.PLAYING_SILENT;
+				if (!clock.isPlaying()) clock.play();
+				return;
+			}
+			if (musicPlayer != null && desiredPath != null
+				&& !musicPlayer.isAudioReadyOrPending(desiredPath, desiredContainmentRoot)
+				&& musicPlayer.isLoading()) {
+				return;
+			}
+			Object voiced = resolveVoicedAt(t);
+			if (voiced != null) {
+				CompiledAudioClip frozen = voiced instanceof CompiledAudioClip c ? c : null;
+				if (frozen != null && musicPlayer != null
+					&& musicPlayer.hasFailedRequest(frozen.path(), frozen.containmentRootPath())) {
+					failedAudioRequest = audioRequestKey(frozen.path(), frozen.containmentRootPath());
+					phase = PlaybackPhase.PLAYING_SILENT;
+					if (!clock.isPlaying()) clock.play();
+					return;
+				}
+				enterVoicedAt(t);
+				return;
+			}
 		if (hasSegmentedClipAudio()) {
 			phase = PlaybackPhase.PLAYING_SILENT;
 			if (!clock.isPlaying()) clock.play();
@@ -414,13 +500,48 @@ public final class PlaybackSession {
 		}
 	}
 
+	private @Nullable Double nextVoicedStartAfter(double timeSeconds) {
+		if (formalBound && formalAudioSchedule != null) {
+			Double best = null;
+			for (CompiledAudioClip clip : formalAudioSchedule) {
+				if (clip == null) continue;
+				double start = clip.timelineStartSeconds();
+				if (start > timeSeconds + TICK_STABILITY_EPSILON) {
+					if (best == null || start < best) best = start;
+				}
+			}
+			return best;
+		}
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null) return null;
+		Double best = null;
+		for (Clip clip : audioTrack.getClips()) {
+			if (clip == null) continue;
+			Object pathObj = timeline.getMetadata("clipAudioPath_" + clip.getId());
+			if (pathObj == null || pathObj.toString().isBlank()) continue;
+			double start = clip.getStartTimeSeconds();
+			if (start > timeSeconds + TICK_STABILITY_EPSILON) {
+				if (best == null || start < best) best = start;
+			}
+		}
+		return best;
+	}
+
 	public void pause() {
 		userWantsPlaying = false;
 		IAudioPlayer audio = activeAudio();
-		if (audio != null) {
+		if (audio != null && audio.isPlaying()) {
 			audio.pause();
 		}
 		pauseFullMixIfStem();
+		if (musicPlayer != null && musicPlayer.isPlaying()) {
+			musicPlayer.pause();
+		}
+		if (phase == PlaybackPhase.RECONSTRUCTING) {
+			// Intent only; stay frozen until reconstruct completion (BB-143).
+			clock.pause();
+			return;
+		}
 		clock.pause();
 		phase = PlaybackPhase.PAUSED;
 	}
@@ -547,18 +668,8 @@ public final class PlaybackSession {
 			return false;
 		}
 		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
-		clock.seek(loopIn);
-		IAudioPlayer playback = activeAudio();
-		if (playback != null) {
-			applyAudioSeek(playback, loopIn);
-		}
-		requestWorldReconstruct();
-		phase = resolveVoicedAt(loopIn) != null
-			? PlaybackPhase.PLAYING_AUDIO
-			: PlaybackPhase.PLAYING_SILENT;
-		if (phase == PlaybackPhase.PLAYING_SILENT) {
-			clock.play();
-		}
+		// Loop uses the same reconstruct transaction as Seek (BB-142/143).
+		seek(loopIn);
 		return true;
 	}
 
@@ -615,14 +726,15 @@ public final class PlaybackSession {
 
 		CompiledAudioClip frozen = resolveActiveCompiledClip(timelineTime);
 		if (frozen != null) {
-			boolean wasPlaying = audio.isPlaying() || userWantsPlaying;
+			boolean allowDevicePlay = phase != PlaybackPhase.RECONSTRUCTING
+				&& (audio.isPlaying() || userWantsPlaying);
 			if (!requestFrozenMusic(frozen)) return;
 			double localTime = frozen.sourceStartSeconds()
 				+ Math.max(0, timelineTime - frozen.timelineStartSeconds());
 			localTime = Math.min(localTime, frozen.sourceEndSeconds());
 			desiredSourceTime = localTime;
 			audio.setCurrentTimeSeconds(localTime);
-			if (wasPlaying && userWantsPlaying) audio.play();
+			if (allowDevicePlay && userWantsPlaying) audio.play();
 			desiredClipId = frozen.clipId();
 			timeline.setMetadata("activeAudioClipId", frozen.clipId());
 			return;
@@ -655,7 +767,8 @@ public final class PlaybackSession {
 		if (pathObj != null) {
 			String path = pathObj.toString();
 			boolean explicitImport = isExplicitClipImport(targetClip.getId());
-			boolean wasPlaying = audio.isPlaying() || userWantsPlaying;
+			boolean allowDevicePlay = phase != PlaybackPhase.RECONSTRUCTING
+				&& (audio.isPlaying() || userWantsPlaying);
 			if (!requestMusic(path, explicitImport)) return;
 			double sourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
 				.getSourceStartSeconds(timeline, targetClip.getId());
@@ -663,7 +776,7 @@ public final class PlaybackSession {
 				.timelineToSourceSeconds(targetClip, timelineTime, sourceStart);
 			desiredSourceTime = localTime;
 			audio.setCurrentTimeSeconds(localTime);
-			if (wasPlaying && userWantsPlaying) audio.play();
+			if (allowDevicePlay && userWantsPlaying) audio.play();
 			desiredClipId = targetClip.getId();
 			timeline.setMetadata("activeAudioClipId", targetClip.getId());
 			return;
