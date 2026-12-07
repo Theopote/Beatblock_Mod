@@ -9,11 +9,17 @@ import java.util.List;
 
 /**
  * 将多条命令合并为一步 Undo/Redo。
+ * <p>
+ * Ordinary batch edits are atomic (BB-161 / BB-162): on child refuse or exception,
+ * already-applied children are reverse-undone and {@link #wasApplied()} stays false
+ * so {@link CommandManager} does not commit history. Empty composites are no-ops.
  */
-public final class CompositeCommand implements Command {
+public final class CompositeCommand implements AppliedCommand {
 
 	private final List<Command> commands;
 	private final @Nullable String label;
+	private final List<Command> appliedChildren = new ArrayList<>();
+	private boolean applied;
 
 	public CompositeCommand(@Nullable List<Command> commands) {
 		this(commands, null);
@@ -42,17 +48,53 @@ public final class CompositeCommand implements Command {
 	}
 
 	@Override
+	public boolean wasApplied() {
+		return applied;
+	}
+
+	@Override
 	public void execute() {
-		for (Command command : commands) {
-			if (command != null) command.execute();
+		appliedChildren.clear();
+		applied = false;
+		if (commands.isEmpty()) {
+			return;
 		}
+		for (Command command : commands) {
+			if (command == null) {
+				continue;
+			}
+			try {
+				command.execute();
+			} catch (RuntimeException | Error failure) {
+				rollbackAppliedChildren();
+				throw failure;
+			}
+			if (command instanceof AppliedCommand appliedCommand && !appliedCommand.wasApplied()) {
+				rollbackAppliedChildren();
+				return;
+			}
+			appliedChildren.add(command);
+		}
+		applied = !appliedChildren.isEmpty();
 	}
 
 	@Override
 	public void undo() {
-		for (int i = commands.size() - 1; i >= 0; i--) {
-			Command command = commands.get(i);
-			if (command != null) command.undo();
+		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
+			appliedChildren.get(i).undo();
 		}
+		applied = false;
+	}
+
+	private void rollbackAppliedChildren() {
+		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
+			try {
+				appliedChildren.get(i).undo();
+			} catch (RuntimeException | Error ignored) {
+				// Best-effort reverse rollback; original failure already owns the report path.
+			}
+		}
+		appliedChildren.clear();
+		applied = false;
 	}
 }

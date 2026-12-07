@@ -110,9 +110,6 @@ public final class TimelineEditSession {
 		CutTimelineEventsCommand command = new CutTimelineEventsCommand(
 			timeline, selection, trackListState, interaction.clipboardEvents());
 		commands.execute(command);
-		if (command.wasApplied()) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public void pasteAtPlayhead() {
@@ -134,9 +131,6 @@ public final class TimelineEditSession {
 				trackListState
 			));
 		commands.execute(command);
-		if (command.wasApplied()) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public void deleteSelection() {
@@ -146,9 +140,6 @@ public final class TimelineEditSession {
 		DeleteSelectedTimelineEntriesCommand command = new DeleteSelectedTimelineEntriesCommand(
 			timeline, selection, trackListState);
 		commands.execute(command);
-		if (command.wasApplied()) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public boolean duplicateSelection() {
@@ -157,12 +148,9 @@ public final class TimelineEditSession {
 		}
 		DuplicateTimelineEventsCommand command =
 			new DuplicateTimelineEventsCommand(timeline, selection, trackListState);
+		int undoBefore = commands.undoCount();
 		commands.execute(command);
-		if (!command.wasApplied()) {
-			return false;
-		}
-		TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		return true;
+		return commands.undoCount() > undoBefore;
 	}
 
 	public boolean splitAtPlayhead() {
@@ -176,12 +164,9 @@ public final class TimelineEditSession {
 		}
 		SplitClipCommand command = new SplitClipCommand(
 			timeline, ref.trackId(), ref.clipId(), timeSeconds, selection);
+		int undoBefore = commands.undoCount();
 		commands.execute(command);
-		if (!command.wasApplied()) {
-			return false;
-		}
-		TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		return true;
+		return commands.undoCount() > undoBefore;
 	}
 
 	private @Nullable ClipRef findSplittableClip(double timeSeconds) {

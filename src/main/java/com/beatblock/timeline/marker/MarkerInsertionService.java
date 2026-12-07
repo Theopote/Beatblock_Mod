@@ -53,8 +53,8 @@ public final class MarkerInsertionService {
 			if (!timeline.addMarker(marker)) {
 				return InsertionResult.EMPTY;
 			}
+			TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		}
-		TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		MarkerFocusRequest.requestRename(marker.getId());
 		return new InsertionResult(marker.getId());
 	}

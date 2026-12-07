@@ -5,7 +5,6 @@ import com.beatblock.automap.engine.AutoMapSettings;
 import com.beatblock.automap.engine.SmartAutoMapEngine;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Timeline;
-import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.generation.TimelineDraftWriter;
 
@@ -76,12 +75,8 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 			throw failure;
 		}
 		double afterDurationSeconds = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		SmartAutoMapGenerateCommand command = new SmartAutoMapGenerateCommand(
+		return new SmartAutoMapGenerateCommand(
 			timeline, layerManager, before, after, beforeDurationSeconds, afterDurationSeconds, result, true);
-		if (timeline != null) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
-		return command;
 	}
 
 	public SmartAutoMapEngine.AutoMapResult result() {
@@ -100,7 +95,6 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		}
 		restore(after, afterDurationSeconds);
 		applied = true;
-		notifyChanged();
 	}
 
 	@Override
@@ -110,7 +104,6 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		}
 		restore(before, beforeDurationSeconds);
 		applied = false;
-		notifyChanged();
 	}
 
 	private void restore(GenerationDocumentSnapshot snapshot, double durationSeconds) {
@@ -126,12 +119,6 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		snapshot.restore(timeline, layerManager);
 		if (timeline != null) {
 			timeline.setDurationSeconds(durationSeconds);
-		}
-	}
-
-	private void notifyChanged() {
-		if (timeline != null) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		}
 	}
 }

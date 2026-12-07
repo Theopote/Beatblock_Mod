@@ -28,7 +28,7 @@
 
 - 从 Animation Library 拖拽 preset → **Preset + Target + Time**
 - 用吸附对齐节拍；Smart Auto Map 生成可编辑初稿，非最终演出
-- 所有编辑支持 Undo/Redo（`CommandManager`）
+- 所有编辑支持 Undo/Redo（`CommandManager`；提交契约见 [edit-transactions.md](edit-transactions.md)）
 
 ## 4. 预览与校验
 

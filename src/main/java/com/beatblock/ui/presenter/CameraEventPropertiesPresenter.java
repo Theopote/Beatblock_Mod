@@ -178,7 +178,6 @@ final class CameraEventPropertiesPresenter {
 			ref.clip().getId(),
 			ref.event()
 		));
-		committer.notifyDocumentEdited();
 		return new ApplyResult.Ok();
 	}
 

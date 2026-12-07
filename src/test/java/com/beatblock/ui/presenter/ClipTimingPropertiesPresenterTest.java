@@ -5,7 +5,9 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -25,6 +27,7 @@ class ClipTimingPropertiesPresenterTest {
 	private Clip audioClip;
 	private EventPropertiesRef clipRef;
 	private AtomicInteger edits;
+	private TimelineDocumentChangeNotifier.Listener editListener;
 	private ClipTimingPropertiesPresenter presenter;
 
 	@BeforeEach
@@ -38,7 +41,14 @@ class ClipTimingPropertiesPresenterTest {
 		timeline.setMetadata("clipAudioPath_ac1", "/tmp/song.wav");
 		clipRef = new EventPropertiesRef(audioTrack, audioClip, null);
 		edits = new AtomicInteger();
-		presenter = new ClipTimingPropertiesPresenter(new EventPropertiesCommitter(edits::incrementAndGet));
+		editListener = edits::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(editListener);
+		presenter = new ClipTimingPropertiesPresenter(new EventPropertiesCommitter(null));
+	}
+
+	@AfterEach
+	void tearDown() {
+		TimelineDocumentChangeNotifier.removeListener(editListener);
 	}
 
 	@Test

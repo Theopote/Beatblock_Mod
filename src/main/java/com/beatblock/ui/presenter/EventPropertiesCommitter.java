@@ -8,7 +8,8 @@ import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
 
 /**
- * Shared command commit & post-edit notification helper used by specialized property presenters.
+ * Shared command commit helper used by specialized property presenters.
+ * Document notification is owned by {@link CommandManager} after successful history commits.
  */
 final class EventPropertiesCommitter {
 
@@ -44,7 +45,6 @@ final class EventPropertiesCommitter {
 		if (!ok) {
 			return new ApplyResult.Err(BBTexts.get("beatblock.message.event_edit_failed"));
 		}
-		notifyDocumentEdited();
 		return new ApplyResult.Ok();
 	}
 
@@ -69,7 +69,6 @@ final class EventPropertiesCommitter {
 		if (!ok) {
 			return new ApplyResult.Err(BBTexts.get("beatblock.message.clip_edit_failed"));
 		}
-		notifyDocumentEdited();
 		return new ApplyResult.Ok();
 	}
 }

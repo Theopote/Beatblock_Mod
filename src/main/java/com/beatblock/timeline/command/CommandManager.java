@@ -1,6 +1,7 @@
 package com.beatblock.timeline.command;
 
 import com.beatblock.client.ClientThreadGuard;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayDeque;
@@ -10,6 +11,11 @@ import java.util.List;
 
 /**
  * 命令管理：执行、撤销、重做。
+ * <p>
+ * History mutates only after a successful apply. Merge candidates are computed without
+ * popping the undo top; stacks move only when the applied command reports success.
+ * Each successful history mutation fires a single
+ * {@link TimelineDocumentChangeNotifier#notifyDocumentEdited()} (BB-159 / Phase 1.5.1).
  */
 public final class CommandManager {
 
@@ -18,39 +24,67 @@ public final class CommandManager {
 	private static final int MAX_UNDO = 128;
 
 	public void execute(@Nullable Command cmd) {
+		execute(cmd, true);
+	}
+
+	/**
+	 * History commit without {@link TimelineDocumentChangeNotifier} (draft / generated batch writes).
+	 * Undo/redo of the resulting entry still notify on later user undo/redo.
+	 */
+	public void executeWithoutDocumentNotify(@Nullable Command cmd) {
+		execute(cmd, false);
+	}
+
+	private void execute(@Nullable Command cmd, boolean notifyDocument) {
 		ClientThreadGuard.assertClientThread();
 		if (cmd == null) return;
 		Command toExecute = cmd;
+		boolean merging = false;
 		if (!undoStack.isEmpty()) {
 			Command top = undoStack.peek();
 			if (top instanceof MergeableCommand mergeable && mergeable.canMergeWith(cmd)) {
 				toExecute = mergeable.mergeWith(cmd);
-				undoStack.pop();
+				merging = true;
 			}
 		}
 		toExecute.execute();
 		if (toExecute instanceof AppliedCommand applied && !applied.wasApplied()) {
+			// Leave stacks unchanged — merge candidate was never popped (BB-159).
 			return;
+		}
+		if (merging) {
+			undoStack.pop();
 		}
 		undoStack.push(toExecute);
 		if (undoStack.size() > MAX_UNDO) undoStack.removeLast();
 		redoStack.clear();
+		if (notifyDocument) {
+			notifyHistoryCommit();
+		}
 	}
 
 	public void undo() {
 		ClientThreadGuard.assertClientThread();
 		if (undoStack.isEmpty()) return;
-		Command cmd = undoStack.pop();
+		Command cmd = undoStack.peek();
 		cmd.undo();
+		undoStack.pop();
 		redoStack.push(cmd);
+		notifyHistoryCommit();
 	}
 
 	public void redo() {
 		ClientThreadGuard.assertClientThread();
 		if (redoStack.isEmpty()) return;
-		Command cmd = redoStack.pop();
+		Command cmd = redoStack.peek();
 		cmd.execute();
+		if (cmd instanceof AppliedCommand applied && !applied.wasApplied()) {
+			// Refused redo stays on the redo stack (BB-160).
+			return;
+		}
+		redoStack.pop();
 		undoStack.push(cmd);
+		notifyHistoryCommit();
 	}
 
 	public boolean canUndo() { return !undoStack.isEmpty(); }
@@ -66,6 +100,10 @@ public final class CommandManager {
 
 	public List<String> redoDescriptionsNewestFirst() {
 		return describeStack(redoStack);
+	}
+
+	private static void notifyHistoryCommit() {
+		TimelineDocumentChangeNotifier.notifyDocumentEdited();
 	}
 
 	private static List<String> describeStack(Deque<Command> stack) {

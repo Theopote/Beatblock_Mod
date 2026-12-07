@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class CompositeCommandTest {
 
@@ -40,10 +41,12 @@ class CompositeCommandTest {
 		AddTimelineAnimationEventCommand addB = new AddTimelineAnimationEventCommand(
 			timeline, Timeline.TRACK_ID_ANIMATION_AUTO, eventB);
 
-		CompositeCommand.of(addA, addB).execute();
+		CompositeCommand batch = CompositeCommand.of(addA, addB);
+		batch.execute();
 		assertEquals(2, timeline.getAutoAnimationEvents().size());
+		assertTrue(batch.wasApplied());
 
-		CompositeCommand.of(addA, addB).undo();
+		batch.undo();
 		assertEquals(0, timeline.getAutoAnimationEvents().size());
 	}
 }

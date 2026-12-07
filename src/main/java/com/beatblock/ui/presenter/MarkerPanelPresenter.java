@@ -238,11 +238,13 @@ public final class MarkerPanelPresenter {
 			commands.execute(command);
 		} else {
 			command.execute();
+			if (command.wasApplied()) {
+				TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			}
 		}
 		if (!command.wasApplied()) {
 			return PresenterResult.failure(BBTexts.get("beatblock.message.marker_not_found"));
 		}
-		TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		return PresenterResult.success("");
 	}
 
@@ -352,12 +354,11 @@ public final class MarkerPanelPresenter {
 			commands.execute(command);
 		} else {
 			command.execute();
+			if (command.wasApplied()) {
+				TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			}
 		}
-		if (!command.wasApplied()) {
-			return false;
-		}
-		TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		return true;
+		return command.wasApplied();
 	}
 
 	private CommandManager commandManager() {

@@ -8,9 +8,11 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.editing.AnimationEventFormInput;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.BatchAnimationEditRequest;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +35,7 @@ class AnimationEventPropertiesPresenterTest {
 	private TimelineEvent ev2;
 	private CommandManager commands;
 	private AtomicInteger edits;
+	private TimelineDocumentChangeNotifier.Listener editListener;
 	private AnimationEventPropertiesPresenter presenter;
 
 	@BeforeEach
@@ -59,13 +62,20 @@ class AnimationEventPropertiesPresenterTest {
 
 		commands = new CommandManager();
 		edits = new AtomicInteger();
+		editListener = edits::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(editListener);
 		presenter = new AnimationEventPropertiesPresenter(
 			id -> "stage-a".equals(id) || "stage-b".equals(id),
 			id -> true,
 			() -> List.of(new EventPropertiesOption("Pulse", "Pulse"), new EventPropertiesOption("Wave", "Wave")),
 			() -> List.of(new EventPropertiesOption("stage-a", "Stage A"), new EventPropertiesOption("stage-b", "Stage B")),
-			new EventPropertiesCommitter(edits::incrementAndGet)
+			new EventPropertiesCommitter(null)
 		);
+	}
+
+	@AfterEach
+	void tearDown() {
+		TimelineDocumentChangeNotifier.removeListener(editListener);
 	}
 
 	private static AnimationEventFormInput sampleInput(String animationId, String targetId) {

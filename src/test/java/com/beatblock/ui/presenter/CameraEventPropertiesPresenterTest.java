@@ -7,8 +7,10 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.CameraViewSample;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -29,6 +31,7 @@ class CameraEventPropertiesPresenterTest {
 	private TimelineEvent keyframeEvent;
 	private CommandManager commands;
 	private AtomicInteger edits;
+	private TimelineDocumentChangeNotifier.Listener editListener;
 	private CameraEventPropertiesPresenter presenter;
 
 	@BeforeEach
@@ -43,10 +46,17 @@ class CameraEventPropertiesPresenterTest {
 		cameraTrack.addClip(clip);
 		commands = new CommandManager();
 		edits = new AtomicInteger();
+		editListener = edits::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(editListener);
 		presenter = new CameraEventPropertiesPresenter(
 			() -> new CameraViewSample(10.0, 70.0, -5.0, 45.0f, -15.0f),
-			new EventPropertiesCommitter(edits::incrementAndGet)
+			new EventPropertiesCommitter(null)
 		);
+	}
+
+	@AfterEach
+	void tearDown() {
+		TimelineDocumentChangeNotifier.removeListener(editListener);
 	}
 
 	@Test

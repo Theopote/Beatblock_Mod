@@ -360,6 +360,7 @@ beatblock/
 |------|------|
 | [docs/architecture.md](docs/architecture.md) | 三层架构、概念 ↔ 代码映射 |
 | [docs/creator-workflow.md](docs/creator-workflow.md) | 从选区到导出的创作路径 |
+| [docs/edit-transactions.md](docs/edit-transactions.md) | CommandManager 编辑事务与提交通知契约（Phase 1.5.1） |
 | [docs/timeline-model.md](docs/timeline-model.md) | 时间轴与事件模型 |
 | [docs/playback-compiler.md](docs/playback-compiler.md) | 编译、校验与正式播放 |
 | [docs/audio-analysis.md](docs/audio-analysis.md) | Python 分析与参考轨 |

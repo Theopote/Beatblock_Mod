@@ -258,6 +258,32 @@ class BuildSequencerTest {
 	}
 
 	@Test
+	void targetBuildBeyondTickBudgetCannotResumeEarly() {
+		BlockState air = Blocks.AIR.getDefaultState();
+		BlockState stone = Blocks.STONE.getDefaultState();
+		int blockCount = BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK + 200;
+		List<BlockPos> blocks = new java.util.ArrayList<>(blockCount);
+		Map<BlockPos, BlockState> world = new HashMap<>();
+		for (int i = 0; i < blockCount; i++) {
+			BlockPos pos = new BlockPos(i, 64, 0);
+			blocks.add(pos);
+			world.put(pos, air);
+		}
+		BuildSequencer.BuildInstance instance = sequencer.createInstanceForTest(
+			"ev_unsubmitted", blocks, stone, null, 0.0, 1.0, false);
+		sequencer.enqueueBuildInstance(instance);
+		sequencer.setMutationBudgetPerTick(BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
+
+		BlockStateLookup lookup = pos -> world.getOrDefault(pos.toImmutable(), air);
+		InfluenceFrame frame = new InfluenceFrame();
+		sequencer.contributeExistenceMutations(frame, 1.0, lookup, pos -> true);
+
+		assertTrue(sequencer.hasUnsubmittedWorkAt(1.0),
+			"budget-limited tick must leave target BUILD unsubmitted");
+		assertEquals(BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK, instance.getPlacedCount());
+	}
+
+	@Test
 	void realtimeBudgetCapsLargeBuildWithinSingleTick() {
 		BlockState air = Blocks.AIR.getDefaultState();
 		BlockState stone = Blocks.STONE.getDefaultState();

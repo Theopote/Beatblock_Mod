@@ -8,8 +8,10 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -30,6 +32,7 @@ class GlobalEventPropertiesPresenterTest {
 	private EventPropertiesRef ref;
 	private CommandManager commands;
 	private AtomicInteger edits;
+	private TimelineDocumentChangeNotifier.Listener editListener;
 	private GlobalEventPropertiesPresenter presenter;
 
 	@BeforeEach
@@ -46,7 +49,14 @@ class GlobalEventPropertiesPresenterTest {
 		ref = new EventPropertiesRef(globalTrack, clip, globalEvent);
 		commands = new CommandManager();
 		edits = new AtomicInteger();
-		presenter = new GlobalEventPropertiesPresenter(new EventPropertiesCommitter(edits::incrementAndGet));
+		editListener = edits::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(editListener);
+		presenter = new GlobalEventPropertiesPresenter(new EventPropertiesCommitter(null));
+	}
+
+	@AfterEach
+	void tearDown() {
+		TimelineDocumentChangeNotifier.removeListener(editListener);
 	}
 
 	@Test

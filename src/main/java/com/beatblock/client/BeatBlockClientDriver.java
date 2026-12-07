@@ -185,20 +185,25 @@ public final class BeatBlockClientDriver {
 							BeatBlockClientDriver.this.pauseTransportForHotReload();
 						}
 
-						@Override
-						public ReconstructSettle reconstructionSettle() {
-							return BeatBlockClientDriver.this.reconstructionSettle();
-						}
+							@Override
+							public ReconstructSettle reconstructionSettle() {
+								return BeatBlockClientDriver.this.reconstructionSettle(0.0);
+							}
 
-						@Override
-						public void completeTransportAfterReconstruct(double timeSeconds) {
-							BeatBlockClientDriver.this.completeTransportAfterReconstruct(timeSeconds);
-						}
+							@Override
+							public ReconstructSettle reconstructionSettle(double targetTimeSeconds) {
+								return BeatBlockClientDriver.this.reconstructionSettle(targetTimeSeconds);
+							}
 
-						@Override
-						public void onReconstructionSettleFailed() {
-							BeatBlockClientDriver.this.onReconstructionSettleFailed();
-						}
+							@Override
+							public void completeTransportAfterReconstruct(double timeSeconds) {
+								BeatBlockClientDriver.this.completeTransportAfterReconstruct(timeSeconds);
+							}
+
+							@Override
+							public void onReconstructionSettleFailed() {
+								BeatBlockClientDriver.this.onReconstructionSettleFailed();
+							}
 					});
 			this.exportBridge = new ExportPlaybackBridge(new ExportPlaybackBridge.Host() {
 			@Override
@@ -404,6 +409,31 @@ public final class BeatBlockClientDriver {
 		BeatBlockClientDriver driver = requireInstance();
 		driver.worldRestorePhase = WorldRestorePhase.FAILED;
 		driver.pendingWorldRestore = null;
+	}
+
+	/** Test hook: settle gate used after formal reconstruct (BB-155 / BB-156). */
+	static ReconstructSettle reconstructionSettleForTests(double targetTimeSeconds) {
+		return requireInstance().reconstructionSettle(targetTimeSeconds);
+	}
+
+	/** Test hook: settle FAILED side effects (BB-157). */
+	static void onReconstructionSettleFailedForTests() {
+		requireInstance().onReconstructionSettleFailed();
+	}
+
+	/** Test hook: first-tick BUILD flush latch. */
+	static void setReconstructAwaitingEngineTickForTests(boolean awaiting) {
+		requireInstance().reconstructAwaitingEngineTick = awaiting;
+	}
+
+	static boolean reconstructAwaitingEngineTickForTests() {
+		return requireInstance().reconstructAwaitingEngineTick;
+	}
+
+	/** Test hook: inject cumulative receipt stats without journal pending work (BB-156). */
+	static void recordMutationReceiptForTests(MutationReceipt receipt) {
+		requireInstance().receiptAccumulator.record(
+			receipt, BeatBlockAuthoritativeWorldMutator.currentMutationSession());
 	}
 
 	static ExportPlaybackBridge exportBridgeForTests() {
@@ -956,35 +986,44 @@ public final class BeatBlockClientDriver {
 			pauseRealAudioOutputDuringRestore();
 		}
 
-		private ReconstructSettle reconstructionSettle() {
-			// BB-151: BUILD scheduled during reconstruct is not flushed until engine.tick.
-			if (reconstructAwaitingEngineTick) {
-				return ReconstructSettle.WAITING;
+			private ReconstructSettle reconstructionSettle(double targetTimeSeconds) {
+				// BB-151: BUILD scheduled during reconstruct is not flushed until engine.tick.
+				if (reconstructAwaitingEngineTick) {
+					return ReconstructSettle.WAITING;
+				}
+				BarrierResult barrier = mutationBarrier.poll();
+				if (barrier.pending() > 0) {
+					return ReconstructSettle.WAITING;
+				}
+				MutationReceipt receipt = MutationReceipt.merge(barrier.completed(), receiptAccumulator.snapshot());
+				if (exportStrictMutationAbort
+					|| receipt.failed() > 0
+					|| receipt.outcome() == MutationOutcome.CANCELLED
+					|| receipt.outcome() == MutationOutcome.UNSUPPORTED
+					|| receipt.outcome() == MutationOutcome.FAILED) {
+					return ReconstructSettle.FAILED;
+				}
+				// BB-156: current unfinished work is journal retry / BUILD catch-up, not cumulative deferred stats.
+				if (timelineMutationJournal.needsRetry()) {
+					return ReconstructSettle.WAITING;
+				}
+				var engine = ctx().blockAnimationEngine();
+				if (engine != null) {
+					var buildSequencer = engine.getBuildSequencer();
+					if (buildSequencer != null && buildSequencer.hasUnsubmittedWorkAt(targetTimeSeconds)) {
+						return ReconstructSettle.WAITING;
+					}
+				}
+				return ReconstructSettle.READY;
 			}
-			BarrierResult barrier = mutationBarrier.poll();
-			if (barrier.pending() > 0) {
-				return ReconstructSettle.WAITING;
-			}
-			MutationReceipt receipt = MutationReceipt.merge(barrier.completed(), receiptAccumulator.snapshot());
-			if (exportStrictMutationAbort
-				|| receipt.failed() > 0
-				|| receipt.outcome() == MutationOutcome.CANCELLED
-				|| receipt.outcome() == MutationOutcome.UNSUPPORTED
-				|| receipt.outcome() == MutationOutcome.FAILED) {
-				return ReconstructSettle.FAILED;
-			}
-			// Deferred / partial unresolved work may still retry after chunk load (BB-150).
-			if (receipt.deferred() > 0
-				|| receipt.outcome() == MutationOutcome.DEFERRED
-				|| receipt.outcome() == MutationOutcome.PARTIAL) {
-				return ReconstructSettle.WAITING;
-			}
-			return ReconstructSettle.READY;
-		}
 
-		private void onReconstructionSettleFailed() {
-			markPlaybackRestoreFailed();
-		}
+			private void onReconstructionSettleFailed() {
+				// BB-157: gate authoritative writes; keep journal for restore/retry.
+				worldRestorePhase = WorldRestorePhase.FAILED;
+				BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+				reconstructAwaitingEngineTick = false;
+				markPlaybackRestoreFailed();
+			}
 
 		private void completeTransportAfterReconstruct(double timeSeconds) {
 			var editor = ctx().timelineEditor();

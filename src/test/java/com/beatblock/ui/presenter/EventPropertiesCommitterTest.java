@@ -7,6 +7,7 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.editing.AnimationEventSnapshot;
+import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,9 @@ class EventPropertiesCommitterTest {
 
 		CommandManager commands = new CommandManager();
 		AtomicInteger notifications = new AtomicInteger();
-		EventPropertiesCommitter committer = new EventPropertiesCommitter(notifications::incrementAndGet);
+		TimelineDocumentChangeNotifier.Listener listener = notifications::incrementAndGet;
+		TimelineDocumentChangeNotifier.addListener(listener);
+		EventPropertiesCommitter committer = new EventPropertiesCommitter(null);
 		EventPropertiesRef ref = new EventPropertiesRef(track, clip, event);
 
 		AnimationEventSnapshot before = AnimationEventSnapshot.capture(event, clip, timeline, clip.getId());
@@ -37,11 +40,15 @@ class EventPropertiesCommitterTest {
 			1.5, Map.of("animationId", "Wave"), 1.5, 3.5
 		);
 
-		ApplyResult res = committer.commitEventEditResult(ref, timeline, commands, before, after);
-		assertInstanceOf(ApplyResult.Ok.class, res);
-		assertEquals(1, notifications.get());
-		assertEquals(1, commands.undoCount());
-		assertEquals("Wave", event.getParameters().get("animationId"));
+		try {
+			ApplyResult res = committer.commitEventEditResult(ref, timeline, commands, before, after);
+			assertInstanceOf(ApplyResult.Ok.class, res);
+			assertEquals(1, notifications.get(), "CommandManager commit notifies document listeners");
+			assertEquals(1, commands.undoCount());
+			assertEquals("Wave", event.getParameters().get("animationId"));
+		} finally {
+			TimelineDocumentChangeNotifier.removeListener(listener);
+		}
 	}
 
 	@Test

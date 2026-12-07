@@ -3,7 +3,6 @@ package com.beatblock.timeline.interaction;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
-import com.beatblock.timeline.editing.TimelineDocumentChangeNotifier;
 import com.beatblock.timeline.editing.TimelineEventEditActions;
 import com.beatblock.timeline.editor.InteractionState;
 
@@ -20,14 +19,11 @@ public final class TimelineDragCommitSupport {
 		TimelineEventDragSession session
 	) {
 		if (editor == null || session == null) return;
-		boolean committed = TimelineEventEditActions.commitEventMoves(
+		TimelineEventEditActions.commitEventMoves(
 			timeline,
 			editor.getCommandManager(),
 			session.collectMoveSnapshots(timeline)
 		);
-		if (committed) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public static void commitEventDrag(
@@ -39,7 +35,7 @@ public final class TimelineDragCommitSupport {
 		if (editor == null || interactionState == null) return;
 		TimelineEventRef ref = TimelineEventRefs.find(timeline, interactionState.getActiveEventId());
 		if (ref == null || ref.event() == null) return;
-		boolean committed = TimelineEventEditActions.commitEventMove(
+		TimelineEventEditActions.commitEventMove(
 			timeline,
 			editor.getCommandManager(),
 			interactionState.getActiveTrackId(),
@@ -48,9 +44,6 @@ public final class TimelineDragCommitSupport {
 			dragEventInitialTimeSeconds,
 			ref.event().getTimeSeconds()
 		);
-		if (committed) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public static void revertEventDrag(Timeline timeline, TimelineEventDragSession session) {
@@ -72,11 +65,8 @@ public final class TimelineDragCommitSupport {
 		if (before == null) return;
 		if (editor == null) return;
 		ClipDragStateSnapshot after = before.captureCurrent(timeline);
-		boolean committed = TimelineEventEditActions.commitClipDrag(
+		TimelineEventEditActions.commitClipDrag(
 			timeline, editor.getCommandManager(), before, after);
-		if (committed) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
 	}
 
 	public static void revertClipDrag(Timeline timeline, ClipDragStateSnapshot before) {

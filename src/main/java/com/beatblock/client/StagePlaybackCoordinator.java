@@ -75,17 +75,24 @@ public final class StagePlaybackCoordinator {
 				default void pauseTransportForHotReload() {}
 
 				/**
-				 * Settle state for transport resume after formal reconstruct (BB-150 / BB-151).
-				 * Default READY for hosts without a barrier (unit tests).
-				 */
-				default ReconstructSettle reconstructionSettle() {
-					return ReconstructSettle.READY;
-				}
+					 * Settle state for transport resume after formal reconstruct (BB-150 / BB-151 / BB-155).
+					 * Default READY for hosts without a barrier (unit tests).
+					 */
+					default ReconstructSettle reconstructionSettle() {
+						return ReconstructSettle.READY;
+					}
 
-				/** @deprecated Prefer {@link #reconstructionSettle()}. */
-				default boolean reconstructionWritesSettled() {
-					return reconstructionSettle() == ReconstructSettle.READY;
-				}
+					/**
+					 * Settle at a reconstruct target time — Driver checks BUILD catch-up at {@code targetTimeSeconds}.
+					 */
+					default ReconstructSettle reconstructionSettle(double targetTimeSeconds) {
+						return reconstructionSettle();
+					}
+
+					/** @deprecated Prefer {@link #reconstructionSettle()}. */
+					default boolean reconstructionWritesSettled() {
+						return reconstructionSettle() == ReconstructSettle.READY;
+					}
 
 				/** Shared Play/Seek/Loop/HotReload transport resume after reconstruct settle. */
 				default void completeTransportAfterReconstruct(double timeSeconds) {
@@ -216,26 +223,28 @@ public final class StagePlaybackCoordinator {
 				return false;
 			}
 
-				host.pauseTransportForHotReload();
-				WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
-				if (restorePhase == WorldRestorePhase.FAILED) {
-					BeatBlock.LOGGER.warn(
-						"Timeline hot-reload restore failed; keeping previous compiled playback");
-					pendingFormalProgram = null;
-					clearPendingTransportResume();
-					formalProgram = previous;
-					if (previous != null) {
-						formalEngine.load(previous);
-						bindFormalProgram(previous);
+					host.pauseTransportForHotReload();
+					WorldRestorePhase restorePhase = host.restoreTimelineMutationSnapshot();
+					if (restorePhase == WorldRestorePhase.FAILED) {
+						BeatBlock.LOGGER.warn(
+							"Timeline hot-reload restore failed; keeping previous compiled playback");
+						pendingFormalProgram = null;
+						clearPendingTransportResume();
+						formalProgram = previous;
+						if (previous != null) {
+							formalEngine.load(previous);
+							bindFormalProgram(previous);
+						}
+						return false;
 					}
-					return false;
-				}
-				if (restorePhase == WorldRestorePhase.RESTORING) {
-					// Do not replace formalProgram until CONFIRMED — latest pending wins.
-					pendingFormalProgram = next;
-					pendingReconstructTimeSeconds = currentTime;
-					return true;
-				}
+					// BB-158: accepting a new hot-reload request invalidates any stale resume.
+					clearPendingTransportResume();
+					if (restorePhase == WorldRestorePhase.RESTORING) {
+						// Do not replace formalProgram until CONFIRMED — latest pending wins.
+						pendingFormalProgram = next;
+						pendingReconstructTimeSeconds = currentTime;
+						return true;
+					}
 
 				pendingFormalProgram = null;
 				formalProgram = next;
@@ -300,16 +309,16 @@ public final class StagePlaybackCoordinator {
 			clearPendingTransportResume();
 			return;
 		}
-		ReconstructSettle settle = host.reconstructionSettle();
-		if (settle == ReconstructSettle.WAITING) return;
-		if (settle == ReconstructSettle.FAILED) {
+			double target = pendingTransportResumeTarget;
+			ReconstructSettle settle = host.reconstructionSettle(target);
+			if (settle == ReconstructSettle.WAITING) return;
+			if (settle == ReconstructSettle.FAILED) {
+				clearPendingTransportResume();
+				host.onReconstructionSettleFailed();
+				return;
+			}
 			clearPendingTransportResume();
-			host.onReconstructionSettleFailed();
-			return;
-		}
-		double target = pendingTransportResumeTarget;
-		clearPendingTransportResume();
-		host.completeTransportAfterReconstruct(target);
+			host.completeTransportAfterReconstruct(target);
 	}
 
 	private void clearPendingTransportResume() {

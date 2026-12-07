@@ -332,6 +332,22 @@ public final class BuildSequencer {
 		return !activeInstances.isEmpty();
 	}
 
+	/**
+	 * True when any active BUILD instance that has started by {@code targetTime}
+	 * still needs placements to catch up to {@link #computeTargetCount} (BB-155).
+	 */
+	public boolean hasUnsubmittedWorkAt(double targetTime) {
+		for (BuildInstance inst : activeInstances) {
+			if (inst.startTime > targetTime) {
+				continue;
+			}
+			if (inst.placedCount < computeTargetCount(inst, targetTime)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	public void clear() {
 		activeInstances.clear();
 	}

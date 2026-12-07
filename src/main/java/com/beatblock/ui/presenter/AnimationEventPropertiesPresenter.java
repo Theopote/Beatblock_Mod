@@ -358,7 +358,6 @@ final class AnimationEventPropertiesPresenter {
 
 		commandManager.execute(new CompositeCommand(parts));
 		timeline.sortAll();
-		committer.notifyDocumentEdited();
 		return new BatchEditOutcome(parts.size(), null);
 	}
 

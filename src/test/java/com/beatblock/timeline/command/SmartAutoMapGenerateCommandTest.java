@@ -111,7 +111,7 @@ class SmartAutoMapGenerateCommandTest {
 			SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
 				sampleFeatures(16.0), settings, timeline, layers);
 
-			assertEquals(1, notifications.get());
+			assertEquals(0, notifications.get(), "runAndCapture defers notify to CommandManager commit");
 			assertEquals(1, command.result().getBuildEvents());
 			assertFalse(timeline.getBuildReverseEvents().isEmpty());
 			String generatedClipId = layer.getBoundClipId();
@@ -119,7 +119,7 @@ class SmartAutoMapGenerateCommandTest {
 
 			commands.execute(command);
 			command.execute();
-			assertEquals(1, notifications.get(), "first manager execute and repeated execute are no-ops");
+			assertEquals(1, notifications.get(), "history push notifies once; repeated execute is a no-op");
 
 			commands.undo();
 			assertEquals(2, notifications.get());

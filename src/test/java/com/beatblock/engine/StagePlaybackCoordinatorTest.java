@@ -514,6 +514,36 @@ class StagePlaybackCoordinatorTest {
 		assertTrue(session.isPlaying());
 	}
 
+	@Test
+	void newerHotReloadInvalidatesOldResume() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		var session = editor.getPlaybackSession();
+		session.play();
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.CONFIRMED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		AtomicInteger resumeCalls = new AtomicInteger();
+		AtomicReference<ReconstructSettle> settle = new AtomicReference<>(ReconstructSettle.WAITING);
+		EnumSettleHost host = new EnumSettleHost(
+			timeline, engine, editor, phase, clearCalls, resumeCalls, settle);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		session.pauseRealAudioOutput();
+		coordinator.reconstructFormalAt(2.0);
+		assertEquals(0, resumeCalls.get());
+
+		phase.set(WorldRestorePhase.RESTORING);
+		timeline.setDurationSeconds(12.0);
+		assertTrue(coordinator.hotReloadFormal(5.0));
+		settle.set(ReconstructSettle.READY);
+		coordinator.tryCompletePendingTransportResume();
+		assertEquals(0, resumeCalls.get(), "BB-158: hot-reload accept must clear stale resume");
+	}
+
 	private static class GatedHost extends TestHost {
 		private final AtomicReference<WorldRestorePhase> phase;
 		private final AtomicInteger clearCalls;

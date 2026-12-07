@@ -26,7 +26,7 @@ import java.util.function.Supplier;
  * Shared transaction semantics for Animation Library, Event Library, Record Mode,
  * RhythmDrop, binding, feature mapping, and auto-generation:
  * origin tagging, {@link CompositeCommand} batching, dirty marks, and (for manual
- * inserts) {@link TimelineDocumentChangeNotifier}.
+ * inserts) via {@link CommandManager} / {@link TimelineDocumentChangeNotifier}.
  * <ul>
  *   <li>{@link #insertManualEvents} — UI-committed inserts; notifies document change</li>
  *   <li>{@link #insertGeneratedEvents} — generator / draft writes; no document notify</li>
@@ -93,11 +93,8 @@ public final class TimelineDraftWriter {
 		@Nullable String trackId,
 		@Nullable List<TimelineAnimationEvent> events
 	) {
-		InsertionResult result = insertEvents(timeline, trackId, events, TimelineEventOrigin.MANUAL);
-		if (result.written() > 0) {
-			TimelineDocumentChangeNotifier.notifyDocumentEdited();
-		}
-		return result;
+		// CommandManager.execute notifies once per successful composite commit.
+		return insertEvents(timeline, trackId, events, TimelineEventOrigin.MANUAL);
 	}
 
 	/** Generator / draft single insert; does not notify document change. */
@@ -137,7 +134,7 @@ public final class TimelineDraftWriter {
 		parts.add(new ClearAnimationTrackCommand(timeline, trackId));
 		List<Command> inserts = buildAddCommands(timeline, trackId, events, TimelineEventOrigin.GENERATED);
 		parts.addAll(inserts);
-		executeCommands(parts);
+		executeCommands(parts, false);
 		if (!inserts.isEmpty()) {
 			timeline.sortAll();
 		}
@@ -146,7 +143,7 @@ public final class TimelineDraftWriter {
 
 	public static void clearTrack(@Nullable Timeline timeline, @Nullable String trackId) {
 		if (timeline == null || trackId == null) return;
-		executeCommands(List.of(new ClearAnimationTrackCommand(timeline, trackId)));
+		executeCommands(List.of(new ClearAnimationTrackCommand(timeline, trackId)), true);
 	}
 
 	public static @Nullable TimelineAnimationEvent withOrigin(
@@ -190,7 +187,7 @@ public final class TimelineDraftWriter {
 		}
 		List<Command> parts = buildAddCommands(timeline, trackId, events, origin);
 		if (parts.isEmpty()) return InsertionResult.EMPTY;
-		executeCommands(parts);
+		executeCommands(parts, origin != TimelineEventOrigin.GENERATED);
 		timeline.sortAll();
 		return collectInsertionResult(parts);
 	}
@@ -226,7 +223,7 @@ public final class TimelineDraftWriter {
 		return new InsertionResult(eventIds, clipIds);
 	}
 
-	private static void executeCommands(List<Command> parts) {
+	private static void executeCommands(List<Command> parts, boolean notifyDocument) {
 		if (parts.isEmpty()) return;
 		Command batch = parts.size() == 1 ? parts.getFirst() : new CompositeCommand(parts);
 		if (Boolean.TRUE.equals(DIRECT_WRITES.get())) {
@@ -235,9 +232,17 @@ public final class TimelineDraftWriter {
 		}
 		CommandManager commands = commandManagerOrNull();
 		if (commands != null) {
-			commands.execute(batch);
-		} else {
-			batch.execute();
+			if (notifyDocument) {
+				commands.execute(batch);
+			} else {
+				commands.executeWithoutDocumentNotify(batch);
+			}
+			return;
+		}
+		batch.execute();
+		if (notifyDocument
+			&& (!(batch instanceof com.beatblock.timeline.command.AppliedCommand applied) || applied.wasApplied())) {
+			TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		}
 	}
 
