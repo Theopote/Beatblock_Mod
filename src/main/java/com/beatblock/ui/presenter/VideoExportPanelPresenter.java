@@ -344,17 +344,15 @@ public final class VideoExportPanelPresenter {
 		}
 		BeatBlockContext ctx = contextSource.get();
 		CompiledTimelineSnapshot program = preflight.compiledSnapshot();
-		if (program == null || !VideoExportPreflight.isSnapshotCurrent(program, ctx != null ? ctx.timeline() : null)) {
+		var timeline = ctx != null ? ctx.timeline() : null;
+		var engine = ctx != null ? ctx.blockAnimationEngine() : null;
+		var layers = ctx != null ? ctx.buildLayerManager() : null;
+		if (program == null || !VideoExportPreflight.isSnapshotCurrent(program, timeline, engine, layers)) {
 			try {
-				var engine = ctx != null ? ctx.blockAnimationEngine() : null;
 				if (engine == null) {
 					throw new IllegalStateException("export compile requires BlockAnimationEngine");
 				}
-				program = TimelineCompiler.compileForPlayback(
-					ctx != null ? ctx.timeline() : null,
-					engine,
-					ctx != null ? ctx.buildLayerManager() : null
-				);
+				program = TimelineCompiler.compileForPlayback(timeline, engine, layers);
 			} catch (RuntimeException ex) {
 				return PresenterResult.failure(BBTexts.get(
 					"beatblock.export.error.timeline_compile",

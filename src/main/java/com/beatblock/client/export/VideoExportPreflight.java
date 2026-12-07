@@ -114,21 +114,32 @@ public final class VideoExportPreflight {
 		boolean includeAudio,
 		boolean audioSourceAvailable
 	) {
-		public String cacheKey() {
-			return String.join("|",
-				String.valueOf(System.identityHashCode(timeline)),
-				timeline != null ? String.valueOf(timeline.getMetadata("projectId")) : "",
-				timeline != null ? Long.toString(timeline.getDocumentGeneration()) : "",
-				String.valueOf(ffmpegAvailable),
-				outputPath != null ? outputPath.trim() : "",
-				Long.toHexString(Double.doubleToLongBits(startSeconds))
-					+ ":"
-					+ Long.toHexString(Double.doubleToLongBits(endSeconds)),
-				width + "x" + height + "@" + fps,
-				String.valueOf(includeAudio),
-				String.valueOf(audioSourceAvailable)
-			);
-		}
+			public String cacheKey() {
+				CompileDependencyStamp stamp = CompileDependencyStamp.capture(
+					timeline,
+					engine,
+					layers != null ? layers : (engine != null ? engine.getBuildLayerManager() : null),
+					TimelineCompiler.COMPILER_VERSION
+				);
+				return String.join("|",
+					String.valueOf(System.identityHashCode(timeline)),
+					stamp.projectId(),
+					Long.toString(stamp.documentRevision()),
+					Long.toString(stamp.stageObjectRevision()),
+					Long.toString(stamp.buildLayerRevision()),
+					Long.toString(stamp.presetCatalogRevision()),
+					Long.toString(stamp.audioBindingRevision()),
+					Integer.toString(stamp.compilerVersion()),
+					String.valueOf(ffmpegAvailable),
+					outputPath != null ? outputPath.trim() : "",
+					Long.toHexString(Double.doubleToLongBits(startSeconds))
+						+ ":"
+						+ Long.toHexString(Double.doubleToLongBits(endSeconds)),
+					width + "x" + height + "@" + fps,
+					String.valueOf(includeAudio),
+					String.valueOf(audioSourceAvailable)
+				);
+			}
 	}
 
 	/**

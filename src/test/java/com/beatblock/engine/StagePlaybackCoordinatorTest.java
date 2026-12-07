@@ -28,6 +28,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class StagePlaybackCoordinatorTest {
@@ -101,6 +102,78 @@ class StagePlaybackCoordinatorTest {
 	}
 
 	@Test
+	void latestSeekTargetWinsDuringRestore() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "Stage", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"ev", 1.0, 1.0, "Pulse", "stage", 1f,
+			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.RESTORING);
+		AtomicInteger clearCalls = new AtomicInteger();
+		SeekLatchHost host = new SeekLatchHost(timeline, engine, phase, clearCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		coordinator.setLastStageEventTime(5.0);
+
+		coordinator.sync(2.0, false);
+		coordinator.sync(8.0, false);
+		assertEquals(0, clearCalls.get(), "no reconstruct while restoring");
+
+		phase.set(WorldRestorePhase.CONFIRMED);
+		coordinator.sync(8.0, false);
+		assertTrue(clearCalls.get() >= 1);
+		assertEquals(8.0, coordinator.lastStageEventTime(), 1e-9);
+	}
+
+	@Test
+	void hotReloadFailurePreservesPreviousProgram() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10.0);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		CompiledTimelineSnapshot previous = TimelineCompiler.compile(timeline, engine, null);
+		AtomicReference<WorldRestorePhase> phase = new AtomicReference<>(WorldRestorePhase.FAILED);
+		AtomicInteger clearCalls = new AtomicInteger();
+		HotReloadHost host = new HotReloadHost(timeline, engine, phase, clearCalls);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(previous);
+		coordinator.formalEngine().load(previous);
+
+		timeline.setDurationSeconds(12.0);
+		boolean ok = coordinator.hotReloadFormal(1.0);
+		assertFalse(ok, "FAILED restore must keep previous program");
+		assertEquals(previous, coordinator.formalProgram());
+	}
+
+	@Test
+	void audioGapDoesNotSkipStageEvents() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clip = com.beatblock.timeline.TimelineOperations.addClip(audioTrack, 0.0, 1.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "early.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), true);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"stage", "Stage", List.of(new BlockPos(0, 64, 0))));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"mid-gap", 3.0, 1.0, "Pulse", "stage", 1f,
+			Map.of("animationType", "Pulse", "targetObject", "stage", "durationSeconds", 1.0)));
+		CompiledTimelineSnapshot program = TimelineCompiler.compile(timeline, engine, null);
+		CountingHost host = new CountingHost(timeline, engine);
+		StagePlaybackCoordinator coordinator = new StagePlaybackCoordinator(host);
+		coordinator.setFormalProgram(program);
+		coordinator.formalEngine().load(program);
+		coordinator.reconstructFormalAt(0.0);
+		coordinator.sync(4.0, false);
+		assertTrue(host.stageApplies.get() >= 1, "stage events in audio gaps must still fire");
+	}
+
+	@Test
 	void repeatedSeekReusesUnchangedCompiledSnapshot() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(20.0);
@@ -122,7 +195,7 @@ class StagePlaybackCoordinatorTest {
 		assertEquals(2L, stats.cacheHits());
 	}
 
-	private static final class GatedHost extends TestHost {
+	private static class GatedHost extends TestHost {
 		private final AtomicReference<WorldRestorePhase> phase;
 		private final AtomicInteger clearCalls;
 
@@ -138,6 +211,16 @@ class StagePlaybackCoordinatorTest {
 			this.clearCalls = clearCalls;
 		}
 
+		private GatedHost(
+			BeatBlockContext context,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls
+		) {
+			super(context, new HashMap<>(), List.of());
+			this.phase = phase;
+			this.clearCalls = clearCalls;
+		}
+
 		@Override
 		public WorldRestorePhase restoreTimelineMutationSnapshot() {
 			return phase.get();
@@ -146,6 +229,62 @@ class StagePlaybackCoordinatorTest {
 		@Override
 		public void clearGlobalVfxPresentation() {
 			clearCalls.incrementAndGet();
+		}
+	}
+
+	private static final class SeekLatchHost extends GatedHost {
+		private SeekLatchHost(
+			Timeline timeline,
+			BlockAnimationEngine engine,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls
+		) {
+			super(BeatBlockContext.builder()
+				.timeline(timeline)
+				.blockAnimationEngine(engine)
+				.build(), phase, clearCalls);
+		}
+
+		@Override
+		public boolean consumePendingWorldReconstruct() {
+			return true;
+		}
+	}
+
+	private static final class HotReloadHost extends GatedHost {
+		private HotReloadHost(
+			Timeline timeline,
+			BlockAnimationEngine engine,
+			AtomicReference<WorldRestorePhase> phase,
+			AtomicInteger clearCalls
+		) {
+			super(BeatBlockContext.builder()
+				.timeline(timeline)
+				.blockAnimationEngine(engine)
+				.build(), phase, clearCalls);
+		}
+	}
+
+	private static final class CountingHost extends TestHost {
+		final AtomicInteger stageApplies = new AtomicInteger();
+
+		private CountingHost(Timeline timeline, BlockAnimationEngine engine) {
+			super(BeatBlockContext.builder()
+				.timeline(timeline)
+				.blockAnimationEngine(engine)
+				.build(), new HashMap<>(), List.of());
+		}
+
+		@Override
+		public void applyStageEvent(
+			TimelineAnimationEvent event,
+			CompiledStageEvent compiledHint,
+			boolean previewOnly,
+			double[] referenceBeats,
+			double bpm
+		) {
+			stageApplies.incrementAndGet();
+			super.applyStageEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
 		}
 	}
 

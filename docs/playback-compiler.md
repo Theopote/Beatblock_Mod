@@ -76,7 +76,17 @@ Preview（`StagePlaybackCoordinator.syncPreview`）与 Export（`VideoExportPref
 - `PlaybackEngine.advance` / `seek(RECONSTRUCT_STATE)` 派发已编译事件
 - `PlaybackStateDigest` 用于回归：playTo 与 reconstructAt 在探针时刻应一致
 - `CompiledProgramFingerprint` 标识可执行内容哈希
-- `CompiledAudioClip` 冻结 clip 时间表；mux 仍为单文件，Phase 1.4 / 7 消费 schedule
+- `CompiledAudioClip` 冻结 clip 时间表（含 `explicitImport` / containment root）；静音间隙由区间推导，无 leading/trailing silence 字段；mux 仍为单文件直至 Phase 7 splice
+
+## Phase 1.4 播放状态机与时间权威
+
+- **时间权威**：Timeline / `PlaybackSession` 时钟连续推进；音频仅在有声区间作为高精度同步源
+- **静音间隙**：`PLAYING_SILENT` — 不 `clock.pause()`，不跳过 BUILD/Camera/VFX；正式驱动绑定快照 `audio().clips()`，不中途回读 live `clipAudioPath_*`
+- **相位**：`STOPPED → PREPARING → PLAYING_AUDIO | PLAYING_SILENT → PAUSED | RECONSTRUCTING → FAILED`（概念态，复用现有类型）
+- **异步音频身份**：desired clip/path/root + generation；欲望变化必须再进 `requestLoad`（A→B→A 取消 B）；同资产相邻 clip 复用 backend 只 seek source
+- **Seek / Loop**：显式 Seek/Loop 始终 `requestWorldReconstruct`；tick 抖动另有稳定性 epsilon；Loop wrap 先 restore 再 replay
+- **Restore**：进入 RESTORING/FAILED 时暂停真实设备输出（不仅跳过 `MusicPlayer.tick`）；FAILED 不自动 resume
+- **Hot reload**：compile → pause/freeze → restore → switch snapshot → reconstruct → sync audio → resume；compile/restore 失败保留旧 program
 
 ## 隔离与不可变
 

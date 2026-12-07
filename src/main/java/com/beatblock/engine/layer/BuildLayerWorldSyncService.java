@@ -53,6 +53,31 @@ final class BuildLayerWorldSyncService {
 	private final java.util.concurrent.atomic.AtomicLong boundWorldSessionId =
 		new java.util.concurrent.atomic.AtomicLong(0L);
 	private @Nullable WorldArchiveId boundArchiveId;
+	/** Notifies BuildLayerManager when capture/NBT/visibility changes affect compile. */
+	private Runnable contentChanged = () -> {};
+
+	void setContentChangedListener(@Nullable Runnable listener) {
+		this.contentChanged = listener != null ? listener : () -> {};
+	}
+
+		private void notifyLayerContentChanged() {
+			contentChanged.run();
+		}
+
+		/**
+		 * Test helper: mutate frozen capture map through the same notify path as hide/chunk capture.
+		 */
+		void applyCaptureMutationForTests(
+			@Nullable BuildLayer layer,
+			@Nullable Map<BlockPos, BlockState> captured
+		) {
+			if (layer == null || captured == null) {
+				return;
+			}
+			layer.mutableCapturedStates().clear();
+			layer.mutableCapturedStates().putAll(captured);
+			notifyLayerContentChanged();
+		}
 
 	private static final class LayerRestoreTask {
 		private final String layerId;
@@ -204,6 +229,7 @@ final class BuildLayerWorldSyncService {
 		applyLayerMutations(world, mutations);
 		// Optimistic UI; journal needsRetry keeps recovery responsibility until writes settle (BB-061).
 		layer.setState(LayerVisibilityState.FREE_HIDDEN);
+		notifyLayerContentChanged();
 		return true;
 	}
 
@@ -427,6 +453,7 @@ final class BuildLayerWorldSyncService {
 
 	void applyHiddenBlocks(BuildLayer layer, World world) {
 		List<BlockControlExecutor.BlockMutation> mutations = new ArrayList<>();
+		boolean captureChanged = false;
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
 			if (pos == null) {
 				continue;
@@ -442,6 +469,7 @@ final class BuildLayerWorldSyncService {
 					} else {
 						layer.mutableCapturedBlockEntityNbt().remove(immutable);
 					}
+					captureChanged = true;
 					mutations.add(new BlockControlExecutor.BlockMutation(
 						immutable, current, Blocks.AIR.getDefaultState()));
 				}
@@ -451,6 +479,9 @@ final class BuildLayerWorldSyncService {
 			}
 		}
 		applyLayerMutations(world, mutations);
+		if (captureChanged) {
+			notifyLayerContentChanged();
+		}
 	}
 
 	@Nullable BuildLayerWorldWritePlan previewPersistedWorldState(
@@ -663,6 +694,9 @@ final class BuildLayerWorldSyncService {
 				}
 			}
 		}
+		if (changed) {
+			notifyLayerContentChanged();
+		}
 		return changed;
 	}
 
@@ -791,7 +825,11 @@ final class BuildLayerWorldSyncService {
 					pos.toImmutable(), current, Blocks.AIR.getDefaultState()));
 			}
 		}
+		boolean captureChanged = !mutations.isEmpty();
 		applyLayerMutations(world, mutations);
+		if (captureChanged) {
+			notifyLayerContentChanged();
+		}
 	}
 
 	private static boolean isBlockPosInLoadedChunk(@Nullable World world, @Nullable BlockPos pos) {

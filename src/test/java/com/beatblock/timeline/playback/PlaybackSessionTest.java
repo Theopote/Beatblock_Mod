@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -257,13 +258,139 @@ class PlaybackSessionTest {
 	}
 
 	@Test
-	void pausedForwardSeekRequestsReconstructButSameTimeDoesNot() {
-		session.seek(4.0);
+	void tinyBackwardSeekAcrossBuildBoundaryReconstructs() {
+		session.seek(5.0);
 		assertTrue(session.consumePendingWorldReconstruct());
-		session.seek(4.0);
-		assertFalse(session.hasPendingWorldReconstruct());
-		session.seek(10.0);
-		assertTrue(session.hasPendingWorldReconstruct());
+		session.seek(5.0 - 1e-6);
+		assertTrue(session.hasPendingWorldReconstruct(),
+			"explicit Seek always reconstructs, even tiny deltas");
+	}
+
+	@Test
+	void performanceWithoutAudioContinuesPlaying() {
+		session.play();
+		audio.playing = false;
+		session.syncFromAudio(audio);
+		assertTrue(session.isPlaying());
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		assertTrue(clock.isPlaying());
+	}
+
+	@Test
+	void leadingSilenceDoesNotStopTimeline() {
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var clip = TimelineOperations.addClip(audioTrack, 2.0, 8.0);
+		timeline.setMetadata("clipAudioPath_" + clip.getId(), "later.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), true);
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.seek(0.5);
+		session.play();
+		session.syncFromAudio(segmented);
+		assertTrue(clock.isPlaying(), "leading silence keeps timeline clock running");
+		assertEquals(PlaybackPhase.PLAYING_SILENT, session.phase());
+		assertFalse(segmented.playing);
+	}
+
+	@Test
+	void playbackUsesFrozenAudioSchedule() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(new CompiledAudioClip(
+			"frozen-a", "frozen.wav", null, 1.0, 5.0, 0.0, 4.0, true, null)));
+		// Live metadata points elsewhere — formal schedule must win.
+		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		var live = TimelineOperations.addClip(audioTrack, 1.0, 5.0);
+		timeline.setMetadata("clipAudioPath_" + live.getId(), "live.wav");
+		timeline.setMetadata("clipAudioPathExplicitImport_" + live.getId(), true);
+		session.seek(2.0);
+		assertEquals("frozen-a", timeline.getMetadata("activeAudioClipId"));
+		assertTrue(segmented.lastLoadedPath.contains("frozen.wav"));
+	}
+
+	@Test
+	void adjacentSameAssetClipsPreserveSourceTime() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "same.wav", "asset", 0.0, 3.0, 0.0, 3.0, true, null),
+			new CompiledAudioClip("b", "same.wav", "asset", 3.0, 6.0, 3.0, 6.0, true, null)));
+		session.seek(2.5);
+		session.play();
+		segmented.time = 2.5;
+		session.syncFromAudio(segmented);
+		int loadsAtBoundary = segmented.loadAudioCalls.get();
+		segmented.time = 3.0;
+		clock.setCurrentTimeSeconds(3.0);
+		session.syncFromAudio(segmented);
+		assertEquals(3.0, segmented.time, 1e-9);
+		assertTrue(segmented.loadAudioCalls.get() >= loadsAtBoundary);
+	}
+
+	@Test
+	void seekFromAToBAndBackToACancelsB() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "a.wav", null, 0.0, 4.0, 0.0, 4.0, true, null),
+			new CompiledAudioClip("b", "b.wav", null, 4.0, 8.0, 0.0, 4.0, true, null)));
+		session.seek(1.0);
+		session.seek(5.0);
+		session.seek(1.0);
+		assertEquals("a", timeline.getMetadata("activeAudioClipId"));
+		assertEquals("a.wav", segmented.lastLoadedPath);
+		assertTrue(segmented.loadAudioCalls.get() >= 3);
+	}
+
+	@Test
+	void stopDuringAudioLoadCannotRestartPlayback() {
+		FakeMusicPlayer segmented = new FakeMusicPlayer();
+		segmented.forceLoading = true;
+		session = new PlaybackSession(clock, timeline, toolbar, segmented, segmented);
+		session.bindFormalAudioSchedule(List.of(
+			new CompiledAudioClip("a", "a.wav", null, 0.0, 4.0, 0.0, 4.0, true, null)));
+		session.seek(1.0);
+		session.play();
+		assertTrue(session.isPlaying());
+		session.stop();
+		assertEquals(PlaybackPhase.STOPPED, session.phase());
+		assertFalse(session.isPlaying());
+		segmented.forceLoading = false;
+		segmented.playing = true;
+		session.syncFromAudio(segmented);
+		assertFalse(session.isPlaying());
+		assertEquals(PlaybackPhase.STOPPED, session.phase());
+	}
+
+	@Test
+	void worldRestorePausesActualAudioOutput() {
+		session.play();
+		assertTrue(audio.playing);
+		session.pauseRealAudioOutput();
+		assertFalse(audio.playing);
+		assertEquals(PlaybackPhase.RECONSTRUCTING, session.phase());
+	}
+
+	@Test
+	void loopRestoresWorldBeforeReplaying() {
+		toolbar.setLoop(true);
+		toolbar.setLoopInSeconds(1.0);
+		toolbar.setLoopOutSeconds(3.0);
+		session.play();
+		audio.time = 3.0;
+		session.syncFromAudio(audio);
+		assertEquals(1.0, clock.getCurrentTimeSeconds(), 1e-9);
+		assertTrue(session.hasPendingWorldReconstruct(), "loop wrap must request world restore/reconstruct");
+	}
+
+	@Test
+	void failedWorldRestoreCannotResumePerformance() {
+		session.play();
+		session.markRestoreFailed();
+		assertEquals(PlaybackPhase.FAILED, session.phase());
+		assertFalse(session.isPlaying());
+		assertFalse(audio.playing);
+		assertFalse(clock.isPlaying());
 	}
 
 	@Test
@@ -306,6 +433,8 @@ class PlaybackSessionTest {
 	static class FakeMusicPlayer extends MusicPlayer {
 		boolean playing;
 		double time;
+		boolean forceLoading;
+		String lastLoadedPath = "";
 		final AtomicInteger loadAudioCalls = new AtomicInteger();
 
 		@Override
@@ -334,13 +463,19 @@ class PlaybackSessionTest {
 		}
 
 		@Override
+		public synchronized void stop() {
+			playing = false;
+			time = 0;
+		}
+
+		@Override
 		public synchronized boolean isLoading() {
-			return false;
+			return forceLoading;
 		}
 
 		@Override
 		public synchronized boolean isAudioReadyOrPending(String path, Path projectRoot) {
-			return true;
+			return path != null && path.equals(lastLoadedPath) && !forceLoading;
 		}
 
 		@Override
@@ -351,11 +486,14 @@ class PlaybackSessionTest {
 		@Override
 		public synchronized boolean loadAudio(String path) {
 			loadAudioCalls.incrementAndGet();
+			lastLoadedPath = path != null ? path : "";
 			return true;
 		}
 
 		@Override
 		public synchronized boolean loadEmbeddedAudio(String path, Path projectRoot) {
+			loadAudioCalls.incrementAndGet();
+			lastLoadedPath = path != null ? path : "";
 			return true;
 		}
 

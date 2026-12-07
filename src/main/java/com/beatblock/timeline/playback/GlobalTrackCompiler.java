@@ -1,5 +1,6 @@
 package com.beatblock.timeline.playback;
 
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.GlobalEvent;
@@ -8,6 +9,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
+import org.jspecify.annotations.Nullable;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,6 +110,7 @@ final class GlobalTrackCompiler {
 		if (document == null) return List.of();
 		Track audioTrack = document.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null || audioTrack.getClips().isEmpty()) return List.of();
+		String projectContainmentRoot = resolveProjectContainmentRoot(document);
 		List<CompiledAudioClip> out = new ArrayList<>();
 		for (Clip clip : audioTrack.getClips()) {
 			if (clip == null) continue;
@@ -117,13 +120,12 @@ final class GlobalTrackCompiler {
 			String clipPath = pathObj != null ? String.valueOf(pathObj).trim() : "";
 			String clipAssetId = assetObj != null ? String.valueOf(assetObj).trim() : null;
 			if (clipAssetId != null && clipAssetId.isBlank()) clipAssetId = null;
+			boolean explicitImport = isExplicitClipImport(document, clipId);
+			String containmentRoot = explicitImport ? null : projectContainmentRoot;
 			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(document, clipId);
 			double timelineStart = clip.getStartTimeSeconds();
 			double timelineEnd = clip.getEndTimeSeconds();
 			double sourceEnd = sourceStart + Math.max(0.0, clip.getDurationSeconds());
-			double assetDuration = TimelineAudioBindingSupport.resolveAssetDurationSeconds(document, clipId);
-			boolean leadingSilence = timelineStart > 1e-9;
-			boolean trailingSilence = assetDuration > 0.0 && sourceEnd + 1e-9 < assetDuration;
 			out.add(new CompiledAudioClip(
 				clipId,
 				clipPath,
@@ -132,13 +134,38 @@ final class GlobalTrackCompiler {
 				timelineEnd,
 				sourceStart,
 				sourceEnd,
-				leadingSilence,
-				trailingSilence
+				explicitImport,
+				containmentRoot
 			));
 		}
 		out.sort(Comparator
 			.comparingDouble(CompiledAudioClip::timelineStartSeconds)
 			.thenComparing(CompiledAudioClip::clipId));
 		return List.copyOf(out);
+	}
+
+	private static boolean isExplicitClipImport(Timeline document, String clipId) {
+		Object explicit = document.getMetadata("clipAudioPathExplicitImport_" + clipId);
+		return explicit instanceof Boolean value && value;
+	}
+
+	private static @Nullable String resolveProjectContainmentRoot(Timeline document) {
+		Object root = document.getMetadata(AudioPathPolicy.PROJECT_AUDIO_ROOT_METADATA);
+		if (root instanceof String value && !value.isBlank()) {
+			return value.trim();
+		}
+		Object projectPath = document.getMetadata("projectPath");
+		if (projectPath instanceof String value && !value.isBlank()) {
+			try {
+				Path path = Path.of(value).toAbsolutePath().normalize();
+				Path parent = path.getParent();
+				if (parent != null) {
+					return parent.toString();
+				}
+			} catch (RuntimeException ignored) {
+				// Leave null — MusicPlayer will reject unsafe embedded loads.
+			}
+		}
+		return null;
 	}
 }

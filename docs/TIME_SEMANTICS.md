@@ -55,7 +55,7 @@ Distinguishing intentional Seek from playhead jitter / audio-clock drift belongs
 
 ## Audio silence gaps (BB-101)
 
-Gaps between audio clips are **silent zones**: timeline time continues. Today `PlaybackSession` still pauses music **and** the clock when no active clip is under the playhead; switching to “clock continues through silence” is deferred to Phase 1.4.
+Gaps between audio clips are **silent zones**: timeline time continues (`PLAYING_SILENT`). Device audio pauses in the gap; the session clock and BUILD/Camera/VFX keep advancing (Phase 1.4).
 
 ## Helpers
 

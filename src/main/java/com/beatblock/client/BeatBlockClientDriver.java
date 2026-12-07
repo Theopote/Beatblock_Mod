@@ -19,6 +19,7 @@ import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.PlaybackEngine;
+import com.beatblock.timeline.playback.PlaybackPhase;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.World;
 
@@ -167,16 +168,26 @@ public final class BeatBlockClientDriver {
 					BeatBlockClientDriver.this.resetTimelineAnimationScheduling();
 				}
 
-				@Override
-				public void onWorldRestoreStarting() {
-					BeatBlockClientDriver.this.onWorldRestoreStarting();
-				}
+					@Override
+					public void onWorldRestoreStarting() {
+						BeatBlockClientDriver.this.onWorldRestoreStarting();
+					}
 
-				@Override
-				public void onWorldReconstructStarting() {
-					BeatBlockClientDriver.this.onWorldReconstructStarting();
-				}
-			});
+					@Override
+					public void onWorldReconstructStarting() {
+						BeatBlockClientDriver.this.onWorldReconstructStarting();
+					}
+
+					@Override
+					public void pauseTransportForHotReload() {
+						BeatBlockClientDriver.this.pauseTransportForHotReload();
+					}
+
+					@Override
+					public void resumeTransportAfterHotReload(double timeSeconds) {
+						BeatBlockClientDriver.this.resumeTransportAfterHotReload(timeSeconds);
+					}
+				});
 			this.exportBridge = new ExportPlaybackBridge(new ExportPlaybackBridge.Host() {
 			@Override
 			public BeatBlockContext ctx() {
@@ -855,14 +866,65 @@ public final class BeatBlockClientDriver {
 	 *
 	 * @return barrier result — callers must not begin restore unless {@link BarrierResult#canProceed()}
 	 */
-	BarrierResult onWorldRestoreStarting() {
-		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
-		// Seek/tick: non-blocking poll; export/leave use bounded await via restoreTimelineMutationSnapshot.
-		BarrierResult barrier = mutationBarrier.poll();
-		receiptAccumulator.clear();
-		exportStrictMutationAbort = false;
-		return barrier;
-	}
+		BarrierResult onWorldRestoreStarting() {
+			pauseRealAudioOutputDuringRestore();
+			BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+			// Seek/tick: non-blocking poll; export/leave use bounded await via restoreTimelineMutationSnapshot.
+			BarrierResult barrier = mutationBarrier.poll();
+			receiptAccumulator.clear();
+			exportStrictMutationAbort = false;
+			return barrier;
+		}
+
+		private void pauseRealAudioOutputDuringRestore() {
+			var editor = ctx().timelineEditor();
+			if (editor != null) {
+				editor.getPlaybackSession().pauseRealAudioOutput();
+			}
+			var musicPlayer = ctx().musicPlayer();
+			if (musicPlayer != null && musicPlayer.isPlaying()) {
+				musicPlayer.pause();
+			}
+			var stemMixer = ctx().stemMixer();
+			if (stemMixer != null && stemMixer.isPlaying()) {
+				stemMixer.pause();
+			}
+		}
+
+		private void markPlaybackRestoreFailed() {
+			pauseRealAudioOutputDuringRestore();
+			var editor = ctx().timelineEditor();
+			if (editor != null) {
+				editor.getPlaybackSession().markRestoreFailed();
+			}
+		}
+
+		private WorldRestorePhase enterFailedRestore() {
+			worldRestorePhase = WorldRestorePhase.FAILED;
+			markPlaybackRestoreFailed();
+			return WorldRestorePhase.FAILED;
+		}
+
+		private boolean hotReloadWasPlaying;
+
+		private void pauseTransportForHotReload() {
+			var editor = ctx().timelineEditor();
+			hotReloadWasPlaying = editor != null && editor.getPlaybackSession().isPlaying();
+			pauseRealAudioOutputDuringRestore();
+		}
+
+		private void resumeTransportAfterHotReload(double timeSeconds) {
+			var editor = ctx().timelineEditor();
+			if (editor == null) return;
+			var session = editor.getPlaybackSession();
+			if (session.phase() == PlaybackPhase.FAILED) {
+				return;
+			}
+			session.seek(timeSeconds);
+			if (hotReloadWasPlaying || driving) {
+				session.play();
+			}
+		}
 
 	BarrierResult awaitMutationBarrier(Duration timeout) {
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
@@ -1129,7 +1191,7 @@ public final class BeatBlockClientDriver {
 				timelineMutationJournal.discard();
 				worldRestorePhase = WorldRestorePhase.CONFIRMED;
 			} else if (!restored) {
-				worldRestorePhase = WorldRestorePhase.FAILED;
+				return enterFailedRestore();
 			} else {
 				worldRestorePhase = WorldRestorePhase.RESTORING;
 			}
@@ -1144,15 +1206,13 @@ public final class BeatBlockClientDriver {
 				pending = pendingWorldRestore;
 			}
 			if (pending == null) {
-				worldRestorePhase = WorldRestorePhase.FAILED;
-				return WorldRestorePhase.FAILED;
+				return enterFailedRestore();
 			}
 			if (!pending.isDone()) {
 				return WorldRestorePhase.RESTORING;
 			}
 			if (pending.isCompletedExceptionally()) {
-				worldRestorePhase = WorldRestorePhase.FAILED;
-				return WorldRestorePhase.FAILED;
+				return enterFailedRestore();
 			}
 			if (!timelineMutationJournal.isEmpty() || timelineMutationJournal.hasPendingRestores()) {
 				pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
@@ -1168,8 +1228,7 @@ public final class BeatBlockClientDriver {
 		pendingWorldRestore = BeatBlockAuthoritativeWorldMutator.restoreJournalAsync(timelineMutationJournal);
 		if (pendingWorldRestore.isDone()) {
 			if (pendingWorldRestore.isCompletedExceptionally()) {
-				worldRestorePhase = WorldRestorePhase.FAILED;
-				return WorldRestorePhase.FAILED;
+				return enterFailedRestore();
 			}
 			if (!timelineMutationJournal.isEmpty() || timelineMutationJournal.hasPendingRestores()) {
 				return WorldRestorePhase.RESTORING;

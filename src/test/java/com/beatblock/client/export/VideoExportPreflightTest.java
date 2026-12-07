@@ -1,17 +1,23 @@
 package com.beatblock.client.export;
 
 import com.beatblock.engine.BlockAnimationEngine;
+import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.CameraKeyframe;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.TimelineDiagnostic;
 import com.beatblock.timeline.playback.TimelineDiagnosticSeverity;
 import com.beatblock.timeline.playback.TimelineValidator;
+import net.minecraft.block.Blocks;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -23,6 +29,11 @@ class VideoExportPreflightTest {
 
 	@TempDir
 	Path tempDir;
+
+	@BeforeAll
+	static void bootstrapMinecraft() {
+		MinecraftTestBootstrap.ensureInitialized();
+	}
 
 	private static VideoExportPreflight.Status evaluateTimeline(Timeline timeline, BlockAnimationEngine engine) {
 		return VideoExportPreflight.evaluate(new VideoExportPreflight.Request(
@@ -167,19 +178,46 @@ class VideoExportPreflightTest {
 	}
 
 	@Test
-	void buildLayerEditInvalidatesExportSnapshot() {
+	void actualBuildLayerCaptureInvalidatesSnapshot() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(10);
 		BlockAnimationEngine engine = new BlockAnimationEngine();
 		var layers = engine.getBuildLayerManager();
+		var layer = layers.createFromSelection("Capture", List.of(new BlockPos(0, 64, 0)));
 		var status = VideoExportPreflight.evaluate(new VideoExportPreflight.Request(
 			timeline, engine, layers, true, null, 0, 5, 1920, 1080, 60, false, true));
 		assertNotNull(status.compiledSnapshot());
 		assertTrue(VideoExportPreflight.isSnapshotCurrent(
 			status.compiledSnapshot(), timeline, engine, layers));
-		layers.bumpContentRevision();
+		layers.applyCaptureMutationForTests(layer, Map.of(
+			new BlockPos(0, 64, 0), Blocks.STONE.getDefaultState()));
 		assertFalse(VideoExportPreflight.isSnapshotCurrent(
 			status.compiledSnapshot(), timeline, engine, layers));
+	}
+
+	@Test
+	void preflightCacheInvalidatesOnStageObjectChange() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		var layers = engine.getBuildLayerManager();
+		var request = new VideoExportPreflight.Request(
+			timeline, engine, layers, true, null, 0, 5, 1920, 1080, 60, false, true);
+		String before = request.cacheKey();
+		engine.getStageObjectSystem().register(
+			StageObjectSystem.fromBlocks("s1", "Stage", List.of(new BlockPos(1, 64, 0))));
+		assertFalse(before.equals(request.cacheKey()));
+	}
+
+	@Test
+	void trackRemovalInvalidatesCompiledSnapshot() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(10);
+		var status = evaluateTimeline(timeline, null);
+		assertNotNull(status.compiledSnapshot());
+		assertTrue(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
+		assertTrue(timeline.removeTrack(Timeline.TRACK_ID_CAMERA));
+		assertFalse(VideoExportPreflight.isSnapshotCurrent(status.compiledSnapshot(), timeline));
 	}
 
 	@Test

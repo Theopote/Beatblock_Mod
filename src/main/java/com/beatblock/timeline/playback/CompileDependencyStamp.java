@@ -76,6 +76,9 @@ public record CompileDependencyStamp(
 			h = 31L * h + Double.doubleToLongBits(clip.timelineEndSeconds());
 			h = 31L * h + Double.doubleToLongBits(clip.sourceStartSeconds());
 			h = 31L * h + Double.doubleToLongBits(clip.sourceEndSeconds());
+			h = 31L * h + (clip.explicitImport() ? 1 : 0);
+			String root = clip.containmentRoot();
+			h = 31L * h + (root != null ? root.hashCode() : 0);
 		}
 		return h;
 	}

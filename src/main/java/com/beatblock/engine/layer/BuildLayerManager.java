@@ -43,6 +43,7 @@ public final class BuildLayerManager {
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
+		worldSyncService.setContentChangedListener(this::bumpContentRevision);
 	}
 
 	/** Monotone revision for compile dependency freshness (not a content hash). */
@@ -602,6 +603,13 @@ public final class BuildLayerManager {
 
 	public boolean captureHiddenLayerStatesForChunk(World world, int chunkX, int chunkZ) {
 		return worldSyncService.captureHiddenLayerStatesForChunk(world, chunkX, chunkZ, layers.values());
+	}
+
+	/**
+	 * Test helper: mutate captures through the sync-service notify path (same as hide/chunk capture).
+	 */
+	public void applyCaptureMutationForTests(BuildLayer layer, Map<BlockPos, BlockState> captured) {
+		worldSyncService.applyCaptureMutationForTests(layer, captured);
 	}
 
 	public void retryLayerWorldMutations(World world) {

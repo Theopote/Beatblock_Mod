@@ -74,19 +74,23 @@ public class Timeline {
 		markDocumentContentChanged();
 	}
 	public @NonNull List<Track> getTracks() { return List.copyOf(tracks); }
-	public void addTrack(@Nullable Track track) {
-		requireClientThread();
-		if (track != null) {
-			tracks.add(track);
-			markAnimationEventsDirty(track.getId());
+		public void addTrack(@Nullable Track track) {
+			requireClientThread();
+			if (track != null) {
+				tracks.add(track);
+				markAnimationEventsDirty(track.getId());
+				markDocumentContentChanged();
+			}
 		}
-	}
-	public boolean removeTrack(@Nullable String trackId) {
-		requireClientThread();
-		boolean removed = tracks.removeIf(t -> trackId != null && trackId.equals(t.getId()));
-		if (removed) markAnimationEventsDirty(trackId);
-		return removed;
-	}
+		public boolean removeTrack(@Nullable String trackId) {
+			requireClientThread();
+			boolean removed = tracks.removeIf(t -> trackId != null && trackId.equals(t.getId()));
+			if (removed) {
+				markAnimationEventsDirty(trackId);
+				markDocumentContentChanged();
+			}
+			return removed;
+		}
 	public @Nullable Track getTrack(@Nullable String trackId) {
 		for (Track t : tracks) if (trackId != null && trackId.equals(t.getId())) return t;
 		return null;
