@@ -15,6 +15,7 @@
 | Phase 1.1 | 时间单位、精度与边界语义 | 通过（`9cefd85`，CI [47668272432](https://github.com/Theopote/Beatblock_Mod/actions/runs/47668272432) 6/6） |
 | Phase 1.2 | Clip / Track / Event 数据关系 | 通过（`7e1cbc5`，CI [47672611105](https://github.com/Theopote/Beatblock_Mod/actions/runs/47672611105) 6/6） |
 | Phase 1.2.1 | Audio Asset Lifecycle Closeout | 通过（`d454eff`，CI [47678121153](https://github.com/Theopote/Beatblock_Mod/actions/runs/47678121153) 6/6） |
+| Phase 1.3 | 编译快照、依赖版本与缓存失效 | 通过（`84af1c2`，CI [47743684054](https://github.com/Theopote/Beatblock_Mod/actions/runs/47743684054) 6/6） |
 | Phase 2 | 动画引擎及空间表现 | 待开始 |
 | Phase 3 | 音乐分析及音频系统 | 待开始 |
 | Phase 4 | 创作工作流与 UI | 待开始 |
@@ -26,7 +27,7 @@
 
 ## Phase 1 切入点
 
-Phase 0.5 / 1.1 / 1.2 / 1.2.1 已收口。当前 **Phase 1.3**：编译快照（含冻结 `CompiledAudioClip`）。随后 1.4 Seek / Loop 状态机 → 1.5 编辑 Undo → 1.6 预览 / 正式播放 / 导出一致性。Clip / Track / Event 契约见 [timeline-model.md](timeline-model.md)；时间语义见 [TIME_SEMANTICS.md](TIME_SEMANTICS.md)。
+Phase 0.5 / 1.1 / 1.2 / 1.2.1 / 1.3 已收口。当前 **Phase 1.4**：Seek / Loop 状态机 → 1.5 编辑 Undo → 1.6 预览 / 正式播放 / 导出一致性。Clip / Track / Event 契约见 [timeline-model.md](timeline-model.md)；时间语义见 [TIME_SEMANTICS.md](TIME_SEMANTICS.md)；编译快照见 [playback-compiler.md](playback-compiler.md)。
 
 ## 明确延期（勿在 Phase 0 继续扩大）
 
