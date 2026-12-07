@@ -548,40 +548,42 @@ public final class PlaybackSession {
 	}
 
 	private boolean syncFrozenClip(@NonNull CompiledAudioClip activeClip, double clockTime) {
+		MusicPlayer player = musicPlayer;
+		if (player == null) return false;
 		Path root = activeClip.containmentRootPath();
 		boolean desireShifted = desireChanged(activeClip.clipId(), activeClip.path(), root);
 		updateDesire(activeClip.clipId(), activeClip.path(), root, activeClip.explicitImport(), -1);
 		// Desire change always re-enters requestLoad (A→B→A). Same-asset adjacent clips reuse backend.
-		if (desireShifted || !musicPlayer.isAudioReadyOrPending(activeClip.path(), root)) {
+		if (desireShifted || !player.isAudioReadyOrPending(activeClip.path(), root)) {
 			if (!requestFrozenMusic(activeClip)) return true;
-			if (musicPlayer.isLoading() || !musicPlayer.isAudioReadyOrPending(activeClip.path(), root)) {
+			if (player.isLoading() || !player.isAudioReadyOrPending(activeClip.path(), root)) {
 				return true;
 			}
 			// Ready immediately (same asset): fall through and seek source time.
-		} else if (musicPlayer.isLoading()) {
+		} else if (player.isLoading()) {
 			return true;
 		}
 
 		CompiledAudioClip next = nextCompiledClipAtOrAfter(activeClip.timelineEndSeconds());
 		if (next != null) {
-			musicPlayer.preloadAudio(next.path(), next.containmentRootPath());
+			player.preloadAudio(next.path(), next.containmentRootPath());
 		}
 
 		double globalTime = activeClip.timelineStartSeconds()
-			+ (musicPlayer.getCurrentTimeSeconds() - activeClip.sourceStartSeconds());
-		if (applyToolbarLoopIfNeeded(musicPlayer, globalTime)) {
+			+ (player.getCurrentTimeSeconds() - activeClip.sourceStartSeconds());
+		if (applyToolbarLoopIfNeeded(player, globalTime)) {
 			return true;
 		}
 		if (globalTime >= activeClip.timelineEndSeconds() && next != null) {
-			boolean wasPlaying = musicPlayer.isPlaying() || userWantsPlaying;
+			boolean wasPlaying = player.isPlaying() || userWantsPlaying;
 			if (requestFrozenMusic(next)) {
-				musicPlayer.setCurrentTimeSeconds(next.sourceStartSeconds());
-				if (wasPlaying && userWantsPlaying) musicPlayer.play();
+				player.setCurrentTimeSeconds(next.sourceStartSeconds());
+				if (wasPlaying && userWantsPlaying) player.play();
 				globalTime = next.timelineStartSeconds();
 				desiredClipId = next.clipId();
 			}
 		} else if (globalTime >= activeClip.timelineEndSeconds()) {
-			if (musicPlayer.isPlaying()) musicPlayer.pause();
+			if (player.isPlaying()) player.pause();
 			if (userWantsPlaying) {
 				phase = PlaybackPhase.PLAYING_SILENT;
 				if (!clock.isPlaying()) clock.play();
