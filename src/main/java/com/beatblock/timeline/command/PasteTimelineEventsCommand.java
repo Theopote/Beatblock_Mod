@@ -6,6 +6,9 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editing.AudioClipEditConstraints;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection.AssetRef;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection.ProjectionSeed;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.CreatedClipRef;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ModifiedClipBounds;
@@ -13,9 +16,13 @@ import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PasteResu
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PastedEventRef;
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /** 从时间线剪贴板粘贴事件 / 完整 Clip，支持撤销/重做。 */
@@ -45,11 +52,15 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 				return;
 			}
 			reapply(snapshot);
+			reprojectAudioFeatures(snapshot);
 			applied = true;
 			return;
 		}
 		snapshot = TimelineInteractionClipboard.pasteUndoable(request);
 		applied = !snapshot.isEmpty();
+		if (applied) {
+			reprojectAudioFeatures(snapshot);
+		}
 	}
 
 	@Override
@@ -57,7 +68,11 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		if (!applied || snapshot.isEmpty()) {
 			return;
 		}
+		List<ProjectionSeed> seeds = captureAudioProjectionSeeds(snapshot);
 		removeApplied(snapshot);
+		for (ProjectionSeed seed : seeds) {
+			AudioClipFeatureProjection.applySeed(request.timeline(), seed);
+		}
 		applied = false;
 	}
 
@@ -236,6 +251,56 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			timeline.markAnimationEventsDirty(trackId);
 		}
 		timeline.setDurationSeconds(result.durationBeforeSeconds());
+	}
+
+	/** BB-181: remount derived features onto all clips of each pasted audio asset. */
+	private void reprojectAudioFeatures(PasteResult result) {
+		Timeline timeline = request.timeline();
+		if (timeline == null || result == null) {
+			return;
+		}
+		for (AssetRef ref : audioAssetsFromCreatedClips(timeline, result)) {
+			AudioClipFeatureProjection.reproject(timeline, ref.assetId(), ref.audioKey());
+		}
+	}
+
+	/**
+	 * Capture source-relative seeds while created audio clips still exist so undo can
+	 * remount onto the remaining clips without orphaning derived events.
+	 */
+	private List<ProjectionSeed> captureAudioProjectionSeeds(PasteResult result) {
+		Timeline timeline = request.timeline();
+		if (timeline == null || result == null) {
+			return List.of();
+		}
+		List<ProjectionSeed> seeds = new ArrayList<>();
+		for (AssetRef ref : audioAssetsFromCreatedClips(timeline, result)) {
+			ProjectionSeed seed = AudioClipFeatureProjection.captureSeed(
+				timeline, ref.assetId(), ref.audioKey());
+			if (seed != null) {
+				seeds.add(seed);
+			}
+		}
+		return seeds;
+	}
+
+	private static List<AssetRef> audioAssetsFromCreatedClips(Timeline timeline, PasteResult result) {
+		Map<String, AssetRef> seen = new LinkedHashMap<>();
+		for (CreatedClipRef created : result.createdClips()) {
+			if (!Timeline.TRACK_ID_AUDIO.equals(created.trackId())) {
+				continue;
+			}
+			AssetRef ref = AudioClipFeatureProjection.assetRefFromPrefixMetadata(created.appliedMetadata());
+			if (ref == null) {
+				ref = AudioClipFeatureProjection.assetRefOf(timeline, created.clipId());
+			}
+			if (ref == null) {
+				continue;
+			}
+			String dedupe = Objects.toString(ref.assetId(), "") + "|" + Objects.toString(ref.audioKey(), "");
+			seen.putIfAbsent(dedupe, ref);
+		}
+		return List.copyOf(seen.values());
 	}
 
 	private static TimelineEvent cloneEvent(TimelineEvent source) {

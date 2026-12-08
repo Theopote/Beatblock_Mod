@@ -127,25 +127,29 @@ public final class TimelineClipDragCoordinator {
 			}
 		}
 
-		if (!session.featureEventSnapshot().isEmpty()) {
-			double featureMoveStart = session.initialStart();
-			double featureMoveEnd = session.initialEnd();
-			for (Map.Entry<String, FeatureTrack> entry : timeline.getFeatureTracks().entrySet()) {
-				List<double[]> snap = session.featureEventSnapshot().get(entry.getKey());
-				if (snap == null) continue;
-				FeatureTrack featureTrack = entry.getValue();
-				featureTrack.clear();
-				for (double[] pair : snap) {
-					double originalTime = pair[0];
-					double shiftedTime = originalTime;
-					// Half-open [start, end) — matches Phase 1.1 clip containment.
-					if (originalTime >= featureMoveStart && originalTime < featureMoveEnd) {
-						shiftedTime = Math.max(0.0, originalTime + actualDelta);
+			// BB-181: bound audio clips remount features from AudioAsset + source range.
+			if (session.featureProjectionSeed() != null) {
+				com.beatblock.timeline.editing.AudioClipFeatureProjection.applySeed(
+					timeline, session.featureProjectionSeed());
+			} else if (!session.featureEventSnapshot().isEmpty()) {
+				double featureMoveStart = session.initialStart();
+				double featureMoveEnd = session.initialEnd();
+				for (Map.Entry<String, FeatureTrack> entry : timeline.getFeatureTracks().entrySet()) {
+					List<double[]> snap = session.featureEventSnapshot().get(entry.getKey());
+					if (snap == null) continue;
+					FeatureTrack featureTrack = entry.getValue();
+					featureTrack.clear();
+					for (double[] pair : snap) {
+						double originalTime = pair[0];
+						double shiftedTime = originalTime;
+						// Half-open [start, end) — matches Phase 1.1 clip containment.
+						if (originalTime >= featureMoveStart && originalTime < featureMoveEnd) {
+							shiftedTime = Math.max(0.0, originalTime + actualDelta);
+						}
+						featureTrack.addEvent(new FeatureEvent(shiftedTime, (float) pair[1]));
 					}
-					featureTrack.addEvent(new FeatureEvent(shiftedTime, (float) pair[1]));
 				}
 			}
-		}
 
 		if (seekPlayback != null) seekPlayback.run();
 	}

@@ -61,6 +61,7 @@ Named regression: `Phase153ClipboardCloseoutTest` (17 cases).
 - **Split** (BB-191): PATH clips sample a boundary pose for continuity; procedural segment kinds refuse split.
 - **History isolation** (BB-187): undo/redo failures mark `CommandManager` corrupt until `clear()`.
 - **Batch offset** (BB-182): shared `TimelineEventMovePolicy.limitSharedDelta` preserves relative spacing.
+- **Audio feature projection** (BB-181): named feature tracks are derived from `AudioAsset` + Clip source range via `AudioClipFeatureProjection` (invert → remap). Paste / Duplicate / Undo remount onto every matching clip; bound audio drag uses a projection seed instead of time-window shift (unbound clips keep BB-175 `[start, end)` shift).
 
 Named regression: `Phase154CameraEditingTest`.
 

@@ -5,6 +5,8 @@ import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection.ProjectionSeed;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
@@ -27,6 +29,8 @@ public final class TimelineClipDragSession {
 	private final Map<String, List<double[]>> featureEventSnapshot = new HashMap<>();
 	private final Map<String, Double> cameraClipEventOriginalTimes = new HashMap<>();
 	private ClipDragStateSnapshot undoSnapshot;
+	/** BB-181: asset+source projection seed; when set, drag remounts features instead of time-window shift. */
+	private @Nullable ProjectionSeed featureProjectionSeed;
 
 	public double initialStart() {
 		return initialStart;
@@ -66,6 +70,10 @@ public final class TimelineClipDragSession {
 		return undoSnapshot;
 	}
 
+	public @Nullable ProjectionSeed featureProjectionSeed() {
+		return featureProjectionSeed;
+	}
+
 	public static TimelineClipDragSession beginAudioClipDrag(
 		Timeline timeline,
 		String trackId,
@@ -91,6 +99,12 @@ public final class TimelineClipDragSession {
 				snap.add(new double[] {fe.getTimeSeconds(), fe.getEnergy()});
 			}
 			session.featureEventSnapshot.put(entry.getKey(), snap);
+		}
+		// BB-181: when the clip is bound to an asset, freeze source-relative features for remount.
+		AudioClipFeatureProjection.AssetRef assetRef = AudioClipFeatureProjection.assetRefOf(timeline, clipId);
+		if (assetRef != null) {
+			session.featureProjectionSeed = AudioClipFeatureProjection.captureSeed(
+				timeline, assetRef.assetId(), assetRef.audioKey());
 		}
 		session.undoSnapshot = ClipDragStateSnapshot.capture(
 			timeline,
@@ -148,6 +162,7 @@ public final class TimelineClipDragSession {
 		featureEventSnapshot.clear();
 		cameraClipEventOriginalTimes.clear();
 		undoSnapshot = null;
+		featureProjectionSeed = null;
 	}
 
 	private static Map<String, List<double[]>> copyFeatureEventSnapshot(

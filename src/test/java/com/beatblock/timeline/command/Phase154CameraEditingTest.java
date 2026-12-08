@@ -2,6 +2,7 @@ package com.beatblock.timeline.command;
 
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
+import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineOperations;
@@ -27,8 +28,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -475,6 +478,48 @@ class Phase154CameraEditingTest {
 		assertFalse(manager.execute(command));
 		assertFalse(command.wasApplied());
 		assertEquals(0, manager.undoCount());
+	}
+
+	@Test
+	void audioDuplicateProjectsFeaturesForBothClips() {
+		Timeline timeline = Timeline.createDefault();
+		Clip audio = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 2.0);
+		assertNotNull(audio);
+		timeline.setMetadata("clipAudioAssetId_" + audio.getId(), "asset-shared");
+		timeline.setMetadata("clipAudioPath_" + audio.getId(), "C:/shared.wav");
+		timeline.addFeatureEvent("energy", "Energy", new FeatureEvent(1.0, 0.9f));
+
+		SelectionState selection = new SelectionState();
+		selection.selectClip(audio.getId());
+		CommandManager manager = new CommandManager();
+		assertTrue(manager.execute(new DuplicateTimelineEventsCommand(timeline, selection, null)));
+
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		assertNotNull(audioTrack);
+		assertEquals(2, audioTrack.getClips().size());
+		Clip duplicated = audioTrack.getClips().stream()
+			.filter(c -> !c.getId().equals(audio.getId()))
+			.findFirst()
+			.orElseThrow();
+		assertEquals("asset-shared", timeline.getMetadata("clipAudioAssetId_" + duplicated.getId()));
+
+		List<FeatureEvent> events = timeline.getFeatureTracks().get("energy").getEvents();
+		assertEquals(2, events.size(), "both clips of the shared asset receive projected features");
+		Set<Double> times = new HashSet<>();
+		for (FeatureEvent event : events) {
+			times.add(event.getTimeSeconds());
+		}
+		assertTrue(times.contains(1.0), "original clip keeps source-local feature at timeline 1.0");
+		assertTrue(times.contains(3.0), "duplicate at [2,4) projects the same source feature to 3.0");
+
+		manager.undo();
+		assertEquals(1, audioTrack.getClips().size());
+		assertEquals(1, timeline.getFeatureTracks().get("energy").getEvents().size());
+		assertEquals(1.0, timeline.getFeatureTracks().get("energy").getEvents().getFirst().getTimeSeconds(), 1e-6);
+
+		manager.redo();
+		assertEquals(2, audioTrack.getClips().size());
+		assertEquals(2, timeline.getFeatureTracks().get("energy").getEvents().size());
 	}
 
 	private static EventPropertiesPresenter testEventPropertiesPresenter() {

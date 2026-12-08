@@ -189,7 +189,7 @@ public final class TimelineAudioFeatureFillSupport {
 		return out;
 	}
 
-	static List<Clip> matchingAudioClips(
+	public static List<Clip> matchingAudioClips(
 		@Nullable Timeline timeline,
 		@Nullable String assetId,
 		@Nullable String audioKey
