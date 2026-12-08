@@ -170,7 +170,7 @@ public final class TimelineEditSession {
 			ClipRef ref = findClipRef(clipId);
 			if (ref != null
 				&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, ref.trackId())
-				&& SplitClipCommand.canSplit(ref.clip(), timeSeconds)) {
+				&& SplitClipCommand.canSplit(ref.clip(), timeSeconds, ref.trackId())) {
 				return ref;
 			}
 		}
@@ -179,7 +179,7 @@ public final class TimelineEditSession {
 			ClipRef ref = findClipRef(contextClipId);
 			if (ref != null
 				&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, ref.trackId())
-				&& SplitClipCommand.canSplit(ref.clip(), timeSeconds)) {
+				&& SplitClipCommand.canSplit(ref.clip(), timeSeconds, ref.trackId())) {
 				return ref;
 			}
 		}
@@ -188,7 +188,7 @@ public final class TimelineEditSession {
 				continue;
 			}
 			for (Clip clip : track.getClips()) {
-				if (SplitClipCommand.canSplit(clip, timeSeconds)
+				if (SplitClipCommand.canSplit(clip, timeSeconds, track.getId())
 					&& clip.containsTime(timeSeconds)) {
 					return new ClipRef(track.getId(), clip.getId(), clip);
 				}

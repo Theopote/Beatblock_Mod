@@ -16,12 +16,17 @@ import java.util.List;
  * popping the undo top; stacks move only when the applied command reports success.
  * Each successful history mutation fires a single
  * {@link TimelineDocumentChangeNotifier#notifyDocumentEdited()} (BB-159 / Phase 1.5.1).
+ * <p>
+ * When undo/redo cannot restore a consistent transaction, history is marked corrupt and
+ * further mutations are refused until {@link #clear()} (BB-187).
  */
 public final class CommandManager {
 
 	private final Deque<Command> undoStack = new ArrayDeque<>();
 	private final Deque<Command> redoStack = new ArrayDeque<>();
 	private static final int MAX_UNDO = 128;
+	private boolean historyCorrupt;
+	private @Nullable String historyCorruptReason;
 
 	/**
 	 * @return {@code true} when the command was committed to undo history;
@@ -43,7 +48,7 @@ public final class CommandManager {
 
 	private boolean execute(@Nullable Command cmd, boolean notifyDocument) {
 		ClientThreadGuard.assertClientThread();
-		if (cmd == null) return false;
+		if (historyCorrupt || cmd == null) return false;
 		Command toExecute = cmd;
 		boolean merging = false;
 		if (!undoStack.isEmpty()) {
@@ -53,7 +58,12 @@ public final class CommandManager {
 				merging = true;
 			}
 		}
-		toExecute.execute();
+		try {
+			toExecute.execute();
+		} catch (RuntimeException | Error failure) {
+			markHistoryCorrupt("execute failed: " + failure.getMessage());
+			throw failure;
+		}
 		if (toExecute instanceof AppliedCommand applied && !applied.wasApplied()) {
 			// Leave stacks unchanged — merge candidate was never popped (BB-159).
 			return false;
@@ -72,9 +82,14 @@ public final class CommandManager {
 
 	public void undo() {
 		ClientThreadGuard.assertClientThread();
-		if (undoStack.isEmpty()) return;
+		if (historyCorrupt || undoStack.isEmpty()) return;
 		Command cmd = undoStack.peek();
-		cmd.undo();
+		try {
+			cmd.undo();
+		} catch (RuntimeException | Error failure) {
+			markHistoryCorrupt("undo failed: " + failure.getMessage());
+			return;
+		}
 		undoStack.pop();
 		redoStack.push(cmd);
 		notifyHistoryCommit();
@@ -82,9 +97,14 @@ public final class CommandManager {
 
 	public void redo() {
 		ClientThreadGuard.assertClientThread();
-		if (redoStack.isEmpty()) return;
+		if (historyCorrupt || redoStack.isEmpty()) return;
 		Command cmd = redoStack.peek();
-		cmd.execute();
+		try {
+			cmd.execute();
+		} catch (RuntimeException | Error failure) {
+			markHistoryCorrupt("redo failed: " + failure.getMessage());
+			return;
+		}
 		if (cmd instanceof AppliedCommand applied && !applied.wasApplied()) {
 			// Refused redo stays on the redo stack (BB-160).
 			return;
@@ -94,9 +114,24 @@ public final class CommandManager {
 		notifyHistoryCommit();
 	}
 
-	public boolean canUndo() { return !undoStack.isEmpty(); }
-	public boolean canRedo() { return !redoStack.isEmpty(); }
-	public void clear() { undoStack.clear(); redoStack.clear(); }
+	public boolean canUndo() { return !historyCorrupt && !undoStack.isEmpty(); }
+	public boolean canRedo() { return !historyCorrupt && !redoStack.isEmpty(); }
+
+	public void clear() {
+		undoStack.clear();
+		redoStack.clear();
+		historyCorrupt = false;
+		historyCorruptReason = null;
+	}
+
+	/** {@code true} when a prior undo/redo left history unusable (BB-187). */
+	public boolean isHistoryCorrupt() {
+		return historyCorrupt;
+	}
+
+	public @Nullable String historyCorruptReason() {
+		return historyCorruptReason;
+	}
 
 	public int undoCount() { return undoStack.size(); }
 	public int redoCount() { return redoStack.size(); }
@@ -107,6 +142,15 @@ public final class CommandManager {
 
 	public List<String> redoDescriptionsNewestFirst() {
 		return describeStack(redoStack);
+	}
+
+	private void markHistoryCorrupt(@Nullable String reason) {
+		historyCorrupt = true;
+		historyCorruptReason = reason != null && !reason.isBlank()
+			? reason
+			: "edit history is inconsistent";
+		undoStack.clear();
+		redoStack.clear();
 	}
 
 	private static void notifyHistoryCommit() {

@@ -5,10 +5,13 @@ import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerBindingSupport;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.camera.CameraPathMetadata;
+import com.beatblock.timeline.camera.CameraTrackFactory;
+import com.beatblock.timeline.editing.CameraPathSplitSupport;
 import com.beatblock.timeline.editor.SelectionState;
 
 import org.jspecify.annotations.NonNull;
@@ -20,17 +23,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-	/**
-	 * Splits a clip at {@code splitTimeSeconds} into left {@code [start, split)} and right
-	 * {@code [split, end)}. An event at exactly {@code split} belongs to the <b>right</b> clip
-	 * ({@code time >= split}).
-	 * <p>
-	 * If a BuildLayer binding event moves to the right, the layer is rebound to the right clip.
-	 * Camera path visibility and clip-audio metadata (including source-start offset) are copied
-	 * to the right clip; the right clip's audio source start advances by {@code split - left.start}.
-	 * <p>
-	 * Redo reuses the same right-clip id captured on first apply.
-	 */
+/**
+ * Splits a clip at {@code splitTimeSeconds} into left {@code [start, split)} and right
+ * {@code [split, end)}. An event at exactly {@code split} belongs to the <b>right</b> clip
+ * ({@code time >= split}).
+ * <p>
+ * If a BuildLayer binding event moves to the right, the layer is rebound to the right clip.
+ * Camera path visibility and clip-audio metadata (including source-start offset) are copied
+ * to the right clip; the right clip's audio source start advances by {@code split - left.start}.
+ * <p>
+ * Camera PATH clips sample a boundary pose so both sides stay continuous (BB-191). Procedural
+ * camera segments refuse split. Redo reuses the same right-clip / boundary event ids.
+ */
 public final class SplitClipCommand implements AppliedCommand {
 
 	public static final double MIN_SIDE_DURATION_SECONDS = 0.05;
@@ -48,6 +52,12 @@ public final class SplitClipCommand implements AppliedCommand {
 	private @Nullable String rightClipId;
 	private boolean rebindLayerToRight;
 	private @Nullable String reboundLayerId;
+	private boolean cameraPathSplit;
+	private @Nullable String leftBoundaryEventId;
+	private @Nullable String rightBoundaryEventId;
+	private @Nullable String rightSegmentEventId;
+	private Map<String, Object> boundaryPose = Map.of();
+	private Map<String, Object> segmentParams = Map.of();
 
 	public SplitClipCommand(
 		@NonNull Timeline timeline,
@@ -81,70 +91,94 @@ public final class SplitClipCommand implements AppliedCommand {
 			&& splitTimeSeconds <= clip.getEndTimeSeconds() - MIN_SIDE_DURATION_SECONDS;
 	}
 
+	public static boolean canSplit(@Nullable Clip clip, double splitTimeSeconds, @Nullable String trackId) {
+		if (!canSplit(clip, splitTimeSeconds)) return false;
+		if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+			return CameraPathSplitSupport.supportsSplit(clip);
+		}
+		return true;
+	}
+
 	@Override
 	public void execute() {
 		if (applied || timeline == null) return;
 		Track track = timeline.getTrack(trackId);
 		if (track == null) return;
 		Clip left = track.getClip(clipId);
-		if (left == null || !canSplit(left, splitTimeSeconds)) return;
+		if (left == null || !canSplit(left, splitTimeSeconds, trackId)) return;
 
-			if (!snapshotCaptured) {
-				originalEndSeconds = left.getEndTimeSeconds();
-				rightClipId = nextId();
-				BuildLayer boundLayer = layerManager != null ? layerManager.getByClipId(clipId) : null;
-				if (boundLayer != null) {
-					for (TimelineEvent event : left.getEvents()) {
-						if (event.getTimeSeconds() >= splitTimeSeconds
-							&& BuildLayerBindingSupport.isLayerBindingEvent(event, boundLayer)) {
-							rebindLayerToRight = true;
-							reboundLayerId = boundLayer.getId();
-							break;
-						}
+		if (!snapshotCaptured) {
+			originalEndSeconds = left.getEndTimeSeconds();
+			rightClipId = nextId();
+			BuildLayer boundLayer = layerManager != null ? layerManager.getByClipId(clipId) : null;
+			if (boundLayer != null) {
+				for (TimelineEvent event : left.getEvents()) {
+					if (event.getTimeSeconds() >= splitTimeSeconds
+						&& BuildLayerBindingSupport.isLayerBindingEvent(event, boundLayer)) {
+						rebindLayerToRight = true;
+						reboundLayerId = boundLayer.getId();
+						break;
 					}
 				}
-				snapshotCaptured = true;
 			}
-
-			String rightId = rightClipId;
-			if (rightId == null || rightId.isBlank()) return;
-
-			double leftStart = left.getStartTimeSeconds();
-			List<TimelineEvent> toMove = new ArrayList<>();
-			for (TimelineEvent event : left.getEvents()) {
-				if (event.getTimeSeconds() >= splitTimeSeconds) {
-					toMove.add(copyEvent(event));
+			if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+				cameraPathSplit = true;
+				boundaryPose = Map.copyOf(CameraPathSplitSupport.sampleBoundaryPose(left, splitTimeSeconds));
+				TimelineEvent head = CameraTrackFactory.findSegmentHeadEvent(left);
+				if (head != null) {
+					segmentParams = Map.copyOf(head.getParameters());
+				} else {
+					segmentParams = Map.of("kind", "PATH");
 				}
+				leftBoundaryEventId = nextId();
+				rightBoundaryEventId = nextId();
+				rightSegmentEventId = nextId();
 			}
+			snapshotCaptured = true;
+		}
 
-			Clip right = track.getClip(rightId);
-			if (right == null) {
-				right = new Clip(rightId, splitTimeSeconds, originalEndSeconds);
-				track.addClip(right);
-			} else {
-				right.setStartTimeSeconds(splitTimeSeconds);
-				right.setEndTimeSeconds(originalEndSeconds);
-			}
+		String rightId = rightClipId;
+		if (rightId == null || rightId.isBlank()) return;
 
-			for (TimelineEvent event : toMove) {
-				left.removeEvent(event.getId());
-				if (right.getEvent(event.getId()) == null) {
-					right.addEvent(copyEvent(event));
-				}
+		double leftStart = left.getStartTimeSeconds();
+		List<TimelineEvent> toMove = new ArrayList<>();
+		for (TimelineEvent event : left.getEvents()) {
+			if (event.getTimeSeconds() >= splitTimeSeconds) {
+				toMove.add(copyEvent(event));
 			}
-			left.setEndTimeSeconds(splitTimeSeconds);
-			copyCameraPathVisibilityToRight();
-			if (Timeline.TRACK_ID_AUDIO.equals(trackId)) {
-				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
-					timeline, clipId, rightId);
-				double leftSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
-					.getSourceStartSeconds(timeline, clipId);
-				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
-					timeline,
-					rightId,
-					leftSourceStart + (splitTimeSeconds - leftStart)
-				);
+		}
+
+		Clip right = track.getClip(rightId);
+		if (right == null) {
+			right = new Clip(rightId, splitTimeSeconds, originalEndSeconds);
+			track.addClip(right);
+		} else {
+			right.setStartTimeSeconds(splitTimeSeconds);
+			right.setEndTimeSeconds(originalEndSeconds);
+		}
+
+		for (TimelineEvent event : toMove) {
+			left.removeEvent(event.getId());
+			if (right.getEvent(event.getId()) == null) {
+				right.addEvent(copyEvent(event));
 			}
+		}
+		left.setEndTimeSeconds(splitTimeSeconds);
+		if (cameraPathSplit) {
+			ensureCameraPathContinuity(left, right);
+		}
+		copyCameraPathVisibilityToRight();
+		if (Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
+				timeline, clipId, rightId);
+			double leftSourceStart = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
+				.getSourceStartSeconds(timeline, clipId);
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.setSourceStartSeconds(
+				timeline,
+				rightId,
+				leftSourceStart + (splitTimeSeconds - leftStart)
+			);
+		}
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
 			if (layer != null) {
@@ -178,19 +212,28 @@ public final class SplitClipCommand implements AppliedCommand {
 			}
 		}
 
+		if (cameraPathSplit && leftBoundaryEventId != null) {
+			left.removeEvent(leftBoundaryEventId);
+		}
+
 		if (right != null) {
 			for (TimelineEvent event : new ArrayList<>(right.getEvents())) {
+				if (cameraPathSplit && (
+					event.getId().equals(rightBoundaryEventId)
+						|| event.getId().equals(rightSegmentEventId))) {
+					continue;
+				}
 				if (left.getEvent(event.getId()) == null) {
 					left.addEvent(copyEvent(event));
 				}
 			}
 			track.removeClip(rightClipId);
 		}
-			clearRightCameraPathVisibility();
-			if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
-				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
-					timeline, rightClipId);
-			}
+		clearRightCameraPathVisibility();
+		if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
+				timeline, rightClipId);
+		}
 		left.setEndTimeSeconds(originalEndSeconds);
 		timeline.markAnimationEventsDirty(trackId);
 		if (selectionState != null && rightClipId != null) {
@@ -200,12 +243,54 @@ public final class SplitClipCommand implements AppliedCommand {
 		applied = false;
 	}
 
+	@Override
 	public boolean wasApplied() {
 		return applied;
 	}
 
 	public @Nullable String rightClipId() {
 		return rightClipId;
+	}
+
+	private void ensureCameraPathContinuity(Clip left, Clip right) {
+		double leftBoundaryTime = Math.nextDown(splitTimeSeconds);
+		if (leftBoundaryTime < left.getStartTimeSeconds()) {
+			leftBoundaryTime = left.getStartTimeSeconds();
+		}
+		if (leftBoundaryEventId != null && left.getEvent(leftBoundaryEventId) == null) {
+			left.addEvent(new TimelineEvent(
+				leftBoundaryEventId,
+				leftBoundaryTime,
+				EventType.CAMERA_KEYFRAME,
+				new HashMap<>(boundaryPose)
+			));
+		}
+		if (rightSegmentEventId != null && CameraTrackFactory.findSegmentHeadEvent(right) == null) {
+			right.addEvent(new TimelineEvent(
+				rightSegmentEventId,
+				splitTimeSeconds,
+				EventType.CAMERA_SEGMENT,
+				new HashMap<>(segmentParams)
+			));
+		}
+		if (rightBoundaryEventId != null && right.getEvent(rightBoundaryEventId) == null) {
+			boolean hasExact = false;
+			for (TimelineEvent event : right.getEvents()) {
+				if (event.getType() == EventType.CAMERA_KEYFRAME
+					&& Math.abs(event.getTimeSeconds() - splitTimeSeconds) < 1e-9) {
+					hasExact = true;
+					break;
+				}
+			}
+			if (!hasExact) {
+				right.addEvent(new TimelineEvent(
+					rightBoundaryEventId,
+					splitTimeSeconds,
+					EventType.CAMERA_KEYFRAME,
+					new HashMap<>(boundaryPose)
+				));
+			}
+		}
 	}
 
 	private void copyCameraPathVisibilityToRight() {

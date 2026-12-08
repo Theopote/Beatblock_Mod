@@ -8,20 +8,26 @@ import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
 /**
  * Undoable insert of a {@link EventType#CAMERA_KEYFRAME} onto an existing camera clip.
+ * <p>
+ * First apply freezes the created event identity; Redo restores that snapshot and does not
+ * allocate a new ID (BB-188).
  */
-public final class AddCameraKeyframeCommand implements Command {
+public final class AddCameraKeyframeCommand implements AppliedCommand {
 
 	private final Timeline timeline;
 	private final String clipId;
 	private final double timeSeconds;
 	private final Map<String, Object> parameters;
-	private @Nullable String eventId;
-	private boolean done;
+	private @Nullable TimelineEvent frozenEvent;
+	private double previousDurationSeconds;
+	private double durationAfterSeconds;
+	private boolean applied;
 
 	public AddCameraKeyframeCommand(
 		Timeline timeline,
@@ -36,18 +42,29 @@ public final class AddCameraKeyframeCommand implements Command {
 	}
 
 	public @Nullable String createdEventId() {
-		return done ? eventId : null;
+		return applied && frozenEvent != null ? frozenEvent.getId() : null;
 	}
 
+	@Override
 	public boolean wasApplied() {
-		return done && eventId != null;
+		return applied;
 	}
 
 	@Override
 	public void execute() {
-		if (done) {
+		if (applied) {
 			return;
 		}
+		if (frozenEvent != null) {
+			if (!canReapply()) {
+				return;
+			}
+			restoreFrozenEvent();
+			timeline.setDurationSeconds(durationAfterSeconds);
+			applied = true;
+			return;
+		}
+
 		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
 		if (track == null) {
 			return;
@@ -56,29 +73,67 @@ public final class AddCameraKeyframeCommand implements Command {
 		if (clip == null) {
 			return;
 		}
+		previousDurationSeconds = timeline.getDurationSeconds();
 		TimelineEvent event = TimelineOperations.addEvent(
 			clip, timeSeconds, EventType.CAMERA_KEYFRAME, parameters);
 		if (event == null) {
 			return;
 		}
-		eventId = event.getId();
-		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), clip.getEndTimeSeconds()));
-		done = true;
+		frozenEvent = copyEvent(event);
+		durationAfterSeconds = Math.max(previousDurationSeconds, clip.getEndTimeSeconds());
+		timeline.setDurationSeconds(durationAfterSeconds);
+		timeline.markAnimationEventsDirty(Timeline.TRACK_ID_CAMERA);
+		applied = true;
 	}
 
 	@Override
 	public void undo() {
-		if (!done || eventId == null) {
+		if (!applied || frozenEvent == null) {
 			return;
 		}
 		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
 		if (track != null) {
 			Clip clip = track.getClip(clipId);
 			if (clip != null) {
-				TimelineOperations.removeEvent(clip, eventId);
+				TimelineOperations.removeEvent(clip, frozenEvent.getId());
 			}
+			timeline.markAnimationEventsDirty(Timeline.TRACK_ID_CAMERA);
 		}
-		eventId = null;
-		done = false;
+		timeline.setDurationSeconds(previousDurationSeconds);
+		applied = false;
+	}
+
+	private boolean canReapply() {
+		if (frozenEvent == null) {
+			return false;
+		}
+		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		if (track == null) {
+			return false;
+		}
+		Clip clip = track.getClip(clipId);
+		if (clip == null) {
+			return false;
+		}
+		TimelineEvent existing = clip.getEvent(frozenEvent.getId());
+		return existing == null;
+	}
+
+	private void restoreFrozenEvent() {
+		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		if (track == null || frozenEvent == null) {
+			return;
+		}
+		Clip clip = track.getClip(clipId);
+		if (clip == null) {
+			return;
+		}
+		clip.addEvent(copyEvent(frozenEvent));
+		timeline.markAnimationEventsDirty(Timeline.TRACK_ID_CAMERA);
+	}
+
+	private static TimelineEvent copyEvent(TimelineEvent source) {
+		Map<String, Object> params = new HashMap<>(source.getParameters());
+		return new TimelineEvent(source.getId(), source.getTimeSeconds(), source.getType(), params);
 	}
 }

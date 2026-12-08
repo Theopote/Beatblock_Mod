@@ -46,13 +46,17 @@ final class CameraEventPropertiesPresenter {
 			return new ApplyResult.Err(BBTexts.get("beatblock.message.no_camera_clip"));
 		}
 		double oldStart = ref.clip().getStartTimeSeconds();
+		double oldEnd = ref.clip().getEndTimeSeconds();
 		Map<String, Double> existingTimes = new HashMap<>();
+		Map<String, EventType> existingTypes = new HashMap<>();
 		for (TimelineEvent ev : ref.clip().getEvents()) {
+			if (ev == null) continue;
 			existingTimes.put(ev.getId(), ev.getTimeSeconds());
+			existingTypes.put(ev.getId(), ev.getType());
 		}
 		var result = CameraEventPropertiesEditor.buildClipOnlySnapshot(
-			oldStart, newStart, newEnd, pathVisible,
-			existingTimes, timeline, ref.clip().getId()
+			oldStart, oldEnd, newStart, newEnd, pathVisible,
+			existingTimes, existingTypes, timeline, ref.clip().getId()
 		);
 		if (result instanceof CameraEventPropertiesEditor.Result.Err(String message)) {
 			return new ApplyResult.Err(message);

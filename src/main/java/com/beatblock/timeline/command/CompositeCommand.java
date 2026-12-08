@@ -81,23 +81,26 @@ public final class CompositeCommand implements AppliedCommand {
 	@Override
 	public void undo() {
 		RuntimeException firstFailure = null;
-		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
+		// BB-187: stop on the first child failure and leave remaining applied children
+		// so CommandManager can mark history corrupt without re-undoing success paths.
+		while (!appliedChildren.isEmpty()) {
+			int last = appliedChildren.size() - 1;
+			Command child = appliedChildren.get(last);
 			try {
-				appliedChildren.get(i).undo();
+				child.undo();
+				appliedChildren.remove(last);
 			} catch (RuntimeException | Error undoFailure) {
-				if (firstFailure == null) {
-					firstFailure = undoFailure instanceof RuntimeException runtime
-						? runtime
-						: new RuntimeException(undoFailure);
-				} else {
-					firstFailure.addSuppressed(undoFailure);
-				}
+				firstFailure = undoFailure instanceof RuntimeException runtime
+					? runtime
+					: new RuntimeException(undoFailure);
+				break;
 			}
 		}
-		applied = false;
+		applied = !appliedChildren.isEmpty();
 		if (firstFailure != null) {
 			throw firstFailure;
 		}
+		applied = false;
 	}
 
 	/**

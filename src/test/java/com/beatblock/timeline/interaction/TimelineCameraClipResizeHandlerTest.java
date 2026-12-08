@@ -84,14 +84,14 @@ class TimelineCameraClipResizeHandlerTest {
 		float shrinkMx = layout.contentLeft + viewState.timeToScreen(5.0);
 		TimelineCameraClipResizeHandler.applyDuringDrag(
 			timeline, session, state, viewState, toolbar, layout, shrinkMx);
-		double clampedEnd = Math.nextDown(5.0);
-		assertEquals(clampedEnd, mid.getTimeSeconds(), 1e-9);
-		assertEquals(clampedEnd, late.getTimeSeconds(), 1e-9);
+		// BB-190 Trim: keep absolute times — no boundary pile-up.
+		assertEquals(6.0, mid.getTimeSeconds(), 1e-9);
+		assertEquals(9.0, late.getTimeSeconds(), 1e-9);
 
 		float expandMx = layout.contentLeft + viewState.timeToScreen(8.0);
 		TimelineCameraClipResizeHandler.applyDuringDrag(
 			timeline, session, state, viewState, toolbar, layout, expandMx);
 		assertEquals(6.0, mid.getTimeSeconds(), 1e-9);
-		assertEquals(Math.nextDown(8.0), late.getTimeSeconds(), 1e-9);
+		assertEquals(9.0, late.getTimeSeconds(), 1e-9);
 	}
 }

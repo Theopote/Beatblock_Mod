@@ -38,18 +38,25 @@ public final class CameraEventPropertiesEditor {
 		Timeline timeline,
 		String clipId
 	) {
-		durationSeconds = Math.max(0.05, durationSeconds);
-		double clipEnd = clipStartSeconds + durationSeconds;
-		Map<String, Object> parameters = CameraSegmentParamSchema.sanitizeForKind(existingParameters, kind);
-		for (String key : CameraSegmentParamSchema.geometryKeys(kind)) {
-			String raw = paramRawValues != null ? paramRawValues.get(key) : null;
-			if (raw == null || raw.isBlank()) continue;
-			try {
-				parameters.put(key, Double.parseDouble(raw.trim()));
-			} catch (NumberFormatException ex) {
-				parameters.put(key, raw.trim());
-			}
+		if (!Double.isFinite(clipStartSeconds) || !Double.isFinite(durationSeconds)) {
+			return new Result.Err(BBTexts.get("beatblock.camera.invalid_duration"));
 		}
+		durationSeconds = Math.max(0.05, durationSeconds);
+			double clipEnd = clipStartSeconds + durationSeconds;
+			Map<String, Object> parameters = CameraSegmentParamSchema.sanitizeForKind(existingParameters, kind);
+			for (String key : CameraSegmentParamSchema.geometryKeys(kind)) {
+				String raw = paramRawValues != null ? paramRawValues.get(key) : null;
+				if (raw == null || raw.isBlank()) continue;
+				try {
+					double value = Double.parseDouble(raw.trim());
+					if (!Double.isFinite(value)) {
+						return new Result.Err(BBTexts.get("beatblock.camera.invalid_coords"));
+					}
+					parameters.put(key, value);
+				} catch (NumberFormatException ex) {
+					return new Result.Err(BBTexts.get("beatblock.camera.invalid_coords"));
+				}
+			}
 		double timelineDuration = timeline != null
 			? Math.max(timeline.getDurationSeconds(), clipEnd)
 			: clipEnd;
@@ -96,25 +103,82 @@ public final class CameraEventPropertiesEditor {
 		String ease,
 		Map<String, Object> existingParameters
 	) {
-		double clampedTime = TimelineEventMovePolicy.clipRange(clipStartSeconds, clipEndSeconds).clamp(timeSeconds);
-		String resolvedEase = ease == null || ease.isBlank() ? "SMOOTH" : ease.trim();
-		Map<String, Object> parameters = new HashMap<>(
-			existingParameters != null ? existingParameters : Map.of()
-		);
-		parameters.put("x", x);
-		parameters.put("y", y);
-		parameters.put("z", z);
-		parameters.put("yawDeg", yawDeg);
-		parameters.put("pitchDeg", pitchDeg);
-		parameters.put("ease", resolvedEase);
+		if (!Double.isFinite(clipStartSeconds) || !Double.isFinite(clipEndSeconds)
+			|| !Double.isFinite(timeSeconds)
+			|| !Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+			|| !Double.isFinite(yawDeg) || !Double.isFinite(pitchDeg)) {
+			return new Result.Err(BBTexts.get("beatblock.camera.invalid_coords"));
+		}
+			double clampedTime = TimelineEventMovePolicy.clipRange(clipStartSeconds, clipEndSeconds).clamp(timeSeconds);
+			String resolvedEase = resolveEase(ease);
+			if (resolvedEase == null) {
+				return new Result.Err(BBTexts.get("beatblock.camera.invalid_coords"));
+			}
+			Map<String, Object> parameters = new HashMap<>(
+				existingParameters != null ? existingParameters : Map.of()
+			);
+			parameters.put("x", x);
+			parameters.put("y", y);
+			parameters.put("z", z);
+			parameters.put("yawDeg", yawDeg);
+			parameters.put("pitchDeg", pitchDeg);
+			parameters.put("ease", resolvedEase);
+			return new Result.Ok(new AnimationEventSnapshot(
+				clampedTime,
+				parameters,
+				clipStartSeconds,
+				clipEndSeconds
+			));
+		}
+
+		private static @org.jspecify.annotations.Nullable String resolveEase(String ease) {
+			String resolved = ease == null || ease.isBlank() ? "SMOOTH" : ease.trim().toUpperCase();
+			return switch (resolved) {
+				case "SMOOTH", "LINEAR", "EASE_IN", "EASE_OUT" -> resolved;
+				default -> null;
+			};
+		}
+
+	public static Result buildClipOnlySnapshot(
+		double oldClipStart,
+		double oldClipEnd,
+		double newStart,
+		double newEnd,
+		boolean pathVisible,
+		Map<String, Double> existingEventTimes,
+		Map<String, com.beatblock.timeline.EventType> eventTypesById,
+		Timeline timeline,
+		String clipId
+	) {
+		if (newEnd <= newStart) {
+			return new Result.Err(BBTexts.get("beatblock.camera.end_must_be_after_start"));
+		}
+		CameraPathTimingPolicy.Mode mode = CameraPathTimingPolicy.classify(
+			oldClipStart, oldClipEnd, newStart, newEnd);
+		Map<String, Double> remappedTimes = existingEventTimes != null
+			? CameraPathTimingPolicy.remapEventTimes(
+				mode, existingEventTimes, eventTypesById, oldClipStart, oldClipEnd, newStart, newEnd)
+			: Map.of();
+		double timelineDuration = timeline != null
+			? Math.max(timeline.getDurationSeconds(), newEnd)
+			: newEnd;
+		Map<String, String> metadata = clipId != null && !clipId.isBlank()
+			? Map.of(CameraPathMetadata.metadataKey(clipId), CameraPathMetadata.metadataValue(pathVisible))
+			: Map.of();
+		double primaryTime = remappedTimes.isEmpty() ? newStart : remappedTimes.values().iterator().next();
 		return new Result.Ok(new AnimationEventSnapshot(
-			clampedTime,
-			parameters,
-			clipStartSeconds,
-			clipEndSeconds
+			primaryTime,
+			Map.of(),
+			newStart,
+			newEnd,
+			remappedTimes,
+			metadata,
+			timelineDuration
 		));
 	}
 
+	/** @deprecated Prefer {@link #buildClipOnlySnapshot(double, double, double, double, boolean, Map, Map, Timeline, String)}. */
+	@Deprecated
 	public static Result buildClipOnlySnapshot(
 		double oldClipStart,
 		double newStart,
@@ -124,30 +188,19 @@ public final class CameraEventPropertiesEditor {
 		Timeline timeline,
 		String clipId
 	) {
-		if (newEnd <= newStart) {
-			return new Result.Err(BBTexts.get("beatblock.camera.end_must_be_after_start"));
+		double oldEnd = newEnd;
+		if (existingEventTimes != null && !existingEventTimes.isEmpty()) {
+			double maxEvent = existingEventTimes.values().stream().mapToDouble(Double::doubleValue).max().orElse(newEnd);
+			oldEnd = Math.max(oldClipStart + (newEnd - newStart), maxEvent);
 		}
-		Map<String, Double> shiftedTimes = existingEventTimes != null
-			? shiftClipEventTimes(existingEventTimes.entrySet(), oldClipStart, newStart, newEnd)
-			: Map.of();
-		double timelineDuration = timeline != null
-			? Math.max(timeline.getDurationSeconds(), newEnd)
-			: newEnd;
-		Map<String, String> metadata = clipId != null && !clipId.isBlank()
-			? Map.of(CameraPathMetadata.metadataKey(clipId), CameraPathMetadata.metadataValue(pathVisible))
-			: Map.of();
-		double primaryTime = shiftedTimes.isEmpty() ? newStart : shiftedTimes.values().iterator().next();
-		return new Result.Ok(new AnimationEventSnapshot(
-			primaryTime,
-			Map.of(),
-			newStart,
-			newEnd,
-			shiftedTimes,
-			metadata,
-			timelineDuration
-		));
+		return buildClipOnlySnapshot(
+			oldClipStart, oldEnd, newStart, newEnd, pathVisible, existingEventTimes, Map.of(), timeline, clipId);
 	}
 
+	/**
+	 * Legacy Move+clamp helper for non-camera clip timing ({@link ClipTimingPropertiesEditor}).
+	 * Camera clip timing must use {@link CameraPathTimingPolicy}.
+	 */
 	public static Map<String, Double> shiftClipEventTimes(
 		Iterable<Map.Entry<String, Double>> eventTimes,
 		double oldClipStart,
@@ -157,6 +210,7 @@ public final class CameraEventPropertiesEditor {
 		double delta = newClipStart - oldClipStart;
 		Map<String, Double> shifted = new HashMap<>();
 		for (Map.Entry<String, Double> entry : eventTimes) {
+			if (entry == null || entry.getKey() == null || entry.getValue() == null) continue;
 			double nt = entry.getValue() + delta;
 			shifted.put(entry.getKey(), Math.max(newClipStart, Math.min(newClipEnd, nt)));
 		}

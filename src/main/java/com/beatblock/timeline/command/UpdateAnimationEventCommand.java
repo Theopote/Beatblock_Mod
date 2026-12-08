@@ -16,8 +16,9 @@ import java.util.Map;
  * 更新时间线事件属性、片段时间与相关元数据；支持 Undo/Redo。
  * <p>
  * Applying a user edit promotes {@code GENERATED} → {@code USER_EDITED}.
+ * No-op and missing-target applies leave {@link #wasApplied()} false (BB-183).
  */
-public final class UpdateAnimationEventCommand implements MergeableCommand {
+public final class UpdateAnimationEventCommand implements MergeableCommand, AppliedCommand {
 
 	private final Timeline timeline;
 	private final String trackId;
@@ -26,6 +27,7 @@ public final class UpdateAnimationEventCommand implements MergeableCommand {
 	private final AnimationEventSnapshot before;
 	private final AnimationEventSnapshot after;
 	private final long mergeAnchorMs;
+	private boolean applied;
 
 	public UpdateAnimationEventCommand(
 		@NonNull Timeline timeline,
@@ -57,6 +59,11 @@ public final class UpdateAnimationEventCommand implements MergeableCommand {
 	}
 
 	@Override
+	public boolean wasApplied() {
+		return applied;
+	}
+
+	@Override
 	public long mergeWindowMs() {
 		return CommandMergePolicy.DEFAULT_MERGE_WINDOW_MS;
 	}
@@ -81,22 +88,33 @@ public final class UpdateAnimationEventCommand implements MergeableCommand {
 
 	@Override
 	public void execute() {
-		apply(after, true);
+		applied = false;
+		if (before.equals(after)) {
+			return;
+		}
+		if (!apply(after, true)) {
+			return;
+		}
+		applied = true;
 	}
 
 	@Override
 	public void undo() {
+		if (!applied) {
+			return;
+		}
 		apply(before, false);
+		applied = false;
 	}
 
-	private void apply(@Nullable AnimationEventSnapshot snapshot, boolean promoteOnEdit) {
-		if (timeline == null || snapshot == null) return;
+	private boolean apply(@Nullable AnimationEventSnapshot snapshot, boolean promoteOnEdit) {
+		if (timeline == null || snapshot == null) return false;
 		Track track = timeline.getTrack(trackId);
-		if (track == null) return;
+		if (track == null) return false;
 		Clip clip = track.getClip(clipId);
-		if (clip == null) return;
+		if (clip == null) return false;
 		TimelineEvent event = clip.getEvent(eventId);
-		if (event == null) return;
+		if (event == null) return false;
 		Map<String, Object> parameters = snapshot.parameters();
 		if (promoteOnEdit && !parameters.isEmpty()) {
 			parameters = TimelineEventOwnership.promoteOnUserEdit(parameters);
@@ -116,6 +134,7 @@ public final class UpdateAnimationEventCommand implements MergeableCommand {
 		if (isAnimationTrack(trackId)) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+		return true;
 	}
 
 	private static boolean isAnimationTrack(String trackId) {

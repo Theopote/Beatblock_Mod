@@ -1,4 +1,4 @@
-# Edit transactions (Phase 1.5.1–1.5.3)
+# Edit transactions (Phase 1.5.1–1.5.4)
 
 BeatBlock timeline edits commit through a single undo framework: `CommandManager` + `Command` / `AppliedCommand` / `MergeableCommand` / `CompositeCommand`.
 
@@ -54,7 +54,17 @@ No-op / refused commands do not notify and do not clear redo. Draft / generated 
 
 Named regression: `Phase153ClipboardCloseoutTest` (17 cases).
 
+## Camera path timing (Phase 1.5.4)
+
+- **Stable IDs** (BB-188/189): `AddCameraKeyframeCommand` / `CreateCameraClipCommand` are `AppliedCommand`s that freeze created identities; Redo restores snapshots and does not re-run generators.
+- **Move / Trim / Stretch** (BB-172/190): `CameraPathTimingPolicy` is the shared contract for canvas edge resize and Properties clip timing. Trim keeps absolute keyframe times (no boundary pile-up); Stretch remaps proportionally; Move shifts by a shared delta.
+- **Split** (BB-191): PATH clips sample a boundary pose for continuity; procedural segment kinds refuse split.
+- **History isolation** (BB-187): undo/redo failures mark `CommandManager` corrupt until `clear()`.
+- **Batch offset** (BB-182): shared `TimelineEventMovePolicy.limitSharedDelta` preserves relative spacing.
+
+Named regression: `Phase154CameraEditingTest`.
+
 ## Related
 
 - Playback settle leftovers (BB-155–158): BUILD catch-up via `BuildSequencer.hasUnsubmittedWorkAt`, journal `needsRetry`, FAILED gates authoritative writes, hot-reload clears stale transport resume.
-- Next: Phase 1.5.4 Camera keyframe / path trim polish.
+- Next: Phase 1.5.5 BuildLayer / StageObject reference integrity (BB-186 deferred here).

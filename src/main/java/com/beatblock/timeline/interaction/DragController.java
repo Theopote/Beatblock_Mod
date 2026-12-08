@@ -11,7 +11,9 @@ import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.timeline.util.SnapSystem;
 import com.beatblock.timeline.util.TimeUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -134,22 +136,16 @@ public final class DragController {
 		TimelineEventDragSession session,
 		double requestedDelta
 	) {
-		double delta = requestedDelta;
+		List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
 		for (TimelineEventDragSession.Member member : session.members()) {
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
 			if (ref == null || ref.event() == null || ref.clip() == null) {
 				continue;
 			}
-			TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(ref.clip(), ref.event());
-			if (bounds.isFixed()) {
-				continue;
-			}
-			double initial = member.initialTimeSeconds();
-			double minDelta = bounds.minTimeSeconds() - initial;
-			double maxDelta = bounds.maxTimeSeconds() - initial;
-			delta = Math.max(minDelta, Math.min(maxDelta, delta));
+			members.add(new TimelineEventMovePolicy.TimedMember(
+				ref.clip(), ref.event(), member.initialTimeSeconds()));
 		}
-		return delta;
+		return TimelineEventMovePolicy.limitSharedDelta(requestedDelta, members);
 	}
 
 	private static boolean isAnimationTrack(String trackId) {

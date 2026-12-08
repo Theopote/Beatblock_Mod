@@ -4,6 +4,7 @@ import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.editing.CameraPathTimingPolicy;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.rendering.TimelineLayout;
@@ -107,39 +108,50 @@ public final class TimelineCameraClipResizeHandler {
 		Clip c = ct != null ? ct.getClip(interactionState.getActiveClipId()) : null;
 		if (c == null) return;
 
-		double mouseT = viewState.screenToTime(mx - layout.contentLeft);
-		double snapped = DragController.snapTime(mouseT, null, timeline, toolbarState, viewState, interactionState);
-		// BB-172 Trim: adjust bounds only; clamp keyframes into half-open [start, end).
-		// Do not shift (Move) or proportionally redistribute (Stretch) on edge resize.
-		if (interactionState.isResizeLeft()) {
-			double newStart = Math.max(0.0, Math.min(snapped, session.initialEnd() - CAMERA_MIN_CLIP_DURATION));
-			c.setStartTimeSeconds(newStart);
-			clampEventsToHalfOpen(c, session.eventOrigTimes(), newStart, session.initialEnd());
-		} else {
-			double newEnd = Math.max(session.initialStart() + CAMERA_MIN_CLIP_DURATION, snapped);
-			c.setEndTimeSeconds(newEnd);
-			clampEventsToHalfOpen(c, session.eventOrigTimes(), session.initialStart(), newEnd);
-		}
-		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), c.getEndTimeSeconds()));
-	}
-
-	private static void clampEventsToHalfOpen(
-		Clip clip,
-		Map<String, Double> originalTimes,
-		double startSeconds,
-		double endSeconds
-	) {
-		double lastValid = endSeconds > startSeconds ? Math.nextDown(endSeconds) : startSeconds;
-		for (TimelineEvent se : clip.getEvents()) {
-			Double original = originalTimes.get(se.getId());
-			if (original == null) continue;
-			double clamped = original;
-			if (clamped < startSeconds) {
-				clamped = startSeconds;
-			} else if (clamped >= endSeconds) {
-				clamped = lastValid;
+			double mouseT = viewState.screenToTime(mx - layout.contentLeft);
+			double snapped = DragController.snapTime(mouseT, null, timeline, toolbarState, viewState, interactionState);
+			// BB-172 / BB-190 Trim: adjust bounds only via CameraPathTimingPolicy (no Move/Stretch).
+			double newStart = session.initialStart();
+			double newEnd = session.initialEnd();
+			if (interactionState.isResizeLeft()) {
+				newStart = Math.max(0.0, Math.min(snapped, session.initialEnd() - CAMERA_MIN_CLIP_DURATION));
+			} else {
+				newEnd = Math.max(session.initialStart() + CAMERA_MIN_CLIP_DURATION, snapped);
 			}
-			se.setTimeSeconds(Math.max(0.0, clamped));
+			c.setStartTimeSeconds(newStart);
+			c.setEndTimeSeconds(newEnd);
+			// Session originals keep Trim absolute across live drag frames (BB-190).
+			Map<String, Double> remapped = CameraPathTimingPolicy.remapEventTimes(
+				CameraPathTimingPolicy.Mode.TRIM,
+				session.eventOrigTimes(),
+				eventTypes(c),
+				session.initialStart(),
+				session.initialEnd(),
+				newStart,
+				newEnd
+			);
+			applyEventTimes(c, remapped);
+			timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), c.getEndTimeSeconds()));
+		}
+
+		private static Map<String, com.beatblock.timeline.EventType> eventTypes(Clip clip) {
+			Map<String, com.beatblock.timeline.EventType> types = new HashMap<>();
+			for (TimelineEvent se : clip.getEvents()) {
+				if (se != null && se.getId() != null) {
+					types.put(se.getId(), se.getType());
+				}
+			}
+			return types;
+		}
+
+		private static void applyEventTimes(Clip clip, Map<String, Double> times) {
+			if (times == null || times.isEmpty()) return;
+			for (TimelineEvent se : clip.getEvents()) {
+				if (se == null) continue;
+				Double time = times.get(se.getId());
+				if (time != null) {
+					se.setTimeSeconds(time);
+				}
+			}
 		}
 	}
-}

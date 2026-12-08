@@ -71,15 +71,38 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 				timeline, request.trackListState(), created.trackId())) {
 				return false;
 			}
+			// BB-184: refuse identity conflict instead of mutating an existing clip.
+			if (track.getClip(created.clipId()) != null) {
+				return false;
+			}
 			if (AudioClipEditConstraints.isAudioTrack(track)
 				&& AudioClipEditConstraints.wouldOverlap(
-					track, created.clipId(), created.startTimeSeconds(), created.endTimeSeconds())) {
+					track, null, created.startTimeSeconds(), created.endTimeSeconds())) {
+				return false;
+			}
+		}
+		for (ModifiedClipBounds modified : result.modifiedClips()) {
+			Track track = timeline.getTrack(modified.trackId());
+			if (track == null) return false;
+			if (TimelineInteractiveTrackSlots.isTrackLocked(
+				timeline, request.trackListState(), modified.trackId())) {
+				return false;
+			}
+			Clip clip = track.getClip(modified.clipId());
+			if (clip == null) return false;
+			if (AudioClipEditConstraints.isAudioTrack(track)
+				&& AudioClipEditConstraints.wouldOverlap(
+					track, modified.clipId(), modified.newStartSeconds(), modified.newEndSeconds())) {
 				return false;
 			}
 		}
 		for (PastedEventRef pasted : result.pastedEvents()) {
 			Track track = timeline.getTrack(pasted.trackId());
 			if (track == null) return false;
+			if (TimelineInteractiveTrackSlots.isTrackLocked(
+				timeline, request.trackListState(), pasted.trackId())) {
+				return false;
+			}
 			boolean createdHere = false;
 			for (CreatedClipRef created : result.createdClips()) {
 				if (created.clipId().equals(pasted.clipId())) {
@@ -87,8 +110,14 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 					break;
 				}
 			}
-			if (!createdHere && track.getClip(pasted.clipId()) == null) {
-				return false;
+			if (!createdHere) {
+				Clip clip = track.getClip(pasted.clipId());
+				if (clip == null) {
+					return false;
+				}
+				if (clip.getEvent(pasted.event().getId()) != null) {
+					return false;
+				}
 			}
 		}
 		return true;

@@ -369,8 +369,9 @@ public final class TimelineInteractionClipboard {
 		double durationBefore = timeline.getDurationSeconds();
 
 		double baseTime = resolvePasteBaseTime(clipboard, clips);
-		selectionState.clearEvents();
-		selectionState.clearClips();
+		// BB-185: keep the user's selection until preflight succeeds.
+		Set<String> previousEvents = new HashSet<>(selectionState.getSelectedEvents());
+		Set<String> previousClips = new HashSet<>(selectionState.getSelectedClips());
 
 		List<PastedEventRef> pasted = new ArrayList<>();
 		List<CreatedClipRef> createdClips = new ArrayList<>();
@@ -384,6 +385,9 @@ public final class TimelineInteractionClipboard {
 			return PasteResult.empty();
 		}
 
+		selectionState.clearEvents();
+		selectionState.clearClips();
+
 		if (hasClips) {
 			PasteResult clipPaste = pasteClips(
 				timeline,
@@ -394,6 +398,7 @@ public final class TimelineInteractionClipboard {
 				trackListState,
 				request.contextTrackId());
 			if (clipPaste == null) {
+				restoreSelection(selectionState, previousEvents, previousClips);
 				return PasteResult.empty();
 			}
 			pasted.addAll(clipPaste.pastedEvents());
@@ -414,8 +419,8 @@ public final class TimelineInteractionClipboard {
 				Track targetTrack = resolvePasteTargetTrack(
 					timeline, src.type, src.trackId, trackListState, request.contextTrackId());
 				if (targetTrack == null) {
-					rollbackCreatedClips(timeline, createdClips);
-					timeline.setDurationSeconds(durationBefore);
+					rollbackPartialPaste(timeline, pasted, createdClips, modifiedClips.values(), durationBefore);
+					restoreSelection(selectionState, previousEvents, previousClips);
 					return PasteResult.empty();
 				}
 				Clip targetClip = resolveOrCreatePasteTargetClip(
@@ -430,17 +435,15 @@ public final class TimelineInteractionClipboard {
 					request.contextClipId(),
 					createdClips);
 				if (targetClip == null) {
-					rollbackCreatedClips(timeline, createdClips);
-					restoreModifiedClipBounds(timeline, modifiedClips.values());
-					timeline.setDurationSeconds(durationBefore);
+					rollbackPartialPaste(timeline, pasted, createdClips, modifiedClips.values(), durationBefore);
+					restoreSelection(selectionState, previousEvents, previousClips);
 					return PasteResult.empty();
 				}
 				Map<String, Object> pasteParams = parametersForPaste(src.parameters);
 				TimelineEvent added = TimelineOperations.addEvent(targetClip, newTime, src.type, pasteParams);
 				if (added == null) {
-					rollbackCreatedClips(timeline, createdClips);
-					restoreModifiedClipBounds(timeline, modifiedClips.values());
-					timeline.setDurationSeconds(durationBefore);
+					rollbackPartialPaste(timeline, pasted, createdClips, modifiedClips.values(), durationBefore);
+					restoreSelection(selectionState, previousEvents, previousClips);
 					return PasteResult.empty();
 				}
 				selectionState.selectEvent(added.getId());
@@ -555,6 +558,49 @@ public final class TimelineInteractionClipboard {
 			}
 		}
 		createdClips.clear();
+	}
+
+	/** BB-185: remove already-pasted events, created clips, and restore modified bounds. */
+	private static void rollbackPartialPaste(
+		Timeline timeline,
+		List<PastedEventRef> pasted,
+		List<CreatedClipRef> createdClips,
+		Iterable<ModifiedClipBounds> modifiedClips,
+		double durationBefore
+	) {
+		if (pasted != null) {
+			for (int i = pasted.size() - 1; i >= 0; i--) {
+				PastedEventRef ref = pasted.get(i);
+				Track track = timeline.getTrack(ref.trackId());
+				if (track == null) continue;
+				Clip clip = track.getClip(ref.clipId());
+				TimelineOperations.removeEvent(clip, ref.event().getId());
+			}
+			pasted.clear();
+		}
+		rollbackCreatedClips(timeline, createdClips);
+		restoreModifiedClipBounds(timeline, modifiedClips);
+		timeline.setDurationSeconds(durationBefore);
+	}
+
+	private static void restoreSelection(
+		SelectionState selectionState,
+		Set<String> events,
+		Set<String> clips
+	) {
+		if (selectionState == null) return;
+		selectionState.clearEvents();
+		selectionState.clearClips();
+		if (events != null) {
+			for (String eventId : events) {
+				selectionState.selectEvent(eventId);
+			}
+		}
+		if (clips != null) {
+			for (String clipId : clips) {
+				selectionState.selectClip(clipId);
+			}
+		}
 	}
 
 	private static double resolvePasteBaseTime(

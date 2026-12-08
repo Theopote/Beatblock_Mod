@@ -63,4 +63,39 @@ public final class TimelineEventMovePolicy {
 	) {
 		return boundsFor(clip, event).clamp(timeSeconds);
 	}
+
+	/**
+	 * Shrinks {@code requestedDelta} so every movable member stays inside its move bounds.
+	 * Fixed events (e.g. camera segment heads) are ignored. Preserves relative spacing (BB-182).
+	 */
+	public static double limitSharedDelta(
+		double requestedDelta,
+		@Nullable Iterable<TimedMember> members
+	) {
+		if (members == null) {
+			return requestedDelta;
+		}
+		double delta = requestedDelta;
+		for (TimedMember member : members) {
+			if (member == null || member.clip() == null || member.event() == null) {
+				continue;
+			}
+			MoveBounds bounds = boundsFor(member.clip(), member.event());
+			if (bounds.isFixed()) {
+				continue;
+			}
+			double initial = member.initialTimeSeconds();
+			double minDelta = bounds.minTimeSeconds() - initial;
+			double maxDelta = bounds.maxTimeSeconds() - initial;
+			delta = Math.max(minDelta, Math.min(maxDelta, delta));
+		}
+		return delta;
+	}
+
+	/** One event participating in a shared time-delta edit (canvas multi-select or batch offset). */
+	public record TimedMember(
+		@Nullable Clip clip,
+		@Nullable TimelineEvent event,
+		double initialTimeSeconds
+	) {}
 }
