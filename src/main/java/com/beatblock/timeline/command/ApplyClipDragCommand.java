@@ -8,6 +8,7 @@ import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.generation.TimelineEventOwnership;
 
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -167,7 +168,7 @@ public final class ApplyClipDragCommand implements MergeableCommand, AppliedComm
 		return ids;
 	}
 
-	private TimelineEvent findEvent(String eventId) {
+	private @Nullable TimelineEvent findEvent(@Nullable String eventId) {
 		if (timeline == null || eventId == null) return null;
 		for (Track track : timeline.getTracks()) {
 			for (Clip clip : track.getClips()) {
