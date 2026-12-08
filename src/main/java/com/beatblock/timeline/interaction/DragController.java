@@ -136,16 +136,19 @@ public final class DragController {
 		TimelineEventDragSession session,
 		double requestedDelta
 	) {
-		List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
-		for (TimelineEventDragSession.Member member : session.members()) {
-			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
-			if (ref == null || ref.event() == null || ref.clip() == null) {
-				continue;
+			List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
+			for (TimelineEventDragSession.Member member : session.members()) {
+				TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
+				if (ref == null || ref.event() == null || ref.clip() == null) {
+					continue;
+				}
+				TimelineEventMovePolicy.TimedMember timed = TimelineEventMovePolicy.TimedMember.of(
+					ref.clip(), ref.event(), member.initialTimeSeconds());
+				if (timed != null) {
+					members.add(timed);
+				}
 			}
-			members.add(new TimelineEventMovePolicy.TimedMember(
-				ref.clip(), ref.event(), member.initialTimeSeconds()));
-		}
-		return TimelineEventMovePolicy.limitSharedDelta(requestedDelta, members);
+			return TimelineEventMovePolicy.limitSharedDelta(requestedDelta, members);
 	}
 
 	private static boolean isAnimationTrack(String trackId) {

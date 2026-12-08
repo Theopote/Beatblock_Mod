@@ -364,11 +364,14 @@ final class AnimationEventPropertiesPresenter {
 			if (request.timeOffsetSeconds() != null) {
 				List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
 				for (PendingBatchEdit edit : pending) {
-					members.add(new TimelineEventMovePolicy.TimedMember(
+					TimelineEventMovePolicy.TimedMember timed = TimelineEventMovePolicy.TimedMember.of(
 						edit.ref().clip(),
 						edit.ref().event(),
 						edit.before().timeSeconds()
-					));
+					);
+					if (timed != null) {
+						members.add(timed);
+					}
 				}
 				sharedDelta = TimelineEventMovePolicy.limitSharedDelta(
 					request.timeOffsetSeconds(), members);

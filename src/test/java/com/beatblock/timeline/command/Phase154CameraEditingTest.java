@@ -186,9 +186,9 @@ class Phase154CameraEditingTest {
 		double limited = TimelineEventMovePolicy.limitSharedDelta(
 			-3.0,
 			List.of(
-				new TimelineEventMovePolicy.TimedMember(clip, a, 1.0),
-				new TimelineEventMovePolicy.TimedMember(clip, b, 3.0),
-				new TimelineEventMovePolicy.TimedMember(clip, c, 5.0)
+				TimelineEventMovePolicy.TimedMember.of(clip, a, 1.0),
+				TimelineEventMovePolicy.TimedMember.of(clip, b, 3.0),
+				TimelineEventMovePolicy.TimedMember.of(clip, c, 5.0)
 			));
 		assertEquals(-1.0, limited, 1e-9);
 

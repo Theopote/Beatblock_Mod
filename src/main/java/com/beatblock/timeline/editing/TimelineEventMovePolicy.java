@@ -42,13 +42,25 @@ public final class TimelineEventMovePolicy {
 		if (clip == null || event == null) {
 			return new MoveBounds(0.0, 0.0);
 		}
-		if (event.getType() == EventType.CAMERA_SEGMENT) {
-			double t = event.getTimeSeconds();
-			return new MoveBounds(t, t);
+		return boundsFor(
+			clip.getStartTimeSeconds(),
+			clip.getEndTimeSeconds(),
+			event.getType(),
+			event.getTimeSeconds()
+		);
+	}
+
+	/** Scalar form used by {@link TimedMember} (avoids storing mutable Clip/Event refs). */
+	public static MoveBounds boundsFor(
+		double clipStartSeconds,
+		double clipEndSeconds,
+		@Nullable EventType eventType,
+		double eventTimeSeconds
+	) {
+		if (eventType == EventType.CAMERA_SEGMENT) {
+			return new MoveBounds(eventTimeSeconds, eventTimeSeconds);
 		}
-		// CAMERA_KEYFRAME, GLOBAL, ANIMATION, and other container events:
-		// keep Properties and Timeline drag on the same clip-range contract.
-		return clipRange(clip.getStartTimeSeconds(), clip.getEndTimeSeconds());
+		return clipRange(clipStartSeconds, clipEndSeconds);
 	}
 
 	/** Clip-range bounds used by Properties editors when only start/end are known. */
@@ -77,10 +89,15 @@ public final class TimelineEventMovePolicy {
 		}
 		double delta = requestedDelta;
 		for (TimedMember member : members) {
-			if (member == null || member.clip() == null || member.event() == null) {
+			if (member == null) {
 				continue;
 			}
-			MoveBounds bounds = boundsFor(member.clip(), member.event());
+			MoveBounds bounds = boundsFor(
+				member.clipStartSeconds(),
+				member.clipEndSeconds(),
+				member.eventType(),
+				member.initialTimeSeconds()
+			);
 			if (bounds.isFixed()) {
 				continue;
 			}
@@ -92,10 +109,30 @@ public final class TimelineEventMovePolicy {
 		return delta;
 	}
 
-	/** One event participating in a shared time-delta edit (canvas multi-select or batch offset). */
+	/**
+	 * One event participating in a shared time-delta edit (canvas multi-select or batch offset).
+	 * Stores only immutable scalars so SpotBugs does not flag mutable Clip/Event exposure.
+	 */
 	public record TimedMember(
-		@Nullable Clip clip,
-		@Nullable TimelineEvent event,
+		double clipStartSeconds,
+		double clipEndSeconds,
+		@Nullable EventType eventType,
 		double initialTimeSeconds
-	) {}
+	) {
+		public static @Nullable TimedMember of(
+			@Nullable Clip clip,
+			@Nullable TimelineEvent event,
+			double initialTimeSeconds
+		) {
+			if (clip == null || event == null) {
+				return null;
+			}
+			return new TimedMember(
+				clip.getStartTimeSeconds(),
+				clip.getEndTimeSeconds(),
+				event.getType(),
+				initialTimeSeconds
+			);
+		}
+	}
 }

@@ -167,13 +167,17 @@ class CommandManagerTest {
 	}
 
 	@Test
-	void failedUndoPreservesHistory() {
+	void failedUndoMarksHistoryCorrupt() {
+		// BB-187: undo failures mark history corrupt and clear stacks instead of rethrowing.
 		CommandManager manager = new CommandManager();
 		manager.execute(new FailingUndoCommand());
 		assertEquals(1, manager.undoCount());
-		assertThrows(IllegalStateException.class, manager::undo);
-		assertEquals(1, manager.undoCount(), "failed undo must leave undo stack intact");
+		manager.undo();
+		assertTrue(manager.isHistoryCorrupt());
+		assertEquals(0, manager.undoCount());
 		assertEquals(0, manager.redoCount());
+		assertFalse(manager.canUndo());
+		assertFalse(manager.canRedo());
 	}
 
 	@Test

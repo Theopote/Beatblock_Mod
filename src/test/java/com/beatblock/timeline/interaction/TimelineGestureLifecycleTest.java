@@ -106,22 +106,23 @@ class TimelineGestureLifecycleTest {
 		toolbar.setSnapToBeat(false);
 		toolbar.setMagnetSnap(false);
 
-		float mx = layout.contentLeft + viewState.timeToScreen(5.0);
-		TimelineCameraClipResizeHandler.applyDuringDrag(
-			timeline, session, interaction, viewState, toolbar, layout, mx);
-		assertEquals(5.0, clip.getEndTimeSeconds(), 1e-9);
-		assertEquals(5.0, keyframe.getTimeSeconds(), 1e-9);
+			float mx = layout.contentLeft + viewState.timeToScreen(5.0);
+			TimelineCameraClipResizeHandler.applyDuringDrag(
+				timeline, session, interaction, viewState, toolbar, layout, mx);
+			assertEquals(5.0, clip.getEndTimeSeconds(), 1e-9);
+			// BB-172 / BB-190 Trim keeps absolute keyframe times (no boundary pile-up).
+			assertEquals(9.0, keyframe.getTimeSeconds(), 1e-9);
 
-		AtomicBoolean cleared = new AtomicBoolean();
-		TimelineGestureLifecycle.cancelLiveDocumentPreview(
-			timeline, interaction, null, null, session,
-			null, null, () -> cleared.set(true));
+			AtomicBoolean cleared = new AtomicBoolean();
+			TimelineGestureLifecycle.cancelLiveDocumentPreview(
+				timeline, interaction, null, null, session,
+				null, null, () -> cleared.set(true));
 
-		assertEquals(10.0, clip.getEndTimeSeconds(), 1e-9);
-		assertEquals(9.0, keyframe.getTimeSeconds(), 1e-9);
-		assertEquals(InteractionMode.NONE, interaction.getMode());
-		assertTrue(cleared.get());
-	}
+			assertEquals(10.0, clip.getEndTimeSeconds(), 1e-9);
+			assertEquals(9.0, keyframe.getTimeSeconds(), 1e-9);
+			assertEquals(InteractionMode.NONE, interaction.getMode());
+			assertTrue(cleared.get());
+		}
 
 	@Test
 	void cancelMarkerDragRestoresSnapshotWithoutCommand() {
