@@ -34,7 +34,7 @@ import java.util.Set;
  * restores document state but keeps the snapshot so redo does not depend on
  * selection still being intact.
  */
-public final class DeleteSelectedTimelineEntriesCommand implements Command {
+public final class DeleteSelectedTimelineEntriesCommand implements AppliedCommand {
 
 	private record RemovedClip(
 		@NonNull String trackId,

@@ -2,6 +2,8 @@ package com.beatblock.timeline.command;
 
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
+import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ClipboardClip;
+import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ClipboardEvent;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PasteRequest;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 import com.beatblock.timeline.Timeline;
@@ -13,10 +15,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Duplicates the current event selection (or events inside selected clips) just after the selection span.
+ * Duplicates the current selection (discrete events and/or full clips) just after the selection span.
  * Does not mutate the user clipboard buffer.
  */
-public final class DuplicateTimelineEventsCommand implements Command {
+public final class DuplicateTimelineEventsCommand implements AppliedCommand {
 
 	private static final double MIN_OFFSET_SECONDS = 0.25;
 
@@ -28,14 +30,18 @@ public final class DuplicateTimelineEventsCommand implements Command {
 		@NonNull SelectionState selectionState,
 		@Nullable TimelineTrackListState trackListState
 	) {
-		List<TimelineInteractionClipboard.ClipboardEvent> buffer = new ArrayList<>();
-		// Match Cut: locked-track content is not duplicated.
-		TimelineInteractionClipboard.copy(buffer, timeline, selectionState, trackListState, true);
-		double anchor = computeAnchor(buffer);
+		List<ClipboardEvent> events = new ArrayList<>();
+		List<ClipboardClip> clips = new ArrayList<>();
+		boolean copied = TimelineInteractionClipboard.copy(
+			events, clips, timeline, selectionState, trackListState, true);
+		double anchor = copied
+			? TimelineInteractionClipboard.resolveAnchorAfterSelection(events, clips, MIN_OFFSET_SECONDS)
+			: 0.0;
 		this.pasteCommand = new PasteTimelineEventsCommand(new PasteRequest(
 			timeline,
 			selectionState,
-			buffer,
+			copied ? events : List.of(),
+			copied ? clips : List.of(),
 			anchor,
 			null,
 			null,
@@ -48,20 +54,15 @@ public final class DuplicateTimelineEventsCommand implements Command {
 		@NonNull SelectionState selectionState,
 		@Nullable TimelineTrackListState trackListState
 	) {
-		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selectionState)) {
+		if (TimelineInteractionClipboard.selectionHasUnsafeBoundBuildClip(
+			timeline, selectionState, trackListState, true)) {
 			return false;
 		}
-		List<TimelineInteractionClipboard.ClipboardEvent> buffer = new ArrayList<>();
-		TimelineInteractionClipboard.copy(buffer, timeline, selectionState, trackListState, true);
-		return !buffer.isEmpty();
-	}
-
-	private static double computeAnchor(List<TimelineInteractionClipboard.ClipboardEvent> buffer) {
-		if (buffer.isEmpty()) return 0;
-		double first = buffer.getFirst().timeSeconds();
-		double last = buffer.getLast().timeSeconds();
-		double span = Math.max(MIN_OFFSET_SECONDS, last - first);
-		return first + span;
+		List<ClipboardEvent> events = new ArrayList<>();
+		List<ClipboardClip> clips = new ArrayList<>();
+		boolean copied = TimelineInteractionClipboard.copy(
+			events, clips, timeline, selectionState, trackListState, true);
+		return copied && (!events.isEmpty() || !clips.isEmpty());
 	}
 
 	@Override
@@ -78,6 +79,7 @@ public final class DuplicateTimelineEventsCommand implements Command {
 		applied = false;
 	}
 
+	@Override
 	public boolean wasApplied() {
 		return applied;
 	}

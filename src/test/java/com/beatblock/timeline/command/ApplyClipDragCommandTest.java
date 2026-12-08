@@ -37,15 +37,16 @@ class ApplyClipDragCommandTest {
 		ClipDragStateSnapshot after = before.captureCurrent(timeline);
 
 		ApplyClipDragCommand command = new ApplyClipDragCommand(timeline, before, after);
+		command.execute();
+		assertTrue(command.wasApplied());
+		assertEquals(3.0, audioClip.getStartTimeSeconds(), 1e-9);
+		assertEquals(7.0, audioClip.getEndTimeSeconds(), 1e-9);
+		assertEquals(4.0, linkedEvent.getTimeSeconds(), 1e-9);
+
 		command.undo();
 		assertEquals(1.0, audioClip.getStartTimeSeconds(), 1e-9);
 		assertEquals(5.0, audioClip.getEndTimeSeconds(), 1e-9);
 		assertEquals(2.0, linkedEvent.getTimeSeconds(), 1e-9);
-
-		command.execute();
-		assertEquals(3.0, audioClip.getStartTimeSeconds(), 1e-9);
-		assertEquals(7.0, audioClip.getEndTimeSeconds(), 1e-9);
-		assertEquals(4.0, linkedEvent.getTimeSeconds(), 1e-9);
 	}
 
 	@Test

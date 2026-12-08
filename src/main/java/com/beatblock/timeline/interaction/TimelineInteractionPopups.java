@@ -94,7 +94,7 @@ public final class TimelineInteractionPopups {
 		boolean canDeleteContextClip = host.canDeleteContextClip(timeline, trackListState);
 		BeatBlockClient.LOGGER.debug("[TimelineInteraction.renderContextMenu] Menu opened: contextClipId={}, contextTrackId={}, canDeleteSelection={}, canDeleteContextClip={}", state.contextClipId, state.contextTrackId, canDeleteSelection, canDeleteContextClip);
 		boolean canDeleteAny = canDeleteSelection || canDeleteContextClip;
-		boolean hasClipboard = !host.clipboardEvents().isEmpty();
+		boolean hasClipboard = host.hasClipboardPayload();
 		TimelineSelectionRef propertiesTarget = host.resolvePropertiesSelection(timeline, selectionState);
 		boolean canOpenProperties = propertiesTarget != null
 			&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, propertiesTarget.track().getId());

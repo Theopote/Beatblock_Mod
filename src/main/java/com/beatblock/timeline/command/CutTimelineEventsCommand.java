@@ -5,30 +5,35 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
+import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ClipboardClip;
+import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ClipboardEvent;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Cut selection into the timeline clipboard, then delete it in one Undo step.
  * <p>
- * Mirrors Copy for clipboard content (selected events and events inside selected clips),
- * then deletes via {@link DeleteSelectedTimelineEntriesCommand} so clip-only cuts remove
- * whole clips (including BuildLayer / audio-root cleanup) instead of leaving orphans.
- * Redo restores the post-cut clipboard and re-deletes from the captured delete snapshot.
+ * Copies discrete events and full selected clips (bounds + metadata), then deletes via
+ * {@link DeleteSelectedTimelineEntriesCommand}. Refuses unsafe BUILD layer-bound clips
+ * rather than silently dropping them (BB-169).
  */
-public final class CutTimelineEventsCommand implements Command {
+public final class CutTimelineEventsCommand implements AppliedCommand {
 
 	private final Timeline timeline;
 	private final SelectionState selectionState;
 	private final TimelineTrackListState trackListState;
-	private final List<TimelineInteractionClipboard.ClipboardEvent> clipboardBuffer;
+	private final List<ClipboardEvent> eventBuffer;
+	private final List<ClipboardClip> clipBuffer;
 	private final DeleteSelectedTimelineEntriesCommand deleteCommand;
 
-	private List<TimelineInteractionClipboard.ClipboardEvent> previousClipboard = List.of();
-	private List<TimelineInteractionClipboard.ClipboardEvent> cutClipboard = List.of();
+	private List<ClipboardEvent> previousEvents = List.of();
+	private List<ClipboardClip> previousClips = List.of();
+	private List<ClipboardEvent> cutEvents = List.of();
+	private List<ClipboardClip> cutClips = List.of();
 	private boolean executed;
 	private boolean snapshotCaptured;
 
@@ -36,9 +41,19 @@ public final class CutTimelineEventsCommand implements Command {
 		@NonNull Timeline timeline,
 		@NonNull SelectionState selectionState,
 		@NonNull TimelineTrackListState trackListState,
-		@NonNull List<TimelineInteractionClipboard.ClipboardEvent> clipboardBuffer
+		@NonNull List<ClipboardEvent> eventBuffer
 	) {
-		this(timeline, currentLayerManager(), selectionState, trackListState, clipboardBuffer);
+		this(timeline, selectionState, trackListState, eventBuffer, new ArrayList<>());
+	}
+
+	public CutTimelineEventsCommand(
+		@NonNull Timeline timeline,
+		@NonNull SelectionState selectionState,
+		@NonNull TimelineTrackListState trackListState,
+		@NonNull List<ClipboardEvent> eventBuffer,
+		@NonNull List<ClipboardClip> clipBuffer
+	) {
+		this(timeline, currentLayerManager(), selectionState, trackListState, eventBuffer, clipBuffer);
 	}
 
 	public CutTimelineEventsCommand(
@@ -46,16 +61,29 @@ public final class CutTimelineEventsCommand implements Command {
 		@Nullable BuildLayerManager layerManager,
 		@NonNull SelectionState selectionState,
 		@NonNull TimelineTrackListState trackListState,
-		@NonNull List<TimelineInteractionClipboard.ClipboardEvent> clipboardBuffer
+		@NonNull List<ClipboardEvent> eventBuffer
+	) {
+		this(timeline, layerManager, selectionState, trackListState, eventBuffer, new ArrayList<>());
+	}
+
+	public CutTimelineEventsCommand(
+		@NonNull Timeline timeline,
+		@Nullable BuildLayerManager layerManager,
+		@NonNull SelectionState selectionState,
+		@NonNull TimelineTrackListState trackListState,
+		@NonNull List<ClipboardEvent> eventBuffer,
+		@NonNull List<ClipboardClip> clipBuffer
 	) {
 		this.timeline = timeline;
 		this.selectionState = selectionState;
 		this.trackListState = trackListState;
-		this.clipboardBuffer = clipboardBuffer;
+		this.eventBuffer = eventBuffer;
+		this.clipBuffer = clipBuffer;
 		this.deleteCommand = new DeleteSelectedTimelineEntriesCommand(
 			timeline, layerManager, selectionState, trackListState);
 	}
 
+	@Override
 	public boolean wasApplied() {
 		return executed;
 	}
@@ -66,32 +94,36 @@ public final class CutTimelineEventsCommand implements Command {
 			return;
 		}
 		if (snapshotCaptured) {
-			restoreClipboard(clipboardBuffer, cutClipboard);
+			restoreBuffers(cutEvents, cutClips);
 			deleteCommand.execute();
 			executed = deleteCommand.wasApplied();
 			return;
 		}
 
-		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selectionState)) {
+		previousEvents = snapshotEvents(eventBuffer);
+		previousClips = snapshotClips(clipBuffer);
+
+		boolean copied = TimelineInteractionClipboard.copy(
+			eventBuffer, clipBuffer, timeline, selectionState, trackListState, true);
+		if (!copied) {
+			restoreBuffers(previousEvents, previousClips);
 			return;
 		}
+		cutEvents = snapshotEvents(eventBuffer);
+		cutClips = snapshotClips(clipBuffer);
 
-		previousClipboard = snapshotClipboard(clipboardBuffer);
-		TimelineInteractionClipboard.copy(
-			clipboardBuffer, timeline, selectionState, trackListState, true);
-		cutClipboard = snapshotClipboard(clipboardBuffer);
-
-		boolean hadClipboardOrClipSelection =
-			!clipboardBuffer.isEmpty() || !selectionState.getSelectedClips().isEmpty();
-		if (!hadClipboardOrClipSelection && selectionState.getSelectedEvents().isEmpty()) {
+		boolean hadPayload = !eventBuffer.isEmpty() || !clipBuffer.isEmpty()
+			|| !selectionState.getSelectedClips().isEmpty();
+		if (!hadPayload && selectionState.getSelectedEvents().isEmpty()) {
 			return;
 		}
 
 		deleteCommand.execute();
 		executed = deleteCommand.wasApplied();
 		if (!executed) {
-			restoreClipboard(clipboardBuffer, previousClipboard);
-			cutClipboard = List.of();
+			restoreBuffers(previousEvents, previousClips);
+			cutEvents = List.of();
+			cutClips = List.of();
 			return;
 		}
 		snapshotCaptured = true;
@@ -103,22 +135,23 @@ public final class CutTimelineEventsCommand implements Command {
 			return;
 		}
 		deleteCommand.undo();
-		restoreClipboard(clipboardBuffer, previousClipboard);
+		restoreBuffers(previousEvents, previousClips);
 		executed = false;
 	}
 
-	private static List<TimelineInteractionClipboard.ClipboardEvent> snapshotClipboard(
-		List<TimelineInteractionClipboard.ClipboardEvent> buffer
-	) {
+	private void restoreBuffers(List<ClipboardEvent> events, List<ClipboardClip> clips) {
+		eventBuffer.clear();
+		eventBuffer.addAll(events);
+		clipBuffer.clear();
+		clipBuffer.addAll(clips);
+	}
+
+	private static List<ClipboardEvent> snapshotEvents(List<ClipboardEvent> buffer) {
 		return buffer == null || buffer.isEmpty() ? List.of() : List.copyOf(buffer);
 	}
 
-	private static void restoreClipboard(
-		List<TimelineInteractionClipboard.ClipboardEvent> buffer,
-		List<TimelineInteractionClipboard.ClipboardEvent> previous
-	) {
-		buffer.clear();
-		buffer.addAll(previous);
+	private static List<ClipboardClip> snapshotClips(List<ClipboardClip> buffer) {
+		return buffer == null || buffer.isEmpty() ? List.of() : List.copyOf(buffer);
 	}
 
 	private static @Nullable BuildLayerManager currentLayerManager() {

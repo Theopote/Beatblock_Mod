@@ -109,28 +109,37 @@ public final class TimelineCameraClipResizeHandler {
 
 		double mouseT = viewState.screenToTime(mx - layout.contentLeft);
 		double snapped = DragController.snapTime(mouseT, null, timeline, toolbarState, viewState, interactionState);
+		// BB-172 Trim: adjust bounds only; clamp keyframes into half-open [start, end).
+		// Do not shift (Move) or proportionally redistribute (Stretch) on edge resize.
 		if (interactionState.isResizeLeft()) {
 			double newStart = Math.max(0.0, Math.min(snapped, session.initialEnd() - CAMERA_MIN_CLIP_DURATION));
-			double delta = newStart - session.initialStart();
 			c.setStartTimeSeconds(newStart);
-			for (TimelineEvent se : c.getEvents()) {
-				Double o = session.eventOrigTimes().get(se.getId());
-				if (o != null) {
-					se.setTimeSeconds(o + delta);
-				}
-			}
+			clampEventsToHalfOpen(c, session.eventOrigTimes(), newStart, session.initialEnd());
 		} else {
 			double newEnd = Math.max(session.initialStart() + CAMERA_MIN_CLIP_DURATION, snapped);
 			c.setEndTimeSeconds(newEnd);
-			// Always recompute from gesture-start originals — never from the previous frame.
-			for (TimelineEvent se : c.getEvents()) {
-				Double original = session.eventOrigTimes().get(se.getId());
-				if (original == null) {
-					continue;
-				}
-				se.setTimeSeconds(Math.min(original, newEnd));
-			}
+			clampEventsToHalfOpen(c, session.eventOrigTimes(), session.initialStart(), newEnd);
 		}
 		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), c.getEndTimeSeconds()));
+	}
+
+	private static void clampEventsToHalfOpen(
+		Clip clip,
+		Map<String, Double> originalTimes,
+		double startSeconds,
+		double endSeconds
+	) {
+		double lastValid = endSeconds > startSeconds ? Math.nextDown(endSeconds) : startSeconds;
+		for (TimelineEvent se : clip.getEvents()) {
+			Double original = originalTimes.get(se.getId());
+			if (original == null) continue;
+			double clamped = original;
+			if (clamped < startSeconds) {
+				clamped = startSeconds;
+			} else if (clamped >= endSeconds) {
+				clamped = lastValid;
+			}
+			se.setTimeSeconds(Math.max(0.0, clamped));
+		}
 	}
 }

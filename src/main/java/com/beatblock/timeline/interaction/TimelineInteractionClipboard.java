@@ -7,9 +7,11 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.TrackType;
+import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.generation.TimelineGenerationMetadata;
 import com.beatblock.timeline.generation.TimelineGenerationMetadataSupport;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 
 import org.jspecify.annotations.Nullable;
@@ -19,12 +21,24 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** 时间线事件剪贴板复制/粘贴。 */
+/** 时间线事件 / Clip 剪贴板复制/粘贴。 */
 public final class TimelineInteractionClipboard {
+
+	private static final List<String> CLIP_METADATA_PREFIXES = buildClipMetadataPrefixes();
+
+	private static List<String> buildClipMetadataPrefixes() {
+		List<String> prefixes = new ArrayList<>(TimelineAudioBindingSupport.clipAudioPrefixes());
+		String cameraPrefix = CameraPathMetadata.metadataKey("");
+		if (!prefixes.contains(cameraPrefix)) {
+			prefixes.add(cameraPrefix);
+		}
+		return List.copyOf(prefixes);
+	}
 
 	private TimelineInteractionClipboard() {}
 
@@ -45,10 +59,37 @@ public final class TimelineInteractionClipboard {
 		}
 	}
 
+	/**
+	 * Full-clip clipboard payload: bounds, child events (absolute times), and per-clip metadata
+	 * keyed by timeline metadata prefix (value only — clip id remapped on paste).
+	 */
+	public record ClipboardClip(
+		String trackId,
+		double startTimeSeconds,
+		double endTimeSeconds,
+		List<ClipboardEvent> events,
+		Map<String, Object> metadataByPrefix
+	) {
+		public ClipboardClip {
+			events = events != null ? List.copyOf(events) : List.of();
+			metadataByPrefix = immutableMapCopy(metadataByPrefix);
+		}
+
+		@Override
+		public Map<String, Object> metadataByPrefix() {
+			return immutableMapCopy(metadataByPrefix);
+		}
+
+		public double durationSeconds() {
+			return Math.max(0.0, endTimeSeconds - startTimeSeconds);
+		}
+	}
+
 	public record PasteRequest(
 		Timeline timeline,
 		SelectionState selectionState,
 		List<ClipboardEvent> clipboard,
+		List<ClipboardClip> clips,
 		double anchorTimeSeconds,
 		String contextTrackId,
 		String contextClipId,
@@ -56,69 +97,104 @@ public final class TimelineInteractionClipboard {
 	) {
 		public PasteRequest {
 			clipboard = clipboard != null ? List.copyOf(clipboard) : List.of();
+			clips = clips != null ? List.copyOf(clips) : List.of();
+		}
+
+		/** Event-only paste (backward compatible). */
+		public PasteRequest(
+			Timeline timeline,
+			SelectionState selectionState,
+			List<ClipboardEvent> clipboard,
+			double anchorTimeSeconds,
+			String contextTrackId,
+			String contextClipId,
+			TimelineTrackListState trackListState
+		) {
+			this(timeline, selectionState, clipboard, List.of(),
+				anchorTimeSeconds, contextTrackId, contextClipId, trackListState);
 		}
 	}
 
 	public static void copy(List<ClipboardEvent> target, Timeline timeline, SelectionState selectionState) {
-		copy(target, timeline, selectionState, null, false);
+		copy(target, null, timeline, selectionState, null, false);
 	}
 
 	/**
-	 * Event clipboard cannot round-trip empty audio clips. When the selection is only
-	 * audio-track clips that contain no events (and no discrete event selection), copy/cut/
-	 * duplicate must no-op instead of polluting the clipboard with an empty payload.
+	 * @deprecated Empty audio clips are now carried by the Clip clipboard; always {@code false}.
 	 */
+	@Deprecated
 	public static boolean isEmptyAudioClipOnlySelection(
 		@Nullable Timeline timeline,
 		@Nullable SelectionState selectionState
 	) {
-		if (timeline == null || selectionState == null) return false;
-		if (!selectionState.getSelectedEvents().isEmpty()) return false;
-		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
-		if (selectedClips.isEmpty()) return false;
-		boolean sawAudioClip = false;
-		for (Track track : timeline.getTracks()) {
-			for (Clip clip : track.getClips()) {
-				if (!selectedClips.contains(clip.getId())) continue;
-				if (!Timeline.TRACK_ID_AUDIO.equals(track.getId())) {
-					return false;
-				}
-				if (!clip.getEvents().isEmpty()) {
-					return false;
-				}
-				sawAudioClip = true;
-			}
-		}
-		return sawAudioClip;
+		return false;
 	}
 
 	/**
-	 * Copy selection into {@code target}.
-	 * When {@code skipLocked} is true, locked-track content is omitted (used by Cut/Duplicate so
-	 * clipboard matches what Delete will remove / what Paste can accept).
+	 * Copy selection into event/clip buffers.
+	 * Discrete selected events (parent clip not selected) → event clipboard.
+	 * Selected clips → clip clipboard with bounds, children, metadata.
+	 * Returns {@code false} when the selection includes unsafe BUILD layer-bound clips
+	 * (refuses rather than silently dropping). On refuse, targets are left unchanged.
 	 */
-	public static void copy(
-		List<ClipboardEvent> target,
+	public static boolean copy(
+		List<ClipboardEvent> targetEvents,
+		@Nullable List<ClipboardClip> targetClips,
 		Timeline timeline,
 		SelectionState selectionState,
 		@Nullable TimelineTrackListState trackListState,
 		boolean skipLocked
 	) {
-		target.clear();
-		if (timeline == null || selectionState == null) return;
-		if (isEmptyAudioClipOnlySelection(timeline, selectionState)) return;
+		if (timeline == null || selectionState == null) {
+			if (targetEvents != null) targetEvents.clear();
+			if (targetClips != null) targetClips.clear();
+			return true;
+		}
+		if (selectionHasUnsafeBoundBuildClip(timeline, selectionState, trackListState, skipLocked)) {
+			return false;
+		}
+
+		List<ClipboardEvent> eventsOut = new ArrayList<>();
+		List<ClipboardClip> clipsOut = new ArrayList<>();
+
 		Set<String> selectedEvents = new HashSet<>(selectionState.getSelectedEvents());
 		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
-		if (selectedEvents.isEmpty() && selectedClips.isEmpty()) return;
+		if (selectedEvents.isEmpty() && selectedClips.isEmpty()) {
+			if (targetEvents != null) targetEvents.clear();
+			if (targetClips != null) targetClips.clear();
+			return true;
+		}
+
 		for (Track track : timeline.getTracks()) {
 			if (skipLocked && TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
 				continue;
 			}
 			for (Clip clip : track.getClips()) {
 				boolean clipSelected = selectedClips.contains(clip.getId());
+				if (clipSelected) {
+					List<ClipboardEvent> children = new ArrayList<>();
+					for (TimelineEvent e : clip.getEvents()) {
+						children.add(new ClipboardEvent(
+							track.getId(),
+							clip.getId(),
+							e.getTimeSeconds(),
+							e.getType(),
+							new HashMap<>(e.getParameters())
+						));
+					}
+					children.sort(Comparator.comparingDouble(a -> a.timeSeconds));
+					clipsOut.add(new ClipboardClip(
+						track.getId(),
+						clip.getStartTimeSeconds(),
+						clip.getEndTimeSeconds(),
+						children,
+						captureClipMetadataByPrefix(timeline, clip.getId())
+					));
+					continue;
+				}
 				for (TimelineEvent e : clip.getEvents()) {
-					if (!selectedEvents.contains(e.getId()) && !clipSelected) continue;
-					target.add(new ClipboardEvent(
+					if (!selectedEvents.contains(e.getId())) continue;
+					eventsOut.add(new ClipboardEvent(
 						track.getId(),
 						clip.getId(),
 						e.getTimeSeconds(),
@@ -128,7 +204,99 @@ public final class TimelineInteractionClipboard {
 				}
 			}
 		}
-		target.sort(Comparator.comparingDouble(a -> a.timeSeconds));
+		eventsOut.sort(Comparator.comparingDouble(a -> a.timeSeconds));
+		clipsOut.sort(Comparator.comparingDouble(ClipboardClip::startTimeSeconds));
+
+		if (targetEvents != null) {
+			targetEvents.clear();
+			targetEvents.addAll(eventsOut);
+		}
+		if (targetClips != null) {
+			targetClips.clear();
+			targetClips.addAll(clipsOut);
+		}
+		return true;
+	}
+
+	/** @deprecated Prefer {@link #copy(List, List, Timeline, SelectionState, TimelineTrackListState, boolean)}. */
+	@Deprecated
+	public static void copy(
+		List<ClipboardEvent> target,
+		Timeline timeline,
+		SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		boolean skipLocked
+	) {
+		copy(target, null, timeline, selectionState, trackListState, skipLocked);
+	}
+
+	public static boolean selectionHasUnsafeBoundBuildClip(
+		@Nullable Timeline timeline,
+		@Nullable SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		boolean skipLocked
+	) {
+		if (timeline == null || selectionState == null) return false;
+		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
+		if (selectedClips.isEmpty()) return false;
+		for (Track track : timeline.getTracks()) {
+			if (skipLocked && TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
+				continue;
+			}
+			for (Clip clip : track.getClips()) {
+				if (!selectedClips.contains(clip.getId())) continue;
+				if (clipHasLayerBoundClaim(clip)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public static Map<String, Object> captureClipMetadataByPrefix(
+		@Nullable Timeline timeline,
+		@Nullable String clipId
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()) return Map.of();
+		Map<String, Object> captured = new LinkedHashMap<>();
+		for (String prefix : CLIP_METADATA_PREFIXES) {
+			Object value = timeline.getMetadata(prefix + clipId);
+			if (value != null) {
+				captured.put(prefix, value);
+			}
+		}
+		return Map.copyOf(captured);
+	}
+
+	public static void applyClipMetadataByPrefix(
+		@Nullable Timeline timeline,
+		@Nullable String clipId,
+		@Nullable Map<String, Object> metadataByPrefix
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()
+			|| metadataByPrefix == null || metadataByPrefix.isEmpty()) {
+			return;
+		}
+		for (Map.Entry<String, Object> entry : metadataByPrefix.entrySet()) {
+			String prefix = entry.getKey();
+			if (prefix == null || prefix.isBlank()) continue;
+			timeline.setMetadata(prefix + clipId, entry.getValue());
+		}
+	}
+
+	public static void clearClipMetadataByPrefix(
+		@Nullable Timeline timeline,
+		@Nullable String clipId,
+		@Nullable Map<String, Object> metadataByPrefix
+	) {
+		if (timeline == null || clipId == null || clipId.isBlank()
+			|| metadataByPrefix == null || metadataByPrefix.isEmpty()) {
+			return;
+		}
+		for (String prefix : metadataByPrefix.keySet()) {
+			if (prefix == null || prefix.isBlank()) continue;
+			timeline.setMetadata(prefix + clipId, null);
+		}
 	}
 
 	public static void paste(PasteRequest request) {
@@ -141,7 +309,10 @@ public final class TimelineInteractionClipboard {
 			return PasteResult.empty();
 		}
 		List<ClipboardEvent> clipboard = request.clipboard();
-		if (clipboard == null || clipboard.isEmpty()) {
+		List<ClipboardClip> clips = request.clips();
+		boolean hasEvents = clipboard != null && !clipboard.isEmpty();
+		boolean hasClips = clips != null && !clips.isEmpty();
+		if (!hasEvents && !hasClips) {
 			return PasteResult.empty();
 		}
 
@@ -150,39 +321,63 @@ public final class TimelineInteractionClipboard {
 		double anchorTimeSeconds = request.anchorTimeSeconds();
 		TimelineTrackListState trackListState = request.trackListState();
 
-		double baseTime = clipboard.getFirst().timeSeconds;
-		double maxTime = clipboard.getLast().timeSeconds;
-		double span = Math.max(0.2, maxTime - baseTime);
+		double baseTime = resolvePasteBaseTime(clipboard, clips);
 		selectionState.clearEvents();
-		Set<String> dirtyTracks = new HashSet<>();
-		Map<String, Clip> targetClipsByTrack = new HashMap<>();
-		Map<String, ModifiedClipBounds> modifiedClips = new HashMap<>();
+		selectionState.clearClips();
+
 		List<PastedEventRef> pasted = new ArrayList<>();
 		List<CreatedClipRef> createdClips = new ArrayList<>();
+		Map<String, ModifiedClipBounds> modifiedClips = new HashMap<>();
+		Set<String> dirtyTracks = new HashSet<>();
 
-		for (ClipboardEvent src : clipboard) {
-			double newTime = Math.max(0, anchorTimeSeconds + (src.timeSeconds - baseTime));
-			Track targetTrack = resolvePasteTargetTrack(
-				timeline, src, trackListState, request.contextTrackId());
-			if (targetTrack == null) continue;
-			Clip targetClip = resolveOrCreatePasteTargetClip(
+		if (hasClips) {
+			PasteResult clipPaste = pasteClips(
 				timeline,
-				targetTrack,
-				newTime,
+				selectionState,
+				clips,
+				baseTime,
 				anchorTimeSeconds,
-				span,
-				targetClipsByTrack,
-				modifiedClips,
-				request.contextTrackId(),
-				request.contextClipId(),
-				createdClips);
-			if (targetClip == null) continue;
-			Map<String, Object> pasteParams = parametersForPaste(src.parameters);
-			TimelineEvent added = TimelineOperations.addEvent(targetClip, newTime, src.type, pasteParams);
-			if (added != null) {
-				selectionState.selectEvent(added.getId());
-				dirtyTracks.add(targetTrack.getId());
-				pasted.add(new PastedEventRef(targetTrack.getId(), targetClip.getId(), cloneEvent(added)));
+				trackListState,
+				request.contextTrackId());
+			if (clipPaste == null) {
+				return PasteResult.empty();
+			}
+			pasted.addAll(clipPaste.pastedEvents());
+			createdClips.addAll(clipPaste.createdClips());
+			for (CreatedClipRef created : clipPaste.createdClips()) {
+				dirtyTracks.add(created.trackId());
+			}
+		}
+
+		if (hasEvents) {
+			Map<String, Clip> targetClipsByTrack = new HashMap<>();
+			double maxTime = clipboard.getLast().timeSeconds;
+			double span = Math.max(0.2, maxTime - clipboard.getFirst().timeSeconds);
+
+			for (ClipboardEvent src : clipboard) {
+				double newTime = Math.max(0, anchorTimeSeconds + (src.timeSeconds - baseTime));
+				Track targetTrack = resolvePasteTargetTrack(
+					timeline, src.type, src.trackId, trackListState, request.contextTrackId());
+				if (targetTrack == null) continue;
+				Clip targetClip = resolveOrCreatePasteTargetClip(
+					timeline,
+					targetTrack,
+					newTime,
+					anchorTimeSeconds,
+					span,
+					targetClipsByTrack,
+					modifiedClips,
+					request.contextTrackId(),
+					request.contextClipId(),
+					createdClips);
+				if (targetClip == null) continue;
+				Map<String, Object> pasteParams = parametersForPaste(src.parameters);
+				TimelineEvent added = TimelineOperations.addEvent(targetClip, newTime, src.type, pasteParams);
+				if (added != null) {
+					selectionState.selectEvent(added.getId());
+					dirtyTracks.add(targetTrack.getId());
+					pasted.add(new PastedEventRef(targetTrack.getId(), targetClip.getId(), cloneEvent(added)));
+				}
 			}
 		}
 
@@ -192,14 +387,163 @@ public final class TimelineInteractionClipboard {
 		return new PasteResult(pasted, createdClips, List.copyOf(modifiedClips.values()));
 	}
 
+	/**
+	 * @return paste result, or {@code null} if the clip paste was refused (e.g. audio overlap).
+	 */
+	private static @Nullable PasteResult pasteClips(
+		Timeline timeline,
+		SelectionState selectionState,
+		List<ClipboardClip> clips,
+		double baseTime,
+		double anchorTimeSeconds,
+		TimelineTrackListState trackListState,
+		String contextTrackId
+	) {
+		record PlannedClip(ClipboardClip src, Track track, double start, double end) {}
+		List<PlannedClip> planned = new ArrayList<>();
+		List<double[]> plannedAudioIntervals = new ArrayList<>();
+
+		for (ClipboardClip src : clips) {
+			double start = Math.max(0, anchorTimeSeconds + (src.startTimeSeconds() - baseTime));
+			double end = start + src.durationSeconds();
+			if (!(end > start)) {
+				end = start + 0.2;
+			}
+			Track targetTrack = resolveClipPasteTargetTrack(
+				timeline, src.trackId(), trackListState, contextTrackId);
+			if (targetTrack == null) {
+				return null;
+			}
+			if (isAudioTrack(targetTrack)
+				&& audioIntervalOverlaps(targetTrack, start, end, plannedAudioIntervals)) {
+				return null;
+			}
+			if (isAudioTrack(targetTrack)) {
+				plannedAudioIntervals.add(new double[]{start, end});
+			}
+			planned.add(new PlannedClip(src, targetTrack, start, end));
+		}
+
+		List<PastedEventRef> pasted = new ArrayList<>();
+		List<CreatedClipRef> createdClips = new ArrayList<>();
+
+		for (PlannedClip plan : planned) {
+			Clip created = TimelineOperations.addClip(plan.track(), plan.start(), plan.end());
+			if (created == null) {
+				rollbackCreatedClips(timeline, createdClips);
+				return null;
+			}
+			Map<String, Object> metadata = plan.src().metadataByPrefix();
+			applyClipMetadataByPrefix(timeline, created.getId(), metadata);
+			createdClips.add(new CreatedClipRef(
+				plan.track().getId(),
+				created.getId(),
+				plan.start(),
+				plan.end(),
+				metadata));
+			selectionState.selectClip(created.getId());
+
+			for (ClipboardEvent child : plan.src().events()) {
+				double newTime = Math.max(0, anchorTimeSeconds + (child.timeSeconds() - baseTime));
+				if (newTime < plan.start()) newTime = plan.start();
+				if (newTime >= plan.end() && plan.end() > plan.start()) {
+					newTime = Math.nextDown(plan.end());
+				}
+				Map<String, Object> pasteParams = parametersForPaste(child.parameters());
+				TimelineEvent added = TimelineOperations.addEvent(
+					created, newTime, child.type(), pasteParams);
+				if (added != null) {
+					selectionState.selectEvent(added.getId());
+					pasted.add(new PastedEventRef(plan.track().getId(), created.getId(), cloneEvent(added)));
+				}
+			}
+		}
+		return new PasteResult(pasted, createdClips, List.of());
+	}
+
+	private static void rollbackCreatedClips(Timeline timeline, List<CreatedClipRef> createdClips) {
+		for (int i = createdClips.size() - 1; i >= 0; i--) {
+			CreatedClipRef created = createdClips.get(i);
+			clearClipMetadataByPrefix(timeline, created.clipId(), created.appliedMetadata());
+			Track track = timeline.getTrack(created.trackId());
+			if (track != null) {
+				track.removeClip(created.clipId());
+			}
+		}
+		createdClips.clear();
+	}
+
+	private static double resolvePasteBaseTime(
+		@Nullable List<ClipboardEvent> events,
+		@Nullable List<ClipboardClip> clips
+	) {
+		double base = Double.POSITIVE_INFINITY;
+		if (events != null) {
+			for (ClipboardEvent e : events) {
+				base = Math.min(base, e.timeSeconds());
+			}
+		}
+		if (clips != null) {
+			for (ClipboardClip c : clips) {
+				base = Math.min(base, c.startTimeSeconds());
+			}
+		}
+		return Double.isFinite(base) ? base : 0.0;
+	}
+
+	public static double resolveAnchorAfterSelection(
+		List<ClipboardEvent> events,
+		List<ClipboardClip> clips,
+		double minOffsetSeconds
+	) {
+		double first = Double.POSITIVE_INFINITY;
+		double last = Double.NEGATIVE_INFINITY;
+		if (events != null) {
+			for (ClipboardEvent e : events) {
+				first = Math.min(first, e.timeSeconds());
+				last = Math.max(last, e.timeSeconds());
+			}
+		}
+		if (clips != null) {
+			for (ClipboardClip c : clips) {
+				first = Math.min(first, c.startTimeSeconds());
+				last = Math.max(last, c.endTimeSeconds());
+			}
+		}
+		if (!Double.isFinite(first) || !Double.isFinite(last)) {
+			return 0.0;
+		}
+		double span = Math.max(minOffsetSeconds, last - first);
+		return first + span;
+	}
+
 	public record PastedEventRef(String trackId, String clipId, TimelineEvent event) {}
 
 	public record CreatedClipRef(
 		String trackId,
 		String clipId,
 		double startTimeSeconds,
-		double endTimeSeconds
-	) {}
+		double endTimeSeconds,
+		Map<String, Object> appliedMetadata
+	) {
+		public CreatedClipRef {
+			appliedMetadata = immutableMapCopy(appliedMetadata);
+		}
+
+		public CreatedClipRef(
+			String trackId,
+			String clipId,
+			double startTimeSeconds,
+			double endTimeSeconds
+		) {
+			this(trackId, clipId, startTimeSeconds, endTimeSeconds, Map.of());
+		}
+
+		@Override
+		public Map<String, Object> appliedMetadata() {
+			return immutableMapCopy(appliedMetadata);
+		}
+	}
 
 	/** Existing clip whose bounds were expanded to fit pasted events. */
 	public record ModifiedClipBounds(
@@ -231,7 +575,7 @@ public final class TimelineInteractionClipboard {
 		}
 
 		public boolean isEmpty() {
-			return pastedEvents.isEmpty();
+			return pastedEvents.isEmpty() && createdClips.isEmpty();
 		}
 	}
 
@@ -271,6 +615,17 @@ public final class TimelineInteractionClipboard {
 		return copy;
 	}
 
+	private static boolean clipHasLayerBoundClaim(Clip clip) {
+		for (TimelineEvent event : clip.getEvents()) {
+			if (event == null) continue;
+			Object bound = event.getParameter("layerBound");
+			if (bound != null && "true".equalsIgnoreCase(String.valueOf(bound).trim())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static TimelineEvent cloneEvent(TimelineEvent source) {
 		return new TimelineEvent(
 			source.getId(),
@@ -286,9 +641,69 @@ public final class TimelineInteractionClipboard {
 			: Collections.unmodifiableMap(new HashMap<>(source));
 	}
 
+	private static boolean isAudioTrack(@Nullable Track track) {
+		return track != null
+			&& (track.getType() == TrackType.AUDIO || Timeline.TRACK_ID_AUDIO.equals(track.getId()));
+	}
+
+	private static boolean audioIntervalOverlaps(
+		Track audioTrack,
+		double start,
+		double end,
+		List<double[]> additional
+	) {
+		if (!(end > start)) return false;
+		for (Clip existing : audioTrack.getClips()) {
+			if (existing == null) continue;
+			if (intervalsOverlapHalfOpen(start, end, existing.getStartTimeSeconds(), existing.getEndTimeSeconds())) {
+				return true;
+			}
+		}
+		for (double[] interval : additional) {
+			if (intervalsOverlapHalfOpen(start, end, interval[0], interval[1])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean intervalsOverlapHalfOpen(double aStart, double aEnd, double bStart, double bEnd) {
+		return aStart < bEnd && bStart < aEnd;
+	}
+
+	private static Track resolveClipPasteTargetTrack(
+		Timeline timeline,
+		String sourceTrackId,
+		TimelineTrackListState trackListState,
+		String contextTrackId
+	) {
+		Track source = timeline.getTrack(sourceTrackId);
+		if (contextTrackId != null) {
+			Track context = timeline.getTrack(contextTrackId);
+			if (context != null
+				&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, context.getId())
+				&& tracksCompatibleForClipPaste(source, context)) {
+				return context;
+			}
+		}
+		if (source == null) return null;
+		if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, source.getId())) {
+			return null;
+		}
+		return source;
+	}
+
+	private static boolean tracksCompatibleForClipPaste(@Nullable Track source, @Nullable Track target) {
+		if (target == null) return false;
+		if (source == null) return true;
+		if (source.getId().equals(target.getId())) return true;
+		return source.getType() == target.getType();
+	}
+
 	private static Track resolvePasteTargetTrack(
 		Timeline timeline,
-		ClipboardEvent src,
+		EventType type,
+		String sourceTrackId,
 		TimelineTrackListState trackListState,
 		String contextTrackId
 	) {
@@ -296,16 +711,16 @@ public final class TimelineInteractionClipboard {
 			Track context = timeline.getTrack(contextTrackId);
 			if (context != null
 				&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, context.getId())
-				&& isEventCompatibleWithTrack(src.type, context)) {
+				&& isEventCompatibleWithTrack(type, context)) {
 				return context;
 			}
 		}
-		Track fallback = timeline.getTrack(src.trackId);
+		Track fallback = timeline.getTrack(sourceTrackId);
 		if (fallback == null) return null;
 		if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, fallback.getId())) {
 			return null;
 		}
-		return isEventCompatibleWithTrack(src.type, fallback) ? fallback : null;
+		return isEventCompatibleWithTrack(type, fallback) ? fallback : null;
 	}
 
 	private static Clip resolveOrCreatePasteTargetClip(

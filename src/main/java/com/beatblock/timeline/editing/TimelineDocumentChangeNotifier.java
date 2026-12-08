@@ -45,19 +45,24 @@ public final class TimelineDocumentChangeNotifier {
 		}
 	}
 
-	/** Shared with Properties {@code afterDocumentEdit} and Timeline gesture commits. */
+	/**
+	 * Shared with Properties {@code afterDocumentEdit} and Timeline gesture commits.
+	 * <p>
+	 * Order (BB-164): bump document generation first so hot-reload / compile freshness
+	 * observers never read a pre-edit generation, then refresh formal playback, then listeners.
+	 */
 	public static void notifyDocumentEdited() {
-		try {
-			BeatBlockClientDriver.reloadCompiledPlaybackIfDriving();
-		} catch (Throwable error) {
-			BeatBlock.LOGGER.debug("Skip timeline document-change playback refresh", error);
-		}
 		var context = BeatBlock.getContextOrNull();
 		if (context != null) {
 			Timeline timeline = context.timeline();
 			if (timeline != null) {
 				timeline.bumpDocumentGeneration();
 			}
+		}
+		try {
+			BeatBlockClientDriver.reloadCompiledPlaybackIfDriving();
+		} catch (Throwable error) {
+			BeatBlock.LOGGER.debug("Skip timeline document-change playback refresh", error);
 		}
 		for (Listener listener : LISTENERS) {
 			try {

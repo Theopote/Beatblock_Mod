@@ -66,11 +66,11 @@ public final class CompositeCommand implements AppliedCommand {
 			try {
 				command.execute();
 			} catch (RuntimeException | Error failure) {
-				rollbackAppliedChildren();
+				rollbackAppliedChildren(failure);
 				throw failure;
 			}
 			if (command instanceof AppliedCommand appliedCommand && !appliedCommand.wasApplied()) {
-				rollbackAppliedChildren();
+				rollbackAppliedChildren(null);
 				return;
 			}
 			appliedChildren.add(command);
@@ -86,15 +86,31 @@ public final class CompositeCommand implements AppliedCommand {
 		applied = false;
 	}
 
-	private void rollbackAppliedChildren() {
+	/**
+	 * Reverse-undo applied children. Rollback failures are attached to {@code primaryFailure}
+	 * when present; otherwise the first rollback failure is rethrown (BB-163).
+	 */
+	private void rollbackAppliedChildren(@Nullable Throwable primaryFailure) {
+		RuntimeException orphanRollback = null;
 		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
 			try {
 				appliedChildren.get(i).undo();
-			} catch (RuntimeException | Error ignored) {
-				// Best-effort reverse rollback; original failure already owns the report path.
+			} catch (RuntimeException | Error rollbackFailure) {
+				if (primaryFailure != null) {
+					primaryFailure.addSuppressed(rollbackFailure);
+				} else if (orphanRollback == null) {
+					orphanRollback = rollbackFailure instanceof RuntimeException runtime
+						? runtime
+						: new RuntimeException(rollbackFailure);
+				} else {
+					orphanRollback.addSuppressed(rollbackFailure);
+				}
 			}
 		}
 		appliedChildren.clear();
 		applied = false;
+		if (primaryFailure == null && orphanRollback != null) {
+			throw orphanRollback;
+		}
 	}
 }

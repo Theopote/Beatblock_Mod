@@ -10,13 +10,14 @@ import com.beatblock.timeline.interaction.TimelineInteractionClipboard.CreatedCl
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ModifiedClipBounds;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PasteResult;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PastedEventRef;
+
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** 从时间线剪贴板粘贴事件，支持撤销/重做。 */
-public final class PasteTimelineEventsCommand implements Command {
+/** 从时间线剪贴板粘贴事件 / 完整 Clip，支持撤销/重做。 */
+public final class PasteTimelineEventsCommand implements AppliedCommand {
 
 	private final TimelineInteractionClipboard.PasteRequest request;
 	private PasteResult snapshot = PasteResult.empty();
@@ -26,6 +27,7 @@ public final class PasteTimelineEventsCommand implements Command {
 		this.request = request;
 	}
 
+	@Override
 	public boolean wasApplied() {
 		return applied;
 	}
@@ -59,7 +61,11 @@ public final class PasteTimelineEventsCommand implements Command {
 			return;
 		}
 		Set<String> dirtyTracks = new HashSet<>();
-		Map<String, Clip> clipsByTrack = new HashMap<>();
+		Map<String, Clip> clipsById = new HashMap<>();
+		if (request.selectionState() != null) {
+			request.selectionState().clearEvents();
+			request.selectionState().clearClips();
+		}
 		for (CreatedClipRef created : result.createdClips()) {
 			Track track = timeline.getTrack(created.trackId());
 			if (track == null) {
@@ -69,8 +75,17 @@ public final class PasteTimelineEventsCommand implements Command {
 			if (clip == null) {
 				clip = new Clip(created.clipId(), created.startTimeSeconds(), created.endTimeSeconds());
 				track.addClip(clip);
+			} else {
+				clip.setStartTimeSeconds(created.startTimeSeconds());
+				clip.setEndTimeSeconds(created.endTimeSeconds());
 			}
-			clipsByTrack.put(created.trackId(), clip);
+			TimelineInteractionClipboard.applyClipMetadataByPrefix(
+				timeline, created.clipId(), created.appliedMetadata());
+			clipsById.put(created.clipId(), clip);
+			dirtyTracks.add(track.getId());
+			if (request.selectionState() != null) {
+				request.selectionState().selectClip(created.clipId());
+			}
 		}
 		for (ModifiedClipBounds modified : result.modifiedClips()) {
 			Track track = timeline.getTrack(modified.trackId());
@@ -81,22 +96,21 @@ public final class PasteTimelineEventsCommand implements Command {
 			clip.setEndTimeSeconds(modified.newEndSeconds());
 			dirtyTracks.add(track.getId());
 		}
-		if (request.selectionState() != null && !result.pastedEvents().isEmpty()) {
-			request.selectionState().clearEvents();
-		}
 		for (PastedEventRef pasted : result.pastedEvents()) {
 			Track track = timeline.getTrack(pasted.trackId());
 			if (track == null) {
 				continue;
 			}
-			Clip clip = clipsByTrack.get(pasted.trackId());
+			Clip clip = clipsById.get(pasted.clipId());
 			if (clip == null) {
 				clip = track.getClip(pasted.clipId());
 			}
 			if (clip == null) {
 				continue;
 			}
-			clip.addEvent(cloneEvent(pasted.event()));
+			if (clip.getEvent(pasted.event().getId()) == null) {
+				clip.addEvent(cloneEvent(pasted.event()));
+			}
 			dirtyTracks.add(track.getId());
 			if (request.selectionState() != null) {
 				request.selectionState().selectEvent(pasted.event().getId());
@@ -124,13 +138,15 @@ public final class PasteTimelineEventsCommand implements Command {
 				dirtyTracks.add(track.getId());
 			}
 		}
-		for (CreatedClipRef created : result.createdClips()) {
+		for (int i = result.createdClips().size() - 1; i >= 0; i--) {
+			CreatedClipRef created = result.createdClips().get(i);
 			Track track = timeline.getTrack(created.trackId());
 			if (track == null) {
 				continue;
 			}
-			Clip clip = track.getClip(created.clipId());
-			if (clip != null && clip.getEvents().isEmpty()) {
+			TimelineInteractionClipboard.clearClipMetadataByPrefix(
+				timeline, created.clipId(), created.appliedMetadata());
+			if (track.getClip(created.clipId()) != null) {
 				track.removeClip(created.clipId());
 				dirtyTracks.add(track.getId());
 			}

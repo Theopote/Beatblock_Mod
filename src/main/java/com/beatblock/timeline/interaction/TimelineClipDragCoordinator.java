@@ -105,19 +105,26 @@ public final class TimelineClipDragCoordinator {
 			return;
 		}
 
-		for (Track track : timeline.getTracks()) {
-			if (Timeline.TRACK_ID_AUDIO.equals(track.getId())) continue;
-			boolean dirtied = false;
-			for (Clip clip : track.getClips()) {
-				for (TimelineEvent se : clip.getEvents()) {
-					Double orig = session.linkedEventOriginalTimes().get(se.getId());
-					if (orig != null) {
-						se.setTimeSeconds(Math.max(0.0, orig + actualDelta));
-						dirtied = true;
+		// Explicitly linked events only (BB-170). Audio begin-drag no longer auto-fills
+		// linkedEventOriginalTimes / featureEventSnapshot from time overlap.
+		if (!session.linkedEventOriginalTimes().isEmpty()) {
+			for (Track track : timeline.getTracks()) {
+				if (Timeline.TRACK_ID_AUDIO.equals(track.getId())) continue;
+				if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
+					continue;
+				}
+				boolean dirtied = false;
+				for (Clip clip : track.getClips()) {
+					for (TimelineEvent se : clip.getEvents()) {
+						Double orig = session.linkedEventOriginalTimes().get(se.getId());
+						if (orig != null) {
+							se.setTimeSeconds(Math.max(0.0, orig + actualDelta));
+							dirtied = true;
+						}
 					}
 				}
+				if (dirtied) timeline.markAnimationEventsDirty(track.getId());
 			}
-			if (dirtied) timeline.markAnimationEventsDirty(track.getId());
 		}
 
 		if (!session.featureEventSnapshot().isEmpty()) {
@@ -131,7 +138,8 @@ public final class TimelineClipDragCoordinator {
 				for (double[] pair : snap) {
 					double originalTime = pair[0];
 					double shiftedTime = originalTime;
-					if (originalTime >= featureMoveStart && originalTime <= featureMoveEnd) {
+					// Half-open [start, end) — matches Phase 1.1 clip containment.
+					if (originalTime >= featureMoveStart && originalTime < featureMoveEnd) {
 						shiftedTime = Math.max(0.0, originalTime + actualDelta);
 					}
 					featureTrack.addEvent(new FeatureEvent(shiftedTime, (float) pair[1]));

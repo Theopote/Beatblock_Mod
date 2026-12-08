@@ -425,7 +425,7 @@ public final class TimelineAudioBindingSupport {
 		}
 	}
 
-	static List<String> clipAudioPrefixes() {
+		public static List<String> clipAudioPrefixes() {
 		List<String> prefixes = new ArrayList<>(6);
 		prefixes.add("clipLabel_");
 		prefixes.add("clipAudioPath_");

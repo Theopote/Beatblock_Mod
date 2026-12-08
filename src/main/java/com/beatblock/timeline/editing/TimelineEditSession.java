@@ -64,6 +64,7 @@ public final class TimelineEditSession {
 	/** Clear interaction clipboard buffer (project switch / New Project). */
 	public void clearClipboard() {
 		interaction.clipboardEvents().clear();
+		interaction.clipboardClips().clear();
 	}
 
 	public boolean hasSelection() {
@@ -71,7 +72,7 @@ public final class TimelineEditSession {
 	}
 
 	public boolean hasClipboardContent() {
-		return !interaction.clipboardEvents().isEmpty();
+		return interaction.hasClipboardPayload();
 	}
 
 	public boolean canDelete() {
@@ -79,9 +80,6 @@ public final class TimelineEditSession {
 	}
 
 	public boolean canDuplicate() {
-		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
-			return false;
-		}
 		return DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, trackListState);
 	}
 
@@ -94,21 +92,22 @@ public final class TimelineEditSession {
 	}
 
 	public void copy() {
-		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
-			return;
-		}
-		TimelineInteractionClipboard.copy(interaction.clipboardEvents(), timeline, selection);
+		TimelineInteractionClipboard.copy(
+			interaction.clipboardEvents(),
+			interaction.clipboardClips(),
+			timeline,
+			selection,
+			trackListState,
+			false);
 	}
 
 	public void cut() {
 		if (!canDelete()) {
 			return;
 		}
-		if (TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection)) {
-			return;
-		}
 		CutTimelineEventsCommand command = new CutTimelineEventsCommand(
-			timeline, selection, trackListState, interaction.clipboardEvents());
+			timeline, selection, trackListState,
+			interaction.clipboardEvents(), interaction.clipboardClips());
 		commands.execute(command);
 	}
 
@@ -125,6 +124,7 @@ public final class TimelineEditSession {
 				timeline,
 				selection,
 				interaction.clipboardEvents(),
+				interaction.clipboardClips(),
 				anchorTimeSeconds,
 				interaction.contextTrackIdForClipboard(),
 				interaction.contextClipIdForClipboard(),
@@ -148,9 +148,7 @@ public final class TimelineEditSession {
 		}
 		DuplicateTimelineEventsCommand command =
 			new DuplicateTimelineEventsCommand(timeline, selection, trackListState);
-		int undoBefore = commands.undoCount();
-		commands.execute(command);
-		return commands.undoCount() > undoBefore;
+		return commands.execute(command);
 	}
 
 	public boolean splitAtPlayhead() {
@@ -164,9 +162,7 @@ public final class TimelineEditSession {
 		}
 		SplitClipCommand command = new SplitClipCommand(
 			timeline, ref.trackId(), ref.clipId(), timeSeconds, selection);
-		int undoBefore = commands.undoCount();
-		commands.execute(command);
-		return commands.undoCount() > undoBefore;
+		return commands.execute(command);
 	}
 
 	private @Nullable ClipRef findSplittableClip(double timeSeconds) {

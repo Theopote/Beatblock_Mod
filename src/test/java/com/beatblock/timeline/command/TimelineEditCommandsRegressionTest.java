@@ -8,6 +8,7 @@ import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 import org.junit.jupiter.api.Test;
 
@@ -69,12 +70,15 @@ class TimelineEditCommandsRegressionTest {
 
 		SelectionState selection = new SelectionState();
 		selection.selectClip(clip.getId());
-		var clipboard = new ArrayList<TimelineInteractionClipboard.ClipboardEvent>();
-		TimelineInteractionClipboard.copy(clipboard, timeline, selection);
+		var events = new ArrayList<TimelineInteractionClipboard.ClipboardEvent>();
+		var clips = new ArrayList<TimelineInteractionClipboard.ClipboardClip>();
+		assertTrue(TimelineInteractionClipboard.copy(events, clips, timeline, selection, null, false));
 
-		assertEquals(2, clipboard.size());
-		assertEquals(1.0, clipboard.get(0).timeSeconds(), 1e-9);
-		assertEquals(2.0, clipboard.get(1).timeSeconds(), 1e-9);
+		assertTrue(events.isEmpty());
+		assertEquals(1, clips.size());
+		assertEquals(2, clips.getFirst().events().size());
+		assertEquals(1.0, clips.getFirst().events().get(0).timeSeconds(), 1e-9);
+		assertEquals(2.0, clips.getFirst().events().get(1).timeSeconds(), 1e-9);
 	}
 
 	@Test
@@ -156,14 +160,17 @@ class TimelineEditCommandsRegressionTest {
 		TimelineEvent event = TimelineOperations.addEvent(clip, 1.0, EventType.ANIMATION, Map.of("k", 1));
 		SelectionState selection = new SelectionState();
 		selection.selectClip(clip.getId());
-		var clipboard = new ArrayList<TimelineInteractionClipboard.ClipboardEvent>();
+		var events = new ArrayList<TimelineInteractionClipboard.ClipboardEvent>();
+		var clips = new ArrayList<TimelineInteractionClipboard.ClipboardClip>();
 
 		CutTimelineEventsCommand command = new CutTimelineEventsCommand(
-			timeline, selection, new TimelineTrackListState(), clipboard);
+			timeline, selection, new TimelineTrackListState(), events, clips);
 		command.execute();
 
 		assertTrue(command.wasApplied());
-		assertEquals(1, clipboard.size());
+		assertTrue(events.isEmpty());
+		assertEquals(1, clips.size());
+		assertEquals(1, clips.getFirst().events().size());
 		assertNull(timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO).getClip(clip.getId()));
 		assertTrue(selection.getSelectedClips().isEmpty());
 		assertTrue(selection.getSelectedEvents().isEmpty());
@@ -172,7 +179,8 @@ class TimelineEditCommandsRegressionTest {
 		Clip restored = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO).getClip(clip.getId());
 		assertNotNull(restored);
 		assertNotNull(restored.getEvent(event.getId()));
-		assertTrue(clipboard.isEmpty());
+		assertTrue(events.isEmpty());
+		assertTrue(clips.isEmpty());
 	}
 
 	@Test
@@ -564,25 +572,31 @@ class TimelineEditCommandsRegressionTest {
 	}
 
 	@Test
-	void emptyAudioClipSelectionDoesNotPolluteClipboard() {
+	void emptyAudioClipSelectionCopiesViaClipClipboard() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 4.0);
+		TimelineAudioBindingSupport.setSourceStartSeconds(timeline, clip.getId(), 1.25);
 		SelectionState selection = new SelectionState();
 		selection.selectClip(clip.getId());
 
-		assertTrue(TimelineInteractionClipboard.isEmptyAudioClipOnlySelection(timeline, selection));
-		assertTrue(!DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, null));
+		assertTrue(DuplicateTimelineEventsCommand.canDuplicate(timeline, selection, null));
 
-		java.util.List<TimelineInteractionClipboard.ClipboardEvent> buffer = new ArrayList<>();
-		buffer.add(new TimelineInteractionClipboard.ClipboardEvent(
-			Timeline.TRACK_ID_ANIMATION_AUTO, "keep", 1.0, EventType.ANIMATION, Map.of()));
-		TimelineInteractionClipboard.copy(buffer, timeline, selection);
-		assertTrue(buffer.isEmpty());
+		java.util.List<TimelineInteractionClipboard.ClipboardEvent> events = new ArrayList<>();
+		java.util.List<TimelineInteractionClipboard.ClipboardClip> clips = new ArrayList<>();
+		assertTrue(TimelineInteractionClipboard.copy(
+			events, clips, timeline, selection, null, false));
+		assertTrue(events.isEmpty());
+		assertEquals(1, clips.size());
+		assertEquals(0.0, clips.getFirst().startTimeSeconds(), 1e-9);
+		assertEquals(4.0, clips.getFirst().endTimeSeconds(), 1e-9);
+		assertEquals(1.25, clips.getFirst().metadataByPrefix().get(
+			TimelineAudioBindingSupport.CLIP_AUDIO_SOURCE_START_PREFIX));
 
 		CutTimelineEventsCommand cut = new CutTimelineEventsCommand(
-			timeline, selection, new TimelineTrackListState(), buffer);
+			timeline, selection, new TimelineTrackListState(), events, clips);
 		cut.execute();
-		assertTrue(!cut.wasApplied());
-		assertNotNull(timeline.getTrack(Timeline.TRACK_ID_AUDIO).getClip(clip.getId()));
+		assertTrue(cut.wasApplied());
+		assertNull(timeline.getTrack(Timeline.TRACK_ID_AUDIO).getClip(clip.getId()));
+		assertEquals(1, clips.size());
 	}
 }

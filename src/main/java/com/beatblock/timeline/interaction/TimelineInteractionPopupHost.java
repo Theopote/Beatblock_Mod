@@ -15,6 +15,14 @@ public interface TimelineInteractionPopupHost {
 
 	List<TimelineInteractionClipboard.ClipboardEvent> clipboardEvents();
 
+	default List<TimelineInteractionClipboard.ClipboardClip> clipboardClips() {
+		return List.of();
+	}
+
+	default boolean hasClipboardPayload() {
+		return !clipboardEvents().isEmpty() || !clipboardClips().isEmpty();
+	}
+
 	TimelineEditor timelineEditor();
 
 	void seekClockAndMusic(TimelineClock clock, double timeSeconds);

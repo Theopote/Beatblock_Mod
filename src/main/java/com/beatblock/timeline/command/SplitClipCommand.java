@@ -31,7 +31,7 @@ import java.util.UUID;
 	 * <p>
 	 * Redo reuses the same right-clip id captured on first apply.
 	 */
-public final class SplitClipCommand implements Command {
+public final class SplitClipCommand implements AppliedCommand {
 
 	public static final double MIN_SIDE_DURATION_SECONDS = 0.05;
 

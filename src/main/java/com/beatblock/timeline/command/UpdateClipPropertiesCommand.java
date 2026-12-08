@@ -17,8 +17,10 @@ import java.util.Map;
  * Clip-only property edit: timing, child event time shifts, and timeline metadata.
  * Does not require a {@link com.beatblock.timeline.TimelineEvent} on the clip
  * (Audio / empty Camera / BuildLayer clips).
+ * <p>
+ * Refuses (no history commit) when the clip is missing or {@code before.equals(after)}.
  */
-public final class UpdateClipPropertiesCommand implements MergeableCommand {
+public final class UpdateClipPropertiesCommand implements MergeableCommand, AppliedCommand {
 
 	private final Timeline timeline;
 	private final String trackId;
@@ -27,6 +29,7 @@ public final class UpdateClipPropertiesCommand implements MergeableCommand {
 	private final AnimationEventSnapshot after;
 	private final Map<String, Map<String, Object>> parametersBefore;
 	private final long mergeAnchorMs;
+	private boolean applied;
 
 	public UpdateClipPropertiesCommand(
 		@NonNull Timeline timeline,
@@ -76,6 +79,11 @@ public final class UpdateClipPropertiesCommand implements MergeableCommand {
 	}
 
 	@Override
+	public boolean wasApplied() {
+		return applied;
+	}
+
+	@Override
 	public long mergeWindowMs() {
 		return CommandMergePolicy.DEFAULT_MERGE_WINDOW_MS;
 	}
@@ -85,9 +93,54 @@ public final class UpdateClipPropertiesCommand implements MergeableCommand {
 		if (!(other instanceof UpdateClipPropertiesCommand cmd)) return false;
 		if (!CommandMergePolicy.withinMergeWindow(mergeAnchorMs, mergeWindowMs())) return false;
 		if (!CommandMergePolicy.withinMergeWindow(cmd.mergeAnchorMs, cmd.mergeWindowMs())) return false;
-		return timeline == cmd.timeline
-			&& trackId.equals(cmd.trackId)
-			&& clipId.equals(cmd.clipId);
+		if (timeline != cmd.timeline
+			|| !trackId.equals(cmd.trackId)
+			|| !clipId.equals(cmd.clipId)) {
+			return false;
+		}
+		// BB-168: only merge same-field continuous tweaks — refuse when metadata key sets differ.
+		return before.timelineMetadata().keySet().equals(cmd.before.timelineMetadata().keySet())
+			&& after.timelineMetadata().keySet().equals(cmd.after.timelineMetadata().keySet())
+			&& metadataCompatible(before, after, cmd.before, cmd.after);
+	}
+
+	/**
+	 * Same timing/event-time keys may merge; refuse when one edit only touches metadata keys
+	 * the other does not change (label then source-start style mixes).
+	 */
+	private static boolean metadataCompatible(
+		AnimationEventSnapshot aBefore,
+		AnimationEventSnapshot aAfter,
+		AnimationEventSnapshot bBefore,
+		AnimationEventSnapshot bAfter
+	) {
+		boolean aTouchesMeta = !aBefore.timelineMetadata().equals(aAfter.timelineMetadata());
+		boolean bTouchesMeta = !bBefore.timelineMetadata().equals(bAfter.timelineMetadata());
+		if (aTouchesMeta != bTouchesMeta) {
+			return false;
+		}
+		if (!aTouchesMeta) {
+			return true;
+		}
+		return changedMetadataKeys(aBefore, aAfter).equals(changedMetadataKeys(bBefore, bAfter));
+	}
+
+	private static java.util.Set<String> changedMetadataKeys(
+		AnimationEventSnapshot from,
+		AnimationEventSnapshot to
+	) {
+		java.util.LinkedHashSet<String> keys = new java.util.LinkedHashSet<>();
+		keys.addAll(from.timelineMetadata().keySet());
+		keys.addAll(to.timelineMetadata().keySet());
+		java.util.LinkedHashSet<String> changed = new java.util.LinkedHashSet<>();
+		for (String key : keys) {
+			String a = from.timelineMetadata().get(key);
+			String b = to.timelineMetadata().get(key);
+			if (!java.util.Objects.equals(a, b)) {
+				changed.add(key);
+			}
+		}
+		return changed;
 	}
 
 	@Override
@@ -99,20 +152,28 @@ public final class UpdateClipPropertiesCommand implements MergeableCommand {
 
 	@Override
 	public void execute() {
-		apply(after, true);
+		applied = false;
+		if (before.equals(after)) {
+			return;
+		}
+		if (apply(after, true)) {
+			applied = true;
+		}
 	}
 
 	@Override
 	public void undo() {
+		if (!applied) return;
 		apply(before, false);
+		applied = false;
 	}
 
-	private void apply(@Nullable AnimationEventSnapshot snapshot, boolean promoteOnEdit) {
-		if (timeline == null || snapshot == null) return;
+	private boolean apply(@Nullable AnimationEventSnapshot snapshot, boolean promoteOnEdit) {
+		if (timeline == null || snapshot == null) return false;
 		Track track = timeline.getTrack(trackId);
-		if (track == null) return;
+		if (track == null) return false;
 		Clip clip = track.getClip(clipId);
-		if (clip == null) return;
+		if (clip == null) return false;
 		snapshot.applyTo(null, clip, timeline);
 		for (TimelineEvent event : clip.getEvents()) {
 			if (event == null) continue;
@@ -132,6 +193,7 @@ public final class UpdateClipPropertiesCommand implements MergeableCommand {
 			|| com.beatblock.timeline.layer.BuildLayerTrackSupport.isBuildLayerTrackId(trackId)) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+		return true;
 	}
 
 	private static Map<String, Map<String, Object>> captureEventParameters(

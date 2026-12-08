@@ -21,7 +21,8 @@
 | Phase 1.4 Final | reconstruct 收口与生产调用链 | 通过（`d443b02`，CI [47878989712](https://github.com/Theopote/Beatblock_Mod/actions/runs/47878989712) 6/6） |
 | Phase 1.4 Prod Fix | 生产调用链重入与 settle 收口 | 通过（`e2d8c83`，CI [47888228164](https://github.com/Theopote/Beatblock_Mod/actions/runs/47888228164) 6/6） |
 | Phase 1.5.1 | CommandManager 与编辑事务（含 1.4 settle 收口） | 通过（`6dfa816`，CI [47897437671](https://github.com/Theopote/Beatblock_Mod/actions/runs/47897437671) 6/6） |
-| Phase 1.5.2 | Clip editing | 下一阶段 |
+| Phase 1.5.2 | Clip editing | 进行中 → check / CI stamp 后收口 |
+| Phase 1.5.3 | Event 多选与批量编辑 | 下一阶段 |
 | Phase 2 | 动画引擎及空间表现 | 待开始 |
 | Phase 3 | 音乐分析及音频系统 | 待开始 |
 | Phase 4 | 创作工作流与 UI | 待开始 |
@@ -33,7 +34,7 @@
 
 ## Phase 1 切入点
 
-Phase 0.5 / 1.1 / 1.2 / 1.2.1 / 1.3 / 1.4 / 1.4.1 / 1.4 Final / 1.4 Prod Fix / 1.5.1 已收口。当前 **Phase 1.5.2**：Clip editing → 1.6 预览 / 正式播放 / 导出一致性。编辑事务契约见 [edit-transactions.md](edit-transactions.md)；Clip / Track / Event 契约见 [timeline-model.md](timeline-model.md)；时间语义见 [TIME_SEMANTICS.md](TIME_SEMANTICS.md)；编译快照与播放状态机见 [playback-compiler.md](playback-compiler.md)。
+Phase 0.5 / 1.1 / 1.2 / 1.2.1 / 1.3 / 1.4 / 1.4.1 / 1.4 Final / 1.4 Prod Fix / 1.5.1 已收口。当前 **Phase 1.5.2**：Clip editing（BB-163–172）→ **1.5.3** Event 多选 / 批量编辑 → 1.6 预览 / 正式播放 / 导出一致性。编辑事务与 Clip 剪贴板 / 拖动契约见 [edit-transactions.md](edit-transactions.md)；Clip / Track / Event 契约见 [timeline-model.md](timeline-model.md)；时间语义见 [TIME_SEMANTICS.md](TIME_SEMANTICS.md)；编译快照与播放状态机见 [playback-compiler.md](playback-compiler.md)。
 
 ## 明确延期（勿在 Phase 0 继续扩大）
 

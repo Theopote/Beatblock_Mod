@@ -47,14 +47,14 @@ class TimelineInteractionRegressionTest {
 		applyRightResize(timeline, session, state, viewState, layout, toolbar, 5.0);
 		assertEquals(5.0, clip.getEndTimeSeconds(), 1e-9);
 		assertEquals(2.0, k1.getTimeSeconds(), 1e-9);
-		assertEquals(5.0, k2.getTimeSeconds(), 1e-9);
-		assertEquals(5.0, k3.getTimeSeconds(), 1e-9);
+		assertEquals(Math.nextDown(5.0), k2.getTimeSeconds(), 1e-9);
+		assertEquals(Math.nextDown(5.0), k3.getTimeSeconds(), 1e-9);
 
 		applyRightResize(timeline, session, state, viewState, layout, toolbar, 8.0);
 		assertEquals(8.0, clip.getEndTimeSeconds(), 1e-9);
 		assertEquals(2.0, k1.getTimeSeconds(), 1e-9);
 		assertEquals(6.0, k2.getTimeSeconds(), 1e-9);
-		assertEquals(8.0, k3.getTimeSeconds(), 1e-9);
+		assertEquals(Math.nextDown(8.0), k3.getTimeSeconds(), 1e-9);
 	}
 
 	@Test

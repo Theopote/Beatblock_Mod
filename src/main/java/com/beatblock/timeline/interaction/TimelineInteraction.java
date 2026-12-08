@@ -34,6 +34,7 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	private @Nullable TimelineEditor timelineEditor;
 	private @Nullable TimelineEditSession editSession;
 	private final List<TimelineInteractionClipboard.ClipboardEvent> clipboardEvents = new ArrayList<>();
+	private final List<TimelineInteractionClipboard.ClipboardClip> clipboardClips = new ArrayList<>();
 	private final TimelineInteractionPopupState popupState = new TimelineInteractionPopupState();
 	private final TimelineContentInteraction contentInteraction = new TimelineContentInteraction();
 
@@ -73,6 +74,14 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 	@Override
 	public List<TimelineInteractionClipboard.ClipboardEvent> clipboardEvents() {
 		return clipboardEvents;
+	}
+
+	public List<TimelineInteractionClipboard.ClipboardClip> clipboardClips() {
+		return clipboardClips;
+	}
+
+	public boolean hasClipboardPayload() {
+		return !clipboardEvents.isEmpty() || !clipboardClips.isEmpty();
 	}
 
 	@Override
@@ -323,7 +332,8 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			editSession.copy();
 			return;
 		}
-		TimelineInteractionClipboard.copy(clipboardEvents, timeline, selectionState);
+		TimelineInteractionClipboard.copy(
+			clipboardEvents, clipboardClips, timeline, selectionState, null, false);
 	}
 
 	public String contextTrackIdForClipboard() {
@@ -349,6 +359,7 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			timeline,
 			selectionState,
 			clipboardEvents,
+			clipboardClips,
 			anchorTimeSeconds,
 			popupState.contextTrackId,
 			popupState.contextClipId,

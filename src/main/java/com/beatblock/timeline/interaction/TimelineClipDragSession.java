@@ -1,22 +1,21 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.timeline.Clip;
-import com.beatblock.timeline.FeatureEvent;
-import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
-import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.rendering.TimelineLayout;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 片段拖动（音频联动 / 摄像机片内事件）快照。 */
+/** 片段拖动（显式联动 / 摄像机片内事件）快照。 */
 public final class TimelineClipDragSession {
 
 	private double initialStart;
@@ -41,6 +40,12 @@ public final class TimelineClipDragSession {
 
 	public Map<String, Double> linkedEventOriginalTimes() {
 		return Map.copyOf(linkedEventOriginalTimes);
+	}
+
+	/** Explicit linkage only (BB-170) — not filled from time overlap. */
+	public void putLinkedEvent(@Nullable String eventId, double originalTimeSeconds) {
+		if (eventId == null || eventId.isBlank()) return;
+		linkedEventOriginalTimes.put(eventId, originalTimeSeconds);
 	}
 
 	public Map<String, List<double[]>> featureEventSnapshot() {
@@ -71,33 +76,14 @@ public final class TimelineClipDragSession {
 		session.initialEnd = hitClip.getEndTimeSeconds();
 		session.initialMouseTime = viewState.screenToTime(mx - layout.contentLeft);
 
-		double clipStart = session.initialStart;
-		double clipEnd = session.initialEnd;
-		for (Track st : timeline.getTracks()) {
-			if (Timeline.TRACK_ID_AUDIO.equals(st.getId())) continue;
-			for (Clip sc : st.getClips()) {
-				for (TimelineEvent se : sc.getEvents()) {
-					double eventTime = se.getTimeSeconds();
-					if (eventTime >= clipStart && eventTime <= clipEnd) {
-						session.linkedEventOriginalTimes.put(se.getId(), eventTime);
-					}
-				}
-			}
-		}
-		for (Map.Entry<String, FeatureTrack> entry : timeline.getFeatureTracks().entrySet()) {
-			List<FeatureEvent> events = entry.getValue().getEvents();
-			List<double[]> snap = new ArrayList<>(events.size());
-			for (FeatureEvent fe : events) {
-				snap.add(new double[] {fe.getTimeSeconds(), fe.getEnergy()});
-			}
-			session.featureEventSnapshot.put(entry.getKey(), snap);
-		}
+		// BB-170: Move Audio moves only this clip (and its own audio metadata).
+		// Do not infer cross-track event / feature linkage from time overlap.
 		session.undoSnapshot = ClipDragStateSnapshot.capture(
 			timeline,
 			trackId,
 			clipId,
-			session.linkedEventOriginalTimes,
-			session.featureEventSnapshot
+			Map.of(),
+			Map.of()
 		);
 
 		interactionState.setMode(com.beatblock.timeline.editor.InteractionMode.DRAG_CLIP);

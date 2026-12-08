@@ -23,21 +23,27 @@ public final class CommandManager {
 	private final Deque<Command> redoStack = new ArrayDeque<>();
 	private static final int MAX_UNDO = 128;
 
-	public void execute(@Nullable Command cmd) {
-		execute(cmd, true);
+	/**
+	 * @return {@code true} when the command was committed to undo history;
+	 *         {@code false} when refused / no-op ({@link AppliedCommand#wasApplied()} false) or {@code cmd} null.
+	 */
+	public boolean execute(@Nullable Command cmd) {
+		return execute(cmd, true);
 	}
 
 	/**
 	 * History commit without {@link TimelineDocumentChangeNotifier} (draft / generated batch writes).
 	 * Undo/redo of the resulting entry still notify on later user undo/redo.
+	 *
+	 * @return same as {@link #execute(Command)}
 	 */
-	public void executeWithoutDocumentNotify(@Nullable Command cmd) {
-		execute(cmd, false);
+	public boolean executeWithoutDocumentNotify(@Nullable Command cmd) {
+		return execute(cmd, false);
 	}
 
-	private void execute(@Nullable Command cmd, boolean notifyDocument) {
+	private boolean execute(@Nullable Command cmd, boolean notifyDocument) {
 		ClientThreadGuard.assertClientThread();
-		if (cmd == null) return;
+		if (cmd == null) return false;
 		Command toExecute = cmd;
 		boolean merging = false;
 		if (!undoStack.isEmpty()) {
@@ -50,7 +56,7 @@ public final class CommandManager {
 		toExecute.execute();
 		if (toExecute instanceof AppliedCommand applied && !applied.wasApplied()) {
 			// Leave stacks unchanged — merge candidate was never popped (BB-159).
-			return;
+			return false;
 		}
 		if (merging) {
 			undoStack.pop();
@@ -61,6 +67,7 @@ public final class CommandManager {
 		if (notifyDocument) {
 			notifyHistoryCommit();
 		}
+		return true;
 	}
 
 	public void undo() {
