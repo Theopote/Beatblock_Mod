@@ -47,7 +47,6 @@ class TimelineClipDragSessionTest {
 		assertTrue(session.linkedEventOriginalTimes().isEmpty(), "BB-170: no time-overlap auto-link");
 		assertFalse(session.linkedEventOriginalTimes().containsKey(inRange.getId()));
 		assertFalse(session.linkedEventOriginalTimes().containsKey(outOfRange.getId()));
-		assertTrue(session.featureEventSnapshot().isEmpty());
 		assertEquals(InteractionMode.DRAG_CLIP, state.getMode());
 	}
 

@@ -326,12 +326,23 @@ public final class EventPropertiesPresenter {
 		return animationPresenter.countSelectedAnimationEvents(timeline, selectionState);
 	}
 
-	public BatchEditOutcome applyBatchAnimationEdit(
-		Timeline timeline,
-		SelectionState selectionState,
-		CommandManager commandManager,
-		BatchAnimationEditRequest request
-	) {
-		return animationPresenter.applyBatchAnimationEdit(timeline, selectionState, commandManager, request);
+		public BatchEditOutcome applyBatchAnimationEdit(
+			Timeline timeline,
+			SelectionState selectionState,
+			CommandManager commandManager,
+			BatchAnimationEditRequest request
+		) {
+			return animationPresenter.applyBatchAnimationEdit(timeline, selectionState, commandManager, request, null);
+		}
+
+		public BatchEditOutcome applyBatchAnimationEdit(
+			Timeline timeline,
+			SelectionState selectionState,
+			CommandManager commandManager,
+			BatchAnimationEditRequest request,
+			@Nullable TimelineEditor editor
+		) {
+			return animationPresenter.applyBatchAnimationEdit(
+				timeline, selectionState, commandManager, request, editor);
+		}
 	}
-}

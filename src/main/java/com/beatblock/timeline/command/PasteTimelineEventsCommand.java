@@ -5,11 +5,13 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.editing.AudioClipEditConstraints;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.CreatedClipRef;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ModifiedClipBounds;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PasteResult;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PastedEventRef;
+import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,6 +40,10 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			return;
 		}
 		if (!snapshot.isEmpty()) {
+			// BB-179: revalidate targets before reporting redo success.
+			if (!canReapply(snapshot)) {
+				return;
+			}
 			reapply(snapshot);
 			applied = true;
 			return;
@@ -53,6 +59,39 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		}
 		removeApplied(snapshot);
 		applied = false;
+	}
+
+	private boolean canReapply(PasteResult result) {
+		Timeline timeline = request.timeline();
+		if (timeline == null) return false;
+		for (CreatedClipRef created : result.createdClips()) {
+			Track track = timeline.getTrack(created.trackId());
+			if (track == null) return false;
+			if (TimelineInteractiveTrackSlots.isTrackLocked(
+				timeline, request.trackListState(), created.trackId())) {
+				return false;
+			}
+			if (AudioClipEditConstraints.isAudioTrack(track)
+				&& AudioClipEditConstraints.wouldOverlap(
+					track, created.clipId(), created.startTimeSeconds(), created.endTimeSeconds())) {
+				return false;
+			}
+		}
+		for (PastedEventRef pasted : result.pastedEvents()) {
+			Track track = timeline.getTrack(pasted.trackId());
+			if (track == null) return false;
+			boolean createdHere = false;
+			for (CreatedClipRef created : result.createdClips()) {
+				if (created.clipId().equals(pasted.clipId())) {
+					createdHere = true;
+					break;
+				}
+			}
+			if (!createdHere && track.getClip(pasted.clipId()) == null) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	private void reapply(PasteResult result) {
@@ -119,6 +158,10 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		for (String trackId : dirtyTracks) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+		if (result.durationAfterSeconds() > 0.0
+			|| result.durationBeforeSeconds() > 0.0) {
+			timeline.setDurationSeconds(result.durationAfterSeconds());
+		}
 	}
 
 	private void removeApplied(PasteResult result) {
@@ -163,6 +206,7 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		for (String trackId : dirtyTracks) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+		timeline.setDurationSeconds(result.durationBeforeSeconds());
 	}
 
 	private static TimelineEvent cloneEvent(TimelineEvent source) {

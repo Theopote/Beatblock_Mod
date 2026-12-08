@@ -144,6 +144,11 @@ final class ClipTimingPropertiesPresenter {
 					oldStart, oldEnd, newStart, newEnd, previousSource, assetDuration);
 			applyStart = clamped[0];
 			applyEnd = clamped[1];
+			// BB-174: properties must refuse the same audio overlaps as Paste / Move.
+			if (!com.beatblock.timeline.editing.AudioClipEditConstraints.isProposedBoundsLegal(
+				ref.track(), clipId, applyStart, applyEnd)) {
+				return new ApplyResult.Err(BBTexts.get("beatblock.message.audio_clip_overlap"));
+			}
 			double nextSource = clamped[2];
 			String key = com.beatblock.timeline.rendering.TimelineAudioBindingSupport
 				.CLIP_AUDIO_SOURCE_START_PREFIX + clipId;

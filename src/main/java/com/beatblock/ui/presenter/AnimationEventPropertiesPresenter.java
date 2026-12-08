@@ -7,6 +7,7 @@ import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationActionMode;
+import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.camera.CameraPathMetadata;
@@ -20,6 +21,7 @@ import com.beatblock.timeline.editing.AnimationEventSnapshot;
 import com.beatblock.timeline.editing.AnimationTypeReplace;
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
 import com.beatblock.timeline.editor.SelectionState;
+import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 import com.beatblock.timeline.payload.DispatchModel;
 import com.beatblock.timeline.payload.SpatialParams;
 import com.beatblock.timeline.payload.StageEventPayload;
@@ -31,6 +33,7 @@ import com.beatblock.ui.presenter.EventPropertiesPresenter.BatchAnimationEditReq
 import com.beatblock.ui.presenter.EventPropertiesPresenter.BatchEditOutcome;
 import com.beatblock.ui.util.UiNumberFormatter;
 import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -283,37 +286,50 @@ final class AnimationEventPropertiesPresenter {
 		return count;
 	}
 
-	BatchEditOutcome applyBatchAnimationEdit(
-		Timeline timeline,
-		SelectionState selectionState,
-		CommandManager commandManager,
-		BatchAnimationEditRequest request
-	) {
-		if (commandManager == null) {
-			return new BatchEditOutcome(0, BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
-		}
-		if (timeline == null || selectionState == null || request == null) {
-			return new BatchEditOutcome(0, BBTexts.get("beatblock.event.batch.none"));
-		}
-		boolean hasChange = request.energy() != null
-			|| (request.animationId() != null && !request.animationId().isBlank())
-			|| request.timeOffsetSeconds() != null
-			|| request.actionMode() != null
-			|| request.durationScale() != null
-			|| request.fixedDurationSeconds() != null
-			|| (request.customParameters() != null && !request.customParameters().isEmpty());
-		if (!hasChange) {
-			return new BatchEditOutcome(0, BBTexts.get("beatblock.event.batch.no_changes"));
+		BatchEditOutcome applyBatchAnimationEdit(
+			Timeline timeline,
+			SelectionState selectionState,
+			CommandManager commandManager,
+			BatchAnimationEditRequest request
+		) {
+			return applyBatchAnimationEdit(timeline, selectionState, commandManager, request, null);
 		}
 
-		List<Command> parts = new ArrayList<>();
-		for (String eventId : selectionState.getSelectedEvents()) {
-			EventPropertiesRef ref = findAnimationEventRef(timeline, eventId);
-			if (ref == null) continue;
-			if (ref.track() == null || ref.clip() == null || ref.event() == null) {
-				return new BatchEditOutcome(0, BBTexts.get("beatblock.message.event_edit_failed"));
+		BatchEditOutcome applyBatchAnimationEdit(
+			Timeline timeline,
+			SelectionState selectionState,
+			CommandManager commandManager,
+			BatchAnimationEditRequest request,
+			@Nullable TimelineEditor editor
+		) {
+			if (commandManager == null) {
+				return new BatchEditOutcome(0, BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
 			}
-			try {
+			if (timeline == null || selectionState == null || request == null) {
+				return new BatchEditOutcome(0, BBTexts.get("beatblock.event.batch.none"));
+			}
+			boolean hasChange = request.energy() != null
+				|| (request.animationId() != null && !request.animationId().isBlank())
+				|| request.timeOffsetSeconds() != null
+				|| request.actionMode() != null
+				|| request.durationScale() != null
+				|| request.fixedDurationSeconds() != null
+				|| (request.customParameters() != null && !request.customParameters().isEmpty());
+			if (!hasChange) {
+				return new BatchEditOutcome(0, BBTexts.get("beatblock.event.batch.no_changes"));
+			}
+
+			List<Command> parts = new ArrayList<>();
+			for (String eventId : selectionState.getSelectedEvents()) {
+				EventPropertiesRef ref = findAnimationEventRef(timeline, eventId);
+				if (ref == null) continue;
+				if (ref.track() == null || ref.clip() == null || ref.event() == null) {
+					return new BatchEditOutcome(0, BBTexts.get("beatblock.message.event_edit_failed"));
+				}
+				if (editor != null && isTrackLocked(timeline, editor, ref.track().getId())) {
+					continue;
+				}
+				try {
 				AnimationEventSnapshot captured = AnimationEventSnapshot.capture(
 					ref.event(), ref.clip(), timeline, ref.clip().getId()
 				);
@@ -427,18 +443,30 @@ final class AnimationEventPropertiesPresenter {
 		);
 	}
 
-	private static EventPropertiesRef findAnimationEventRef(Timeline timeline, String eventId) {
-		if (timeline == null || eventId == null || eventId.isBlank()) return null;
-		for (Track track : timeline.getTracks()) {
-			for (Clip clip : track.getClips()) {
-				TimelineEvent event = clip.getEvent(eventId);
-				if (event != null && event.getType() == EventType.ANIMATION) {
-					return new EventPropertiesRef(track, clip, event);
+		private static EventPropertiesRef findAnimationEventRef(Timeline timeline, String eventId) {
+			if (timeline == null || eventId == null || eventId.isBlank()) return null;
+			for (Track track : timeline.getTracks()) {
+				for (Clip clip : track.getClips()) {
+					TimelineEvent event = clip.getEvent(eventId);
+					if (event != null && event.getType() == EventType.ANIMATION) {
+						return new EventPropertiesRef(track, clip, event);
+					}
 				}
 			}
+			return null;
 		}
-		return null;
-	}
+
+		private static boolean isTrackLocked(
+			Timeline timeline,
+			@Nullable TimelineEditor editor,
+			@Nullable String trackId
+		) {
+			if (editor == null || trackId == null || trackId.isBlank()) {
+				return false;
+			}
+			return TimelineInteractiveTrackSlots.isTrackLocked(
+				timeline, editor.getTrackListState(), trackId);
+		}
 
 	private static String stringExt(Map<String, Object> ext, String key, String fallback) {
 		if (ext == null || !ext.containsKey(key) || ext.get(key) == null) return fallback;

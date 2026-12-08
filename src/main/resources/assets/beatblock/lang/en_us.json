@@ -1202,6 +1202,7 @@
   "beatblock.message.no_camera_clip": "No camera clip.",
   "beatblock.message.no_camera_keyframe": "No camera keyframe.",
   "beatblock.message.no_clip": "No clip selected.",
+  "beatblock.message.audio_clip_overlap": "Audio clips on the same track cannot overlap.",
   "beatblock.message.clip_edit_failed": "Could not update clip properties.",
   "beatblock.message.event_edit_failed": "Could not update event properties.",
   "beatblock.message.no_global_event": "No global event selected.",

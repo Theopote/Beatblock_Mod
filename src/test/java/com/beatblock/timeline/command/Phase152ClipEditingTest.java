@@ -37,6 +37,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+// assertThrows used by linkedMoveCannotModifyLockedTrack (BB-180)
 
 /** Named Phase 1.5.2 Clip editing acceptance tests (BB-163–172). */
 class Phase152ClipEditingTest {
@@ -311,7 +312,9 @@ class Phase152ClipEditingTest {
 		layout.contentLeft = 0f;
 		TimelineClipDragSession session = TimelineClipDragSession.beginAudioClipDrag(
 			timeline, Timeline.TRACK_ID_AUDIO, audio.getId(), audio, state, view, layout, 50f, 100f);
-		session.putLinkedEvent(event.getId(), 1.0);
+		assertTrue(session.linkedEventOriginalTimes().isEmpty());
+		assertThrows(UnsupportedOperationException.class,
+			() -> session.putLinkedEvent(event.getId(), 1.0));
 
 		TimelineTrackListState tracks = new TimelineTrackListState();
 		int row = TimelineInteractiveTrackSlots.logicalRowForTrackId(

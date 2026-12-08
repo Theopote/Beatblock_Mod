@@ -1,6 +1,8 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.FeatureEvent;
+import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
@@ -42,10 +44,14 @@ public final class TimelineClipDragSession {
 		return Map.copyOf(linkedEventOriginalTimes);
 	}
 
-	/** Explicit linkage only (BB-170) — not filled from time overlap. */
+	/**
+	 * @deprecated Incomplete vs undo snapshot (BB-180). Explicit linkage must capture
+	 * undo state before first apply — do not use until a full linked-move transaction exists.
+	 */
+	@Deprecated
 	public void putLinkedEvent(@Nullable String eventId, double originalTimeSeconds) {
-		if (eventId == null || eventId.isBlank()) return;
-		linkedEventOriginalTimes.put(eventId, originalTimeSeconds);
+		throw new UnsupportedOperationException(
+			"Explicit linked-event moves are not supported until undo snapshot captures links (BB-180)");
 	}
 
 	public Map<String, List<double[]>> featureEventSnapshot() {
@@ -76,14 +82,22 @@ public final class TimelineClipDragSession {
 		session.initialEnd = hitClip.getEndTimeSeconds();
 		session.initialMouseTime = viewState.screenToTime(mx - layout.contentLeft);
 
-		// BB-170: Move Audio moves only this clip (and its own audio metadata).
-		// Do not infer cross-track event / feature linkage from time overlap.
+		// BB-170: do not auto-link independent track events by time overlap.
+		// BB-175: still snapshot feature tracks so owned Beat/Onset/energy can reproject with the clip.
+		for (Map.Entry<String, FeatureTrack> entry : timeline.getFeatureTracks().entrySet()) {
+			List<FeatureEvent> events = entry.getValue().getEvents();
+			List<double[]> snap = new ArrayList<>(events.size());
+			for (FeatureEvent fe : events) {
+				snap.add(new double[] {fe.getTimeSeconds(), fe.getEnergy()});
+			}
+			session.featureEventSnapshot.put(entry.getKey(), snap);
+		}
 		session.undoSnapshot = ClipDragStateSnapshot.capture(
 			timeline,
 			trackId,
 			clipId,
 			Map.of(),
-			Map.of()
+			session.featureEventSnapshot
 		);
 
 		interactionState.setMode(com.beatblock.timeline.editor.InteractionMode.DRAG_CLIP);

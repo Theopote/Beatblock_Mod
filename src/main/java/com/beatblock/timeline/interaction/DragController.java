@@ -60,7 +60,7 @@ public final class DragController {
 	}
 
 	/**
-	 * 多选组拖：主事件吸附后，其余选中事件按相同 delta 移动并各自夹到所属 Clip 范围。
+	 * 多选组拖：主事件吸附后，全体成员共用同一 delta；到达边界时整体限幅，不逐个压缩相对间距。
 	 */
 	public static void dragEventGroup(
 		Timeline timeline,
@@ -102,7 +102,8 @@ public final class DragController {
 		double primaryInitial = primaryMember != null
 			? primaryMember.initialTimeSeconds()
 			: primaryRef.event().getTimeSeconds();
-		double delta = snappedPrimary - primaryInitial;
+		double requestedDelta = snappedPrimary - primaryInitial;
+		double delta = limitGroupDelta(timeline, session, requestedDelta);
 
 		Set<String> dirtyTracks = new HashSet<>();
 		for (TimelineEventDragSession.Member member : session.members()) {
@@ -114,8 +115,7 @@ public final class DragController {
 			if (bounds.isFixed()) {
 				continue;
 			}
-			double target = bounds.clamp(member.initialTimeSeconds() + delta);
-			ref.event().setTimeSeconds(target);
+			ref.event().setTimeSeconds(member.initialTimeSeconds() + delta);
 			if (isAnimationTrack(member.trackId())) {
 				dirtyTracks.add(member.trackId());
 			}
@@ -123,6 +123,33 @@ public final class DragController {
 		for (String trackId : dirtyTracks) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+	}
+
+	/**
+	 * Shrinks {@code requestedDelta} so every movable member stays inside its move bounds
+	 * (including timeline/clip zero). Preserves relative spacing across the selection.
+	 */
+	private static double limitGroupDelta(
+		Timeline timeline,
+		TimelineEventDragSession session,
+		double requestedDelta
+	) {
+		double delta = requestedDelta;
+		for (TimelineEventDragSession.Member member : session.members()) {
+			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
+			if (ref == null || ref.event() == null || ref.clip() == null) {
+				continue;
+			}
+			TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(ref.clip(), ref.event());
+			if (bounds.isFixed()) {
+				continue;
+			}
+			double initial = member.initialTimeSeconds();
+			double minDelta = bounds.minTimeSeconds() - initial;
+			double maxDelta = bounds.maxTimeSeconds() - initial;
+			delta = Math.max(minDelta, Math.min(maxDelta, delta));
+		}
+		return delta;
 	}
 
 	private static boolean isAnimationTrack(String trackId) {
@@ -219,6 +246,16 @@ public final class DragController {
 			interactionState.setAlignmentGuideTimes(snapped.guideTimes());
 		}
 		double clampedStart = Math.max(0.0, snapped.timeSeconds());
+		// BB-174: audio Move must share the same half-open non-overlap rule as Paste.
+		if (com.beatblock.timeline.editing.AudioClipEditConstraints.isAudioTrack(track)) {
+			double legalStart = com.beatblock.timeline.editing.AudioClipEditConstraints
+				.resolveNonOverlappingMoveStart(
+					track, clipId, clampedStart, clipDuration, clip.getStartTimeSeconds());
+			if (Double.compare(legalStart, clampedStart) != 0) {
+				return legalStart;
+			}
+			clampedStart = legalStart;
+		}
 
 		clip.setStartTimeSeconds(clampedStart);
 		clip.setEndTimeSeconds(clampedStart + clipDuration);

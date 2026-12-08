@@ -321,20 +321,21 @@ public final class AnimationPropertyEditor {
 				customParameters = Map.of("placeBlock", placeBlock);
 			}
 		}
-		var outcome = presenter.applyBatchAnimationEdit(
-			timeline,
-			editor.getSelectionState(),
-			editor.getCommandManager(),
-			new EventPropertiesPresenter.BatchAnimationEditRequest(
-				energy,
-				animationId,
-				timeOffset,
-				actionMode,
-				durationScale,
-				fixedDuration,
-				customParameters
-			)
-		);
+			var outcome = presenter.applyBatchAnimationEdit(
+				timeline,
+				editor.getSelectionState(),
+				editor.getCommandManager(),
+				new EventPropertiesPresenter.BatchAnimationEditRequest(
+					energy,
+					animationId,
+					timeOffset,
+					actionMode,
+					durationScale,
+					fixedDuration,
+					customParameters
+				),
+				editor
+			);
 		batchMessage = outcome.success()
 			? BBTexts.get("beatblock.event.batch.applied", outcome.updatedCount())
 			: outcome.errorMessage();

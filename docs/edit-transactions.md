@@ -1,4 +1,4 @@
-# Edit transactions (Phase 1.5.1 + 1.5.2)
+# Edit transactions (Phase 1.5.1–1.5.3)
 
 BeatBlock timeline edits commit through a single undo framework: `CommandManager` + `Command` / `AppliedCommand` / `MergeableCommand` / `CompositeCommand`.
 
@@ -14,7 +14,7 @@ Callers must use the execute return value / `wasApplied()` — never infer succe
 
 ## Atomic composites
 
-`CompositeCommand` is an `AppliedCommand`. Children run in order. On refuse or exception, successfully applied children are reverse-undone and `wasApplied()` stays false so history is not committed. Rollback failures are attached via `Throwable.addSuppressed` (or rethrown on the refuse path) — they are not swallowed (BB-163). Empty composites are no-ops. One composite → one history entry → one document notification.
+`CompositeCommand` is an `AppliedCommand`. Children run in order. On refuse or exception, successfully applied children are reverse-undone and `wasApplied()` stays false so history is not committed. Rollback failures are attached via `Throwable.addSuppressed` (or rethrown on the refuse path) — they are not swallowed (BB-163). Ordinary `undo()` likewise reports the first child failure and attaches later failures via `addSuppressed` so partial undo cannot leave an inconsistent silent history. Empty composites are no-ops. One composite → one history entry → one document notification.
 
 ## Mergeable absolute-state contract
 
@@ -41,7 +41,20 @@ No-op / refused commands do not notify and do not clear redo. Draft / generated 
 - **Audio move**: no time-overlap auto-link of other tracks; locked tracks are not indirectly modified; half-open `[start, end)` (BB-170).
 - **Camera Trim**: edge resize clamps keyframes into half-open clip range without Move/Stretch semantics (BB-172 base). Stretch redistribution and path polish are deferred.
 
+## Clipboard closeout + Event multi-select (Phase 1.5.3)
+
+- **Paste duration** (BB-173): `PasteResult` records `durationBeforeSeconds` / `durationAfterSeconds`; undo restores the prior timeline length.
+- **Audio overlap** (BB-174): Move / Trim / Paste / Properties share `AudioClipEditConstraints` half-open overlap refuse.
+- **Feature remap** (BB-175): Audio clip drag snapshots feature tracks and reprojects owned events in `[start, end)`; no cross-track event auto-link.
+- **Atomic paste** (BB-176/177/179): `ClipboardClip.trackType`, unified `preflightPaste`, mixed Clip+Event refuse rolls back created clips; redo revalidates locked / missing / overlap targets via `canReapply`.
+- **BUILD bind** (BB-178): Cut refuses bound BuildLayer clips and discrete binding events; Copy of a binding event strips `layerBound`/`layerId` as plain BUILD.
+- **Multi-event move**: one snapped delta for the group, whole-group clamp (no relative compression), locked tracks skipped, one `CompositeCommand` / `MoveEventCommand` undo step.
+- **Batch edit**: field-merge only; locked tracks skipped when editor is supplied; ownership promote/undo via `UpdateAnimationEventCommand`; one composite notify.
+- **BB-180**: incomplete explicit link API (`putLinkedEvent`) disabled until a full linked-move undo snapshot exists.
+
+Named regression: `Phase153ClipboardCloseoutTest` (17 cases).
+
 ## Related
 
 - Playback settle leftovers (BB-155–158): BUILD catch-up via `BuildSequencer.hasUnsubmittedWorkAt`, journal `needsRetry`, FAILED gates authoritative writes, hot-reload clears stale transport resume.
-- Next: Phase 1.5.3 Event multi-select / batch edit.
+- Next: Phase 1.5.4 Camera keyframe / path trim polish.

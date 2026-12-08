@@ -80,10 +80,24 @@ public final class CompositeCommand implements AppliedCommand {
 
 	@Override
 	public void undo() {
+		RuntimeException firstFailure = null;
 		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
-			appliedChildren.get(i).undo();
+			try {
+				appliedChildren.get(i).undo();
+			} catch (RuntimeException | Error undoFailure) {
+				if (firstFailure == null) {
+					firstFailure = undoFailure instanceof RuntimeException runtime
+						? runtime
+						: new RuntimeException(undoFailure);
+				} else {
+					firstFailure.addSuppressed(undoFailure);
+				}
+			}
 		}
 		applied = false;
+		if (firstFailure != null) {
+			throw firstFailure;
+		}
 	}
 
 	/**

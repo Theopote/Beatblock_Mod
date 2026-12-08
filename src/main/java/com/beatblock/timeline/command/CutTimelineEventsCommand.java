@@ -100,6 +100,11 @@ public final class CutTimelineEventsCommand implements AppliedCommand {
 			return;
 		}
 
+		if (TimelineInteractionClipboard.selectionHasUnsafeBoundBuildForCut(
+			timeline, selectionState, trackListState)) {
+			return;
+		}
+
 		previousEvents = snapshotEvents(eventBuffer);
 		previousClips = snapshotClips(clipBuffer);
 
