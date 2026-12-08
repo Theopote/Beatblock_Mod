@@ -82,7 +82,9 @@ class BuildLayerBindingSupportTest {
 	}
 
 	@Test
-	void cutBindingEventUnbindsLayer() {
+	void cutBindingEventIsRefusedUntilTransferIsSupported() {
+		// BB-178: Cut of a live BuildLayer binding event must refuse (no full transfer yet).
+		// Delete still unbinds — see deleteBindingEventUnbindsLayerAndUndoRestores.
 		BuildLayer layer = layerManager.createFromSelection("Tower", List.of(new BlockPos(1, 64, 0)));
 		assertNotNull(layer);
 
@@ -106,12 +108,11 @@ class BuildLayerBindingSupportTest {
 			timeline, layerManager, selection, new TimelineTrackListState(), clipboard);
 		cut.execute();
 
-		assertEquals(LayerVisibilityState.FREE_HIDDEN, layer.getState());
-		assertNull(layer.getBoundClipId());
-
-		cut.undo();
+		assertFalse(cut.wasApplied());
 		assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
 		assertEquals(clipId, layer.getBoundClipId());
+		assertNotNull(clip.getEvent(eventId));
+		assertTrue(clipboard.isEmpty());
 	}
 
 	@Test

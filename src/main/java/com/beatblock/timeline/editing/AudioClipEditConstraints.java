@@ -47,7 +47,7 @@ public final class AudioClipEditConstraints {
 		double start,
 		double end
 	) {
-		if (!isAudioTrack(track) || !(end > start)) return false;
+		if (track == null || !isAudioTrack(track) || !(end > start)) return false;
 		for (Clip other : track.getClips()) {
 			if (other == null) continue;
 			if (excludeClipId != null && excludeClipId.equals(other.getId())) continue;
