@@ -53,7 +53,11 @@ public final class ProjectTargetIntegrityValidator {
 		}
 
 		public Report withBindingIssues(@Nullable List<BindingIssue> issues) {
-			return new Report(missingStageObjectIds, danglingReferences, issues);
+			return new Report(
+				missingStageObjectIds,
+				danglingReferences,
+				issues != null ? issues : List.of()
+			);
 		}
 	}
 

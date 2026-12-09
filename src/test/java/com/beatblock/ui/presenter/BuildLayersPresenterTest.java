@@ -98,6 +98,8 @@ class BuildLayersPresenterTest {
 		BlockPos pos = new BlockPos(5, 64, 0);
 		commandManager.execute(new CreateLayerCommand(layerManager, "Delete Me", List.of(pos)));
 		BuildLayer layer = layerManager.getAll().iterator().next();
+		// Unit tests have no Minecraft world — FREE_VISIBLE allows immediate delete (BB-204).
+		layer.setState(LayerVisibilityState.FREE_VISIBLE);
 
 		var outcome = presenter.deleteLayer(layer.getId());
 		assertTrue(outcome.result().ok());

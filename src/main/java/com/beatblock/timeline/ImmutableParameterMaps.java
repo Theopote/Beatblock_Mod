@@ -29,7 +29,7 @@ public final class ImmutableParameterMaps {
 		return Map.copyOf(frozen);
 	}
 
-	public static Object freezeValue(@Nullable Object value) {
+	public static @Nullable Object freezeValue(@Nullable Object value) {
 		if (value == null || value instanceof String || value instanceof Number
 			|| value instanceof Boolean || value instanceof Character || value instanceof Enum<?>) {
 			return value;

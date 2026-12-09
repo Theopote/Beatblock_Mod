@@ -72,9 +72,6 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			featuresBeforePaste = pendingFeatureBefore;
 			reprojectAudioFeatures(snapshot);
 			featuresAfterPaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
-		} else if (applied) {
-			featuresBeforePaste = Map.of();
-			featuresAfterPaste = Map.of();
 		} else {
 			featuresBeforePaste = Map.of();
 			featuresAfterPaste = Map.of();

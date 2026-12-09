@@ -135,8 +135,13 @@ class LayerCommandsTest {
 			"layer-hidden", "Hidden", stage, LayerVisibilityState.FREE_HIDDEN, Map.of(), null);
 		layerManager.registerRestored(layer);
 
+		// BB-204: without a Minecraft world, arm restore-delete settle explicitly.
+		assertTrue(layerManager.queueHiddenLayerDeleteForTests(layer, false));
 		DeleteLayerCommand command = new DeleteLayerCommand(layerManager, "layer-hidden");
 		command.execute();
+		assertTrue(layerManager.isDeletePending("layer-hidden"));
+		assertTrue(layerManager.forceSettleLayerRestoreForTests(layer, true));
+		assertTrue(command.wasApplied());
 		assertNull(layerManager.get("layer-hidden"));
 
 		command.undo();

@@ -17,6 +17,7 @@ import com.beatblock.automap.engine.AutoMapSettingsStore;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.layer.DeleteLayerCommand;
@@ -139,6 +140,8 @@ class StageObjectReferenceServiceTest {
 	void deleteWithClearRefsUnbindsAnimationTargetsAndRemovesLayer() {
 		BuildLayer layer = layerManager.createFromSelection("Used", List.of(new BlockPos(3, 64, 0)));
 		assertNotNull(layer);
+		// Unit tests have no Minecraft world — FREE_VISIBLE deletes immediately (BB-204).
+		layer.setState(LayerVisibilityState.FREE_VISIBLE);
 		String stageId = layer.getStageObjectId();
 		timeline.addBlockAnimationEvent(new TimelineAnimationEvent(
 			"ev", 1.0, 0.5, "Pulse", stageId, 1f, Map.of()));
@@ -156,12 +159,14 @@ class StageObjectReferenceServiceTest {
 	void deleteClearRefsUndoRestoresTargets() {
 		BuildLayer layer = layerManager.createFromSelection("Used", List.of(new BlockPos(4, 64, 0)));
 		assertNotNull(layer);
+		layer.setState(LayerVisibilityState.FREE_VISIBLE);
 		String stageId = layer.getStageObjectId();
 		timeline.addBlockAnimationEvent(new TimelineAnimationEvent(
 			"ev", 1.0, 0.5, "Pulse", stageId, 1f, Map.of()));
 
 		DeleteLayerCommand cmd = new DeleteLayerCommand(layerManager, layer.getId(), timeline, true);
 		cmd.execute();
+		assertTrue(cmd.wasApplied());
 		assertTrue(timeline.getStageEvents().getFirst().isUnboundTarget());
 
 		cmd.undo();

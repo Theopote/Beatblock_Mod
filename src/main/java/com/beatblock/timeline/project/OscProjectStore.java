@@ -198,6 +198,8 @@ public final class OscProjectStore {
 			BuildLayerPersistence.loadIntoPreservingStageObjects(
 				layerManager, layersArr, groupsArr, stageObjectSystem);
 		}
+		java.util.ArrayList<BuildLayerBindingSupport.BindingIssue> bindingIssues =
+			new java.util.ArrayList<>();
 		if (timeline != null) {
 			timeline.setName(timelineName);
 			timeline.setDurationSeconds(durationSeconds);
@@ -212,32 +214,21 @@ public final class OscProjectStore {
 				: null;
 			TimelineAnimationPersistence.loadInto(timeline, animationTracks);
 			// Missing, null, and empty persisted sections all replace (and therefore clear) live state.
-				TimelineClipMetadataPersistence.loadInto(timeline, root.get("clipMetadata"));
-				// Clear runtime-only asset IDs without registering into AudioAssetManager.
-				// ProjectSessionController rebuilds bindings after the owning project root is known.
-				TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, null);
-				ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
-				java.util.ArrayList<BuildLayerBindingSupport.BindingIssue> bindingIssues =
-					new java.util.ArrayList<>();
-				if (layerManager != null) {
-					BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, true, bindingIssues);
-				}
-				ProjectTargetIntegrityValidator.Report targetIntegrity =
-					ProjectTargetIntegrityValidator.validate(timeline, stageObjectSystem, bindingIssues);
-				return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
-			} else if (layerManager != null) {
-				java.util.ArrayList<BuildLayerBindingSupport.BindingIssue> bindingIssues =
-					new java.util.ArrayList<>();
-				BuildLayerBindingSupport.reconcileBindings(layerManager, null, true, bindingIssues);
-				ProjectTargetIntegrityValidator.Report targetIntegrity =
-					ProjectTargetIntegrityValidator.validate(null, stageObjectSystem, bindingIssues);
-				return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
+			TimelineClipMetadataPersistence.loadInto(timeline, root.get("clipMetadata"));
+			// Clear runtime-only asset IDs without registering into AudioAssetManager.
+			// ProjectSessionController rebuilds bindings after the owning project root is known.
+			TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, null);
+			ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
+			if (layerManager != null) {
+				BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, true, bindingIssues);
 			}
+		} else if (layerManager != null) {
+			BuildLayerBindingSupport.reconcileBindings(layerManager, null, true, bindingIssues);
+		}
 
-			ProjectTargetIntegrityValidator.Report targetIntegrity = ProjectTargetIntegrityValidator.validate(
-				timeline, stageObjectSystem);
-
-			return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
+		ProjectTargetIntegrityValidator.Report targetIntegrity =
+			ProjectTargetIntegrityValidator.validate(timeline, stageObjectSystem, bindingIssues);
+		return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
 	}
 
 	/**

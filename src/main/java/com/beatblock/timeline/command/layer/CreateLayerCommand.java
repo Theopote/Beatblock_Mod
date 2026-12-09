@@ -38,7 +38,12 @@ public final class CreateLayerCommand implements com.beatblock.timeline.command.
 	public void undo() {
 		if (created == null || manager == null) return;
 		World world = BuildLayerManager.currentWorld();
-		manager.deleteLayer(created, world);
+		if (world == null) {
+			// Create never wrote the world in this session — tear down registration only (BB-204).
+			manager.dissolveLayer(created);
+		} else {
+			manager.deleteLayer(created, world);
+		}
 		created = null;
 	}
 }
