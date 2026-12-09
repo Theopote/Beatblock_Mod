@@ -12,11 +12,32 @@ public final class StageObjectSystem {
 	private final Map<String, RuntimeStageObject> objects = new LinkedHashMap<>();
 	private final java.util.concurrent.atomic.AtomicLong contentRevision = new java.util.concurrent.atomic.AtomicLong();
 
-	public void register(RuntimeStageObject stageObject) {
-		if (stageObject != null) {
-			objects.put(stageObject.getId(), stageObject);
-			bumpContentRevision();
+	/**
+	 * Register a StageObject. Same-instance re-register is allowed; a different object
+	 * with the same id is refused (BB-211). Use {@link #registerReplace} for intentional overwrite.
+	 *
+	 * @return {@code true} when registered or already present as the same instance
+	 */
+	public boolean register(RuntimeStageObject stageObject) {
+		if (stageObject == null || stageObject.getId() == null || stageObject.getId().isBlank()) {
+			return false;
 		}
+		RuntimeStageObject existing = objects.get(stageObject.getId());
+		if (existing != null && existing != stageObject) {
+			return false;
+		}
+		objects.put(stageObject.getId(), stageObject);
+		bumpContentRevision();
+		return true;
+	}
+
+	/** Explicit identity replace for persistence / intentional overwrite (BB-211). */
+	public void registerReplace(RuntimeStageObject stageObject) {
+		if (stageObject == null || stageObject.getId() == null || stageObject.getId().isBlank()) {
+			return;
+		}
+		objects.put(stageObject.getId(), stageObject);
+		bumpContentRevision();
 	}
 
 	public RuntimeStageObject get(String id) {

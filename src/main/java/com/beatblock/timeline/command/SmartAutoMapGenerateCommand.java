@@ -12,6 +12,10 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One Smart AutoMap generate = one Undo/Redo step via before/after document snapshots.
+ * <p>
+ * BB-212: generation mutates only while capturing the after-snapshot, then restores the
+ * before-state before returning. {@link CommandManager#execute} applies the after-snapshot;
+ * if history refuses the command, the live document never stays mutated.
  */
 public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 
@@ -22,6 +26,7 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 	private final double beforeDurationSeconds;
 	private final double afterDurationSeconds;
 	private final SmartAutoMapEngine.AutoMapResult result;
+	private final boolean documentChanged;
 	private boolean applied;
 
 	private SmartAutoMapGenerateCommand(
@@ -32,6 +37,7 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		double beforeDurationSeconds,
 		double afterDurationSeconds,
 		SmartAutoMapEngine.AutoMapResult result,
+		boolean documentChanged,
 		boolean applied
 	) {
 		this.timeline = timeline;
@@ -45,12 +51,13 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		this.beforeDurationSeconds = beforeDurationSeconds;
 		this.afterDurationSeconds = afterDurationSeconds;
 		this.result = result != null ? result : new SmartAutoMapEngine.AutoMapResult(0, 0, 0, 0, "");
+		this.documentChanged = documentChanged;
 		this.applied = applied;
 	}
 
 	/**
-	 * Capture before, run generate into {@code timeline}, capture after.
-	 * Returned command is already applied — first {@link CommandManager#execute} is a no-op push.
+	 * Capture before, run generate into {@code timeline}, capture after, then restore before.
+	 * Returned command is <em>not</em> applied — {@link #execute()} installs the after snapshot.
 	 */
 	public static SmartAutoMapGenerateCommand runAndCapture(
 		@Nullable AudioFeatureTimeline featureTimeline,
@@ -75,8 +82,21 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 			throw failure;
 		}
 		double afterDurationSeconds = timeline != null ? timeline.getDurationSeconds() : 0.0;
+		boolean changed = !before.sameDocumentContent(after)
+			|| Double.compare(beforeDurationSeconds, afterDurationSeconds) != 0;
+		// Roll live document back so CommandManager refusal cannot leave a half-applied generate.
+		restore(before, timeline, layerManager, beforeDurationSeconds);
 		return new SmartAutoMapGenerateCommand(
-			timeline, layerManager, before, after, beforeDurationSeconds, afterDurationSeconds, result, true);
+			timeline,
+			layerManager,
+			before,
+			after,
+			beforeDurationSeconds,
+			afterDurationSeconds,
+			result,
+			changed,
+			false
+		);
 	}
 
 	public SmartAutoMapEngine.AutoMapResult result() {
@@ -90,7 +110,7 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 
 	@Override
 	public void execute() {
-		if (applied) {
+		if (applied || !documentChanged) {
 			return;
 		}
 		restore(after, afterDurationSeconds);

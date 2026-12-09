@@ -1215,6 +1215,8 @@
   "beatblock.message.layer_hidden": "已隐藏图层（世界方块已清除）",
   "beatblock.message.layer_shown": "已显示图层（世界方块已恢复）",
   "beatblock.message.layer_deleted": "已删除图层：%s",
+  "beatblock.message.layer_delete_pending_restore": "正在恢复世界方块后再删除图层：%s",
+  "beatblock.message.layer_delete_failed": "无法删除图层：%s",
   "beatblock.message.editor_unavailable": "编辑器不可用。",
   "beatblock.message.layer_not_found": "图层不存在。",
   "beatblock.message.layer_name_empty": "图层名称不能为空。",

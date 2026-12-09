@@ -85,7 +85,7 @@ public final class StageObjectPersistence {
 		for (int i = 0; i < arr.size(); i++) {
 			RuntimeStageObject obj = stageObjectFromJson(arr.get(i).getAsJsonObject());
 			if (obj != null) {
-				system.register(obj);
+				system.registerReplace(obj);
 			}
 		}
 	}
@@ -136,7 +136,7 @@ public final class StageObjectPersistence {
 				);
 				continue;
 			}
-			system.register(obj);
+			system.registerReplace(obj);
 		}
 	}
 

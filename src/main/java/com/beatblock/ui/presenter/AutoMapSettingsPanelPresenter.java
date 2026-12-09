@@ -2,7 +2,6 @@ package com.beatblock.ui.presenter;
 
 import com.beatblock.automap.engine.AutoMapSettings;
 import com.beatblock.automap.engine.SmartAutoMapEngine;
-import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.MusicAnalysisAsset;
 import com.beatblock.audio.analysis.MusicAnalysisAssetResolver;
 import com.beatblock.engine.StageObjectSystem;
@@ -61,6 +60,13 @@ public final class AutoMapSettingsPanelPresenter {
 		if (timeline() == null) {
 			return BBTexts.get("beatblock.message.timeline_unavailable");
 		}
+		CommandManager commands = context.get().commandManager();
+		if (commands != null && commands.isHistoryCorrupt()) {
+			String reason = commands.historyCorruptReason();
+			return reason != null && !reason.isBlank()
+				? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+				: BBTexts.get("beatblock.edit.history_corrupt");
+		}
 		return null;
 	}
 
@@ -92,9 +98,22 @@ public final class AutoMapSettingsPanelPresenter {
 		SmartAutoMapEngine.AutoMapResult result;
 		CommandManager commands = ctx.commandManager();
 		if (commands != null) {
+			// Re-check immediately before mutation (BB-212).
+			if (commands.isHistoryCorrupt()) {
+				return new GenerateOutcome(
+					PresenterResult.failure(generateBlockedReason()),
+					null
+				);
+			}
 			SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
 				analysis.featureTimeline(), settings, timeline, layers);
-			commands.execute(command);
+			boolean committed = commands.execute(command);
+			if (!committed) {
+				return new GenerateOutcome(
+					PresenterResult.failure(BBTexts.get("beatblock.edit.history_corrupt")),
+					command.result()
+				);
+			}
 			result = command.result();
 		} else {
 			result = SmartAutoMapEngine.generate(analysis.featureTimeline(), settings, timeline);

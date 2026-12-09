@@ -113,13 +113,16 @@ class SmartAutoMapGenerateCommandTest {
 
 			assertEquals(0, notifications.get(), "runAndCapture defers notify to CommandManager commit");
 			assertEquals(1, command.result().getBuildEvents());
+			// BB-212: live document stays at before-state until CommandManager.execute applies after.
+			assertTrue(timeline.getBuildReverseEvents().isEmpty());
+			assertNull(layer.getBoundClipId());
+
+			assertTrue(commands.execute(command));
+			command.execute();
+			assertEquals(1, notifications.get(), "history push notifies once; repeated execute is a no-op");
 			assertFalse(timeline.getBuildReverseEvents().isEmpty());
 			String generatedClipId = layer.getBoundClipId();
 			assertNotNull(generatedClipId);
-
-			commands.execute(command);
-			command.execute();
-			assertEquals(1, notifications.get(), "history push notifies once; repeated execute is a no-op");
 
 			commands.undo();
 			assertEquals(2, notifications.get());

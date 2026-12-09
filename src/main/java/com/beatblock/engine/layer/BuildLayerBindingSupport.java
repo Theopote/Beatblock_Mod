@@ -143,7 +143,9 @@ public final class BuildLayerBindingSupport {
 	) {
 		if (manager == null || !projectReady || timeline == null) return 0;
 		int adjusted = 0;
-		java.util.Map<String, String> clipOwners = new java.util.LinkedHashMap<>();
+		// BB-208: validate candidates first; only then resolve duplicates among *valid* owners.
+		java.util.List<BuildLayer> validCandidates = new java.util.ArrayList<>();
+		java.util.Map<String, Clip> clipById = new java.util.LinkedHashMap<>();
 
 		for (BuildLayer layer : manager.getAll()) {
 			if (layer == null) continue;
@@ -171,7 +173,7 @@ public final class BuildLayerBindingSupport {
 				manager.unbindFromClip(layer);
 				adjusted++;
 				recordIssue(issuesOut, BindingIssueKind.MISSING_CLIP, layer.getId(), clipId,
-					"BoundClipId does not exist");
+					"boundClipId does not exist");
 				continue;
 			}
 			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
@@ -182,31 +184,15 @@ public final class BuildLayerBindingSupport {
 				continue;
 			}
 
-			String priorOwner = clipOwners.putIfAbsent(clipId, layer.getId());
-			if (priorOwner != null) {
-				manager.unbindFromClip(layer);
-				adjusted++;
-				recordIssue(issuesOut, BindingIssueKind.DUPLICATE_BINDING, layer.getId(), clipId,
-					"Clip already bound to layer " + priorOwner);
-				continue;
-			}
-
 			Clip clip = track.getClip(clipId);
+			clipById.putIfAbsent(clipId, clip);
 			TimelineEvent bindingEvent = findBindingEvent(clip, layer);
 			if (bindingEvent == null) {
+				diagnoseWrongLayerIdClaim(clip, layer, clipId, issuesOut);
 				manager.unbindFromClip(layer);
 				adjusted++;
 				recordIssue(issuesOut, BindingIssueKind.MISSING_BINDING_EVENT, layer.getId(), clipId,
 					"No matching layerBound BUILD event");
-				continue;
-			}
-
-			Object eventLayerId = bindingEvent.getParameter("layerId");
-			if (eventLayerId != null && !layer.getId().equals(String.valueOf(eventLayerId))) {
-				manager.unbindFromClip(layer);
-				adjusted++;
-				recordIssue(issuesOut, BindingIssueKind.WRONG_LAYER_ID, layer.getId(), clipId,
-					"Binding event layerId mismatch");
 				continue;
 			}
 
@@ -217,8 +203,80 @@ public final class BuildLayerBindingSupport {
 				recordIssue(issuesOut, BindingIssueKind.STALE_STAGE_OBJECT, layer.getId(), clipId,
 					"StageObject " + stageObjectId + " missing (layer kept bound)");
 			}
+			validCandidates.add(layer);
+		}
+
+		java.util.Map<String, String> clipOwners = new java.util.LinkedHashMap<>();
+		for (BuildLayer layer : validCandidates) {
+			String clipId = layer.getBoundClipId();
+			if (clipId == null || clipId.isBlank()) {
+				continue;
+			}
+			String priorOwner = clipOwners.putIfAbsent(clipId, layer.getId());
+			if (priorOwner != null) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.DUPLICATE_BINDING, layer.getId(), clipId,
+					"Clip already bound to layer " + priorOwner);
+			}
+		}
+
+		for (java.util.Map.Entry<String, Clip> entry : clipById.entrySet()) {
+			diagnoseOrphanWrongLayerIds(entry.getValue(), entry.getKey(), clipOwners, issuesOut);
 		}
 		return adjusted;
+	}
+
+	/**
+	 * Detect layerBound events whose {@code layerId} does not match the reconciler layer
+	 * (BB-208 WRONG_LAYER_ID — findBindingEvent already requires an id match).
+	 */
+	private static void diagnoseWrongLayerIdClaim(
+		@Nullable Clip clip,
+		BuildLayer layer,
+		String clipId,
+		java.util.@Nullable List<BindingIssue> issuesOut
+	) {
+		if (clip == null || issuesOut == null) return;
+		for (TimelineEvent event : clip.getEvents()) {
+			if (event == null || event.getType() != EventType.ANIMATION) continue;
+			Object bound = event.getParameter("layerBound");
+			if (bound == null || !"true".equalsIgnoreCase(String.valueOf(bound).trim())) {
+				continue;
+			}
+			Object eventLayerId = event.getParameter("layerId");
+			if (eventLayerId == null) continue;
+			String claimed = String.valueOf(eventLayerId);
+			if (!layer.getId().equals(claimed)) {
+				recordIssue(issuesOut, BindingIssueKind.WRONG_LAYER_ID, claimed, clipId,
+					"layerBound event claims layer " + claimed + " while manager owner is " + layer.getId());
+			}
+		}
+	}
+
+	private static void diagnoseOrphanWrongLayerIds(
+		@Nullable Clip clip,
+		String clipId,
+		java.util.Map<String, String> clipOwners,
+		java.util.@Nullable List<BindingIssue> issuesOut
+	) {
+		if (clip == null || issuesOut == null) return;
+		String owner = clipOwners.get(clipId);
+		for (TimelineEvent event : clip.getEvents()) {
+			if (event == null || event.getType() != EventType.ANIMATION) continue;
+			Object bound = event.getParameter("layerBound");
+			if (bound == null || !"true".equalsIgnoreCase(String.valueOf(bound).trim())) {
+				continue;
+			}
+			Object eventLayerId = event.getParameter("layerId");
+			if (eventLayerId == null) continue;
+			String claimed = String.valueOf(eventLayerId);
+			if (owner != null && owner.equals(claimed)) {
+				continue;
+			}
+			recordIssue(issuesOut, BindingIssueKind.WRONG_LAYER_ID, claimed, clipId,
+				"layerBound event layerId does not match clip owner " + owner);
+		}
 	}
 
 	public static @Nullable TimelineEvent findBindingEvent(@Nullable Clip clip, @Nullable BuildLayer layer) {

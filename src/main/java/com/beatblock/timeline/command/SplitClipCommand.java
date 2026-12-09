@@ -181,9 +181,13 @@ public final class SplitClipCommand implements AppliedCommand {
 		}
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
-			if (layer != null) {
-				// BB-201: transfer through Manager so content revision stays consistent.
-				layerManager.transferBoundClip(layer, rightId, timeline);
+			BuildLayerManager.BindOutcome outcome = layer != null
+				? layerManager.transferBoundClip(layer, rightId, timeline)
+				: BuildLayerManager.BindOutcome.REJECTED_NULL;
+			if (outcome != BuildLayerManager.BindOutcome.OK) {
+				// BB-206: binding transfer refused — roll back the split instead of reporting success.
+				rollbackPartialSplit(track, left, right, toMove, leftStart);
+				return;
 			}
 		}
 		timeline.markAnimationEventsDirty(trackId);
@@ -196,6 +200,46 @@ public final class SplitClipCommand implements AppliedCommand {
 		applied = true;
 	}
 
+	/**
+	 * Reverse an in-flight split before {@code applied} is set (BB-206).
+	 * Leaves the left clip and layer binding in their pre-split state.
+	 */
+	private void rollbackPartialSplit(
+		Track track,
+		Clip left,
+		Clip right,
+		List<TimelineEvent> moved,
+		double leftStart
+	) {
+		if (cameraPathSplit) {
+			if (leftBoundaryEventId != null) {
+				left.removeEvent(leftBoundaryEventId);
+			}
+			if (rightBoundaryEventId != null) {
+				right.removeEvent(rightBoundaryEventId);
+			}
+			if (rightSegmentEventId != null) {
+				right.removeEvent(rightSegmentEventId);
+			}
+		}
+		for (TimelineEvent event : moved) {
+			if (event == null) continue;
+			right.removeEvent(event.getId());
+			if (left.getEvent(event.getId()) == null) {
+				left.addEvent(copyEvent(event));
+			}
+		}
+		track.removeClip(right.getId());
+		clearRightCameraPathVisibility();
+		if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
+				timeline, rightClipId);
+		}
+		left.setStartTimeSeconds(leftStart);
+		left.setEndTimeSeconds(originalEndSeconds);
+		timeline.markAnimationEventsDirty(trackId);
+	}
+
 	@Override
 	public void undo() {
 		if (!applied || timeline == null) return;
@@ -205,17 +249,12 @@ public final class SplitClipCommand implements AppliedCommand {
 		Clip right = rightClipId != null ? track.getClip(rightClipId) : null;
 		if (left == null) return;
 
-		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
-			BuildLayer layer = layerManager.get(reboundLayerId);
-			if (layer != null) {
-				layerManager.transferBoundClip(layer, clipId, timeline);
-			}
-		}
-
 		if (cameraPathSplit && leftBoundaryEventId != null) {
 			left.removeEvent(leftBoundaryEventId);
 		}
 
+		// Restore events onto the left clip before rebinding — transferBoundClip requires
+		// the binding event to already exist on the target (BB-206 / BB-207).
 		if (right != null) {
 			for (TimelineEvent event : new ArrayList<>(right.getEvents())) {
 				if (cameraPathSplit && (
@@ -235,6 +274,14 @@ public final class SplitClipCommand implements AppliedCommand {
 				timeline, rightClipId);
 		}
 		left.setEndTimeSeconds(originalEndSeconds);
+
+		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
+			BuildLayer layer = layerManager.get(reboundLayerId);
+			if (layer != null) {
+				layerManager.transferBoundClip(layer, clipId, timeline);
+			}
+		}
+
 		timeline.markAnimationEventsDirty(trackId);
 		if (selectionState != null && rightClipId != null) {
 			selectionState.deselectClip(rightClipId);

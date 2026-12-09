@@ -25,6 +25,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 
 /**
  * 管理所有 {@link BuildLayer} 及其世界写入（隐藏/显示/释放）。
@@ -44,10 +46,17 @@ public final class BuildLayerManager {
 	private final BuildLayerWorldSyncService worldSyncService = new BuildLayerWorldSyncService();
 	private final java.util.concurrent.atomic.AtomicLong contentRevision =
 		new java.util.concurrent.atomic.AtomicLong();
+	/**
+	 * FREE_HIDDEN layers waiting for restore confirmation before delete (BB-204).
+	 * Value: keepStageObject flag for {@link #finishRemoveLayer}.
+	 */
+	private final Map<String, Boolean> pendingDeleteKeepStageObject = new ConcurrentHashMap<>();
+	private final Map<String, List<Consumer<Boolean>>> deleteSettledListeners = new ConcurrentHashMap<>();
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
 		worldSyncService.setContentChangedListener(this::bumpContentRevision);
+		worldSyncService.setLayerRestoreSettledListener(this::onLayerRestoreSettled);
 	}
 
 	/** Monotone revision for compile dependency freshness (not a content hash). */
@@ -284,18 +293,7 @@ public final class BuildLayerManager {
 
 	/** 撤销「附加 BuildLayer」时使用：保留 StageObject，仅移除图层包装。 */
 	public boolean removeLayerKeepStageObject(BuildLayer layer, @Nullable World world) {
-		if (layer == null) {
-			return false;
-		}
-		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN && world != null) {
-			showLayer(layer, world);
-		}
-		String id = layer.getId();
-		layers.remove(id);
-		removeFromSelection(id);
-		releaseBlocks(layer);
-		bumpContentRevision();
-		return true;
+		return removeLayerInternal(layer, world, true);
 	}
 
 	public BuildLayer createFromSelection(String name, List<BlockPos> blocks) {
@@ -416,31 +414,135 @@ public final class BuildLayerManager {
 		bumpContentRevision();
 	}
 
-	public boolean deleteLayer(BuildLayer layer, World world) {
+	public boolean deleteLayer(BuildLayer layer, @Nullable World world) {
+		return removeLayerInternal(layer, world, false);
+	}
+
+	/** True while a FREE_HIDDEN delete is waiting for restore confirmation (BB-204). */
+	public boolean isDeletePending(@Nullable String layerId) {
+		return layerId != null && pendingDeleteKeepStageObject.containsKey(layerId);
+	}
+
+	/**
+	 * Register a one-shot listener for a pending delete-after-restore settle (BB-204).
+	 * {@code success} is true only when restore confirmed and the layer was removed.
+	 */
+	public void onDeleteSettled(@Nullable String layerId, @Nullable Consumer<Boolean> listener) {
+		if (layerId == null || layerId.isBlank() || listener == null) {
+			return;
+		}
+		deleteSettledListeners
+			.computeIfAbsent(layerId, ignored -> new ArrayList<>())
+			.add(listener);
+	}
+
+	/**
+	 * Test hook: queue delete-after-restore without Minecraft world writes (BB-204).
+	 * Pair with {@link #installOpenLayerRestoreTaskForTests} + {@link #forceSettleLayerRestoreForTests}.
+	 */
+	public boolean queueHiddenLayerDeleteForTests(@Nullable BuildLayer layer, boolean keepStageObject) {
 		if (layer == null || !layer.canDelete()) {
 			return false;
 		}
-		if (layer.getState() == LayerVisibilityState.FREE_HIDDEN && world != null) {
-			showLayer(layer, world);
+		if (layer.getState() != LayerVisibilityState.FREE_HIDDEN) {
+			return false;
+		}
+		pendingDeleteKeepStageObject.put(layer.getId(), keepStageObject);
+		return true;
+	}
+
+	public boolean forceSettleLayerRestoreForTests(@Nullable BuildLayer layer, boolean success) {
+		return worldSyncService.forceSettleLayerRestoreForTests(layer, success);
+	}
+
+	/**
+	 * BB-204: FREE_HIDDEN must wait for restore confirmation before remove/release.
+	 * {@code showLayer} returning false is never treated as delete success.
+	 */
+	private boolean removeLayerInternal(
+		@Nullable BuildLayer layer,
+		@Nullable World world,
+		boolean keepStageObject
+	) {
+		if (layer == null || !layer.canDelete()) {
+			return false;
+		}
+		if (layer.getState() != LayerVisibilityState.FREE_HIDDEN) {
+			return finishRemoveLayer(layer, keepStageObject);
+		}
+		if (world == null
+			|| !com.beatblock.client.AuthoritativeConstructionGate.allowsAuthoritativeWrites(world)) {
+			if (world != null) {
+				com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
+			}
+			return false;
 		}
 		String id = layer.getId();
+		if (pendingDeleteKeepStageObject.containsKey(id)) {
+			return false;
+		}
+		pendingDeleteKeepStageObject.put(id, keepStageObject);
+		boolean alreadyVisible = showLayer(layer, world);
+		if (alreadyVisible || layer.getState() == LayerVisibilityState.FREE_VISIBLE) {
+			pendingDeleteKeepStageObject.remove(id);
+			return finishRemoveLayer(layer, keepStageObject);
+		}
+		if (!worldSyncService.hasOpenLayerRestoreTaskForTests(id)) {
+			pendingDeleteKeepStageObject.remove(id);
+			return false;
+		}
+		return false;
+	}
+
+	private boolean finishRemoveLayer(BuildLayer layer, boolean keepStageObject) {
+		String id = layer.getId();
+		pendingDeleteKeepStageObject.remove(id);
 		layers.remove(id);
 		removeFromSelection(id);
 		releaseBlocks(layer);
-		stageObjectSystem.remove(layer.getStageObjectId());
+		if (!keepStageObject) {
+			stageObjectSystem.remove(layer.getStageObjectId());
+		}
 		bumpContentRevision();
 		return true;
 	}
 
-	/** Outcome of a bind / transfer attempt (BB-200). */
+	private void onLayerRestoreSettled(String layerId, boolean success) {
+		Boolean keepStage = pendingDeleteKeepStageObject.remove(layerId);
+		boolean deleted = false;
+		if (keepStage != null) {
+			if (success) {
+				BuildLayer layer = layers.get(layerId);
+				if (layer != null) {
+					finishRemoveLayer(layer, keepStage);
+					deleted = true;
+				}
+			}
+			// Restore failure: retain layer, StageObject, block ownership, and journal.
+		}
+		List<Consumer<Boolean>> listeners = deleteSettledListeners.remove(layerId);
+		if (listeners != null) {
+			boolean outcome = deleted;
+			for (Consumer<Boolean> listener : listeners) {
+				if (listener != null) {
+					listener.accept(outcome);
+				}
+			}
+		}
+	}
+
+	/** Outcome of a bind / transfer / restore attempt (BB-200 / BB-207). */
 	public enum BindOutcome {
 		OK,
 		REJECTED_NULL,
+		REJECTED_UNREGISTERED,
 		REJECTED_LAYER_STATE,
 		REJECTED_CLIP_ID,
 		REJECTED_CLIP_MISSING,
 		REJECTED_TRACK,
-		REJECTED_DUPLICATE
+		REJECTED_DUPLICATE,
+		REJECTED_STAGE_OBJECT,
+		REJECTED_BINDING_EVENT
 	}
 
 	/**
@@ -452,35 +554,22 @@ public final class BuildLayerManager {
 	}
 
 	/**
-	 * Authoritative bind entry (BB-186 / BB-200): rejects blank ids, incompatible tracks,
-	 * missing clips (when {@code timeline} is provided), and duplicate clip bindings.
+	 * Authoritative bind entry (BB-186 / BB-200 / BB-207): rejects unregistered layers,
+	 * missing StageObject, blank ids, incompatible tracks, missing clips, missing binding
+	 * events (when {@code timeline} is provided), and duplicate clip bindings.
 	 */
 	public BindOutcome bindToClip(
 		BuildLayer layer,
 		String clipId,
 		@Nullable Timeline timeline
 	) {
-		if (layer == null) {
-			return BindOutcome.REJECTED_NULL;
+		BindOutcome gate = validateBindingInvariants(
+			layer, clipId, timeline, /*requireBindingEvent*/ timeline != null);
+		if (gate != BindOutcome.OK) {
+			return gate;
 		}
 		if (!layer.canBindToTrack()) {
 			return BindOutcome.REJECTED_LAYER_STATE;
-		}
-		if (clipId == null || clipId.isBlank()) {
-			return BindOutcome.REJECTED_CLIP_ID;
-		}
-		BuildLayer existing = getByClipId(clipId);
-		if (existing != null && existing != layer) {
-			return BindOutcome.REJECTED_DUPLICATE;
-		}
-		if (timeline != null) {
-			Track track = findTrackContainingClip(timeline, clipId);
-			if (track == null) {
-				return BindOutcome.REJECTED_CLIP_MISSING;
-			}
-			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
-				return BindOutcome.REJECTED_TRACK;
-			}
 		}
 		layer.setBoundClipId(clipId);
 		layer.setState(LayerVisibilityState.BOUND_TO_TRACK);
@@ -503,21 +592,10 @@ public final class BuildLayerManager {
 		if (layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
 			return BindOutcome.REJECTED_LAYER_STATE;
 		}
-		if (newClipId == null || newClipId.isBlank()) {
-			return BindOutcome.REJECTED_CLIP_ID;
-		}
-		BuildLayer existing = getByClipId(newClipId);
-		if (existing != null && existing != layer) {
-			return BindOutcome.REJECTED_DUPLICATE;
-		}
-		if (timeline != null) {
-			Track track = findTrackContainingClip(timeline, newClipId);
-			if (track == null) {
-				return BindOutcome.REJECTED_CLIP_MISSING;
-			}
-			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
-				return BindOutcome.REJECTED_TRACK;
-			}
+		BindOutcome gate = validateBindingInvariants(
+			layer, newClipId, timeline, /*requireBindingEvent*/ timeline != null);
+		if (gate != BindOutcome.OK) {
+			return gate;
 		}
 		layer.setBoundClipId(newClipId);
 		bumpContentRevision();
@@ -535,13 +613,93 @@ public final class BuildLayerManager {
 		bumpContentRevision();
 	}
 
+	/**
+	 * Persistence / undo restore without timeline (best-effort). Prefer
+	 * {@link #restoreBinding(BuildLayer, String, LayerVisibilityState, Timeline)}.
+	 */
 	public void restoreBinding(BuildLayer layer, String clipId, LayerVisibilityState state) {
+		restoreBinding(layer, clipId, state, null);
+	}
+
+	/**
+	 * Shared restore path for undo, load, and AutoMap snapshots (BB-207).
+	 * Bound restores share the same core invariants as bind/transfer.
+	 */
+	public BindOutcome restoreBinding(
+		BuildLayer layer,
+		String clipId,
+		LayerVisibilityState state,
+		@Nullable Timeline timeline
+	) {
 		if (layer == null) {
-			return;
+			return BindOutcome.REJECTED_NULL;
+		}
+		BuildLayer registered = get(layer.getId());
+		if (registered == null || registered != layer) {
+			return BindOutcome.REJECTED_UNREGISTERED;
+		}
+		LayerVisibilityState targetState = state != null ? state : LayerVisibilityState.FREE_HIDDEN;
+		if (targetState == LayerVisibilityState.BOUND_TO_TRACK
+			&& clipId != null && !clipId.isBlank()) {
+			BindOutcome gate = validateBindingInvariants(
+				layer, clipId, timeline, /*requireBindingEvent*/ timeline != null);
+			if (gate != BindOutcome.OK) {
+				return gate;
+			}
+		} else if (clipId != null && !clipId.isBlank()) {
+			BuildLayer existing = getByClipId(clipId);
+			if (existing != null && existing != layer) {
+				return BindOutcome.REJECTED_DUPLICATE;
+			}
 		}
 		layer.setBoundClipId(clipId);
-		layer.setState(state != null ? state : LayerVisibilityState.FREE_HIDDEN);
+		layer.setState(targetState);
 		bumpContentRevision();
+		return BindOutcome.OK;
+	}
+
+	/** Core invariants shared by bind, transfer, and bound restore (BB-207). */
+	private BindOutcome validateBindingInvariants(
+		BuildLayer layer,
+		String clipId,
+		@Nullable Timeline timeline,
+		boolean requireBindingEvent
+	) {
+		if (layer == null) {
+			return BindOutcome.REJECTED_NULL;
+		}
+		BuildLayer registered = get(layer.getId());
+		if (registered == null || registered != layer) {
+			return BindOutcome.REJECTED_UNREGISTERED;
+		}
+		if (clipId == null || clipId.isBlank()) {
+			return BindOutcome.REJECTED_CLIP_ID;
+		}
+		String stageObjectId = layer.getStageObjectId();
+		if (stageObjectId != null && !stageObjectId.isBlank()
+			&& stageObjectSystem.get(stageObjectId) == null) {
+			return BindOutcome.REJECTED_STAGE_OBJECT;
+		}
+		BuildLayer existing = getByClipId(clipId);
+		if (existing != null && existing != layer) {
+			return BindOutcome.REJECTED_DUPLICATE;
+		}
+		if (timeline != null) {
+			Track track = findTrackContainingClip(timeline, clipId);
+			if (track == null) {
+				return BindOutcome.REJECTED_CLIP_MISSING;
+			}
+			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+				return BindOutcome.REJECTED_TRACK;
+			}
+			if (requireBindingEvent) {
+				Clip clip = track.getClip(clipId);
+				if (BuildLayerBindingSupport.findBindingEvent(clip, layer) == null) {
+					return BindOutcome.REJECTED_BINDING_EVENT;
+				}
+			}
+		}
+		return BindOutcome.OK;
 	}
 
 	private static @Nullable Track findTrackContainingClip(Timeline timeline, String clipId) {
@@ -560,6 +718,8 @@ public final class BuildLayerManager {
 
 	public void clear() {
 		worldSyncService.clearConfirmation();
+		pendingDeleteKeepStageObject.clear();
+		deleteSettledListeners.clear();
 		layers.clear();
 		groupCoordinator.clear();
 		blockOwnerByPos.clear();

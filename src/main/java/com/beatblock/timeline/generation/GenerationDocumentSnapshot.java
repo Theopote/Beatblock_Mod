@@ -5,19 +5,22 @@ import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.ImmutableParameterMaps;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.TrackType;
+import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -37,8 +40,25 @@ public final class GenerationDocumentSnapshot {
 		String clipId,
 		double startTimeSeconds,
 		double endTimeSeconds,
-		List<TimelineEvent> events
-	) {}
+		List<TimelineEvent> events,
+		Map<String, Object> metadataByPrefix
+	) {
+		private ClipSnapshot {
+			events = events != null ? List.copyOf(events) : List.of();
+			metadataByPrefix = ImmutableParameterMaps.freeze(metadataByPrefix);
+		}
+	}
+
+	private record TrackSnapshot(
+		String trackId,
+		String name,
+		TrackType type,
+		List<ClipSnapshot> clips
+	) {
+		private TrackSnapshot {
+			clips = clips != null ? List.copyOf(clips) : List.of();
+		}
+	}
 
 	private record LayerBindSnapshot(
 		String layerId,
@@ -46,18 +66,18 @@ public final class GenerationDocumentSnapshot {
 		LayerVisibilityState state
 	) {}
 
-	private final Map<String, List<ClipSnapshot>> clipsByTrack;
+	private final Map<String, TrackSnapshot> tracksById;
 	private final @Nullable Object choreographyPlan;
 	private final @Nullable Object autoMapConfig;
 	private final List<LayerBindSnapshot> layerBinds;
 
 	private GenerationDocumentSnapshot(
-		Map<String, List<ClipSnapshot>> clipsByTrack,
+		Map<String, TrackSnapshot> tracksById,
 		@Nullable Object choreographyPlan,
 		@Nullable Object autoMapConfig,
 		List<LayerBindSnapshot> layerBinds
 	) {
-		this.clipsByTrack = clipsByTrack;
+		this.tracksById = Map.copyOf(tracksById != null ? tracksById : Map.of());
 		this.choreographyPlan = choreographyPlan;
 		this.autoMapConfig = autoMapConfig;
 		this.layerBinds = List.copyOf(layerBinds != null ? layerBinds : List.of());
@@ -67,12 +87,16 @@ public final class GenerationDocumentSnapshot {
 		@Nullable Timeline timeline,
 		@Nullable BuildLayerManager layerManager
 	) {
-		Map<String, List<ClipSnapshot>> clipsByTrack = new LinkedHashMap<>();
+		Map<String, TrackSnapshot> tracksById = new LinkedHashMap<>();
 		if (timeline == null) {
-			return new GenerationDocumentSnapshot(clipsByTrack, null, null, List.of());
+			return new GenerationDocumentSnapshot(tracksById, null, null, List.of());
 		}
 		for (String trackId : trackedTrackIds(timeline)) {
-			clipsByTrack.put(trackId, captureTrack(timeline.getTrack(trackId)));
+			Track track = timeline.getTrack(trackId);
+			if (track == null) {
+				continue;
+			}
+			tracksById.put(trackId, captureTrack(timeline, track));
 		}
 		List<LayerBindSnapshot> binds = new ArrayList<>();
 		if (layerManager != null) {
@@ -86,7 +110,7 @@ public final class GenerationDocumentSnapshot {
 			}
 		}
 		return new GenerationDocumentSnapshot(
-			clipsByTrack,
+			tracksById,
 			timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN),
 			timeline.getMetadata(ChoreographyPlanStore.KEY_CONFIG),
 			binds
@@ -97,25 +121,60 @@ public final class GenerationDocumentSnapshot {
 		if (timeline == null) {
 			return;
 		}
-		Set<String> trackIds = new LinkedHashSet<>(trackedTrackIds(timeline));
-		trackIds.addAll(clipsByTrack.keySet());
-		for (String trackId : trackIds) {
-			Track track = timeline.getTrack(trackId);
+
+		Set<String> desiredIds = new LinkedHashSet<>(tracksById.keySet());
+		for (String coreId : CORE_TRACK_IDS) {
+			desiredIds.add(coreId);
+		}
+
+		// Remove BUILD tracks that generation introduced and that are absent from this snapshot.
+		for (Track existing : new ArrayList<>(timeline.getTracks())) {
+			if (existing == null || existing.getId() == null) {
+				continue;
+			}
+			String trackId = existing.getId();
+			if (!BuildLayerTrackSupport.isBuildLayerTrack(existing)) {
+				continue;
+			}
+			if (!desiredIds.contains(trackId) && !tracksById.containsKey(trackId)) {
+				timeline.removeTrack(trackId);
+			}
+		}
+
+		for (String trackId : desiredIds) {
+			TrackSnapshot snapshot = tracksById.get(trackId);
+			Track track = ensureTrack(timeline, trackId, snapshot);
 			if (track == null) {
 				continue;
 			}
+			if (snapshot != null) {
+				if (snapshot.name() != null && !snapshot.name().isBlank()) {
+					track.setName(snapshot.name());
+				}
+				if (snapshot.type() != null) {
+					track.setType(snapshot.type());
+				}
+			}
 			for (Clip existing : new ArrayList<>(track.getClips())) {
+				Map<String, Object> existingMeta =
+					TimelineInteractionClipboard.captureClipMetadataByPrefix(timeline, existing.getId());
+				TimelineInteractionClipboard.clearClipMetadataByPrefix(
+					timeline, existing.getId(), existingMeta);
 				track.removeClip(existing.getId());
 			}
-			for (ClipSnapshot snapshot : clipsByTrack.getOrDefault(trackId, List.of())) {
-				Clip clip = new Clip(snapshot.clipId(), snapshot.startTimeSeconds(), snapshot.endTimeSeconds());
-				for (TimelineEvent event : snapshot.events()) {
+			List<ClipSnapshot> clips = snapshot != null ? snapshot.clips() : List.of();
+			for (ClipSnapshot clipSnap : clips) {
+				Clip clip = new Clip(clipSnap.clipId(), clipSnap.startTimeSeconds(), clipSnap.endTimeSeconds());
+				for (TimelineEvent event : clipSnap.events()) {
 					clip.addEvent(copyEvent(event));
 				}
 				track.addClip(clip);
+				TimelineInteractionClipboard.applyClipMetadataByPrefix(
+					timeline, clipSnap.clipId(), clipSnap.metadataByPrefix());
 			}
 			timeline.markAnimationEventsDirty(trackId);
 		}
+
 		timeline.setMetadata(ChoreographyPlanStore.KEY_PLAN, choreographyPlan);
 		timeline.setMetadata(ChoreographyPlanStore.KEY_CONFIG, autoMapConfig);
 
@@ -131,6 +190,116 @@ public final class GenerationDocumentSnapshot {
 		}
 	}
 
+	/** Structural equality used to skip no-op generate history entries (BB-212). */
+	public boolean sameDocumentContent(@Nullable GenerationDocumentSnapshot other) {
+		if (other == null) {
+			return false;
+		}
+		if (!Objects.equals(layerBinds, other.layerBinds)) {
+			return false;
+		}
+		if (!Objects.equals(choreographyPlan, other.choreographyPlan)
+			|| !Objects.equals(autoMapConfig, other.autoMapConfig)) {
+			return false;
+		}
+		if (!tracksById.keySet().equals(other.tracksById.keySet())) {
+			return false;
+		}
+		for (Map.Entry<String, TrackSnapshot> entry : tracksById.entrySet()) {
+			TrackSnapshot left = entry.getValue();
+			TrackSnapshot right = other.tracksById.get(entry.getKey());
+			if (!trackContentEqual(left, right)) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean trackContentEqual(@Nullable TrackSnapshot left, @Nullable TrackSnapshot right) {
+		if (left == null || right == null) {
+			return left == right;
+		}
+		if (!Objects.equals(left.trackId(), right.trackId())
+			|| !Objects.equals(left.name(), right.name())
+			|| left.type() != right.type()
+			|| left.clips().size() != right.clips().size()) {
+			return false;
+		}
+		for (int i = 0; i < left.clips().size(); i++) {
+			if (!clipContentEqual(left.clips().get(i), right.clips().get(i))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean clipContentEqual(ClipSnapshot left, ClipSnapshot right) {
+		if (!Objects.equals(left.clipId(), right.clipId())
+			|| Double.compare(left.startTimeSeconds(), right.startTimeSeconds()) != 0
+			|| Double.compare(left.endTimeSeconds(), right.endTimeSeconds()) != 0
+			|| !Objects.equals(left.metadataByPrefix(), right.metadataByPrefix())
+			|| left.events().size() != right.events().size()) {
+			return false;
+		}
+		for (int i = 0; i < left.events().size(); i++) {
+			if (!eventContentEqual(left.events().get(i), right.events().get(i))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static boolean eventContentEqual(TimelineEvent left, TimelineEvent right) {
+		return Objects.equals(left.getId(), right.getId())
+			&& Double.compare(left.getTimeSeconds(), right.getTimeSeconds()) == 0
+			&& left.getType() == right.getType()
+			&& Objects.equals(left.getParameters(), right.getParameters());
+	}
+
+	private static @Nullable Track ensureTrack(
+		Timeline timeline,
+		String trackId,
+		@Nullable TrackSnapshot snapshot
+	) {
+		Track existing = timeline.getTrack(trackId);
+		if (existing != null) {
+			return existing;
+		}
+		TrackType type = snapshot != null && snapshot.type() != null
+			? snapshot.type()
+			: inferTrackType(trackId);
+		if (type == null) {
+			return null;
+		}
+		String name = snapshot != null && snapshot.name() != null && !snapshot.name().isBlank()
+			? snapshot.name()
+			: trackId;
+		Track created = new Track(trackId, name, type);
+		timeline.addTrack(created);
+		return created;
+	}
+
+	private static @Nullable TrackType inferTrackType(String trackId) {
+		if (BuildLayerTrackSupport.isBuildLayerTrackId(trackId)) {
+			return TrackType.BUILD_LAYER;
+		}
+		if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+			return TrackType.CAMERA;
+		}
+		if (Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+			return TrackType.AUDIO;
+		}
+		if (Timeline.TRACK_ID_GLOBAL.equals(trackId)) {
+			return TrackType.PARTICLE;
+		}
+		if (Timeline.TRACK_ID_ANIMATION_AUTO.equals(trackId)
+			|| Timeline.TRACK_ID_ANIMATION_BLOCK.equals(trackId)
+			|| Timeline.isBlockAnimationFeatureTrackId(trackId)) {
+			return TrackType.ANIMATION;
+		}
+		return null;
+	}
+
 	private static List<String> trackedTrackIds(Timeline timeline) {
 		List<String> ids = new ArrayList<>(List.of(CORE_TRACK_IDS));
 		for (Track track : BuildLayerTrackSupport.listTracks(timeline)) {
@@ -141,11 +310,8 @@ public final class GenerationDocumentSnapshot {
 		return ids;
 	}
 
-	private static List<ClipSnapshot> captureTrack(@Nullable Track track) {
+	private static TrackSnapshot captureTrack(Timeline timeline, Track track) {
 		List<ClipSnapshot> clips = new ArrayList<>();
-		if (track == null) {
-			return clips;
-		}
 		for (Clip clip : track.getClips()) {
 			List<TimelineEvent> events = new ArrayList<>();
 			for (TimelineEvent event : clip.getEvents()) {
@@ -155,10 +321,11 @@ public final class GenerationDocumentSnapshot {
 				clip.getId(),
 				clip.getStartTimeSeconds(),
 				clip.getEndTimeSeconds(),
-				events
+				events,
+				TimelineInteractionClipboard.captureClipMetadataByPrefix(timeline, clip.getId())
 			));
 		}
-		return clips;
+		return new TrackSnapshot(track.getId(), track.getName(), track.getType(), clips);
 	}
 
 	private static TimelineEvent copyEvent(TimelineEvent source) {
@@ -166,7 +333,7 @@ public final class GenerationDocumentSnapshot {
 			source.getId(),
 			source.getTimeSeconds(),
 			source.getType(),
-			new HashMap<>(source.getParameters())
+			ImmutableParameterMaps.freeze(source.getParameters())
 		);
 	}
 }

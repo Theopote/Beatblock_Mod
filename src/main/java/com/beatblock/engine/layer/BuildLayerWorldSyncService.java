@@ -55,9 +55,28 @@ final class BuildLayerWorldSyncService {
 	private @Nullable WorldArchiveId boundArchiveId;
 	/** Notifies BuildLayerManager when capture/NBT/visibility changes affect compile. */
 	private Runnable contentChanged = () -> {};
+	/**
+	 * Fired when a layer restore task settles successfully or fails (BB-204).
+	 * Arguments: layerId, success.
+	 */
+	private java.util.function.BiConsumer<String, Boolean> layerRestoreSettledListener =
+		(layerId, success) -> {};
 
 	void setContentChangedListener(@Nullable Runnable listener) {
 		this.contentChanged = listener != null ? listener : () -> {};
+	}
+
+	void setLayerRestoreSettledListener(
+		java.util.function.@Nullable BiConsumer<String, Boolean> listener
+	) {
+		this.layerRestoreSettledListener = listener != null ? listener : (layerId, success) -> {};
+	}
+
+	private void notifyLayerRestoreSettled(String layerId, boolean success) {
+		if (layerId == null || layerId.isBlank()) {
+			return;
+		}
+		layerRestoreSettledListener.accept(layerId, success);
 	}
 
 		private void notifyLayerContentChanged() {
@@ -303,10 +322,12 @@ final class BuildLayerWorldSyncService {
 		}
 		if (boundWorldSessionId.get() != task.worldSessionId()) {
 			layerRestoreTasks.remove(task.layerId(), current);
+			notifyLayerRestoreSettled(task.layerId(), false);
 			return;
 		}
 		if (error != null) {
 			layerRestoreTasks.remove(task.layerId(), current);
+			notifyLayerRestoreSettled(task.layerId(), false);
 			return;
 		}
 		if (!isLayerRestoreFullySettled(task)) {
@@ -316,6 +337,7 @@ final class BuildLayerWorldSyncService {
 		layer.setState(LayerVisibilityState.FREE_VISIBLE);
 		layerRestoreTasks.remove(task.layerId(), current);
 		current.completed().set(true);
+		notifyLayerRestoreSettled(layer.getId(), true);
 	}
 
 	/**
@@ -448,6 +470,25 @@ final class BuildLayerWorldSyncService {
 		layer.setState(LayerVisibilityState.FREE_VISIBLE);
 		layerRestoreTasks.remove(layer.getId(), task);
 		task.completed().set(true);
+		notifyLayerRestoreSettled(layer.getId(), true);
+		return true;
+	}
+
+	/**
+	 * Test hook: force restore settle without Minecraft writes (BB-204).
+	 * Removes the open task (later async callbacks become stale) and notifies listeners.
+	 */
+	boolean forceSettleLayerRestoreForTests(@Nullable BuildLayer layer, boolean success) {
+		if (layer == null) {
+			return false;
+		}
+		String layerId = layer.getId();
+		LayerRestoreTask task = layerRestoreTasks.remove(layerId);
+		if (task != null && success) {
+			layer.setState(LayerVisibilityState.FREE_VISIBLE);
+			task.completed().set(true);
+		}
+		notifyLayerRestoreSettled(layerId, success);
 		return true;
 	}
 

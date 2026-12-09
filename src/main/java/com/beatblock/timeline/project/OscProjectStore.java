@@ -217,17 +217,27 @@ public final class OscProjectStore {
 				// ProjectSessionController rebuilds bindings after the owning project root is known.
 				TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, null);
 				ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
-			if (layerManager != null) {
-				BuildLayerBindingSupport.reconcileBindings(layerManager, timeline);
+				java.util.ArrayList<BuildLayerBindingSupport.BindingIssue> bindingIssues =
+					new java.util.ArrayList<>();
+				if (layerManager != null) {
+					BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, true, bindingIssues);
+				}
+				ProjectTargetIntegrityValidator.Report targetIntegrity =
+					ProjectTargetIntegrityValidator.validate(timeline, stageObjectSystem, bindingIssues);
+				return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
+			} else if (layerManager != null) {
+				java.util.ArrayList<BuildLayerBindingSupport.BindingIssue> bindingIssues =
+					new java.util.ArrayList<>();
+				BuildLayerBindingSupport.reconcileBindings(layerManager, null, true, bindingIssues);
+				ProjectTargetIntegrityValidator.Report targetIntegrity =
+					ProjectTargetIntegrityValidator.validate(null, stageObjectSystem, bindingIssues);
+				return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
 			}
-		} else if (layerManager != null) {
-			BuildLayerBindingSupport.reconcileBindings(layerManager, null);
-		}
 
-		ProjectTargetIntegrityValidator.Report targetIntegrity = ProjectTargetIntegrityValidator.validate(
-			timeline, stageObjectSystem);
+			ProjectTargetIntegrityValidator.Report targetIntegrity = ProjectTargetIntegrityValidator.validate(
+				timeline, stageObjectSystem);
 
-		return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
+			return new LoadedProject(projectId, projectPath, timelineName, audioPath, markers, targetIntegrity);
 	}
 
 	/**

@@ -437,8 +437,19 @@ public final class BuildLayersPresenter {
 		}
 
 		String layerName = layer.getName();
-		commands.execute(new DeleteLayerCommand(manager, layer.getId(), timeline.get(), clearReferences));
-		return new DeleteOutcome(PresenterResult.success(BBTexts.get("beatblock.message.layer_deleted", layerName)));
+		DeleteLayerCommand delete = new DeleteLayerCommand(
+			manager, layer.getId(), timeline.get(), clearReferences, commands);
+		boolean committed = commands.execute(delete);
+		if (committed) {
+			return new DeleteOutcome(PresenterResult.success(
+				BBTexts.get("beatblock.message.layer_deleted", layerName)));
+		}
+		if (manager.isDeletePending(layer.getId())) {
+			return new DeleteOutcome(PresenterResult.success(
+				BBTexts.get("beatblock.message.layer_delete_pending_restore", layerName)));
+		}
+		return new DeleteOutcome(PresenterResult.failure(
+			BBTexts.get("beatblock.message.layer_delete_failed", layerName)));
 	}
 
 	public LayerActionOutcome groupSelectedLayers(String rawName) {

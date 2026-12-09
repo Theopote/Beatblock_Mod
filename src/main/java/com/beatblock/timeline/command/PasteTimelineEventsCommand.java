@@ -61,12 +61,20 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			applied = true;
 			return;
 		}
-		featuresBeforePaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
+		// BB-215: capture FeatureTrack history only when paste may remount audio-derived features.
+		Map<String, SavedFeatureTrack> pendingFeatureBefore = Map.of();
+		if (requestMayAffectAudio(request)) {
+			pendingFeatureBefore = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
+		}
 		snapshot = TimelineInteractionClipboard.pasteUndoable(request);
 		applied = !snapshot.isEmpty();
-		if (applied) {
+		if (applied && affectsAudioMapping(snapshot)) {
+			featuresBeforePaste = pendingFeatureBefore;
 			reprojectAudioFeatures(snapshot);
 			featuresAfterPaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
+		} else if (applied) {
+			featuresBeforePaste = Map.of();
+			featuresAfterPaste = Map.of();
 		} else {
 			featuresBeforePaste = Map.of();
 			featuresAfterPaste = Map.of();
@@ -85,11 +93,50 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 
 	private void restoreFeatureSnapshot(Map<String, SavedFeatureTrack> saved) {
 		Timeline timeline = request.timeline();
-		if (timeline == null) {
+		if (timeline == null || saved == null || saved.isEmpty()) {
 			return;
 		}
 		timeline.clearFeatureTracks();
-		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved != null ? saved : Map.of());
+		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved);
+	}
+
+	/** BB-215: Camera / animation pastes must not capture or restore full FeatureTrack history. */
+	private static boolean affectsAudioMapping(PasteResult result) {
+		if (result == null) {
+			return false;
+		}
+		for (CreatedClipRef created : result.createdClips()) {
+			if (Timeline.TRACK_ID_AUDIO.equals(created.trackId())) {
+				return true;
+			}
+		}
+		for (ModifiedClipBounds modified : result.modifiedClips()) {
+			if (Timeline.TRACK_ID_AUDIO.equals(modified.trackId())) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static boolean requestMayAffectAudio(TimelineInteractionClipboard.PasteRequest request) {
+		if (request == null) {
+			return false;
+		}
+		for (TimelineInteractionClipboard.ClipboardClip clip : request.clips()) {
+			if (clip == null) {
+				continue;
+			}
+			if (Timeline.TRACK_ID_AUDIO.equals(clip.trackId())
+				|| clip.trackType() == com.beatblock.timeline.TrackType.AUDIO) {
+				return true;
+			}
+		}
+		for (TimelineInteractionClipboard.ClipboardEvent event : request.clipboard()) {
+			if (event != null && Timeline.TRACK_ID_AUDIO.equals(event.trackId())) {
+				return true;
+			}
+		}
+		return Timeline.TRACK_ID_AUDIO.equals(request.contextTrackId());
 	}
 
 	private boolean canReapply(PasteResult result) {

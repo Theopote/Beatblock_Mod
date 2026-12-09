@@ -162,7 +162,7 @@ public final class TimelineInteractionClipboard {
 			if (targetClips != null) targetClips.clear();
 			return true;
 		}
-		if (selectionHasUnsafeBoundBuildClip(timeline, selectionState, trackListState, skipLocked)) {
+		if (selectionHasUnsafeBoundBuildClip(timeline, null, selectionState, trackListState, skipLocked)) {
 			return false;
 		}
 
@@ -249,6 +249,20 @@ public final class TimelineInteractionClipboard {
 		@Nullable TimelineTrackListState trackListState,
 		boolean skipLocked
 	) {
+		return selectionHasUnsafeBoundBuildClip(timeline, null, selectionState, trackListState, skipLocked);
+	}
+
+	/**
+	 * BB-186 / BB-210: Manager binding is authoritative. Event {@code layerBound} claims and
+	 * Manager ownership must agree — any bound clip (or inconsistent claim) is unsafe to cut/copy.
+	 */
+	public static boolean selectionHasUnsafeBoundBuildClip(
+		@Nullable Timeline timeline,
+		com.beatblock.engine.layer.@Nullable BuildLayerManager layerManager,
+		@Nullable SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		boolean skipLocked
+	) {
 		if (timeline == null || selectionState == null) return false;
 		Set<String> selectedClips = new HashSet<>(selectionState.getSelectedClips());
 		if (selectedClips.isEmpty()) return false;
@@ -258,7 +272,7 @@ public final class TimelineInteractionClipboard {
 			}
 			for (Clip clip : track.getClips()) {
 				if (!selectedClips.contains(clip.getId())) continue;
-				if (clipHasLayerBoundClaim(clip)) {
+				if (clipIsUnsafeBoundBuild(clip, layerManager)) {
 					return true;
 				}
 			}
@@ -275,7 +289,16 @@ public final class TimelineInteractionClipboard {
 		@Nullable SelectionState selectionState,
 		@Nullable TimelineTrackListState trackListState
 	) {
-		if (selectionHasUnsafeBoundBuildClip(timeline, selectionState, trackListState, true)) {
+		return selectionHasUnsafeBoundBuildForCut(timeline, null, selectionState, trackListState);
+	}
+
+	public static boolean selectionHasUnsafeBoundBuildForCut(
+		@Nullable Timeline timeline,
+		com.beatblock.engine.layer.@Nullable BuildLayerManager layerManager,
+		@Nullable SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState
+	) {
+		if (selectionHasUnsafeBoundBuildClip(timeline, layerManager, selectionState, trackListState, true)) {
 			return true;
 		}
 		if (timeline == null || selectionState == null) return false;
@@ -288,9 +311,12 @@ public final class TimelineInteractionClipboard {
 			}
 			for (Clip clip : track.getClips()) {
 				if (selectedClips.contains(clip.getId())) continue;
+				boolean managerBound = layerManager != null && layerManager.getByClipId(clip.getId()) != null;
 				for (TimelineEvent event : clip.getEvents()) {
 					if (event == null || !selectedEvents.contains(event.getId())) continue;
-					if (eventHasLayerBoundClaim(event)) {
+					boolean eventClaim = eventHasLayerBoundClaim(event);
+					if (eventClaim || managerBound) {
+						// Inconsistency or real binding — refuse cut rather than guess (BB-186).
 						return true;
 					}
 				}
@@ -766,6 +792,20 @@ public final class TimelineInteractionClipboard {
 			return TimelineGenerationMetadataSupport.remintAsManualCopy(copy);
 		}
 		return copy;
+	}
+
+	/** BB-186 / BB-210: Manager ownership or event claim makes a clip unsafe to cut/copy. */
+	private static boolean clipIsUnsafeBoundBuild(
+		Clip clip,
+		com.beatblock.engine.layer.@Nullable BuildLayerManager layerManager
+	) {
+		if (clip == null) {
+			return false;
+		}
+		if (layerManager != null && layerManager.getByClipId(clip.getId()) != null) {
+			return true;
+		}
+		return clipHasLayerBoundClaim(clip);
 	}
 
 	private static boolean clipHasLayerBoundClaim(Clip clip) {

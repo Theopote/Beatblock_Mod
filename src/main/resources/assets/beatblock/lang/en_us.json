@@ -1215,6 +1215,8 @@
   "beatblock.message.layer_hidden": "Layer hidden (world blocks cleared)",
   "beatblock.message.layer_shown": "Layer shown (world blocks restored)",
   "beatblock.message.layer_deleted": "Deleted layer: %s",
+  "beatblock.message.layer_delete_pending_restore": "Restoring world blocks before deleting layer: %s",
+  "beatblock.message.layer_delete_failed": "Could not delete layer: %s",
   "beatblock.message.editor_unavailable": "Editor unavailable.",
   "beatblock.message.layer_not_found": "Layer not found.",
   "beatblock.message.layer_name_empty": "Layer name cannot be empty.",
