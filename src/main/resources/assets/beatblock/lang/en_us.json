@@ -1153,6 +1153,7 @@
   "beatblock.message.project_opened": "Project opened",
   "beatblock.message.project_opened_audio_failed": "Project opened, but its audio could not be loaded. Check the audio path.",
   "beatblock.message.project_opened_broken_references": "Project opened, but %s animation/camera/VFX targets reference missing stage objects.",
+  "beatblock.message.project_opened_binding_issues": "Project opened, but %s BuildLayer binding issue(s) were found (layer will stay unbound until repaired).",
   "beatblock.message.layout_saved": "Current layout saved",
   "beatblock.message.layout_loaded": "Saved layout loaded",
   "beatblock.message.layout_reset": "Layout reset",

@@ -286,10 +286,10 @@ public final class BuildLayersPresenter {
 			);
 		}
 
-		var cmd = new AttachBuildRevealCommand(manager, stageObject, stageObject.getName());
+		var cmd = new AttachBuildRevealCommand(manager, stageObject, stageObject.getName(), commands);
 		commands.execute(cmd);
 		BuildLayer attached = cmd.getAttachedLayer();
-		if (attached == null) {
+		if (!cmd.wasApplied() || attached == null) {
 			return new LayerActionOutcome(
 				PresenterResult.failure(BBTexts.get("beatblock.message.build_reveal_attach_failed")),
 				null

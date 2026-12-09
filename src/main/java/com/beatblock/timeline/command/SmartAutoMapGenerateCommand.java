@@ -141,7 +141,9 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		@Nullable BuildLayerManager layerManager,
 		double durationSeconds
 	) {
-		snapshot.restore(timeline, layerManager);
+		if (!snapshot.restore(timeline, layerManager)) {
+			throw new IllegalStateException("generation snapshot restore refused required binds");
+		}
 		if (timeline != null) {
 			timeline.setDurationSeconds(durationSeconds);
 		}

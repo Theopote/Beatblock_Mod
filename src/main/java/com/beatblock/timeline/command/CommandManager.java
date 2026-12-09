@@ -19,14 +19,26 @@ import java.util.List;
  * <p>
  * When undo/redo cannot restore a consistent transaction, history is marked corrupt and
  * further mutations are refused until {@link #clear()} (BB-187).
+ * <p>
+ * At most one async document transaction may be pending (BB-230). While pending,
+ * {@link #execute}, {@link #undo}, and {@link #redo} refuse conflicting edits.
  */
 public final class CommandManager {
+
+	/** Kind of in-flight async history transaction (BB-230). */
+	public enum PendingKind {
+		COMMIT,
+		UNDO,
+		REDO
+	}
 
 	private final Deque<Command> undoStack = new ArrayDeque<>();
 	private final Deque<Command> redoStack = new ArrayDeque<>();
 	private static final int MAX_UNDO = 128;
 	private boolean historyCorrupt;
 	private @Nullable String historyCorruptReason;
+	private @Nullable Command pendingCommand;
+	private @Nullable PendingKind pendingKind;
 
 	/**
 	 * @return {@code true} when the command was committed to undo history;
@@ -49,6 +61,7 @@ public final class CommandManager {
 	private boolean execute(@Nullable Command cmd, boolean notifyDocument) {
 		ClientThreadGuard.assertClientThread();
 		if (historyCorrupt || cmd == null) return false;
+		if (hasPendingDocumentTransaction()) return false;
 		Command toExecute = cmd;
 		boolean merging = false;
 		if (!undoStack.isEmpty()) {
@@ -83,6 +96,7 @@ public final class CommandManager {
 	public void undo() {
 		ClientThreadGuard.assertClientThread();
 		if (historyCorrupt || undoStack.isEmpty()) return;
+		if (hasPendingDocumentTransaction()) return;
 		Command cmd = undoStack.peek();
 		try {
 			cmd.undo();
@@ -91,7 +105,7 @@ public final class CommandManager {
 			return;
 		}
 		if (cmd instanceof AppliedCommand applied && applied.wasApplied()) {
-			// Async undo still in flight — leave stacks until completePendingUndo (BB-219).
+			// Async undo still in flight — leave stacks until completePendingUndo (BB-219 / BB-230).
 			return;
 		}
 		undoStack.pop();
@@ -102,6 +116,7 @@ public final class CommandManager {
 	public void redo() {
 		ClientThreadGuard.assertClientThread();
 		if (historyCorrupt || redoStack.isEmpty()) return;
+		if (hasPendingDocumentTransaction()) return;
 		Command cmd = redoStack.peek();
 		try {
 			cmd.execute();
@@ -118,6 +133,63 @@ public final class CommandManager {
 		notifyHistoryCommit();
 	}
 
+	/** {@code true} when an async document transaction is waiting on world settle (BB-230). */
+	public boolean hasPendingDocumentTransaction() {
+		return pendingCommand != null;
+	}
+
+	public @Nullable Command pendingCommand() {
+		return pendingCommand;
+	}
+
+	public @Nullable PendingKind pendingKind() {
+		return pendingKind;
+	}
+
+	/**
+	 * Arm the sole pending document transaction. Refuses when another command already owns it.
+	 *
+	 * @return {@code true} when this command owns the pending slot
+	 */
+	public boolean beginPending(@Nullable Command cmd, @Nullable PendingKind kind) {
+		ClientThreadGuard.assertClientThread();
+		if (historyCorrupt || cmd == null || kind == null) {
+			return false;
+		}
+		if (pendingCommand != null && pendingCommand != cmd) {
+			return false;
+		}
+		pendingCommand = cmd;
+		pendingKind = kind;
+		return true;
+	}
+
+	/** Drop pending ownership without moving stacks (history refused / session switch). */
+	public void clearPending() {
+		pendingCommand = null;
+		pendingKind = null;
+	}
+
+	/**
+	 * History eligibility for finishing an async undo — must pass before document commit (BB-230).
+	 */
+	public boolean canCompletePendingUndo(@Nullable Command cmd) {
+		ClientThreadGuard.assertClientThread();
+		if (historyCorrupt || cmd == null) return false;
+		if (pendingCommand != cmd || pendingKind != PendingKind.UNDO) return false;
+		return !undoStack.isEmpty() && undoStack.peek() == cmd;
+	}
+
+	/**
+	 * History eligibility for finishing an async commit / redo — must pass before document commit.
+	 */
+	public boolean canCompletePendingCommit(@Nullable Command cmd) {
+		ClientThreadGuard.assertClientThread();
+		if (historyCorrupt || cmd == null) return false;
+		if (pendingCommand != cmd) return false;
+		return pendingKind == PendingKind.COMMIT || pendingKind == PendingKind.REDO;
+	}
+
 	/**
 	 * Commit an async command after a prior {@link #execute}/{@link #redo} left it unapplied.
 	 * Completing a redo does not clear remaining redo history (BB-216 / BB-217).
@@ -126,11 +198,15 @@ public final class CommandManager {
 	 */
 	public boolean completePendingCommit(@Nullable Command cmd) {
 		ClientThreadGuard.assertClientThread();
-		if (historyCorrupt || cmd == null) return false;
-		boolean completingRedo = !redoStack.isEmpty() && redoStack.peek() == cmd;
+		if (!canCompletePendingCommit(cmd)) {
+			return false;
+		}
+		boolean completingRedo = pendingKind == PendingKind.REDO
+			|| (!redoStack.isEmpty() && redoStack.peek() == cmd);
 		try {
 			cmd.execute();
 		} catch (RuntimeException | Error failure) {
+			clearPending();
 			markHistoryCorrupt("pending commit failed: " + failure.getMessage());
 			throw failure;
 		}
@@ -138,7 +214,9 @@ public final class CommandManager {
 			return false;
 		}
 		if (completingRedo) {
-			redoStack.pop();
+			if (!redoStack.isEmpty() && redoStack.peek() == cmd) {
+				redoStack.pop();
+			}
 		} else {
 			redoStack.clear();
 		}
@@ -146,36 +224,47 @@ public final class CommandManager {
 			undoStack.push(cmd);
 			if (undoStack.size() > MAX_UNDO) undoStack.removeLast();
 		}
+		clearPending();
 		notifyHistoryCommit();
 		return true;
 	}
 
 	/**
 	 * Finish an async undo that left the command applied until side effects settled (BB-219).
+	 * Caller must set {@link AppliedCommand#wasApplied()} false and finish document commit
+	 * only after {@link #canCompletePendingUndo} succeeds (BB-230).
 	 *
 	 * @return {@code true} when the command moved from undo to redo
 	 */
 	public boolean completePendingUndo(@Nullable Command cmd) {
 		ClientThreadGuard.assertClientThread();
-		if (historyCorrupt || cmd == null) return false;
-		if (undoStack.isEmpty() || undoStack.peek() != cmd) return false;
+		if (!canCompletePendingUndo(cmd)) {
+			return false;
+		}
 		if (cmd instanceof AppliedCommand applied && applied.wasApplied()) {
 			return false;
 		}
 		undoStack.pop();
 		redoStack.push(cmd);
+		clearPending();
 		notifyHistoryCommit();
 		return true;
 	}
 
-	public boolean canUndo() { return !historyCorrupt && !undoStack.isEmpty(); }
-	public boolean canRedo() { return !historyCorrupt && !redoStack.isEmpty(); }
+	public boolean canUndo() {
+		return !historyCorrupt && !hasPendingDocumentTransaction() && !undoStack.isEmpty();
+	}
+
+	public boolean canRedo() {
+		return !historyCorrupt && !hasPendingDocumentTransaction() && !redoStack.isEmpty();
+	}
 
 	public void clear() {
 		undoStack.clear();
 		redoStack.clear();
 		historyCorrupt = false;
 		historyCorruptReason = null;
+		clearPending();
 	}
 
 	/** {@code true} when a prior undo/redo left history unusable (BB-187). */
@@ -205,6 +294,7 @@ public final class CommandManager {
 			: "edit history is inconsistent";
 		undoStack.clear();
 		redoStack.clear();
+		clearPending();
 	}
 
 	private static void notifyHistoryCommit() {

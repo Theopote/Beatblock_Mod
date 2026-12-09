@@ -48,6 +48,10 @@ public final class ProjectTargetIntegrityValidator {
 			return danglingReferences != null ? danglingReferences.count() : 0;
 		}
 
+		public int bindingIssueCount() {
+			return bindingIssues != null ? bindingIssues.size() : 0;
+		}
+
 		public static Report clean() {
 			return new Report(Set.of(), new StageObjectReferenceService.ReferenceSummary(List.of()), List.of());
 		}

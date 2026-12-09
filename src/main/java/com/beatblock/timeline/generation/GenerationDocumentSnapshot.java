@@ -117,24 +117,26 @@ public final class GenerationDocumentSnapshot {
 		);
 	}
 
-	public void restore(@Nullable Timeline timeline, @Nullable BuildLayerManager layerManager) {
+	/**
+	 * Restore snapshot into the live document.
+	 *
+	 * @return {@code false} when a required bind/track restore failed (BB-237)
+	 */
+	public boolean restore(@Nullable Timeline timeline, @Nullable BuildLayerManager layerManager) {
 		if (timeline == null) {
-			return;
+			return true;
 		}
 
 		// Only restore tracks that existed in the snapshot — do not invent missing CORE tracks (BB-224).
 		Set<String> desiredIds = new LinkedHashSet<>(tracksById.keySet());
 
-		// Remove BUILD tracks that generation introduced and that are absent from this snapshot.
+		// Remove tracks that generation introduced and that are absent from this snapshot.
 		for (Track existing : new ArrayList<>(timeline.getTracks())) {
 			if (existing == null || existing.getId() == null) {
 				continue;
 			}
 			String trackId = existing.getId();
-			if (!BuildLayerTrackSupport.isBuildLayerTrack(existing)) {
-				continue;
-			}
-			if (!desiredIds.contains(trackId)) {
+			if (!desiredIds.contains(trackId) && isGeneratorOwnedTrack(existing, trackId)) {
 				for (Clip clip : new ArrayList<>(existing.getClips())) {
 					Map<String, Object> clipMeta =
 						TimelineInteractionClipboard.captureClipMetadataByPrefix(timeline, clip.getId());
@@ -152,7 +154,7 @@ public final class GenerationDocumentSnapshot {
 			}
 			Track track = ensureTrack(timeline, trackId, snapshot);
 			if (track == null) {
-				continue;
+				return false;
 			}
 			if (snapshot.name() != null && !snapshot.name().isBlank()) {
 				track.setName(snapshot.name());
@@ -183,7 +185,7 @@ public final class GenerationDocumentSnapshot {
 		timeline.setMetadata(ChoreographyPlanStore.KEY_CONFIG, autoMapConfig);
 
 		if (layerManager == null) {
-			return;
+			return true;
 		}
 		for (LayerBindSnapshot bind : layerBinds) {
 			BuildLayer layer = layerManager.get(bind.layerId());
@@ -194,12 +196,23 @@ public final class GenerationDocumentSnapshot {
 				layer, bind.boundClipId(), bind.state(), timeline);
 			if (outcome != BuildLayerManager.BindOutcome.OK
 				&& bind.state() == LayerVisibilityState.BOUND_TO_TRACK) {
-				// Keep prior state rather than silently claiming success (BB-222 / BB-224).
-				com.beatblock.BeatBlock.LOGGER.debug(
+				com.beatblock.BeatBlock.LOGGER.warn(
 					"Generation snapshot bind restore refused for {}: {}",
 					bind.layerId(), outcome);
+				return false;
 			}
 		}
+		return true;
+	}
+
+	private static boolean isGeneratorOwnedTrack(Track track, String trackId) {
+		if (BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+			return true;
+		}
+		return Timeline.TRACK_ID_ANIMATION_AUTO.equals(trackId)
+			|| Timeline.TRACK_ID_ANIMATION_BLOCK.equals(trackId)
+			|| Timeline.TRACK_ID_CAMERA.equals(trackId)
+			|| Timeline.TRACK_ID_GLOBAL.equals(trackId);
 	}
 
 	/** Structural equality used to skip no-op generate history entries (BB-212). */

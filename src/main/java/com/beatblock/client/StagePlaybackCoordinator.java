@@ -89,10 +89,11 @@ public final class StagePlaybackCoordinator {
 						return reconstructionSettle();
 					}
 
-					/** @deprecated Prefer {@link #reconstructionSettle()}. */
-					default boolean reconstructionWritesSettled() {
-						return reconstructionSettle() == ReconstructSettle.READY;
-					}
+						/** @deprecated Prefer {@link #reconstructionSettle()}. */
+						@Deprecated
+						default boolean reconstructionWritesSettled() {
+							return reconstructionSettle() == ReconstructSettle.READY;
+						}
 
 					/** Shared Play/Seek/Loop/HotReload transport resume after reconstruct settle. */
 					default void completeTransportAfterReconstruct(double timeSeconds) {}

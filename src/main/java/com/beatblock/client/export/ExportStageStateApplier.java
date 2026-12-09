@@ -135,12 +135,14 @@ public final class ExportStageStateApplier {
 			);
 		}
 
-		if (expectedDigest != null) {
-			Map<String, BuildProgressDigest> actualBuildProgress = BuildProgressDigest.fromProgram(
-				snapshot,
-				Math.max(0.0, frameState.timelineTimeSeconds())
-			);
-			if (!Objects.equals(expectedDigest.buildProgress(), actualBuildProgress)) {
+			if (expectedDigest != null) {
+				// BB-239 / Phase 1.6.3: this compares Expected (compiled theory) to another
+				// fromProgram evaluation — not Applied world-write confirmation.
+				Map<String, BuildProgressDigest> actualBuildProgress = BuildProgressDigest.fromProgram(
+					snapshot,
+					Math.max(0.0, frameState.timelineTimeSeconds())
+				);
+				if (!Objects.equals(expectedDigest.buildProgress(), actualBuildProgress)) {
 				return new ApplyVerification(
 					false,
 					expectedLabels,

@@ -119,7 +119,25 @@ public final class BuildSequenceCompiler {
 		ContentReplacePolicy policy
 	) {
 		BuildLayer layer = layerManager.get(sequence.layerId());
-		if (layer == null) {
+		if (layer == null || layerManager.isDeletePending(layer.getId())) {
+			return false;
+		}
+
+		Track track = resolveTrack(timeline, sequence.trackId());
+		if (track == null) {
+			return false;
+		}
+		var trackListState = resolveTrackListState();
+		if (ChoreographyCompileApplicator.isTrackLocked(timeline, trackListState, track.getId())) {
+			return false;
+		}
+
+		// Validate target before tearing down an existing bind (BB-236).
+		if (layer.getState() == LayerVisibilityState.BOUND_TO_TRACK
+			&& !layer.canBindToTrack()) {
+			// Still bound — prepare may free it; protected clips stay.
+		} else if (layer.getState() != LayerVisibilityState.BOUND_TO_TRACK
+			&& !layer.canBindToTrack()) {
 			return false;
 		}
 
@@ -127,13 +145,7 @@ public final class BuildSequenceCompiler {
 		if (prepare == PrepareResult.PROTECTED) {
 			return false;
 		}
-
 		if (!layer.canBindToTrack()) {
-			return false;
-		}
-
-		Track track = resolveTrack(timeline, sequence.trackId());
-		if (track == null) {
 			return false;
 		}
 
@@ -176,10 +188,21 @@ public final class BuildSequenceCompiler {
 		TimelineEvent event = new TimelineEvent(eventId, start, EventType.ANIMATION, params);
 		clip.addEvent(event);
 
-		layerManager.bindToClip(layer, clipId);
+		BuildLayerManager.BindOutcome bind = layerManager.bindToClip(layer, clipId, timeline);
+		if (bind != BuildLayerManager.BindOutcome.OK) {
+			track.removeClip(clipId);
+			timeline.markAnimationEventsDirty(track.getId());
+			return false;
+		}
 		timeline.markAnimationEventsDirty(track.getId());
 		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), end));
 		return true;
+	}
+
+	private static com.beatblock.timeline.rendering.@Nullable TimelineTrackListState resolveTrackListState() {
+		var ctx = BeatBlock.getContextOrNull();
+		var editor = ctx != null ? ctx.timelineEditor() : null;
+		return editor != null ? editor.getTrackListState() : null;
 	}
 
 	/**

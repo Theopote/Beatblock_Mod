@@ -389,5 +389,6 @@ public final class OscProjectStore {
 		public List<TimelineMarker> getMarkers() { return markers; }
 		public ProjectTargetIntegrityValidator.Report getTargetIntegrity() { return targetIntegrity; }
 		public boolean hasBrokenReferences() { return targetIntegrity.hasBrokenReferences(); }
+		public boolean hasBindingIssues() { return targetIntegrity.hasBindingIssues(); }
 	}
 }

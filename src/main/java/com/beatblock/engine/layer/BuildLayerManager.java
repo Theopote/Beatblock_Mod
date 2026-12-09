@@ -26,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -46,15 +47,51 @@ public final class BuildLayerManager {
 	private final BuildLayerWorldSyncService worldSyncService = new BuildLayerWorldSyncService();
 	private final java.util.concurrent.atomic.AtomicLong contentRevision =
 		new java.util.concurrent.atomic.AtomicLong();
-	/**
-	 * FREE_HIDDEN layers waiting for restore confirmation before delete (BB-204).
-	 * Value: keepStageObject flag for {@link #finishRemoveLayer}.
-	 */
-	private final Map<String, Boolean> pendingDeleteKeepStageObject = new ConcurrentHashMap<>();
-	/** Project session generation captured when the pending delete was armed (BB-228). */
-	private final Map<String, Long> pendingDeleteSessionGeneration = new ConcurrentHashMap<>();
-	/** One settle listener per pending delete — duplicate delete requests must not stack (BB-220). */
-	private final Map<String, Consumer<Boolean>> deleteSettledListeners = new ConcurrentHashMap<>();
+	/** Pending FREE_HIDDEN deletes — one record per layer (BB-204 / BB-231). */
+	private final Map<String, PendingDelete> pendingDeletes = new ConcurrentHashMap<>();
+	private final AtomicLong pendingDeleteOpSeq = new AtomicLong();
+
+	/** Delete-after-restore lifecycle (BB-231). */
+	public enum PendingDeleteState {
+		RESTORING,
+		READY,
+		FAILED,
+		CANCELLED,
+		COMMITTED
+	}
+
+	/** Single pending-delete transaction (BB-231). */
+	public static final class PendingDelete {
+		private final long opId;
+		private final String layerId;
+		private final BuildLayer layer;
+		private final boolean keepStageObject;
+		private final long sessionGeneration;
+		private volatile PendingDeleteState state;
+		private @Nullable Consumer<Boolean> settleListener;
+
+		PendingDelete(
+			long opId,
+			String layerId,
+			BuildLayer layer,
+			boolean keepStageObject,
+			long sessionGeneration
+		) {
+			this.opId = opId;
+			this.layerId = layerId;
+			this.layer = layer;
+			this.keepStageObject = keepStageObject;
+			this.sessionGeneration = sessionGeneration;
+			this.state = PendingDeleteState.RESTORING;
+		}
+
+		public long opId() { return opId; }
+		public String layerId() { return layerId; }
+		public BuildLayer layer() { return layer; }
+		public boolean keepStageObject() { return keepStageObject; }
+		public long sessionGeneration() { return sessionGeneration; }
+		public PendingDeleteState state() { return state; }
+	}
 
 	public BuildLayerManager(StageObjectSystem stageObjectSystem) {
 		this.stageObjectSystem = stageObjectSystem;
@@ -404,9 +441,19 @@ public final class BuildLayerManager {
 		return false;
 	}
 
-	public void registerRestored(BuildLayer layer) {
+	/**
+	 * Re-register a previously snapshotted layer. Refuses to overwrite a different instance
+	 * with the same id (BB-235).
+	 *
+	 * @return {@code true} when the layer is registered as {@code layer}
+	 */
+	public boolean registerRestored(BuildLayer layer) {
 		if (layer == null) {
-			return;
+			return false;
+		}
+		BuildLayer existing = layers.get(layer.getId());
+		if (existing != null && existing != layer) {
+			return false;
 		}
 		worldSyncService.clearConfirmation();
 		layers.put(layer.getId(), layer);
@@ -415,15 +462,31 @@ public final class BuildLayerManager {
 		}
 		claimBlocks(layer);
 		bumpContentRevision();
+		return true;
 	}
 
 	public boolean deleteLayer(BuildLayer layer, @Nullable World world) {
 		return removeLayerInternal(layer, world, false);
 	}
 
-	/** True while a FREE_HIDDEN delete is waiting for restore confirmation (BB-204 / BB-216). */
+	/** True while a FREE_HIDDEN delete is waiting or ready to commit (BB-204 / BB-216). */
 	public boolean isDeletePending(@Nullable String layerId) {
-		return layerId != null && pendingDeleteKeepStageObject.containsKey(layerId);
+		if (layerId == null) {
+			return false;
+		}
+		PendingDelete pending = pendingDeletes.get(layerId);
+		return pending != null
+			&& (pending.state == PendingDeleteState.RESTORING || pending.state == PendingDeleteState.READY);
+	}
+
+	/** {@code true} when restore finished and {@link #commitPendingDelete} may run (BB-231). */
+	public boolean isPendingDeleteReady(@Nullable String layerId) {
+		PendingDelete pending = layerId != null ? pendingDeletes.get(layerId) : null;
+		return pending != null && pending.state == PendingDeleteState.READY;
+	}
+
+	public @Nullable PendingDelete pendingDelete(@Nullable String layerId) {
+		return layerId != null ? pendingDeletes.get(layerId) : null;
 	}
 
 	/**
@@ -436,7 +499,18 @@ public final class BuildLayerManager {
 		if (layerId == null || layerId.isBlank() || listener == null) {
 			return;
 		}
-		deleteSettledListeners.put(layerId, listener);
+		PendingDelete pending = pendingDeletes.get(layerId);
+		if (pending == null) {
+			return;
+		}
+		pending.settleListener = listener;
+		if (pending.state == PendingDeleteState.READY) {
+			pending.settleListener = null;
+			listener.accept(true);
+		} else if (pending.state == PendingDeleteState.FAILED) {
+			pendingDeletes.remove(layerId, pending);
+			listener.accept(false);
+		}
 	}
 
 	/**
@@ -452,18 +526,24 @@ public final class BuildLayerManager {
 		if (layerId == null || layerId.isBlank() || listener == null) {
 			return false;
 		}
-		if (!pendingDeleteKeepStageObject.containsKey(layerId)) {
+		PendingDelete pending = pendingDeletes.get(layerId);
+		if (pending == null) {
 			return false;
 		}
-		if (deleteSettledListeners.containsKey(layerId)) {
+		if (pending.settleListener != null) {
 			return false;
 		}
-		deleteSettledListeners.put(layerId, listener);
+		pending.settleListener = listener;
+		if (pending.state == PendingDeleteState.READY) {
+			pending.settleListener = null;
+			listener.accept(true);
+		}
 		return true;
 	}
 
 	/**
-	 * Final remove after restore readiness and a validated history commit (BB-216).
+	 * Final remove after restore readiness and a validated history commit (BB-216 / BB-231).
+	 * Only {@link PendingDeleteState#READY} may commit — never RESTORING.
 	 *
 	 * @return {@code true} when the layer was removed
 	 */
@@ -471,21 +551,25 @@ public final class BuildLayerManager {
 		if (layerId == null || layerId.isBlank()) {
 			return false;
 		}
-		if (!isPendingDeleteSessionCurrent(layerId)) {
+		PendingDelete pending = pendingDeletes.get(layerId);
+		if (pending == null) {
+			return false;
+		}
+		if (!isPendingDeleteSessionCurrent(pending)) {
 			cancelPendingDelete(layerId);
 			return false;
 		}
-		Boolean keepStage = pendingDeleteKeepStageObject.remove(layerId);
-		pendingDeleteSessionGeneration.remove(layerId);
-		deleteSettledListeners.remove(layerId);
-		if (keepStage == null) {
+		if (pending.state != PendingDeleteState.READY) {
 			return false;
 		}
 		BuildLayer layer = layers.get(layerId);
-		if (layer == null) {
+		if (layer == null || layer != pending.layer) {
+			cancelPendingDelete(layerId);
 			return false;
 		}
-		return finishRemoveLayer(layer, keepStage);
+		pending.state = PendingDeleteState.COMMITTED;
+		pendingDeletes.remove(layerId, pending);
+		return finishRemoveLayer(layer, pending.keepStageObject);
 	}
 
 	/** Drop a pending delete arm without removing the layer (history refused / restore failed). */
@@ -493,29 +577,38 @@ public final class BuildLayerManager {
 		if (layerId == null || layerId.isBlank()) {
 			return;
 		}
-		pendingDeleteKeepStageObject.remove(layerId);
-		pendingDeleteSessionGeneration.remove(layerId);
-		deleteSettledListeners.remove(layerId);
+		PendingDelete pending = pendingDeletes.remove(layerId);
+		if (pending != null) {
+			pending.state = PendingDeleteState.CANCELLED;
+			pending.settleListener = null;
+		}
 	}
 
 	/** Cancel every pending delete — project switch drops old-session commit duty (BB-228). */
 	public void cancelAllPendingDeletes() {
-		pendingDeleteKeepStageObject.clear();
-		pendingDeleteSessionGeneration.clear();
-		deleteSettledListeners.clear();
-	}
-
-	private void armPendingDeleteSession(String layerId) {
-		long session = com.beatblock.timeline.project.ProjectSessionState.get().sessionGeneration();
-		pendingDeleteSessionGeneration.put(layerId, session);
-	}
-
-	private boolean isPendingDeleteSessionCurrent(String layerId) {
-		Long armed = pendingDeleteSessionGeneration.get(layerId);
-		if (armed == null) {
-			return true;
+		for (PendingDelete pending : pendingDeletes.values()) {
+			pending.state = PendingDeleteState.CANCELLED;
+			pending.settleListener = null;
 		}
-		return armed == com.beatblock.timeline.project.ProjectSessionState.get().sessionGeneration();
+		pendingDeletes.clear();
+	}
+
+	private PendingDelete armPendingDelete(BuildLayer layer, boolean keepStageObject) {
+		long session = com.beatblock.timeline.project.ProjectSessionState.get().sessionGeneration();
+		PendingDelete pending = new PendingDelete(
+			pendingDeleteOpSeq.incrementAndGet(),
+			layer.getId(),
+			layer,
+			keepStageObject,
+			session
+		);
+		pendingDeletes.put(layer.getId(), pending);
+		return pending;
+	}
+
+	private boolean isPendingDeleteSessionCurrent(PendingDelete pending) {
+		return pending.sessionGeneration
+			== com.beatblock.timeline.project.ProjectSessionState.get().sessionGeneration();
 	}
 
 	/**
@@ -530,16 +623,41 @@ public final class BuildLayerManager {
 		if (layer.getState() != LayerVisibilityState.FREE_HIDDEN) {
 			return false;
 		}
-		if (pendingDeleteKeepStageObject.containsKey(layer.getId())) {
+		if (pendingDeletes.containsKey(layer.getId())) {
 			return false;
 		}
-		pendingDeleteKeepStageObject.put(layer.getId(), keepStageObject);
-		armPendingDeleteSession(layer.getId());
+		armPendingDelete(layer, keepStageObject);
 		return true;
 	}
 
 	public boolean forceSettleLayerRestoreForTests(@Nullable BuildLayer layer, boolean success) {
 		return worldSyncService.forceSettleLayerRestoreForTests(layer, success);
+	}
+
+	/**
+	 * Test hook: replace the registered instance for {@code replacement.getId()} while an armed
+	 * {@link PendingDelete} still references the prior instance (BB-235 identity guard).
+	 */
+	public boolean replaceLayerInstanceKeepingPendingForTests(@Nullable BuildLayer replacement) {
+		if (replacement == null || replacement.getId() == null || replacement.getId().isBlank()) {
+			return false;
+		}
+		PendingDelete pending = pendingDeletes.get(replacement.getId());
+		if (pending == null || pending.layer == replacement) {
+			return false;
+		}
+		BuildLayer current = layers.get(replacement.getId());
+		if (current == null || current != pending.layer) {
+			return false;
+		}
+		releaseBlocks(current);
+		layers.put(replacement.getId(), replacement);
+		if (replacement.getStageObject() != null) {
+			stageObjectSystem.register(replacement.getStageObject());
+		}
+		claimBlocks(replacement);
+		bumpContentRevision();
+		return true;
 	}
 
 	/**
@@ -565,18 +683,20 @@ public final class BuildLayerManager {
 			return false;
 		}
 		String id = layer.getId();
-		if (pendingDeleteKeepStageObject.containsKey(id)) {
+		if (pendingDeletes.containsKey(id)) {
 			return false;
 		}
-		pendingDeleteKeepStageObject.put(id, keepStageObject);
-		armPendingDeleteSession(id);
-		boolean alreadyVisible = showLayer(layer, world);
+		PendingDelete pending = armPendingDelete(layer, keepStageObject);
+		// Bypass public showLayer gate — restore is part of the pending-delete transaction.
+		boolean alreadyVisible = worldSyncService.showLayer(layer, world);
 		if (alreadyVisible || layer.getState() == LayerVisibilityState.FREE_VISIBLE) {
-			pendingDeleteKeepStageObject.remove(id);
+			pendingDeletes.remove(id, pending);
+			pending.state = PendingDeleteState.COMMITTED;
 			return finishRemoveLayer(layer, keepStageObject);
 		}
 		if (!worldSyncService.hasOpenLayerRestoreTaskForTests(id)) {
-			pendingDeleteKeepStageObject.remove(id);
+			pendingDeletes.remove(id, pending);
+			pending.state = PendingDeleteState.CANCELLED;
 			return false;
 		}
 		return false;
@@ -584,9 +704,7 @@ public final class BuildLayerManager {
 
 	private boolean finishRemoveLayer(BuildLayer layer, boolean keepStageObject) {
 		String id = layer.getId();
-		pendingDeleteKeepStageObject.remove(id);
-		pendingDeleteSessionGeneration.remove(id);
-		deleteSettledListeners.remove(id);
+		pendingDeletes.remove(id);
 		layers.remove(id);
 		removeFromSelection(id);
 		releaseBlocks(layer);
@@ -598,26 +716,31 @@ public final class BuildLayerManager {
 	}
 
 	/**
-	 * Restore settle only means delete is allowed — final remove is {@link #commitPendingDelete} (BB-216).
+	 * Restore settle only advances RESTORING → READY (or FAILED). Final remove is
+	 * {@link #commitPendingDelete} (BB-216 / BB-231).
 	 */
 	private void onLayerRestoreSettled(String layerId, boolean success) {
-		if (!pendingDeleteKeepStageObject.containsKey(layerId)) {
+		PendingDelete pending = pendingDeletes.get(layerId);
+		if (pending == null || pending.state != PendingDeleteState.RESTORING) {
 			return;
 		}
-		if (!isPendingDeleteSessionCurrent(layerId)) {
+		if (!isPendingDeleteSessionCurrent(pending)) {
 			cancelPendingDelete(layerId);
 			return;
 		}
 		if (!success) {
-			pendingDeleteKeepStageObject.remove(layerId);
-			pendingDeleteSessionGeneration.remove(layerId);
-			Consumer<Boolean> listener = deleteSettledListeners.remove(layerId);
+			pending.state = PendingDeleteState.FAILED;
+			Consumer<Boolean> listener = pending.settleListener;
+			pending.settleListener = null;
+			pendingDeletes.remove(layerId, pending);
 			if (listener != null) {
 				listener.accept(false);
 			}
 			return;
 		}
-		Consumer<Boolean> listener = deleteSettledListeners.remove(layerId);
+		pending.state = PendingDeleteState.READY;
+		Consumer<Boolean> listener = pending.settleListener;
+		pending.settleListener = null;
 		if (listener != null) {
 			listener.accept(true);
 		}
@@ -629,6 +752,7 @@ public final class BuildLayerManager {
 		REJECTED_NULL,
 		REJECTED_UNREGISTERED,
 		REJECTED_LAYER_STATE,
+		REJECTED_PENDING_DELETE,
 		REJECTED_CLIP_ID,
 		REJECTED_CLIP_MISSING,
 		REJECTED_TRACK,
@@ -659,6 +783,9 @@ public final class BuildLayerManager {
 			layer, clipId, timeline, /*requireBindingEvent*/ timeline != null);
 		if (gate != BindOutcome.OK) {
 			return gate;
+		}
+		if (layer != null && isDeletePending(layer.getId())) {
+			return BindOutcome.REJECTED_PENDING_DELETE;
 		}
 		if (!layer.canBindToTrack()) {
 			return BindOutcome.REJECTED_LAYER_STATE;
@@ -837,7 +964,7 @@ public final class BuildLayerManager {
 		List<BuildLayer> sources = new ArrayList<>(uniqueLayerIds.size());
 		for (String layerId : uniqueLayerIds) {
 			BuildLayer layer = layers.get(layerId);
-			if (layer == null || !layer.canDelete()) {
+			if (layer == null || !layer.canDelete() || isDeletePending(layerId)) {
 				return null;
 			}
 			sources.add(layer);
@@ -898,6 +1025,9 @@ public final class BuildLayerManager {
 		if (layer == null) {
 			return;
 		}
+		if (isDeletePending(layer.getId())) {
+			return;
+		}
 		worldSyncService.clearConfirmation();
 		String groupId = layer.getGroupId();
 		String id = layer.getId();
@@ -912,10 +1042,16 @@ public final class BuildLayerManager {
 	// ── World synchronization (delegated to BuildLayerWorldSyncService) ──────
 
 	public boolean hideLayer(BuildLayer layer, World world) {
+		if (layer != null && isDeletePending(layer.getId())) {
+			return false;
+		}
 		return worldSyncService.hideLayer(layer, world);
 	}
 
 	public boolean showLayer(BuildLayer layer, World world) {
+		if (layer != null && isDeletePending(layer.getId())) {
+			return false;
+		}
 		return worldSyncService.showLayer(layer, world);
 	}
 
@@ -986,6 +1122,7 @@ public final class BuildLayerManager {
 
 	/** Leave world: quarantine unresolved layer journals; never discard OriginalState (BB-053). */
 	public void releaseLayerWorldSession() {
+		cancelAllPendingDeletes();
 		worldSyncService.releaseWorldSession();
 	}
 

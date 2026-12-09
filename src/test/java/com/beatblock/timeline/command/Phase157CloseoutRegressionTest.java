@@ -89,9 +89,12 @@ class Phase157CloseoutRegressionTest {
 			layers, layer.getId(), timeline, false, commands);
 		assertFalse(commands.execute(delete));
 		assertTrue(layers.isDeletePending(layer.getId()));
+		// BB-230: conflicting edits are refused while pending — cannot mutate stacks mid-flight.
+		assertFalse(commands.execute(new CountingCommand()));
 
-		commands.execute(new CountingCommand());
-		commands.execute(new FailingUndoCommand());
+		commands.clearPending();
+		assertTrue(commands.execute(new CountingCommand()));
+		assertTrue(commands.execute(new FailingUndoCommand()));
 		commands.undo();
 		assertTrue(commands.isHistoryCorrupt());
 

@@ -316,18 +316,22 @@ public final class ProjectSessionController {
 			if (pendingWorldWritePlan != null && pendingWorldWritePlan.isEmpty()) {
 				pendingWorldWritePlan = null;
 			}
-			session.syncIdentity(loaded.getProjectId(), opened.toString());
-			session.markOpened(opened);
-			BuildLayerWorldStore.onProjectReady();
+				session.onProjectOpened(loaded.getProjectId(), opened.toString());
+				BuildLayerWorldStore.onProjectReady();
 			if (audioSoftFailure) {
 				return PresenterResult.success(BBTexts.get("beatblock.message.project_opened_audio_failed"));
 			}
-			if (loaded.hasBrokenReferences()) {
-				return PresenterResult.success(BBTexts.get(
-					"beatblock.message.project_opened_broken_references",
-					loaded.getTargetIntegrity().danglingReferenceCount()));
-			}
-			return PresenterResult.success(BBTexts.get("beatblock.message.project_opened"));
+				if (loaded.hasBrokenReferences()) {
+					return PresenterResult.success(BBTexts.get(
+						"beatblock.message.project_opened_broken_references",
+						loaded.getTargetIntegrity().danglingReferenceCount()));
+				}
+				if (loaded.hasBindingIssues()) {
+					return PresenterResult.success(BBTexts.get(
+						"beatblock.message.project_opened_binding_issues",
+						loaded.getTargetIntegrity().bindingIssueCount()));
+				}
+				return PresenterResult.success(BBTexts.get("beatblock.message.project_opened"));
 		} catch (IOException | RuntimeException e) {
 			if (documentCommitted[0] && previousRoot != null) {
 				try {

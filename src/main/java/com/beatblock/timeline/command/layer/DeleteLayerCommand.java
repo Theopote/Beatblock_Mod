@@ -20,6 +20,7 @@ import java.util.Set;
  * 方块所有权；恢复失败时保留图层与恢复责任，且不进入撤销历史。
  * 文档引用清理与历史提交只在 {@link BuildLayerManager#commitPendingDelete} 与
  * {@link CommandManager#completePendingCommit} 同一提交边界内完成。
+ * 完成前必须先通过历史资格校验（BB-230）；仅 READY 可 commit（BB-231）。
  */
 public final class DeleteLayerCommand implements AppliedCommand {
 
@@ -74,7 +75,8 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			return;
 		}
 		if (commitAfterRestore) {
-			if (manager == null || !manager.commitPendingDelete(layerId)) {
+			if (manager == null || !manager.isPendingDeleteReady(layerId)
+				|| !manager.commitPendingDelete(layerId)) {
 				return;
 			}
 			clearReferencesIfNeeded();
@@ -100,12 +102,21 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			applied = true;
 			return;
 		}
-		// Own settle only when we armed the pending delete, or when adopting an unbound
-		// test/queue arm (BB-220 — never stack a second history commit).
 		if (!wasPending && manager.isDeletePending(layerId)) {
+			if (commandManager != null
+				&& !commandManager.beginPending(this, CommandManager.PendingKind.COMMIT)) {
+				manager.cancelPendingDelete(layerId);
+				return;
+			}
 			ownsPendingDelete = true;
 			manager.onDeleteSettled(layerId, this::onRestoreReady);
 		} else if (wasPending && manager.tryBindDeleteSettledListener(layerId, this::onRestoreReady)) {
+			if (commandManager != null
+				&& !commandManager.beginPending(this, CommandManager.PendingKind.COMMIT)) {
+				manager.cancelPendingDelete(layerId);
+				ownsPendingDelete = false;
+				return;
+			}
 			ownsPendingDelete = true;
 		}
 	}
@@ -115,8 +126,15 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			ownsPendingDelete = false;
 			return;
 		}
-		commitAfterRestore = true;
 		if (commandManager != null) {
+			if (!commandManager.canCompletePendingCommit(this)) {
+				manager.cancelPendingDelete(layerId);
+				commitAfterRestore = false;
+				ownsPendingDelete = false;
+				commandManager.clearPending();
+				return;
+			}
+			commitAfterRestore = true;
 			boolean committed = commandManager.completePendingCommit(this);
 			if (!committed) {
 				manager.cancelPendingDelete(layerId);
@@ -125,7 +143,7 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			}
 			return;
 		}
-		if (manager.commitPendingDelete(layerId)) {
+		if (manager.isPendingDeleteReady(layerId) && manager.commitPendingDelete(layerId)) {
 			clearReferencesIfNeeded();
 			applied = true;
 		}
@@ -138,21 +156,31 @@ public final class DeleteLayerCommand implements AppliedCommand {
 		if (!applied || snapshot == null || manager == null) {
 			return;
 		}
-		manager.registerRestored(snapshot);
-		if (previousState == LayerVisibilityState.FREE_HIDDEN) {
-			World world = BuildLayerManager.currentWorld();
-			if (world != null) {
-				manager.hideLayer(snapshot, world);
-			} else {
-				snapshot.setState(LayerVisibilityState.FREE_HIDDEN);
+		BuildLayer existing = manager.get(snapshot.getId());
+		if (existing != null && existing != snapshot) {
+			return;
+		}
+		if (existing == null) {
+			manager.registerRestored(snapshot);
+		}
+			if (previousState == LayerVisibilityState.FREE_HIDDEN) {
+				World world = BuildLayerManager.currentWorld();
+				if (world == null) {
+					// Headless / disconnected: restore identity as FREE_HIDDEN without world writes.
+					snapshot.setState(LayerVisibilityState.FREE_HIDDEN);
+				} else if (!manager.hideLayer(snapshot, world)) {
+					if (existing == null) {
+						manager.dissolveLayer(snapshot);
+					}
+					return;
+				}
 			}
+			if (timeline != null && clearedReferences != null) {
+				StageObjectReferenceService.restore(timeline, clearedReferences);
+				clearedReferences = null;
+			}
+			applied = false;
 		}
-		if (timeline != null && clearedReferences != null) {
-			StageObjectReferenceService.restore(timeline, clearedReferences);
-			clearedReferences = null;
-		}
-		applied = false;
-	}
 
 	private void clearReferencesIfNeeded() {
 		if (!clearReferences || timeline == null

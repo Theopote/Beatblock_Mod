@@ -91,9 +91,10 @@ public class ImGuiRenderer {
 		imGuiGl3.init(glsl);
 		installDropCallback();
 
-		// 参考 ChronoBlocks：首帧前必须设置显示尺寸，否则坐标/裁剪错误导致“全黑无内容”
-		updateDisplaySize();
 		initialized = true;
+		// 参考 ChronoBlocks：首帧前必须设置显示尺寸，否则坐标/裁剪错误导致“全黑无内容”
+		// 必须在 initialized=true 之后调用，否则 updateDisplaySize 会直接 return。
+		updateDisplaySize();
 		LOGGER.info("BeatBlock ImGui 初始化完成");
 	}
 
@@ -166,6 +167,10 @@ public class ImGuiRenderer {
 		drawDataReady = false;
 		try {
 			updateDisplaySize();
+			// ImGuiImplGl3.newFrame() 首次会 createDeviceObjects + createFontsTexture；
+			// 漏调会导致 shader/字体纹理未创建 → No active program + ImTextureID_Invalid。
+			resetPixelStoreState();
+			imGuiGl3.newFrame();
 			imGuiGlfw.newFrame();
 			ImGui.newFrame();
 			frameInProgress = true;

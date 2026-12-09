@@ -518,6 +518,10 @@ public final class BeatBlockClientDriver {
 		if (layers != null) {
 			layers.releaseLayerWorldSession();
 		}
+		var editor = ctx().timelineEditor();
+		if (editor != null) {
+			editor.getCommandManager().clearPending();
+		}
 		timelineMutationJournal = newTimelineJournal();
 		worldSessionId = 0L;
 		worldArchiveId = null;

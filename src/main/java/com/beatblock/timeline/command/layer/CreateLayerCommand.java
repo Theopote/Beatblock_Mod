@@ -17,7 +17,7 @@ import java.util.List;
  * 从当前选区创建图层（初始 FREE_HIDDEN，世界方块写为空气）。
  * <p>
  * Undo 使用与删除相同的恢复确认契约；仅在创建时确认从未写入世界时才直接 dissolve（BB-219）。
- * Redo 保留原 Layer / StageObject 身份。
+ * Redo 保留原 Layer / StageObject 身份；异步完成前必须先通过历史资格校验（BB-230）。
  */
 public final class CreateLayerCommand implements AppliedCommand {
 
@@ -64,15 +64,24 @@ public final class CreateLayerCommand implements AppliedCommand {
 			return;
 		}
 		if (created != null) {
-			// Redo: restore the same layer / stage identity (BB-219).
-			if (manager.get(created.getId()) == null) {
-				manager.registerRestored(created);
+			// Redo: restore the same layer / stage identity (BB-219 / BB-235).
+			BuildLayer existing = manager.get(created.getId());
+			if (existing != null && existing != created) {
+				return;
+			}
+			if (existing == null) {
+				if (!manager.registerRestored(created)) {
+					return;
+				}
 				if (wroteWorldAtCreate) {
 					World world = BuildLayerManager.currentWorld();
-					if (world != null) {
-						manager.hideLayer(created, world);
-					} else {
-						created.setState(LayerVisibilityState.FREE_HIDDEN);
+					if (world == null) {
+						manager.dissolveLayer(created);
+						return;
+					}
+					if (!manager.hideLayer(created, world)) {
+						manager.dissolveLayer(created);
+						return;
 					}
 				} else {
 					created.setState(LayerVisibilityState.FREE_HIDDEN);
@@ -95,26 +104,39 @@ public final class CreateLayerCommand implements AppliedCommand {
 		if (!applied || created == null || manager == null) {
 			return;
 		}
-		if (!wroteWorldAtCreate) {
-			// Create never wrote the world in this session — tear down registration only.
+		World world = BuildLayerManager.currentWorld();
+		boolean wasPending = manager.isDeletePending(created.getId());
+		if (!wroteWorldAtCreate && !wasPending) {
 			manager.dissolveLayer(created);
 			applied = false;
 			return;
 		}
-		World world = BuildLayerManager.currentWorld();
-		boolean wasPending = manager.isDeletePending(created.getId());
 		boolean deleted = manager.deleteLayer(created, world);
 		if (deleted) {
 			applied = false;
 			return;
 		}
 		if (!wasPending && manager.isDeletePending(created.getId())) {
+			if (commandManager != null
+				&& !commandManager.beginPending(this, CommandManager.PendingKind.UNDO)) {
+				manager.cancelPendingDelete(created.getId());
+				return;
+			}
 			ownsPendingDelete = true;
 			manager.onDeleteSettled(created.getId(), this::onRestoreReadyForUndo);
-			// Stay applied until settle + completePendingUndo (BB-219).
 			return;
 		}
-		// Cannot start restore (e.g. no world) — refuse undo; stacks stay put.
+		if (wasPending && manager.tryBindDeleteSettledListener(
+			created.getId(), this::onRestoreReadyForUndo)
+		) {
+			if (commandManager != null
+				&& !commandManager.beginPending(this, CommandManager.PendingKind.UNDO)) {
+				manager.cancelPendingDelete(created.getId());
+				ownsPendingDelete = false;
+				return;
+			}
+			ownsPendingDelete = true;
+		}
 	}
 
 	private void onRestoreReadyForUndo(boolean success) {
@@ -122,13 +144,20 @@ public final class CreateLayerCommand implements AppliedCommand {
 			ownsPendingDelete = false;
 			return;
 		}
-		if (commandManager != null && commandManager.isHistoryCorrupt()) {
-			manager.cancelPendingDelete(created.getId());
-			ownsPendingDelete = false;
-			return;
+		// BB-230: history eligibility before document mutation.
+		if (commandManager != null) {
+			if (!commandManager.canCompletePendingUndo(this)) {
+				manager.cancelPendingDelete(created.getId());
+				ownsPendingDelete = false;
+				return;
+			}
 		}
-		if (!manager.commitPendingDelete(created.getId())) {
+		if (!manager.isPendingDeleteReady(created.getId())
+			|| !manager.commitPendingDelete(created.getId())) {
 			ownsPendingDelete = false;
+			if (commandManager != null) {
+				commandManager.clearPending();
+			}
 			return;
 		}
 		applied = false;

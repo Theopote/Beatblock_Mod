@@ -1153,6 +1153,7 @@
   "beatblock.message.project_opened": "工程已打开",
   "beatblock.message.project_opened_audio_failed": "工程已打开，但工程音频加载失败。请检查音频路径。",
   "beatblock.message.project_opened_broken_references": "工程已打开，但有 %s 处动画/镜头/VFX 目标引用了缺失的舞台对象。",
+  "beatblock.message.project_opened_binding_issues": "工程已打开，但发现 %s 处 BuildLayer 绑定问题（图层将保持未绑定，直至修复）。",
   "beatblock.message.layout_saved": "当前布局已保存",
   "beatblock.message.layout_loaded": "已载入保存的布局",
   "beatblock.message.layout_reset": "布局已重置",

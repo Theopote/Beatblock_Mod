@@ -277,8 +277,15 @@ public final class SplitClipCommand implements AppliedCommand {
 
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
-			if (layer != null) {
+			if (layer == null) {
+				return;
+			}
+			BuildLayerManager.BindOutcome transfer =
 				layerManager.transferBoundClip(layer, clipId, timeline);
+			if (transfer != BuildLayerManager.BindOutcome.OK) {
+				BeatBlock.LOGGER.warn(
+					"SplitClip undo refused layer rebind for {}: {}", reboundLayerId, transfer);
+				return;
 			}
 		}
 
