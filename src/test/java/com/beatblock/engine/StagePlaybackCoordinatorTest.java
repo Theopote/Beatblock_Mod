@@ -627,13 +627,13 @@ class StagePlaybackCoordinatorTest {
 			this.resumeCalls = resumeCalls;
 		}
 
-		@Override
-		public void resumeTransportAfterHotReload(double timeSeconds) {
-			resumeCalls.incrementAndGet();
+			@Override
+			public void completeTransportAfterReconstruct(double timeSeconds) {
+				resumeCalls.incrementAndGet();
+			}
 		}
-	}
 
-	private static class TransportHotReloadHost extends GatedHost {
+		private static class TransportHotReloadHost extends GatedHost {
 		private final com.beatblock.timeline.TimelineEditor editor;
 		private final AtomicInteger resumeCalls;
 
@@ -659,17 +659,12 @@ class StagePlaybackCoordinatorTest {
 			return editor.getPlaybackSession().consumePendingWorldReconstruct();
 		}
 
-		@Override
-		public void completeTransportAfterReconstruct(double timeSeconds) {
-			resumeCalls.incrementAndGet();
-			editor.getPlaybackSession().completeTransportAfterReconstruct(timeSeconds);
+			@Override
+			public void completeTransportAfterReconstruct(double timeSeconds) {
+				resumeCalls.incrementAndGet();
+				editor.getPlaybackSession().completeTransportAfterReconstruct(timeSeconds);
+			}
 		}
-
-		@Override
-		public void resumeTransportAfterHotReload(double timeSeconds) {
-			completeTransportAfterReconstruct(timeSeconds);
-		}
-	}
 
 	private static class SettleGatedTransportHost extends TransportHotReloadHost {
 		private final AtomicReference<Boolean> settled;
@@ -825,13 +820,15 @@ class StagePlaybackCoordinatorTest {
                     : BuildExecutionPolicy.REALTIME);
             }
             InfluenceFrame frame = new InfluenceFrame();
-			sequencer.contributeExistenceMutations(
-				frame,
-				timeSeconds,
-				pos -> world.getOrDefault(pos, Blocks.AIR.getDefaultState()),
-				pos -> true
-			);
-			for (var mutation : frame.getWorldMutations()) {
+            if (sequencer != null) {
+                sequencer.contributeExistenceMutations(
+                    frame,
+                    timeSeconds,
+                    pos -> world.getOrDefault(pos, Blocks.AIR.getDefaultState()),
+                    pos -> true
+                );
+            }
+            for (var mutation : frame.getWorldMutations()) {
 				world.put(mutation.pos(), mutation.toState());
 			}
 		}

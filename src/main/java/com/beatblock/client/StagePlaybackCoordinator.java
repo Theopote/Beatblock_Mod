@@ -94,13 +94,14 @@ public final class StagePlaybackCoordinator {
 						return reconstructionSettle() == ReconstructSettle.READY;
 					}
 
-				/** Shared Play/Seek/Loop/HotReload transport resume after reconstruct settle. */
-				default void completeTransportAfterReconstruct(double timeSeconds) {
-					resumeTransportAfterHotReload(timeSeconds);
-				}
+					/** Shared Play/Seek/Loop/HotReload transport resume after reconstruct settle. */
+					default void completeTransportAfterReconstruct(double timeSeconds) {}
 
-				/** @deprecated Prefer {@link #completeTransportAfterReconstruct(double)}. */
-				default void resumeTransportAfterHotReload(double timeSeconds) {}
+					/** @deprecated Prefer {@link #completeTransportAfterReconstruct(double)}. */
+					@Deprecated
+					default void resumeTransportAfterHotReload(double timeSeconds) {
+						completeTransportAfterReconstruct(timeSeconds);
+					}
 
 				/** Invoked when settle is FAILED — keep transport frozen; do not auto-play. */
 				default void onReconstructionSettleFailed() {}
