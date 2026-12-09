@@ -8,6 +8,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * 命令管理：执行、撤销、重做。
@@ -201,27 +202,28 @@ public final class CommandManager {
 		if (!canCompletePendingCommit(cmd)) {
 			return false;
 		}
+		Command pending = Objects.requireNonNull(cmd);
 		boolean completingRedo = pendingKind == PendingKind.REDO
-			|| (!redoStack.isEmpty() && redoStack.peek() == cmd);
+			|| (!redoStack.isEmpty() && redoStack.peek() == pending);
 		try {
-			cmd.execute();
+			pending.execute();
 		} catch (RuntimeException | Error failure) {
 			clearPending();
 			markHistoryCorrupt("pending commit failed: " + failure.getMessage());
 			throw failure;
 		}
-		if (cmd instanceof AppliedCommand applied && !applied.wasApplied()) {
+		if (pending instanceof AppliedCommand applied && !applied.wasApplied()) {
 			return false;
 		}
 		if (completingRedo) {
-			if (!redoStack.isEmpty() && redoStack.peek() == cmd) {
+			if (!redoStack.isEmpty() && redoStack.peek() == pending) {
 				redoStack.pop();
 			}
 		} else {
 			redoStack.clear();
 		}
-		if (undoStack.isEmpty() || undoStack.peek() != cmd) {
-			undoStack.push(cmd);
+		if (undoStack.isEmpty() || undoStack.peek() != pending) {
+			undoStack.push(pending);
 			if (undoStack.size() > MAX_UNDO) undoStack.removeLast();
 		}
 		clearPending();
@@ -241,11 +243,12 @@ public final class CommandManager {
 		if (!canCompletePendingUndo(cmd)) {
 			return false;
 		}
-		if (cmd instanceof AppliedCommand applied && applied.wasApplied()) {
+		Command pending = Objects.requireNonNull(cmd);
+		if (pending instanceof AppliedCommand applied && applied.wasApplied()) {
 			return false;
 		}
 		undoStack.pop();
-		redoStack.push(cmd);
+		redoStack.push(pending);
 		clearPending();
 		notifyHistoryCommit();
 		return true;
