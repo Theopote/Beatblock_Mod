@@ -868,6 +868,8 @@
   "beatblock.automap.particles": "Particles",
   "beatblock.automap.particles.tooltip": "根据高频能量生成粒子事件",
   "beatblock.automap.generate": "Generate",
+  "beatblock.automap.generate_no_changes": "时间线已与本次生成一致，无需写入撤销历史。",
+  "beatblock.automap.generate_refused": "生成结果未能写入编辑历史。",
   "beatblock.automap.style.edm": "EDM",
   "beatblock.automap.style.cinematic": "Cinematic",
   "beatblock.automap.style.ambient": "Ambient",

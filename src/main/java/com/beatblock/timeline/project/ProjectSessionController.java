@@ -199,20 +199,23 @@ public final class ProjectSessionController {
 				restoreStarted[0] = true;
 				restoreLayersBeforeSwap(layers);
 			});
-			documentCommitted[0] = true;
-			StageManager stages = stageManager.get();
-			if (stages != null) {
-				try {
-					stages.clear();
-				} catch (RuntimeException stageFailure) {
-					// Document already reset; stage clear is best-effort presentation cleanup.
-					BeatBlock.LOGGER.debug("StageManager.clear failed during New Project", stageFailure);
+				documentCommitted[0] = true;
+				StageManager stages = stageManager.get();
+				if (stages != null) {
+					try {
+						stages.clear();
+					} catch (RuntimeException stageFailure) {
+						// Document already reset; stage clear is best-effort presentation cleanup.
+						BeatBlock.LOGGER.debug("StageManager.clear failed during New Project", stageFailure);
+					}
 				}
-			}
-			runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
-			session.markNewProject(newId);
-			BuildLayerWorldStore.onProjectReady();
-			return PresenterResult.success(BBTexts.get("beatblock.message.project_new"));
+				if (layers != null) {
+					layers.cancelAllPendingDeletes();
+				}
+				runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
+				session.markNewProject(newId);
+				BuildLayerWorldStore.onProjectReady();
+				return PresenterResult.success(BBTexts.get("beatblock.message.project_new"));
 		} catch (Exception e) {
 			if (restoreStarted[0] && !documentCommitted[0] && layers != null) {
 				layers.reapplyHiddenLayersAfterFailedSwap();
@@ -302,6 +305,9 @@ public final class ProjectSessionController {
 				}
 			}
 
+			if (layers != null) {
+				layers.cancelAllPendingDeletes();
+			}
 			runtimeReset.reset(ProjectRuntimeResetService.Mode.AFTER_DOCUMENT_SWAP);
 			World world = BuildLayerManager.currentWorld();
 			pendingWorldWritePlan = layers != null

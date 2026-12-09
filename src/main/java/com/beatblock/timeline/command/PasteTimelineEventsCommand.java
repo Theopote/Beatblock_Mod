@@ -17,6 +17,7 @@ import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PastedEve
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport;
 import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.SavedFeatureTrack;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,9 +34,12 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 	private final TimelineInteractionClipboard.PasteRequest request;
 	private PasteResult snapshot = PasteResult.empty();
 	private boolean applied;
-	/** BB-197: full derived-feature snapshots avoid multi-asset seed overwrite on undo/redo. */
-	private Map<String, SavedFeatureTrack> featuresBeforePaste = Map.of();
-	private Map<String, SavedFeatureTrack> featuresAfterPaste = Map.of();
+	/**
+	 * BB-197 / BB-226: derived-feature snapshots for audio pastes.
+	 * {@code null} = untracked (non-audio); empty map = captured empty FeatureTrack state.
+	 */
+	private @Nullable Map<String, SavedFeatureTrack> featuresBeforePaste;
+	private @Nullable Map<String, SavedFeatureTrack> featuresAfterPaste;
 
 	public PasteTimelineEventsCommand(TimelineInteractionClipboard.PasteRequest request) {
 		this.request = request;
@@ -62,19 +66,19 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			return;
 		}
 		// BB-215: capture FeatureTrack history only when paste may remount audio-derived features.
-		Map<String, SavedFeatureTrack> pendingFeatureBefore = Map.of();
+		Map<String, SavedFeatureTrack> pendingFeatureBefore = null;
 		if (requestMayAffectAudio(request)) {
 			pendingFeatureBefore = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
 		}
 		snapshot = TimelineInteractionClipboard.pasteUndoable(request);
 		applied = !snapshot.isEmpty();
 		if (applied && affectsAudioMapping(snapshot)) {
-			featuresBeforePaste = pendingFeatureBefore;
+			featuresBeforePaste = pendingFeatureBefore != null ? pendingFeatureBefore : Map.of();
 			reprojectAudioFeatures(snapshot);
 			featuresAfterPaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
 		} else {
-			featuresBeforePaste = Map.of();
-			featuresAfterPaste = Map.of();
+			featuresBeforePaste = null;
+			featuresAfterPaste = null;
 		}
 	}
 
@@ -88,13 +92,16 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		applied = false;
 	}
 
-	private void restoreFeatureSnapshot(Map<String, SavedFeatureTrack> saved) {
+	private void restoreFeatureSnapshot(@Nullable Map<String, SavedFeatureTrack> saved) {
 		Timeline timeline = request.timeline();
-		if (timeline == null || saved == null || saved.isEmpty()) {
+		// null = untracked (non-audio command); empty map = restore to no feature events (BB-226).
+		if (timeline == null || saved == null) {
 			return;
 		}
 		timeline.clearFeatureTracks();
-		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved);
+		if (!saved.isEmpty()) {
+			TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved);
+		}
 	}
 
 	/** BB-215: Camera / animation pastes must not capture or restore full FeatureTrack history. */

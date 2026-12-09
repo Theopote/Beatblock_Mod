@@ -1,6 +1,8 @@
 package com.beatblock.timeline.command;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
+import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.audio.analysis.DetectedBeat;
 import com.beatblock.audio.analysis.EnergyFrame;
 import com.beatblock.audio.analysis.FrequencyBands;
@@ -88,6 +90,10 @@ class Phase156CloseoutRegressionTest {
 		assertNotNull(layers.get(layer.getId()));
 
 		assertTrue(layers.forceSettleLayerRestoreForTests(layer, true));
+		// Restore ready ≠ deleted — commit is a separate validated boundary (BB-216).
+		assertNotNull(layers.get(layer.getId()));
+		assertTrue(layers.isDeletePending(layer.getId()));
+		assertTrue(layers.commitPendingDelete(layer.getId()));
 		assertNull(layers.get(layer.getId()));
 		assertFalse(layers.isDeletePending(layer.getId()));
 	}
@@ -354,15 +360,47 @@ class Phase156CloseoutRegressionTest {
 			Map.of("animationType", "pulse", "targetObject", "locked-target"),
 			new TimelineGenerationMetadata(
 				TimelineEventOrigin.GENERATED, "smart-automap", "g-lock", -1, -1, ""));
-		params = TimelineEventOwnership.setLocked(params, true);
 		clip.addEvent(new TimelineEvent("locked-ev", 1.5, EventType.ANIMATION, params));
 		auto.addClip(clip);
 
-		TimelineEditor editor = new TimelineEditor(timeline);
-		CommandManager commands = editor.getCommandManager();
-		assertTrue(commands.execute(SmartAutoMapGenerateCommand.runAndCapture(
-			sampleFeatures(16.0), cameraSettings(), timeline, layers)));
+		// BB-223: lock the Animation Auto track via the live editor track list (not eventLocked).
+		BeatBlockContext ctx = BeatBlock.getContextOrNull();
+		assertNotNull(ctx);
+		TimelineEditor editor = ctx.timelineEditor();
+		assertNotNull(editor);
+		int animRow = com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.logicalRowForTrackId(
+			timeline, Timeline.TRACK_ID_ANIMATION_AUTO);
+		assertTrue(animRow >= 0);
+		editor.getTrackListState().setLocked(animRow, true);
+		assertTrue(com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.isTrackLocked(
+			timeline, editor.getTrackListState(), Timeline.TRACK_ID_ANIMATION_AUTO));
+
+		CommandManager commands = new CommandManager();
+		SmartAutoMapGenerateCommand generate = SmartAutoMapGenerateCommand.runAndCapture(
+			sampleFeatures(16.0), cameraSettings(), timeline, layers);
+		commands.execute(generate);
 		TimelineEvent locked = findEventById("locked-ev");
+		assertNotNull(locked);
+		assertEquals("locked-target", locked.getParameter("targetObject"));
+	}
+
+	@Test
+	void regenerationPreservesEventLockedContent() {
+		Track auto = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_AUTO);
+		assertNotNull(auto);
+		Clip clip = new Clip("c-ev-lock", 0.0, 4.0);
+		Map<String, Object> params = TimelineGenerationMetadataSupport.apply(
+			Map.of("animationType", "pulse", "targetObject", "event-locked"),
+			new TimelineGenerationMetadata(
+				TimelineEventOrigin.GENERATED, "smart-automap", "g-ev", -1, -1, ""));
+		params = TimelineEventOwnership.setLocked(params, true);
+		clip.addEvent(new TimelineEvent("event-locked-ev", 1.5, EventType.ANIMATION, params));
+		auto.addClip(clip);
+
+		CommandManager commands = new CommandManager();
+		commands.execute(SmartAutoMapGenerateCommand.runAndCapture(
+			sampleFeatures(16.0), cameraSettings(), timeline, layers));
+		TimelineEvent locked = findEventById("event-locked-ev");
 		assertNotNull(locked);
 		assertTrue(TimelineEventOwnership.isLocked(locked.getParameters()));
 	}

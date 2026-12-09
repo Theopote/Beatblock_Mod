@@ -122,10 +122,8 @@ public final class GenerationDocumentSnapshot {
 			return;
 		}
 
+		// Only restore tracks that existed in the snapshot — do not invent missing CORE tracks (BB-224).
 		Set<String> desiredIds = new LinkedHashSet<>(tracksById.keySet());
-		for (String coreId : CORE_TRACK_IDS) {
-			desiredIds.add(coreId);
-		}
 
 		// Remove BUILD tracks that generation introduced and that are absent from this snapshot.
 		for (Track existing : new ArrayList<>(timeline.getTracks())) {
@@ -136,24 +134,31 @@ public final class GenerationDocumentSnapshot {
 			if (!BuildLayerTrackSupport.isBuildLayerTrack(existing)) {
 				continue;
 			}
-			if (!desiredIds.contains(trackId) && !tracksById.containsKey(trackId)) {
+			if (!desiredIds.contains(trackId)) {
+				for (Clip clip : new ArrayList<>(existing.getClips())) {
+					Map<String, Object> clipMeta =
+						TimelineInteractionClipboard.captureClipMetadataByPrefix(timeline, clip.getId());
+					TimelineInteractionClipboard.clearClipMetadataByPrefix(
+						timeline, clip.getId(), clipMeta);
+				}
 				timeline.removeTrack(trackId);
 			}
 		}
 
 		for (String trackId : desiredIds) {
 			TrackSnapshot snapshot = tracksById.get(trackId);
+			if (snapshot == null) {
+				continue;
+			}
 			Track track = ensureTrack(timeline, trackId, snapshot);
 			if (track == null) {
 				continue;
 			}
-			if (snapshot != null) {
-				if (snapshot.name() != null && !snapshot.name().isBlank()) {
-					track.setName(snapshot.name());
-				}
-				if (snapshot.type() != null) {
-					track.setType(snapshot.type());
-				}
+			if (snapshot.name() != null && !snapshot.name().isBlank()) {
+				track.setName(snapshot.name());
+			}
+			if (snapshot.type() != null) {
+				track.setType(snapshot.type());
 			}
 			for (Clip existing : new ArrayList<>(track.getClips())) {
 				Map<String, Object> existingMeta =
@@ -162,8 +167,7 @@ public final class GenerationDocumentSnapshot {
 					timeline, existing.getId(), existingMeta);
 				track.removeClip(existing.getId());
 			}
-			List<ClipSnapshot> clips = snapshot != null ? snapshot.clips() : List.of();
-			for (ClipSnapshot clipSnap : clips) {
+			for (ClipSnapshot clipSnap : snapshot.clips()) {
 				Clip clip = new Clip(clipSnap.clipId(), clipSnap.startTimeSeconds(), clipSnap.endTimeSeconds());
 				for (TimelineEvent event : clipSnap.events()) {
 					clip.addEvent(copyEvent(event));
@@ -186,7 +190,15 @@ public final class GenerationDocumentSnapshot {
 			if (layer == null) {
 				continue;
 			}
-			layerManager.restoreBinding(layer, bind.boundClipId(), bind.state());
+			BuildLayerManager.BindOutcome outcome = layerManager.restoreBinding(
+				layer, bind.boundClipId(), bind.state(), timeline);
+			if (outcome != BuildLayerManager.BindOutcome.OK
+				&& bind.state() == LayerVisibilityState.BOUND_TO_TRACK) {
+				// Keep prior state rather than silently claiming success (BB-222 / BB-224).
+				com.beatblock.BeatBlock.LOGGER.debug(
+					"Generation snapshot bind restore refused for {}: {}",
+					bind.layerId(), outcome);
+			}
 		}
 	}
 
@@ -301,10 +313,21 @@ public final class GenerationDocumentSnapshot {
 	}
 
 	private static List<String> trackedTrackIds(Timeline timeline) {
-		List<String> ids = new ArrayList<>(List.of(CORE_TRACK_IDS));
-		for (Track track : BuildLayerTrackSupport.listTracks(timeline)) {
-			if (track != null && track.getId() != null && !track.getId().isBlank()) {
-				ids.add(track.getId());
+		// Preserve timeline track order; only include CORE ids that actually exist (BB-224).
+		List<String> ids = new ArrayList<>();
+		Set<String> seen = new LinkedHashSet<>();
+		for (Track track : timeline.getTracks()) {
+			if (track == null || track.getId() == null || track.getId().isBlank()) {
+				continue;
+			}
+			String id = track.getId();
+			if (seen.add(id)) {
+				ids.add(id);
+			}
+		}
+		for (String coreId : CORE_TRACK_IDS) {
+			if (timeline.getTrack(coreId) != null && seen.add(coreId)) {
+				ids.add(coreId);
 			}
 		}
 		return ids;

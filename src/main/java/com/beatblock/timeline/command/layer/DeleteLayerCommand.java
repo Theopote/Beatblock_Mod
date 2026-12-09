@@ -14,11 +14,12 @@ import net.minecraft.world.World;
 import java.util.Set;
 
 /**
- * 删除图层（FREE_HIDDEN 必须先等世界恢复确认，BB-204）。
+ * 删除图层（FREE_HIDDEN 必须先等世界恢复确认，BB-204 / BB-216）。
  * <p>
  * FREE_HIDDEN 删除会异步等待 {@code showLayer} 恢复成功后再移除 Layer / StageObject /
  * 方块所有权；恢复失败时保留图层与恢复责任，且不进入撤销历史。
- * 文档引用清理与历史提交只在删除真正完成后发生。
+ * 文档引用清理与历史提交只在 {@link BuildLayerManager#commitPendingDelete} 与
+ * {@link CommandManager#completePendingCommit} 同一提交边界内完成。
  */
 public final class DeleteLayerCommand implements AppliedCommand {
 
@@ -33,6 +34,7 @@ public final class DeleteLayerCommand implements AppliedCommand {
 	private @Nullable String clearedStageObjectId;
 	private boolean applied;
 	private boolean commitAfterRestore;
+	private boolean ownsPendingDelete;
 
 	public DeleteLayerCommand(BuildLayerManager manager, String layerId) {
 		this(manager, layerId, null, false, null);
@@ -72,10 +74,13 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			return;
 		}
 		if (commitAfterRestore) {
-			// Manager already removed the layer after restore confirmation.
+			if (manager == null || !manager.commitPendingDelete(layerId)) {
+				return;
+			}
 			clearReferencesIfNeeded();
 			applied = true;
 			commitAfterRestore = false;
+			ownsPendingDelete = false;
 			return;
 		}
 		BuildLayer layer = manager != null ? manager.get(layerId) : null;
@@ -88,27 +93,44 @@ public final class DeleteLayerCommand implements AppliedCommand {
 		clearedReferences = null;
 
 		World world = BuildLayerManager.currentWorld();
+		boolean wasPending = manager.isDeletePending(layerId);
 		boolean deleted = manager.deleteLayer(layer, world);
 		if (deleted) {
 			clearReferencesIfNeeded();
 			applied = true;
 			return;
 		}
-		if (manager.isDeletePending(layerId)) {
-			manager.onDeleteSettled(layerId, success -> {
-				if (!success) {
-					return;
-				}
-				commitAfterRestore = true;
-				if (commandManager != null) {
-					commandManager.execute(this);
-				} else {
-					clearReferencesIfNeeded();
-					applied = true;
-					commitAfterRestore = false;
-				}
-			});
+		// Own settle only when we armed the pending delete, or when adopting an unbound
+		// test/queue arm (BB-220 — never stack a second history commit).
+		if (!wasPending && manager.isDeletePending(layerId)) {
+			ownsPendingDelete = true;
+			manager.onDeleteSettled(layerId, this::onRestoreReady);
+		} else if (wasPending && manager.tryBindDeleteSettledListener(layerId, this::onRestoreReady)) {
+			ownsPendingDelete = true;
 		}
+	}
+
+	private void onRestoreReady(boolean success) {
+		if (!success || !ownsPendingDelete) {
+			ownsPendingDelete = false;
+			return;
+		}
+		commitAfterRestore = true;
+		if (commandManager != null) {
+			boolean committed = commandManager.completePendingCommit(this);
+			if (!committed) {
+				manager.cancelPendingDelete(layerId);
+				commitAfterRestore = false;
+				ownsPendingDelete = false;
+			}
+			return;
+		}
+		if (manager.commitPendingDelete(layerId)) {
+			clearReferencesIfNeeded();
+			applied = true;
+		}
+		commitAfterRestore = false;
+		ownsPendingDelete = false;
 	}
 
 	@Override

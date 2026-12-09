@@ -868,6 +868,8 @@
   "beatblock.automap.particles": "Particles",
   "beatblock.automap.particles.tooltip": "Generate particle events from high-frequency energy",
   "beatblock.automap.generate": "Generate",
+  "beatblock.automap.generate_no_changes": "Timeline already matches this generate — nothing to undo.",
+  "beatblock.automap.generate_refused": "Generate could not be committed to edit history.",
   "beatblock.automap.style.edm": "EDM",
   "beatblock.automap.style.cinematic": "Cinematic",
   "beatblock.automap.style.ambient": "Ambient",

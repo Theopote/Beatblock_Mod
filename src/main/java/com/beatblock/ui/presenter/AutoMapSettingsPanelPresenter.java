@@ -109,8 +109,21 @@ public final class AutoMapSettingsPanelPresenter {
 				analysis.featureTimeline(), settings, timeline, layers);
 			boolean committed = commands.execute(command);
 			if (!committed) {
+				// No-op generate refuses history without corrupting it (BB-227).
+				if (!command.documentChanged()) {
+					return new GenerateOutcome(
+						PresenterResult.success(BBTexts.get("beatblock.automap.generate_no_changes")),
+						command.result()
+					);
+				}
+				if (commands.isHistoryCorrupt()) {
+					return new GenerateOutcome(
+						PresenterResult.failure(BBTexts.get("beatblock.edit.history_corrupt")),
+						command.result()
+					);
+				}
 				return new GenerateOutcome(
-					PresenterResult.failure(BBTexts.get("beatblock.edit.history_corrupt")),
+					PresenterResult.failure(BBTexts.get("beatblock.automap.generate_refused")),
 					command.result()
 				);
 			}

@@ -17,6 +17,7 @@ import com.beatblock.timeline.playback.TimelineCompiler;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -28,9 +29,7 @@ import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class StagePlaybackCoordinatorTest {
 
@@ -195,8 +194,9 @@ class StagePlaybackCoordinatorTest {
 		phase.set(WorldRestorePhase.CONFIRMED);
 		coordinator.sync(3.0, false);
 		CompiledTimelineSnapshot committed = coordinator.formalProgram();
-		assertTrue(committed != previous);
-		assertEquals(16.0, committed.durationSeconds(), 1e-9);
+        assertNotSame(committed, previous);
+        Assertions.assertNotNull(committed);
+        assertEquals(16.0, committed.durationSeconds(), 1e-9);
 		assertEquals(1, resumeCalls.get());
 
 		coordinator.sync(3.5, false);
@@ -239,7 +239,8 @@ class StagePlaybackCoordinatorTest {
 		timeline.setDurationSeconds(20.0);
 		var audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		var clip = com.beatblock.timeline.TimelineOperations.addClip(audioTrack, 0.0, 1.0);
-		timeline.setMetadata("clipAudioPath_" + clip.getId(), "early.wav");
+        Assertions.assertNotNull(clip);
+        timeline.setMetadata("clipAudioPath_" + clip.getId(), "early.wav");
 		timeline.setMetadata("clipAudioPathExplicitImport_" + clip.getId(), true);
 		BlockAnimationEngine engine = new BlockAnimationEngine();
 		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
@@ -802,8 +803,10 @@ class StagePlaybackCoordinatorTest {
 		) {
 			var engine = context.blockAnimationEngine();
 			if (event.getActionMode() == TimelineAnimationActionMode.BUILD) {
-				engine.getBuildSequencer().schedule(compiledHint, referenceBeats, bpm);
-			} else if (event.getActionMode() == TimelineAnimationActionMode.CLEAR) {
+                if (engine != null) {
+                    engine.getBuildSequencer().schedule(compiledHint, referenceBeats, bpm);
+                }
+            } else if (event.getActionMode() == TimelineAnimationActionMode.CLEAR) {
 				for (BlockPos block : blocks) {
 					world.remove(block);
 				}
@@ -812,11 +815,16 @@ class StagePlaybackCoordinatorTest {
 
 		@Override
 		public void advanceStageMutationsTo(double timeSeconds, boolean previewOnly) {
-			var sequencer = context.blockAnimationEngine().getBuildSequencer();
-			sequencer.setExecutionPolicy(previewOnly
-				? BuildExecutionPolicy.PREVIEW
-				: BuildExecutionPolicy.REALTIME);
-			InfluenceFrame frame = new InfluenceFrame();
+            BuildSequencer sequencer = null;
+            if (context.blockAnimationEngine() != null) {
+                sequencer = context.blockAnimationEngine().getBuildSequencer();
+            }
+            if (sequencer != null) {
+                sequencer.setExecutionPolicy(previewOnly
+                    ? BuildExecutionPolicy.PREVIEW
+                    : BuildExecutionPolicy.REALTIME);
+            }
+            InfluenceFrame frame = new InfluenceFrame();
 			sequencer.contributeExistenceMutations(
 				frame,
 				timeSeconds,

@@ -103,6 +103,11 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		return result;
 	}
 
+	/** {@code false} when generate produced no document diff — must not enter history (BB-227). */
+	public boolean documentChanged() {
+		return documentChanged;
+	}
+
 	@Override
 	public boolean wasApplied() {
 		return applied;

@@ -90,6 +90,10 @@ public final class CommandManager {
 			markHistoryCorrupt("undo failed: " + failure.getMessage());
 			return;
 		}
+		if (cmd instanceof AppliedCommand applied && applied.wasApplied()) {
+			// Async undo still in flight — leave stacks until completePendingUndo (BB-219).
+			return;
+		}
 		undoStack.pop();
 		redoStack.push(cmd);
 		notifyHistoryCommit();
@@ -106,12 +110,62 @@ public final class CommandManager {
 			return;
 		}
 		if (cmd instanceof AppliedCommand applied && !applied.wasApplied()) {
-			// Refused redo stays on the redo stack (BB-160).
+			// Refused / async redo stays on the redo stack (BB-160 / BB-217).
 			return;
 		}
 		redoStack.pop();
 		undoStack.push(cmd);
 		notifyHistoryCommit();
+	}
+
+	/**
+	 * Commit an async command after a prior {@link #execute}/{@link #redo} left it unapplied.
+	 * Completing a redo does not clear remaining redo history (BB-216 / BB-217).
+	 *
+	 * @return {@code true} when the command entered the undo stack
+	 */
+	public boolean completePendingCommit(@Nullable Command cmd) {
+		ClientThreadGuard.assertClientThread();
+		if (historyCorrupt || cmd == null) return false;
+		boolean completingRedo = !redoStack.isEmpty() && redoStack.peek() == cmd;
+		try {
+			cmd.execute();
+		} catch (RuntimeException | Error failure) {
+			markHistoryCorrupt("pending commit failed: " + failure.getMessage());
+			throw failure;
+		}
+		if (cmd instanceof AppliedCommand applied && !applied.wasApplied()) {
+			return false;
+		}
+		if (completingRedo) {
+			redoStack.pop();
+		} else {
+			redoStack.clear();
+		}
+		if (undoStack.isEmpty() || undoStack.peek() != cmd) {
+			undoStack.push(cmd);
+			if (undoStack.size() > MAX_UNDO) undoStack.removeLast();
+		}
+		notifyHistoryCommit();
+		return true;
+	}
+
+	/**
+	 * Finish an async undo that left the command applied until side effects settled (BB-219).
+	 *
+	 * @return {@code true} when the command moved from undo to redo
+	 */
+	public boolean completePendingUndo(@Nullable Command cmd) {
+		ClientThreadGuard.assertClientThread();
+		if (historyCorrupt || cmd == null) return false;
+		if (undoStack.isEmpty() || undoStack.peek() != cmd) return false;
+		if (cmd instanceof AppliedCommand applied && applied.wasApplied()) {
+			return false;
+		}
+		undoStack.pop();
+		redoStack.push(cmd);
+		notifyHistoryCommit();
+		return true;
 	}
 
 	public boolean canUndo() { return !historyCorrupt && !undoStack.isEmpty(); }

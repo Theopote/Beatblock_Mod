@@ -94,14 +94,19 @@ public final class ChoreographyPlanCompiler {
 		);
 	}
 
-	private static int compileAnimationEvents(
-		Timeline timeline,
-		ChoreographyPlan plan,
-		ContentReplacePolicy policy,
-		double minGapSeconds,
-		GenerationSession session
-	) {
-		ChoreographyCompileApplicator.applyAnimation(timeline, policy);
+		private static int compileAnimationEvents(
+			Timeline timeline,
+			ChoreographyPlan plan,
+			ContentReplacePolicy policy,
+			double minGapSeconds,
+			GenerationSession session
+		) {
+			var trackListState = resolveTrackListState();
+			if (ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
+				return 0;
+			}
+			ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
 
 		String fallbackTarget = AutoMapGenerator.resolveTargetObjectId();
 		List<ChoreographyPlan.MotionPhrase> candidates = new ArrayList<>();
@@ -294,15 +299,20 @@ public final class ChoreographyPlanCompiler {
 		return compileCameraEvents(timeline, plan, policy, null);
 	}
 
-	private static int compileCameraEvents(
-		Timeline timeline,
-		ChoreographyPlan plan,
-		ContentReplacePolicy policy,
-		@Nullable GenerationSession session
-	) {
-		if (timeline == null || plan == null) return 0;
-		ChoreographyCompileApplicator.applyCamera(timeline, policy);
-		if (plan.cameraPhrases().isEmpty()) return 0;
+		private static int compileCameraEvents(
+			Timeline timeline,
+			ChoreographyPlan plan,
+			ContentReplacePolicy policy,
+			@Nullable GenerationSession session
+		) {
+			if (timeline == null || plan == null) return 0;
+			var trackListState = resolveTrackListState();
+			if (ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
+				return 0;
+			}
+			ChoreographyCompileApplicator.applyCamera(timeline, policy, trackListState);
+			if (plan.cameraPhrases().isEmpty()) return 0;
 		GenerationSession resolved = session != null
 			? session
 			: GenerationSession.create(
@@ -350,15 +360,20 @@ public final class ChoreographyPlanCompiler {
 		return compileVfxEvents(timeline, plan, policy, null);
 	}
 
-	private static int compileVfxEvents(
-		Timeline timeline,
-		ChoreographyPlan plan,
-		ContentReplacePolicy policy,
-		@Nullable GenerationSession session
-	) {
-		if (timeline == null || plan == null) return 0;
-		ChoreographyCompileApplicator.applyVfx(timeline, policy);
-		if (plan.vfxPhrases().isEmpty()) return 0;
+		private static int compileVfxEvents(
+			Timeline timeline,
+			ChoreographyPlan plan,
+			ContentReplacePolicy policy,
+			@Nullable GenerationSession session
+		) {
+			if (timeline == null || plan == null) return 0;
+			var trackListState = resolveTrackListState();
+			if (ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_GLOBAL)) {
+				return 0;
+			}
+			ChoreographyCompileApplicator.applyVfx(timeline, policy, trackListState);
+			if (plan.vfxPhrases().isEmpty()) return 0;
 		GenerationSession resolved = session != null
 			? session
 			: GenerationSession.create(
@@ -461,6 +476,13 @@ public final class ChoreographyPlanCompiler {
 			}
 		}
 		return List.copyOf(out);
+	}
+
+	/** Resolve live editor track locks for generation (BB-223). */
+	private static com.beatblock.timeline.rendering.@Nullable TimelineTrackListState resolveTrackListState() {
+		var context = com.beatblock.BeatBlock.getContextOrNull();
+		var editor = context != null ? context.timelineEditor() : null;
+		return editor != null ? editor.getTrackListState() : null;
 	}
 
 	public record SmartAutoMapCompileResult(

@@ -76,7 +76,17 @@ public final class ProjectRuntimeResetService {
 
 	private void closeUi() {
 		prepareSwitch();
-		afterDocumentSwap();
+		TimelineEditor editor = timelineEditor.get();
+		if (editor != null) {
+			try {
+				// Close UI must not clear undo history for the still-open project (BB-229).
+				editor.cancelLiveDocumentPreview();
+				editor.syncClockDuration();
+			} catch (Throwable error) {
+				BeatBlock.LOGGER.debug("Skip closeUi editor cleanup", error);
+			}
+		}
+		clearPresentationSafely();
 		clearWorldSelectionSafely();
 	}
 

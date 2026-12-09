@@ -325,9 +325,11 @@ public final class BuildLayersPresenter {
 		}
 
 		String name = rawName != null ? rawName.trim() : "";
-		var cmd = new CreateLayerCommand(manager, name.isEmpty() ? "layer" : name, blocks);
-		commands.execute(cmd);
-
+		CreateLayerCommand cmd = new CreateLayerCommand(
+			manager, name.isEmpty() ? "layer" : name, blocks, commands);
+		if (!commands.execute(cmd)) {
+			return new CreateOutcome(PresenterResult.failure(BBTexts.get("beatblock.message.create_layer_failed")), null, List.of());
+		}
 		BuildLayer created = cmd.getCreatedLayer();
 		if (created == null) {
 			return new CreateOutcome(PresenterResult.failure(BBTexts.get("beatblock.message.create_layer_failed")), null, List.of());

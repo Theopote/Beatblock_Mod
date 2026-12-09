@@ -24,6 +24,7 @@ import java.util.List;
 public final class CutTimelineEventsCommand implements AppliedCommand {
 
 	private final Timeline timeline;
+	private final @Nullable BuildLayerManager layerManager;
 	private final SelectionState selectionState;
 	private final TimelineTrackListState trackListState;
 	private final List<ClipboardEvent> eventBuffer;
@@ -75,6 +76,7 @@ public final class CutTimelineEventsCommand implements AppliedCommand {
 		@NonNull List<ClipboardClip> clipBuffer
 	) {
 		this.timeline = timeline;
+		this.layerManager = layerManager;
 		this.selectionState = selectionState;
 		this.trackListState = trackListState;
 		this.eventBuffer = eventBuffer;
@@ -101,7 +103,7 @@ public final class CutTimelineEventsCommand implements AppliedCommand {
 		}
 
 		if (TimelineInteractionClipboard.selectionHasUnsafeBoundBuildForCut(
-			timeline, selectionState, trackListState)) {
+			timeline, layerManager, selectionState, trackListState)) {
 			return;
 		}
 

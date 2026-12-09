@@ -20,6 +20,8 @@ public final class ProjectSessionState {
 	private @Nullable Path projectPath;
 	private long documentGeneration;
 	private long savedGeneration;
+	/** Bumped on successful New / Open so async edits cannot commit into a later session (BB-228). */
+	private long sessionGeneration;
 
 	private ProjectSessionState() {}
 
@@ -38,6 +40,7 @@ public final class ProjectSessionState {
 			projectPath = null;
 			documentGeneration = 0;
 			savedGeneration = 0;
+			sessionGeneration = 0;
 		}
 	}
 
@@ -56,6 +59,21 @@ public final class ProjectSessionState {
 	public long savedGeneration() {
 		synchronized (lock) {
 			return savedGeneration;
+		}
+	}
+
+	/** Monotone project-session epoch; async callbacks must match before committing (BB-228). */
+	public long sessionGeneration() {
+		synchronized (lock) {
+			return sessionGeneration;
+		}
+	}
+
+	/** Advance session epoch after a successful New / Open document swap. */
+	public long beginNewSession() {
+		synchronized (lock) {
+			sessionGeneration++;
+			return sessionGeneration;
 		}
 	}
 
@@ -113,6 +131,7 @@ public final class ProjectSessionState {
 		synchronized (lock) {
 			this.projectId = java.util.UUID.randomUUID().toString();
 			this.projectPath = null;
+			sessionGeneration++;
 			markClean();
 		}
 	}
@@ -123,6 +142,7 @@ public final class ProjectSessionState {
 				? newProjectId.trim()
 				: java.util.UUID.randomUUID().toString();
 			this.projectPath = null;
+			sessionGeneration++;
 			markClean();
 		}
 	}
@@ -156,6 +176,7 @@ public final class ProjectSessionState {
 			if (id != null && !id.isBlank()) {
 				this.projectId = id.trim();
 			}
+			sessionGeneration++;
 			markOpened(path != null && !path.isBlank() ? Path.of(path) : null);
 		}
 	}

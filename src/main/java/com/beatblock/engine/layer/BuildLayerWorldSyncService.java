@@ -385,9 +385,8 @@ final class BuildLayerWorldSyncService {
 				continue;
 			}
 			if (isLayerRestoreFullySettled(task)) {
-				layer.setState(LayerVisibilityState.FREE_VISIBLE);
-				layerRestoreTasks.remove(layer.getId(), task);
-				task.completed().set(true);
+				// Same completion path as async restore futures (BB-218).
+				completeLayerRestore(layer, task, null);
 			}
 		}
 	}

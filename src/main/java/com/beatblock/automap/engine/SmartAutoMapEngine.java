@@ -72,9 +72,19 @@ public final class SmartAutoMapEngine {
 		if (timeline == null) return result;
 		if (featureTimeline == null || settings == null) {
 			ContentReplacePolicy replaceSmartAutomap = ContentReplacePolicy.replaceGenerator(TimelineGeneratorIds.SMART_AUTOMAP);
-			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_ANIMATION_AUTO, replaceSmartAutomap);
-			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_CAMERA, replaceSmartAutomap);
-			timeline.applyContentReplacePolicy(Timeline.TRACK_ID_GLOBAL, replaceSmartAutomap);
+			var trackListState = resolveTrackListState();
+			if (!com.beatblock.automap.choreography.ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
+				timeline.applyContentReplacePolicy(Timeline.TRACK_ID_ANIMATION_AUTO, replaceSmartAutomap);
+			}
+			if (!com.beatblock.automap.choreography.ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
+				timeline.applyContentReplacePolicy(Timeline.TRACK_ID_CAMERA, replaceSmartAutomap);
+			}
+			if (!com.beatblock.automap.choreography.ChoreographyCompileApplicator.isTrackLocked(
+				timeline, trackListState, Timeline.TRACK_ID_GLOBAL)) {
+				timeline.applyContentReplacePolicy(Timeline.TRACK_ID_GLOBAL, replaceSmartAutomap);
+			}
 			BuildSequenceCompiler.compile(timeline, ChoreographyPlan.empty(), layerManager, null);
 			LOGGER.info("BeatBlock Smart Auto-Map: 无音频分析结果或设置，已清空 smart-automap 自动轨道");
 			return result;
@@ -145,6 +155,12 @@ public final class SmartAutoMapEngine {
 		var context = BeatBlock.getContextOrNull();
 		var engine = context != null ? context.blockAnimationEngine() : null;
 		return engine != null ? engine.getBuildLayerManager() : null;
+	}
+
+	private static com.beatblock.timeline.rendering.@Nullable TimelineTrackListState resolveTrackListState() {
+		var context = BeatBlock.getContextOrNull();
+		var editor = context != null ? context.timelineEditor() : null;
+		return editor != null ? editor.getTrackListState() : null;
 	}
 
 	/**

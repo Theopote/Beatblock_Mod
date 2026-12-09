@@ -304,9 +304,11 @@ public final class DeleteSelectedTimelineEntriesCommand implements AppliedComman
 	}
 
 	private void restoreFeatureSnapshot(Map<String, SavedFeatureTrack> saved) {
+		// Called only when audioFeaturesTracked — empty map clears to "no features" (BB-226).
 		timeline.clearFeatureTracks();
-		TimelineAudioFeatureFillSupport.restoreFeatureEvents(
-			timeline, saved != null ? saved : Map.of());
+		if (saved != null && !saved.isEmpty()) {
+			TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved);
+		}
 	}
 
 	private boolean removeClipNow(
