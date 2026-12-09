@@ -45,6 +45,16 @@ repositories {
 
 configurations {
 	spotbugs
+	// imgui-java-lwjgl3 imports LWJGL BOM 3.4.1, which upgrades Minecraft's LWJGL and
+	// breaks macOS freetype resolution (classifier natives-macos-patch exists only on 3.3.x).
+	configureEach { Configuration conf ->
+		conf.resolutionStrategy.eachDependency { details ->
+			if (details.requested.group == 'org.lwjgl') {
+				details.useVersion '3.3.3'
+				details.because 'Minecraft macOS natives still require LWJGL 3.3.x classifiers'
+			}
+		}
+	}
 }
 
 loom {
@@ -68,7 +78,11 @@ dependencies {
 	// ImGui Java bindings (UI - Dockspace 布局)，jar-in-jar 打入发布包
 	def imguiVersion = "1.92.7.1"
 	implementation include("io.github.spair:imgui-java-binding:${imguiVersion}")
-	implementation include("io.github.spair:imgui-java-lwjgl3:${imguiVersion}")
+	// BeatBlock uses ImGuiImplGlfw against Minecraft's LWJGL; drop imgui's LWJGL graph
+	// (BOM 3.4.1 + sdl) so macOS freetype natives-macos-patch stays resolvable.
+	implementation include("io.github.spair:imgui-java-lwjgl3:${imguiVersion}") {
+		exclude group: 'org.lwjgl'
+	}
 	// 三平台 natives 均打入发布包；binding 运行时按 OS 加载对应 JNI，无冲突
 	runtimeOnly include("io.github.spair:imgui-java-natives-windows:${imguiVersion}")
 	runtimeOnly include("io.github.spair:imgui-java-natives-linux:${imguiVersion}")
