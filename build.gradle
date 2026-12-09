@@ -66,7 +66,7 @@ dependencies {
 	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
 	// ImGui Java bindings (UI - Dockspace 布局)，jar-in-jar 打入发布包
-	def imguiVersion = "1.86.11"
+	def imguiVersion = "1.92.7.1"
 	implementation include("io.github.spair:imgui-java-binding:${imguiVersion}")
 	implementation include("io.github.spair:imgui-java-lwjgl3:${imguiVersion}")
 	// 三平台 natives 均打入发布包；binding 运行时按 OS 加载对应 JNI，无冲突

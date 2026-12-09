@@ -91,10 +91,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14 maps to unsupported macos-14-arm64-us-default (job cancelled).
-        # imgui-java 1.86.11 ships only libimgui-java64.dylib (x86_64), so use
-        # macos-15-intel rather than arm64 macos-15 / macos-latest.
-        os: [ubuntu-24.04, windows-latest, macos-15-intel]
+        # imgui-java 1.92.7.1 ships universal macOS dylib (x86_64 + arm64).
+        os: [ubuntu-24.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - name: checkout repository

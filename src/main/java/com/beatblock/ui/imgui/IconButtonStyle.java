@@ -32,7 +32,8 @@ public final class IconButtonStyle {
 		}
 		ImGui.setTooltip(text);
 		if (restoreIconFont) {
-			ImGui.pushFont(iconFont);
+			// ImGui 1.92+: size 0 keeps the font's current size.
+			ImGui.pushFont(iconFont, ImGuiFontManager.ICON_BUTTON_FONT_PX);
 		}
 	}
 
@@ -55,7 +56,7 @@ public final class IconButtonStyle {
 		pushSquareIconSlot();
 		ImFont f = ImGuiFontManager.getIconButtonFont();
 		if (f != null) {
-			ImGui.pushFont(f);
+			ImGui.pushFont(f, ImGuiFontManager.ICON_BUTTON_FONT_PX);
 		}
 	}
 

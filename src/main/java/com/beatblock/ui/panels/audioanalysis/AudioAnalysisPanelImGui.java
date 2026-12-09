@@ -71,7 +71,7 @@ final class AudioAnalysisPanelImGui {
 		}
 		ImGui.popFont();
 		ImGui.setTooltip(BBTexts.get("beatblock.audio.select_file"));
-		ImGui.pushFont(ImGuiFontManager.getIconButtonFont());
+		ImGui.pushFont(ImGuiFontManager.getIconButtonFont(), ImGuiFontManager.ICON_BUTTON_FONT_PX);
 	}
 
 	static String decodePayloadText(byte[] payload) {

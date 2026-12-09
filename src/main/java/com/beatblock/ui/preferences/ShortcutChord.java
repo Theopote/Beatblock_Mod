@@ -3,21 +3,15 @@ package com.beatblock.ui.preferences;
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
-import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Set;
 
 /**
  * Shared shortcut chord authority for Preferences validation and runtime dispatch.
  * Invalid tokens parse to {@code null} (same as runtime: never fire).
  */
 public final class ShortcutChord {
-
-	private static final int NATIVE_KEY_OFFSET = 512;
-	private static final Set<Integer> NATIVE_KEYS_DOWN = new HashSet<>();
 
 	private final boolean ctrl;
 	private final boolean shift;
@@ -97,27 +91,14 @@ public final class ShortcutChord {
 		return parse(raw) != null;
 	}
 
+	/** No-op retained for call sites; ImGui 1.92+ owns edge detection via {@link ImGui#isKeyPressed(int)}. */
 	public static void resetPressedKeys() {
-		synchronized (NATIVE_KEYS_DOWN) {
-			NATIVE_KEYS_DOWN.clear();
-		}
 	}
 
 	boolean isPressed() {
 		var io = ImGui.getIO();
 		if (io.getKeyCtrl() != ctrl || io.getKeyShift() != shift || io.getKeyAlt() != alt) {
 			return false;
-		}
-		if (key >= NATIVE_KEY_OFFSET) {
-			int nativeKey = key - NATIVE_KEY_OFFSET;
-			synchronized (NATIVE_KEYS_DOWN) {
-				boolean down = io.getKeysDown(nativeKey);
-				if (!down) {
-					NATIVE_KEYS_DOWN.remove(nativeKey);
-					return false;
-				}
-				return NATIVE_KEYS_DOWN.add(nativeKey);
-			}
 		}
 		return ImGui.isKeyPressed(key);
 	}
@@ -142,11 +123,11 @@ public final class ShortcutChord {
 
 	private static int keyFromToken(String token) {
 		return switch (token) {
-			case "S" -> NATIVE_KEY_OFFSET + GLFW.GLFW_KEY_S;
-			case "O" -> NATIVE_KEY_OFFSET + GLFW.GLFW_KEY_O;
-			case "D" -> NATIVE_KEY_OFFSET + GLFW.GLFW_KEY_D;
-			case "E" -> NATIVE_KEY_OFFSET + GLFW.GLFW_KEY_E;
-			case "M" -> NATIVE_KEY_OFFSET + GLFW.GLFW_KEY_M;
+			case "S" -> ImGuiKey.S;
+			case "O" -> ImGuiKey.O;
+			case "D" -> ImGuiKey.D;
+			case "E" -> ImGuiKey.E;
+			case "M" -> ImGuiKey.M;
 			case "Z" -> ImGuiKey.Z;
 			case "Y" -> ImGuiKey.Y;
 			case "C" -> ImGuiKey.C;

@@ -2,8 +2,8 @@
 # Triggered by version tags (v*) or manual workflow_dispatch.
 # Does NOT publish a GitHub Release; upload artifacts for humans to attach after review.
 #
-# Platform note: native-smoke covers ubuntu-24.04, windows-latest, and macos-15-intel.
-# Apple Silicon (ARM64) native ImGui is NOT verified and is not a supported release target.
+# Platform note: native-smoke covers ubuntu-24.04, windows-latest, and macos-15 (Apple Silicon).
+# imgui-java 1.92.7.1 macOS natives are universal (x86_64 + arm64).
 name: release
 
 on:
@@ -23,8 +23,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # imgui-java 1.86.11 ships x86_64 dylib only — use macos-15-intel (not ARM64).
-        os: [ubuntu-24.04, windows-latest, macos-15-intel]
+        # imgui-java 1.92.7.1 ships universal macOS dylib (x86_64 + arm64).
+        os: [ubuntu-24.04, windows-latest, macos-15]
     runs-on: ${{ matrix.os }}
     steps:
       - name: checkout repository

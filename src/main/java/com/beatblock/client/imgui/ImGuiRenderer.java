@@ -142,7 +142,7 @@ public class ImGuiRenderer {
 		if (h != windowHandle) {
 			windowHandle = h;
 			if (imGuiGlfw != null) {
-				imGuiGlfw.dispose();
+				imGuiGlfw.shutdown();
 				imGuiGlfw = new ImGuiImplGlfw();
 				imGuiGlfw.init(windowHandle, true);
 				installDropCallback();
@@ -248,8 +248,8 @@ public class ImGuiRenderer {
 		chainedDropCallback = null;
 		beatblockDropCallback = null;
 		droppedFileQueue.clear();
-		if (imGuiGl3 != null) { imGuiGl3.dispose(); imGuiGl3 = null; }
-		if (imGuiGlfw != null) { imGuiGlfw.dispose(); imGuiGlfw = null; }
+		if (imGuiGl3 != null) { imGuiGl3.shutdown(); imGuiGl3 = null; }
+		if (imGuiGlfw != null) { imGuiGlfw.shutdown(); imGuiGlfw = null; }
 		ImGui.destroyContext();
 		initialized = false;
 		LOGGER.info("BeatBlock ImGui disposed");
