@@ -50,7 +50,8 @@ public final class CameraPathInterpolation {
 		Objects.requireNonNull(a, "a");
 		Objects.requireNonNull(b, "b");
 		double u = Math.max(0.0, Math.min(1.0, t));
-		String ease = a.ease() != null && !a.ease().isBlank() ? a.ease() : "SMOOTH";
+		String easeRaw = a.ease();
+		String ease = easeRaw != null && !easeRaw.isBlank() ? easeRaw : "SMOOTH";
 		double w = CameraEasing.apply(u, ease);
 		return new Pose(
 			lerp(a.x(), b.x(), w),

@@ -55,15 +55,21 @@ class TimelineInteractionDeleteSupportTest {
 		Timeline timeline = new Timeline();
 		Track track = new Track("build_layer_1", "Build Layer", TrackType.BUILD_LAYER);
 		Clip clip = new Clip("clip-layer", 0.0, 2.0);
+		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
+			"stage-one", "Layer", List.of(new BlockPos(0, 64, 0)));
 		TimelineEvent event = new TimelineEvent(
-			"event-layer", 0.0, EventType.ANIMATION, Map.of("layerId", "layer-one"));
+			"event-layer", 0.0, EventType.ANIMATION, Map.of(
+				"layerId", "layer-one",
+				"layerBound", "true",
+				"actionMode", "BUILD",
+				"targetObject", stage.getId(),
+				"animationType", "build",
+				"buildMode", "WALL"));
 		clip.addEvent(event);
 		track.addClip(clip);
 		timeline.addTrack(track);
 
 		BuildLayerManager manager = new BuildLayerManager(new StageObjectSystem());
-		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
-			"stage-one", "Layer", List.of(new BlockPos(0, 64, 0)));
 		BuildLayer layer = new BuildLayer(
 			"layer-one", "Layer", stage, LayerVisibilityState.BOUND_TO_TRACK, Map.of(), clip.getId());
 		manager.registerRestored(layer);
