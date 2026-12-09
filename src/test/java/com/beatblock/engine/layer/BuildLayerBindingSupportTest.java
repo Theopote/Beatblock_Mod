@@ -186,7 +186,13 @@ class BuildLayerBindingSupportTest {
 			"early", 2.0, com.beatblock.timeline.EventType.ANIMATION, Map.of("k", 1));
 		var binding = new com.beatblock.timeline.TimelineEvent(
 			"bind", 7.0, com.beatblock.timeline.EventType.ANIMATION,
-			Map.of("layerId", layer.getId(), "layerBound", "true", "animationType", "build"));
+			Map.of(
+				"layerId", layer.getId(),
+				"layerBound", "true",
+				"actionMode", "BUILD",
+				"targetObject", stage.getId(),
+				"animationType", "build",
+				"buildMode", "WALL"));
 		clip.addEvent(early);
 		clip.addEvent(binding);
 

@@ -5,6 +5,7 @@ import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraSegmentParamSchema;
 import com.beatblock.ui.i18n.BBTexts;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -150,11 +151,32 @@ public final class CameraEventPropertiesEditor {
 		Timeline timeline,
 		String clipId
 	) {
+		return buildClipOnlySnapshot(
+			oldClipStart, oldClipEnd, newStart, newEnd, pathVisible,
+			existingEventTimes, eventTypesById, timeline, clipId, null);
+	}
+
+	/**
+	 * @param explicitIntent BB-195 optional Move/Trim/Stretch intent; {@code null} uses
+	 *                       {@link CameraPathTimingPolicy#classify}.
+	 */
+	public static Result buildClipOnlySnapshot(
+		double oldClipStart,
+		double oldClipEnd,
+		double newStart,
+		double newEnd,
+		boolean pathVisible,
+		Map<String, Double> existingEventTimes,
+		Map<String, com.beatblock.timeline.EventType> eventTypesById,
+		Timeline timeline,
+		String clipId,
+		CameraPathTimingPolicy.@Nullable Mode explicitIntent
+	) {
 		if (newEnd <= newStart) {
 			return new Result.Err(BBTexts.get("beatblock.camera.end_must_be_after_start"));
 		}
-		CameraPathTimingPolicy.Mode mode = CameraPathTimingPolicy.classify(
-			oldClipStart, oldClipEnd, newStart, newEnd);
+		CameraPathTimingPolicy.Mode mode = CameraPathTimingPolicy.resolve(
+			explicitIntent, oldClipStart, oldClipEnd, newStart, newEnd);
 		Map<String, Double> remappedTimes = existingEventTimes != null
 			? CameraPathTimingPolicy.remapEventTimes(
 				mode, existingEventTimes, eventTypesById, oldClipStart, oldClipEnd, newStart, newEnd)

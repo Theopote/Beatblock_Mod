@@ -234,7 +234,20 @@ public final class EventPropertiesPresenter {
 		double newEnd,
 		boolean pathVisible
 	) {
-		return cameraPresenter.applyCameraClipOnly(ref, timeline, commandManager, newStart, newEnd, pathVisible);
+		return applyCameraClipOnly(ref, timeline, commandManager, newStart, newEnd, pathVisible, null);
+	}
+
+	public ApplyResult applyCameraClipOnly(
+		EventPropertiesRef ref,
+		Timeline timeline,
+		CommandManager commandManager,
+		double newStart,
+		double newEnd,
+		boolean pathVisible,
+		com.beatblock.timeline.editing.CameraPathTimingPolicy.@Nullable Mode explicitIntent
+	) {
+		return cameraPresenter.applyCameraClipOnly(
+			ref, timeline, commandManager, newStart, newEnd, pathVisible, explicitIntent);
 	}
 
 	public ApplyResult applyCameraKindChange(

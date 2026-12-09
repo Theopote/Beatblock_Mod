@@ -114,14 +114,34 @@ public final class TimelineAudioFeatureFillSupport {
 		@Nullable String assetId,
 		@Nullable String audioKey
 	) {
+		return remapFeatureEventsForAudioClips(timeline, assetId, audioKey, true);
+	}
+
+	/**
+	 * @param allowLegacyOffset when {@code false} (strict asset projection, BB-198), an empty
+	 *                          matching set clears pending source-relative events instead of
+	 *                          applying the Legacy {@code audioClipOffset_} shift.
+	 */
+	public static List<double[]> remapFeatureEventsForAudioClips(
+		@Nullable Timeline timeline,
+		@Nullable String assetId,
+		@Nullable String audioKey,
+		boolean allowLegacyOffset
+	) {
 		if (timeline == null) return List.of();
 		Map<String, FeatureTrack> tracks = timeline.getFeatureTracks();
 		if (tracks == null || tracks.isEmpty()) return List.of();
 
 		List<Clip> matching = matchingAudioClips(timeline, assetId, audioKey);
 		if (matching.isEmpty()) {
-			double legacy = readClipOffset(timeline, audioKey);
-			shiftFeatureEventsByOffset(timeline, legacy);
+			if (allowLegacyOffset) {
+				double legacy = readClipOffset(timeline, audioKey);
+				shiftFeatureEventsByOffset(timeline, legacy);
+			} else {
+				for (FeatureTrack ft : tracks.values()) {
+					ft.clear();
+				}
+			}
 			return List.of();
 		}
 

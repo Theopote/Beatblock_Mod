@@ -9,6 +9,7 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraTrackFactory;
 import com.beatblock.timeline.editing.CameraEventPropertiesEditor;
+import com.beatblock.timeline.editing.CameraPathTimingPolicy;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.EventPropertiesFormSnapshot;
@@ -21,6 +22,8 @@ import imgui.ImGui;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import imgui.type.ImString;
+import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Locale;
@@ -185,7 +188,12 @@ public final class CameraPropertyEditor {
 		}
 		ImGui.spacing();
 		if (ImGui.button(BBTexts.get("beatblock.common.apply") + "##camClipApply", 120f, 0f)) {
-			applyCameraClipOnly(ref, timeline);
+			// Edge-style Apply: classify (fixed edge → Trim); Stretch is an explicit action.
+			applyCameraClipOnly(ref, timeline, null);
+		}
+		ImGui.sameLine();
+		if (ImGui.button(BBTexts.get("beatblock.camera.stretch") + "##camClipStretch", 120f, 0f)) {
+			applyCameraClipOnly(ref, timeline, CameraPathTimingPolicy.Mode.STRETCH);
 		}
 		ImGui.sameLine();
 		if (ImGui.button(BBTexts.get("beatblock.common.reset") + "##camClipReset", 120f, 0f)) {
@@ -193,7 +201,11 @@ public final class CameraPropertyEditor {
 		}
 	}
 
-	private void applyCameraClipOnly(EventPropertiesRef ref, Timeline timeline) {
+	private void applyCameraClipOnly(
+		EventPropertiesRef ref,
+		Timeline timeline,
+		CameraPathTimingPolicy.@Nullable Mode explicitIntent
+	) {
 		TimelineEditor editor = runtime().timelineEditor();
 		if (editor == null) {
 			validationError = BBTexts.get("beatblock.common.timeline_editor_not_initialized");
@@ -205,7 +217,8 @@ public final class CameraPropertyEditor {
 			editor.getCommandManager(),
 			clipStart.seconds(),
 			clipEnd.seconds(),
-			camClipPathVisibleProxy.get()
+			camClipPathVisibleProxy.get(),
+			explicitIntent
 		);
 		if (result instanceof EventPropertiesPresenter.ApplyResult.Err(String message)) {
 			validationError = message;

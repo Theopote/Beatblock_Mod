@@ -1,9 +1,13 @@
 package com.beatblock.engine.layer;
 
+import com.beatblock.timeline.AnimationEventParams;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -19,12 +23,57 @@ public final class BuildLayerBindingSupport {
 		@NonNull LayerVisibilityState state
 	) {}
 
+	/** Load-time binding diagnosis (BB-202); never mutates world blocks. */
+	public enum BindingIssueKind {
+		MISSING_CLIP,
+		MISSING_BINDING_EVENT,
+		DUPLICATE_BINDING,
+		WRONG_LAYER_ID,
+		INCOMPATIBLE_TRACK,
+		STATE_MISMATCH,
+		STALE_STAGE_OBJECT
+	}
+
+	public record BindingIssue(
+		@NonNull BindingIssueKind kind,
+		@NonNull String layerId,
+		@Nullable String clipId,
+		@NonNull String detail
+	) {}
+
 	private BuildLayerBindingSupport() {}
 
+	/**
+	 * Unified binding-event recognition (BB-203 / BB-186).
+	 * Requires ANIMATION + BUILD action, {@code layerBound=true}, matching {@code layerId},
+	 * and matching StageObject target when present on the layer.
+	 */
 	public static boolean isLayerBindingEvent(@Nullable TimelineEvent event, @Nullable BuildLayer layer) {
 		if (event == null || layer == null) return false;
+		if (event.getType() != EventType.ANIMATION) return false;
+		Object bound = event.getParameter("layerBound");
+		if (bound == null || !"true".equalsIgnoreCase(String.valueOf(bound).trim())) {
+			return false;
+		}
 		Object layerId = event.getParameter("layerId");
-		return layer.getId().equals(layerId);
+		if (!layer.getId().equals(layerId)) {
+			return false;
+		}
+		AnimationEventParams params = AnimationEventParams.fromParameterMap(event.getParameters());
+		boolean buildAction = params.actionMode() == TimelineAnimationActionMode.BUILD
+			|| event.getParameter("buildMode") != null
+			|| "build".equalsIgnoreCase(params.animationType());
+		if (!buildAction) {
+			return false;
+		}
+		String stageObjectId = layer.getStageObjectId();
+		if (stageObjectId != null && !stageObjectId.isBlank()) {
+			String target = params.targetObject();
+			if (target != null && !target.isBlank() && !stageObjectId.equals(target)) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**
@@ -63,8 +112,10 @@ public final class BuildLayerBindingSupport {
 	 * <ul>
 	 *   <li>{@code BOUND_TO_TRACK} with missing clip → unbind</li>
 	 *   <li>non-bound state with leftover {@code boundClipId} → clear</li>
+	 *   <li>missing binding event / wrong layer / duplicate / bad track → unbind or clear</li>
 	 * </ul>
 	 * Reconciliation is deferred until the project is ready; a null timeline means unknown, not empty.
+	 * Never mutates world blocks.
 	 *
 	 * @return number of layers adjusted
 	 */
@@ -80,30 +131,122 @@ public final class BuildLayerBindingSupport {
 		@Nullable Timeline timeline,
 		boolean projectReady
 	) {
+		java.util.List<BindingIssue> ignored = new java.util.ArrayList<>();
+		return reconcileBindings(manager, timeline, projectReady, ignored);
+	}
+
+	public static int reconcileBindings(
+		@Nullable BuildLayerManager manager,
+		@Nullable Timeline timeline,
+		boolean projectReady,
+		java.util.@Nullable List<BindingIssue> issuesOut
+	) {
 		if (manager == null || !projectReady || timeline == null) return 0;
 		int adjusted = 0;
+		java.util.Map<String, String> clipOwners = new java.util.LinkedHashMap<>();
+
 		for (BuildLayer layer : manager.getAll()) {
 			if (layer == null) continue;
 			String clipId = layer.getBoundClipId();
-			if (layer.getState() == LayerVisibilityState.BOUND_TO_TRACK) {
-				if (clipId == null || clipId.isBlank() || !clipExists(timeline, clipId)) {
-					manager.unbindFromClip(layer);
+			if (layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
+				if (clipId != null && !clipId.isBlank()) {
+					layer.setBoundClipId(null);
 					adjusted++;
+					recordIssue(issuesOut, BindingIssueKind.STATE_MISMATCH, layer.getId(), clipId,
+						"Non-bound layer retained boundClipId");
 				}
-			} else if (clipId != null && !clipId.isBlank()) {
-				layer.setBoundClipId(null);
+				continue;
+			}
+
+			if (clipId == null || clipId.isBlank()) {
+				manager.unbindFromClip(layer);
 				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.MISSING_CLIP, layer.getId(), clipId,
+					"BOUND_TO_TRACK without clip id");
+				continue;
+			}
+
+			Track track = findTrackContainingClip(timeline, clipId);
+			if (track == null) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.MISSING_CLIP, layer.getId(), clipId,
+					"BoundClipId does not exist");
+				continue;
+			}
+			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.INCOMPATIBLE_TRACK, layer.getId(), clipId,
+					"Clip is not on a BuildLayer track");
+				continue;
+			}
+
+			String priorOwner = clipOwners.putIfAbsent(clipId, layer.getId());
+			if (priorOwner != null) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.DUPLICATE_BINDING, layer.getId(), clipId,
+					"Clip already bound to layer " + priorOwner);
+				continue;
+			}
+
+			Clip clip = track.getClip(clipId);
+			TimelineEvent bindingEvent = findBindingEvent(clip, layer);
+			if (bindingEvent == null) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.MISSING_BINDING_EVENT, layer.getId(), clipId,
+					"No matching layerBound BUILD event");
+				continue;
+			}
+
+			Object eventLayerId = bindingEvent.getParameter("layerId");
+			if (eventLayerId != null && !layer.getId().equals(String.valueOf(eventLayerId))) {
+				manager.unbindFromClip(layer);
+				adjusted++;
+				recordIssue(issuesOut, BindingIssueKind.WRONG_LAYER_ID, layer.getId(), clipId,
+					"Binding event layerId mismatch");
+				continue;
+			}
+
+			String stageObjectId = layer.getStageObjectId();
+			if (stageObjectId != null && !stageObjectId.isBlank()
+				&& manager.getStageObjectSystem() != null
+				&& manager.getStageObjectSystem().get(stageObjectId) == null) {
+				recordIssue(issuesOut, BindingIssueKind.STALE_STAGE_OBJECT, layer.getId(), clipId,
+					"StageObject " + stageObjectId + " missing (layer kept bound)");
 			}
 		}
 		return adjusted;
 	}
 
-	private static boolean clipExists(Timeline timeline, String clipId) {
+	public static @Nullable TimelineEvent findBindingEvent(@Nullable Clip clip, @Nullable BuildLayer layer) {
+		if (clip == null || layer == null) return null;
+		for (TimelineEvent event : clip.getEvents()) {
+			if (isLayerBindingEvent(event, layer)) {
+				return event;
+			}
+		}
+		return null;
+	}
+
+	private static void recordIssue(
+		java.util.@Nullable List<BindingIssue> issuesOut,
+		BindingIssueKind kind,
+		String layerId,
+		@Nullable String clipId,
+		String detail
+	) {
+		if (issuesOut == null) return;
+		issuesOut.add(new BindingIssue(kind, layerId, clipId, detail));
+	}
+
+	private static @Nullable Track findTrackContainingClip(Timeline timeline, String clipId) {
 		for (Track track : timeline.getTracks()) {
 			if (track == null) continue;
-			Clip clip = track.getClip(clipId);
-			if (clip != null) return true;
+			if (track.getClip(clipId) != null) return track;
 		}
-		return false;
+		return null;
 	}
 }

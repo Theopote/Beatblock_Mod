@@ -91,13 +91,13 @@ public final class SplitClipCommand implements AppliedCommand {
 			&& splitTimeSeconds <= clip.getEndTimeSeconds() - MIN_SIDE_DURATION_SECONDS;
 	}
 
-	public static boolean canSplit(@Nullable Clip clip, double splitTimeSeconds, @Nullable String trackId) {
-		if (!canSplit(clip, splitTimeSeconds)) return false;
-		if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
-			return CameraPathSplitSupport.supportsSplit(clip);
+		public static boolean canSplit(@Nullable Clip clip, double splitTimeSeconds, @Nullable String trackId) {
+			if (!canSplit(clip, splitTimeSeconds)) return false;
+			if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+				return CameraPathSplitSupport.supportsSplit(clip, splitTimeSeconds);
+			}
+			return true;
 		}
-		return true;
-	}
 
 	@Override
 	public void execute() {
@@ -182,8 +182,8 @@ public final class SplitClipCommand implements AppliedCommand {
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
 			if (layer != null) {
-				// Already BOUND_TO_TRACK: bindToClip() no-ops (requires FREE_HIDDEN).
-				layer.setBoundClipId(rightId);
+				// BB-201: transfer through Manager so content revision stays consistent.
+				layerManager.transferBoundClip(layer, rightId, timeline);
 			}
 		}
 		timeline.markAnimationEventsDirty(trackId);
@@ -208,7 +208,7 @@ public final class SplitClipCommand implements AppliedCommand {
 		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
 			BuildLayer layer = layerManager.get(reboundLayerId);
 			if (layer != null) {
-				layer.setBoundClipId(clipId);
+				layerManager.transferBoundClip(layer, clipId, timeline);
 			}
 		}
 

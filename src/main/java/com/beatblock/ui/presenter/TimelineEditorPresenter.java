@@ -3,6 +3,9 @@ package com.beatblock.ui.presenter;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
+import com.beatblock.ui.i18n.BBTexts;
+import com.beatblock.ui.notification.ToastNotificationSystem;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Supplier;
 
@@ -11,7 +14,16 @@ import java.util.function.Supplier;
  */
 public final class TimelineEditorPresenter {
 
-	public record UndoRedoViewState(boolean canUndo, boolean canRedo) {}
+	public record UndoRedoViewState(
+		boolean canUndo,
+		boolean canRedo,
+		boolean historyCorrupt,
+		@Nullable String historyCorruptReason
+	) {
+		public UndoRedoViewState(boolean canUndo, boolean canRedo) {
+			this(canUndo, canRedo, false, null);
+		}
+	}
 
 	@FunctionalInterface
 	public interface MusicSeek {
@@ -20,6 +32,7 @@ public final class TimelineEditorPresenter {
 
 	private final Supplier<TimelineEditor> timelineEditor;
 	private final MusicSeek musicSeek;
+	private boolean historyCorruptToastShown;
 
 	public TimelineEditorPresenter(Supplier<TimelineEditor> timelineEditor, MusicSeek musicSeek) {
 		this.timelineEditor = timelineEditor;
@@ -31,25 +44,47 @@ public final class TimelineEditorPresenter {
 		if (commands == null) {
 			return new UndoRedoViewState(false, false);
 		}
-		return new UndoRedoViewState(commands.canUndo(), commands.canRedo());
+		notifyHistoryCorruptIfNeeded(commands);
+		return new UndoRedoViewState(
+			commands.canUndo(),
+			commands.canRedo(),
+			commands.isHistoryCorrupt(),
+			commands.historyCorruptReason()
+		);
 	}
 
 	public boolean undo() {
 		CommandManager commands = commandManager();
-		if (commands == null || !commands.canUndo()) {
+		if (commands == null) {
+			return false;
+		}
+		if (commands.isHistoryCorrupt()) {
+			notifyHistoryCorruptIfNeeded(commands);
+			return false;
+		}
+		if (!commands.canUndo()) {
 			return false;
 		}
 		commands.undo();
-		return true;
+		notifyHistoryCorruptIfNeeded(commands);
+		return !commands.isHistoryCorrupt();
 	}
 
 	public boolean redo() {
 		CommandManager commands = commandManager();
-		if (commands == null || !commands.canRedo()) {
+		if (commands == null) {
+			return false;
+		}
+		if (commands.isHistoryCorrupt()) {
+			notifyHistoryCorruptIfNeeded(commands);
+			return false;
+		}
+		if (!commands.canRedo()) {
 			return false;
 		}
 		commands.redo();
-		return true;
+		notifyHistoryCorruptIfNeeded(commands);
+		return !commands.isHistoryCorrupt();
 	}
 
 	public boolean seekPlayback(double timeSeconds) {
@@ -108,6 +143,22 @@ public final class TimelineEditorPresenter {
 			seekPlayback(start);
 		}
 		return true;
+	}
+
+	private void notifyHistoryCorruptIfNeeded(CommandManager commands) {
+		if (commands == null || !commands.isHistoryCorrupt()) {
+			historyCorruptToastShown = false;
+			return;
+		}
+		if (historyCorruptToastShown) {
+			return;
+		}
+		historyCorruptToastShown = true;
+		String reason = commands.historyCorruptReason();
+		String message = reason != null && !reason.isBlank()
+			? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+			: BBTexts.get("beatblock.edit.history_corrupt");
+		ToastNotificationSystem.showError(message);
 	}
 
 	private CommandManager commandManager() {

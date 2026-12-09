@@ -9,9 +9,14 @@ import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection.AssetRef;
+import com.beatblock.timeline.editing.AudioClipFeatureProjection.ProjectionSeed;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 import com.beatblock.timeline.interaction.TimelineInteractionDeleteSupport;
+import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport;
+import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.SavedFeatureTrack;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 
 import org.jspecify.annotations.NonNull;
@@ -19,9 +24,11 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -66,6 +73,10 @@ public final class DeleteSelectedTimelineEntriesCommand implements AppliedComman
 	private final List<String> audioRootCleanupClipIds = new ArrayList<>();
 	private TimelineInteractionDeleteSupport.@Nullable AudioRootCleanupSnapshot audioRootSnapshot;
 	private TimelineInteractionDeleteSupport.@Nullable AudioRootReassignSnapshot audioRootReassign;
+	/** BB-198: derived feature snapshots so last-asset-clip delete does not leave orphans. */
+	private Map<String, SavedFeatureTrack> featuresBeforeDelete = Map.of();
+	private Map<String, SavedFeatureTrack> featuresAfterDelete = Map.of();
+	private boolean audioFeaturesTracked;
 	private boolean executed;
 	private boolean snapshotCaptured;
 
@@ -93,153 +104,209 @@ public final class DeleteSelectedTimelineEntriesCommand implements AppliedComman
 		this.trackListState = trackListState;
 	}
 
-	@Override
-	public void execute() {
-		if (executed || timeline == null || selectionState == null) {
-			return;
-		}
-		if (snapshotCaptured) {
-			reapplyFromSnapshots();
-			executed = true;
-			return;
-		}
+		@Override
+		public void execute() {
+			if (executed || timeline == null || selectionState == null) {
+				return;
+			}
+			if (snapshotCaptured) {
+				reapplyFromSnapshots();
+				executed = true;
+				return;
+			}
 
-		removedClips.clear();
-		removedEvents.clear();
-		audioRootCleanupClipIds.clear();
-		audioRootSnapshot = null;
-		audioRootReassign = null;
+			removedClips.clear();
+			removedEvents.clear();
+			audioRootCleanupClipIds.clear();
+			audioRootSnapshot = null;
+			audioRootReassign = null;
+			featuresBeforeDelete = Map.of();
+			featuresAfterDelete = Map.of();
+			audioFeaturesTracked = false;
 
-		Set<String> clipIds = new LinkedHashSet<>(selectionState.getSelectedClips());
-		Set<String> eventIds = new LinkedHashSet<>(selectionState.getSelectedEvents());
+			Set<String> clipIds = new LinkedHashSet<>(selectionState.getSelectedClips());
+			Set<String> eventIds = new LinkedHashSet<>(selectionState.getSelectedEvents());
+			Map<String, ProjectionSeed> audioSeeds = captureAudioSeedsForSelectedClips(clipIds);
+			if (!audioSeeds.isEmpty()) {
+				featuresBeforeDelete = TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
+				audioFeaturesTracked = true;
+			}
 
-		if (!clipIds.isEmpty()) {
-			for (Track track : timeline.getTracks()) {
-				if (track == null || TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
-					continue;
-				}
-				for (String clipId : clipIds) {
-					if (clipId == null) continue;
-					Clip clip = track.getClip(clipId);
-					if (clip == null) continue;
-					Clip snapshot = copyClip(clip);
-					@Nullable BindingSnapshot binding = captureBindingForClip(clipId);
-					Map<String, Object> clipMeta =
-						TimelineInteractionDeleteSupport.captureAndClearClipAudioMetadata(timeline, clipId);
-					if (!removeClipNow(track, clipId, snapshot, binding)) {
-						TimelineInteractionDeleteSupport.restoreClipAudioMetadata(timeline, clipMeta);
+			if (!clipIds.isEmpty()) {
+				for (Track track : timeline.getTracks()) {
+					if (track == null || TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
 						continue;
 					}
-					removedClips.add(new RemovedClip(track.getId(), snapshot, binding, clipMeta));
+					for (String clipId : clipIds) {
+						if (clipId == null) continue;
+						Clip clip = track.getClip(clipId);
+						if (clip == null) continue;
+						Clip snapshot = copyClip(clip);
+						@Nullable BindingSnapshot binding = captureBindingForClip(clipId);
+						Map<String, Object> clipMeta =
+							TimelineInteractionDeleteSupport.captureAndClearClipAudioMetadata(timeline, clipId);
+						if (!removeClipNow(track, clipId, snapshot, binding)) {
+							TimelineInteractionDeleteSupport.restoreClipAudioMetadata(timeline, clipMeta);
+							continue;
+						}
+						removedClips.add(new RemovedClip(track.getId(), snapshot, binding, clipMeta));
+					}
 				}
 			}
-		}
 
-		if (!eventIds.isEmpty()) {
-			for (Track track : timeline.getTracks()) {
-				if (track == null || TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
-					continue;
-				}
-				List<Clip> clips = new ArrayList<>(track.getClips());
-				for (Clip clip : clips) {
-					if (clip == null) continue;
-					for (String eventId : eventIds) {
-						if (eventId == null) continue;
-						TimelineEvent event = clip.getEvent(eventId);
-						if (event == null) continue;
-						RemovedEvent removed = removeEventNow(track, clip, event);
-						if (removed != null) {
-							removedEvents.add(removed);
+			if (!eventIds.isEmpty()) {
+				for (Track track : timeline.getTracks()) {
+					if (track == null || TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, track.getId())) {
+						continue;
+					}
+					List<Clip> clips = new ArrayList<>(track.getClips());
+					for (Clip clip : clips) {
+						if (clip == null) continue;
+						for (String eventId : eventIds) {
+							if (eventId == null) continue;
+							TimelineEvent event = clip.getEvent(eventId);
+							if (event == null) continue;
+							RemovedEvent removed = removeEventNow(track, clip, event);
+							if (removed != null) {
+								removedEvents.add(removed);
+							}
 						}
 					}
 				}
 			}
+
+			if (audioFeaturesTracked) {
+				// Root cleanup already cleared features when the audio track is empty.
+				if (audioRootSnapshot == null && !audioSeeds.isEmpty()) {
+					AudioClipFeatureProjection.applySeeds(timeline, List.copyOf(audioSeeds.values()));
+				}
+				featuresAfterDelete = TimelineAudioFeatureFillSupport.saveFeatureEvents(timeline);
+			}
+
+			snapshotCaptured = !removedClips.isEmpty() || !removedEvents.isEmpty();
+			if (!snapshotCaptured) {
+				featuresBeforeDelete = Map.of();
+				featuresAfterDelete = Map.of();
+				audioFeaturesTracked = false;
+			}
+			executed = snapshotCaptured;
 		}
 
-		snapshotCaptured = !removedClips.isEmpty() || !removedEvents.isEmpty();
-		executed = snapshotCaptured;
-	}
-
-	@Override
-	public void undo() {
-		if (!executed) {
-			return;
-		}
-		for (int i = removedEvents.size() - 1; i >= 0; i--) {
-			RemovedEvent removed = removedEvents.get(i);
-			Clip emptySnap = removed.emptyClipSnapshot();
-			if (!removed.removedEmptyClip() || emptySnap == null) continue;
-			Track track = timeline.getTrack(removed.trackId());
-			if (track == null) continue;
-			if (track.getClip(removed.clipId()) == null) {
-				track.addClip(copyClip(emptySnap));
+		@Override
+		public void undo() {
+			if (!executed) {
+				return;
 			}
-		}
-		for (int i = removedClips.size() - 1; i >= 0; i--) {
-			RemovedClip removed = removedClips.get(i);
-			Track track = timeline.getTrack(removed.trackId());
-			if (track == null) continue;
-			if (track.getClip(removed.snapshot().getId()) == null) {
-				track.addClip(copyClip(removed.snapshot()));
-			}
-			BuildLayerBindingSupport.restoreBinding(layerManager, removed.binding());
-			TimelineInteractionDeleteSupport.restoreClipAudioMetadata(timeline, removed.clipAudioMetadata());
-			timeline.markAnimationEventsDirty(track.getId());
-		}
-		for (int i = removedEvents.size() - 1; i >= 0; i--) {
-			RemovedEvent removed = removedEvents.get(i);
-			Track track = timeline.getTrack(removed.trackId());
-			if (track == null) continue;
-			Clip clip = track.getClip(removed.clipId());
-			if (clip == null) continue;
-			if (clip.getEvent(removed.snapshot().getId()) == null) {
-				clip.addEvent(copyEvent(removed.snapshot()));
-			}
-			BuildLayerBindingSupport.restoreBinding(layerManager, removed.binding());
-			timeline.markAnimationEventsDirty(track.getId());
-		}
-		if (audioRootReassign != null) {
-			TimelineInteractionDeleteSupport.restoreAudioRootReassign(timeline, audioRootReassign);
-		}
-		if (audioRootSnapshot != null) {
-			TimelineInteractionDeleteSupport.restoreAudioRootState(timeline, audioRootSnapshot);
-		}
-		// Keep snapshots so redo can reapply without relying on selection.
-		executed = false;
-	}
-
-	private void reapplyFromSnapshots() {
-		for (RemovedClip removed : removedClips) {
-			Track track = timeline.getTrack(removed.trackId());
-			if (track == null) continue;
-			Clip snapshot = removed.snapshot();
-			String clipId = snapshot.getId();
-			if (clipId == null || clipId.isBlank()) continue;
-			Clip clip = track.getClip(clipId);
-			if (clip == null) continue;
-			TimelineInteractionDeleteSupport.captureAndClearClipAudioMetadata(timeline, clipId);
-			removeClipNow(track, clipId, snapshot, removed.binding());
-		}
-		for (RemovedEvent removed : removedEvents) {
-			Track track = timeline.getTrack(removed.trackId());
-			if (track == null) continue;
-			Clip clip = track.getClip(removed.clipId());
-			if (clip == null) {
+			for (int i = removedEvents.size() - 1; i >= 0; i--) {
+				RemovedEvent removed = removedEvents.get(i);
 				Clip emptySnap = removed.emptyClipSnapshot();
-				if (removed.removedEmptyClip() && emptySnap != null) {
-					clip = copyClip(emptySnap);
-					track.addClip(clip);
-				} else {
-					continue;
+				if (!removed.removedEmptyClip() || emptySnap == null) continue;
+				Track track = timeline.getTrack(removed.trackId());
+				if (track == null) continue;
+				if (track.getClip(removed.clipId()) == null) {
+					track.addClip(copyClip(emptySnap));
 				}
 			}
-			TimelineEvent event = clip.getEvent(removed.snapshot().getId());
-			if (event == null) {
-				event = copyEvent(removed.snapshot());
-				clip.addEvent(event);
+			for (int i = removedClips.size() - 1; i >= 0; i--) {
+				RemovedClip removed = removedClips.get(i);
+				Track track = timeline.getTrack(removed.trackId());
+				if (track == null) continue;
+				if (track.getClip(removed.snapshot().getId()) == null) {
+					track.addClip(copyClip(removed.snapshot()));
+				}
+				BuildLayerBindingSupport.restoreBinding(layerManager, removed.binding());
+				TimelineInteractionDeleteSupport.restoreClipAudioMetadata(timeline, removed.clipAudioMetadata());
+				timeline.markAnimationEventsDirty(track.getId());
 			}
-			removeEventNow(track, clip, event);
+			for (int i = removedEvents.size() - 1; i >= 0; i--) {
+				RemovedEvent removed = removedEvents.get(i);
+				Track track = timeline.getTrack(removed.trackId());
+				if (track == null) continue;
+				Clip clip = track.getClip(removed.clipId());
+				if (clip == null) continue;
+				if (clip.getEvent(removed.snapshot().getId()) == null) {
+					clip.addEvent(copyEvent(removed.snapshot()));
+				}
+				BuildLayerBindingSupport.restoreBinding(layerManager, removed.binding());
+				timeline.markAnimationEventsDirty(track.getId());
+			}
+			if (audioRootReassign != null) {
+				TimelineInteractionDeleteSupport.restoreAudioRootReassign(timeline, audioRootReassign);
+			}
+			if (audioRootSnapshot != null) {
+				TimelineInteractionDeleteSupport.restoreAudioRootState(timeline, audioRootSnapshot);
+			} else if (audioFeaturesTracked) {
+				restoreFeatureSnapshot(featuresBeforeDelete);
+			}
+			// Keep snapshots so redo can reapply without relying on selection.
+			executed = false;
 		}
+
+		private void reapplyFromSnapshots() {
+			for (RemovedClip removed : removedClips) {
+				Track track = timeline.getTrack(removed.trackId());
+				if (track == null) continue;
+				Clip snapshot = removed.snapshot();
+				String clipId = snapshot.getId();
+				if (clipId == null || clipId.isBlank()) continue;
+				Clip clip = track.getClip(clipId);
+				if (clip == null) continue;
+				TimelineInteractionDeleteSupport.captureAndClearClipAudioMetadata(timeline, clipId);
+				removeClipNow(track, clipId, snapshot, removed.binding());
+			}
+			for (RemovedEvent removed : removedEvents) {
+				Track track = timeline.getTrack(removed.trackId());
+				if (track == null) continue;
+				Clip clip = track.getClip(removed.clipId());
+				if (clip == null) {
+					Clip emptySnap = removed.emptyClipSnapshot();
+					if (removed.removedEmptyClip() && emptySnap != null) {
+						clip = copyClip(emptySnap);
+						track.addClip(clip);
+					} else {
+						continue;
+					}
+				}
+				TimelineEvent event = clip.getEvent(removed.snapshot().getId());
+				if (event == null) {
+					event = copyEvent(removed.snapshot());
+					clip.addEvent(event);
+				}
+				removeEventNow(track, clip, event);
+			}
+			if (audioFeaturesTracked) {
+				restoreFeatureSnapshot(featuresAfterDelete);
+			}
+		}
+
+	private Map<String, ProjectionSeed> captureAudioSeedsForSelectedClips(Set<String> clipIds) {
+		Map<String, ProjectionSeed> seeds = new LinkedHashMap<>();
+		if (clipIds == null || clipIds.isEmpty()) {
+			return seeds;
+		}
+		Track audio = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audio == null) {
+			return seeds;
+		}
+		for (String clipId : clipIds) {
+			if (clipId == null || audio.getClip(clipId) == null) continue;
+			AssetRef ref = AudioClipFeatureProjection.assetRefOf(timeline, clipId);
+			if (ref == null) continue;
+			String dedupe = Objects.toString(ref.assetId(), "") + "|" + Objects.toString(ref.audioKey(), "");
+			if (seeds.containsKey(dedupe)) continue;
+			ProjectionSeed seed = AudioClipFeatureProjection.captureSeed(
+				timeline, ref.assetId(), ref.audioKey());
+			if (seed != null) {
+				seeds.put(dedupe, seed);
+			}
+		}
+		return seeds;
+	}
+
+	private void restoreFeatureSnapshot(Map<String, SavedFeatureTrack> saved) {
+		timeline.clearFeatureTracks();
+		TimelineAudioFeatureFillSupport.restoreFeatureEvents(
+			timeline, saved != null ? saved : Map.of());
 	}
 
 	private boolean removeClipNow(

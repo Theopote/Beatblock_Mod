@@ -13,6 +13,7 @@ import com.beatblock.ui.presenter.EventPropertiesPresenter.ApplyResult;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.CameraViewProvider;
 import com.beatblock.ui.presenter.EventPropertiesPresenter.CameraViewSample;
 import com.beatblock.ui.util.UiNumberFormatter;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -39,6 +40,18 @@ final class CameraEventPropertiesPresenter {
 		double newEnd,
 		boolean pathVisible
 	) {
+		return applyCameraClipOnly(ref, timeline, commandManager, newStart, newEnd, pathVisible, null);
+	}
+
+	ApplyResult applyCameraClipOnly(
+		EventPropertiesRef ref,
+		Timeline timeline,
+		CommandManager commandManager,
+		double newStart,
+		double newEnd,
+		boolean pathVisible,
+		com.beatblock.timeline.editing.CameraPathTimingPolicy.@Nullable Mode explicitIntent
+	) {
 		if (commandManager == null) {
 			return new ApplyResult.Err(BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
 		}
@@ -56,7 +69,7 @@ final class CameraEventPropertiesPresenter {
 		}
 		var result = CameraEventPropertiesEditor.buildClipOnlySnapshot(
 			oldStart, oldEnd, newStart, newEnd, pathVisible,
-			existingTimes, existingTypes, timeline, ref.clip().getId()
+			existingTimes, existingTypes, timeline, ref.clip().getId(), explicitIntent
 		);
 		if (result instanceof CameraEventPropertiesEditor.Result.Err(String message)) {
 			return new ApplyResult.Err(message);

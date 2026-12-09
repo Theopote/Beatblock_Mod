@@ -555,10 +555,14 @@ class TimelineEditCommandsRegressionTest {
 	@Test
 	void splitCopiesCameraPathVisibilityToRightClip() {
 		Timeline timeline = Timeline.createDefault();
-		// BB-191: camera split requires PATH/keyframe content — empty clips refuse.
+		// BB-191/193: camera split requires PATH/keyframe content with LINEAR ease (lossless).
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_CAMERA, 0.0, 10.0);
-		TimelineOperations.addEvent(clip, 2.0, EventType.CAMERA_KEYFRAME, Map.of("x", 0));
-		TimelineOperations.addEvent(clip, 8.0, EventType.CAMERA_KEYFRAME, Map.of("x", 1));
+		TimelineOperations.addEvent(
+			clip, 2.0, EventType.CAMERA_KEYFRAME,
+			com.beatblock.timeline.camera.CameraTrackFactory.keyframeParams(0, 0, 0, 0, 0, "LINEAR"));
+		TimelineOperations.addEvent(
+			clip, 8.0, EventType.CAMERA_KEYFRAME,
+			com.beatblock.timeline.camera.CameraTrackFactory.keyframeParams(1, 0, 0, 0, 0, "LINEAR"));
 		com.beatblock.timeline.camera.CameraPathMetadata.setPathVisible(timeline, clip.getId(), false);
 
 		SplitClipCommand command = new SplitClipCommand(

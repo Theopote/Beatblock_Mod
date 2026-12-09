@@ -532,9 +532,16 @@ public final class TimelineInteractionClipboard {
 
 			for (ClipboardEvent child : plan.src().events()) {
 				double newTime = Math.max(0, anchorTimeSeconds + (child.timeSeconds() - baseTime));
-				if (newTime < plan.start()) newTime = plan.start();
-				if (newTime >= plan.end() && plan.end() > plan.start()) {
-					newTime = Math.nextDown(plan.end());
+				// BB-194: Camera PATH non-destructive trim keeps absolute keyframe times outside the
+				// effective window; do not re-clamp them onto clip bounds during full-clip paste.
+				boolean preserveHiddenCameraKeyframes =
+					Timeline.TRACK_ID_CAMERA.equals(plan.track().getId())
+						&& child.type() == EventType.CAMERA_KEYFRAME;
+				if (!preserveHiddenCameraKeyframes) {
+					if (newTime < plan.start()) newTime = plan.start();
+					if (newTime >= plan.end() && plan.end() > plan.start()) {
+						newTime = Math.nextDown(plan.end());
+					}
 				}
 				Map<String, Object> pasteParams = parametersForPaste(child.parameters());
 				TimelineEvent added = TimelineOperations.addEvent(

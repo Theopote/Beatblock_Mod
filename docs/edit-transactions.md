@@ -63,9 +63,20 @@ Named regression: `Phase153ClipboardCloseoutTest` (17 cases).
 - **Batch offset** (BB-182): shared `TimelineEventMovePolicy.limitSharedDelta` preserves relative spacing.
 - **Audio feature projection** (BB-181): named feature tracks are derived from `AudioAsset` + Clip source range via `AudioClipFeatureProjection` (invert → remap). Paste / Duplicate / Undo remount onto every matching clip; bound audio drag uses a projection seed instead of time-window shift (unbound clips keep BB-175 `[start, end)` shift).
 
-Named regression: `Phase154CameraEditingTest`.
+Named regression: `Phase154CameraEditingTest` (18 cases). Phase 1.5.4 accepted on `b615d39`.
+
+## BuildLayer / StageObject integrity (Phase 1.5.5)
+
+- **Binding authority** (BB-186/200/203): `BuildLayerManager.bindToClip` / `transferBoundClip` enforce unique clip binding, track compatibility, and content revision; `BuildLayerBindingSupport.isLayerBindingEvent` requires `layerBound` + matching `layerId` + BUILD markers (not a single flag).
+- **Load reconcile** (BB-202): detects missing binding events, duplicates, incompatible tracks, and stale StageObject ids without mutating world blocks.
+- **Camera split math** (BB-192/193): boundary pose uses shared `CameraPathInterpolation` (formal easing + shortest-path yaw); non-LINEAR spans refuse rather than rematerialize ease domains.
+- **Camera clipboard / intent** (BB-194/195): trimmed PATH copy keeps hidden keyframes; Properties Apply classifies (fixed edge → Trim); Stretch is an explicit button/`Mode.STRETCH`.
+- **Audio projection txn** (BB-197–199): paste/delete use full feature snapshots; multi-asset `applySeeds`; last-clip drop skips Legacy Offset; sort+linear dedupe. Full asset analysis cache remains Phase 3.3 (BB-196).
+- **History corrupt UI** (BB-187 / Task G): `TimelineEditorPresenter.UndoRedoViewState` exposes corrupt reason; Edit menu + error toast; stacks stay disabled until `clear()`.
+
+Named regression: `Phase155BuildLayerIntegrityTest` (15 cases).
 
 ## Related
 
 - Playback settle leftovers (BB-155–158): BUILD catch-up via `BuildSequencer.hasUnsubmittedWorkAt`, journal `needsRetry`, FAILED gates authoritative writes, hot-reload clears stale transport resume.
-- Next: Phase 1.5.5 BuildLayer / StageObject reference integrity (BB-186 deferred here).
+- Next after 1.5.5: Phase 1.5.6 auto-choreography generate/undo.

@@ -15,6 +15,8 @@ import com.beatblock.timeline.interaction.TimelineInteractionClipboard.ModifiedC
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PasteResult;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard.PastedEventRef;
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
+import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport;
+import com.beatblock.timeline.rendering.TimelineAudioFeatureFillSupport.SavedFeatureTrack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -31,6 +33,9 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 	private final TimelineInteractionClipboard.PasteRequest request;
 	private PasteResult snapshot = PasteResult.empty();
 	private boolean applied;
+	/** BB-197: full derived-feature snapshots avoid multi-asset seed overwrite on undo/redo. */
+	private Map<String, SavedFeatureTrack> featuresBeforePaste = Map.of();
+	private Map<String, SavedFeatureTrack> featuresAfterPaste = Map.of();
 
 	public PasteTimelineEventsCommand(TimelineInteractionClipboard.PasteRequest request) {
 		this.request = request;
@@ -52,14 +57,19 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 				return;
 			}
 			reapply(snapshot);
-			reprojectAudioFeatures(snapshot);
+			restoreFeatureSnapshot(featuresAfterPaste);
 			applied = true;
 			return;
 		}
+		featuresBeforePaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
 		snapshot = TimelineInteractionClipboard.pasteUndoable(request);
 		applied = !snapshot.isEmpty();
 		if (applied) {
 			reprojectAudioFeatures(snapshot);
+			featuresAfterPaste = TimelineAudioFeatureFillSupport.saveFeatureEvents(request.timeline());
+		} else {
+			featuresBeforePaste = Map.of();
+			featuresAfterPaste = Map.of();
 		}
 	}
 
@@ -68,12 +78,18 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		if (!applied || snapshot.isEmpty()) {
 			return;
 		}
-		List<ProjectionSeed> seeds = captureAudioProjectionSeeds(snapshot);
 		removeApplied(snapshot);
-		for (ProjectionSeed seed : seeds) {
-			AudioClipFeatureProjection.applySeed(request.timeline(), seed);
-		}
+		restoreFeatureSnapshot(featuresBeforePaste);
 		applied = false;
+	}
+
+	private void restoreFeatureSnapshot(Map<String, SavedFeatureTrack> saved) {
+		Timeline timeline = request.timeline();
+		if (timeline == null) {
+			return;
+		}
+		timeline.clearFeatureTracks();
+		TimelineAudioFeatureFillSupport.restoreFeatureEvents(timeline, saved != null ? saved : Map.of());
 	}
 
 	private boolean canReapply(PasteResult result) {
@@ -253,25 +269,11 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 		timeline.setDurationSeconds(result.durationBeforeSeconds());
 	}
 
-	/** BB-181: remount derived features onto all clips of each pasted audio asset. */
+	/** BB-181 / BB-197: remount derived features for every pasted audio asset in one pass. */
 	private void reprojectAudioFeatures(PasteResult result) {
 		Timeline timeline = request.timeline();
 		if (timeline == null || result == null) {
 			return;
-		}
-		for (AssetRef ref : audioAssetsFromCreatedClips(timeline, result)) {
-			AudioClipFeatureProjection.reproject(timeline, ref.assetId(), ref.audioKey());
-		}
-	}
-
-	/**
-	 * Capture source-relative seeds while created audio clips still exist so undo can
-	 * remount onto the remaining clips without orphaning derived events.
-	 */
-	private List<ProjectionSeed> captureAudioProjectionSeeds(PasteResult result) {
-		Timeline timeline = request.timeline();
-		if (timeline == null || result == null) {
-			return List.of();
 		}
 		List<ProjectionSeed> seeds = new ArrayList<>();
 		for (AssetRef ref : audioAssetsFromCreatedClips(timeline, result)) {
@@ -281,7 +283,7 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 				seeds.add(seed);
 			}
 		}
-		return seeds;
+		AudioClipFeatureProjection.applySeeds(timeline, seeds);
 	}
 
 	private static List<AssetRef> audioAssetsFromCreatedClips(Timeline timeline, PasteResult result) {

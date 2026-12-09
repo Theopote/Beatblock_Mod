@@ -103,6 +103,13 @@ public class MenuBarPanel {
 			}
 			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.edit"))) {
 				var undoRedo = presenter.undoRedoState();
+				if (undoRedo.historyCorrupt()) {
+					ImGui.textColored(1f, 0.45f, 0.45f, 1f, BBTexts.get("beatblock.edit.history_corrupt_menu"));
+					if (undoRedo.historyCorruptReason() != null && !undoRedo.historyCorruptReason().isBlank()) {
+						ImGui.textWrapped(undoRedo.historyCorruptReason());
+					}
+					ImGui.separator();
+				}
 				if (ImGui.menuItem(BBTexts.get("beatblock.menu.undo"), shortcut(BeatBlockShortcutId.UNDO), false, undoRedo.canUndo())) {
 					presenter.undo();
 				}

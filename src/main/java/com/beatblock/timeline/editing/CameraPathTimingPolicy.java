@@ -29,6 +29,13 @@ public final class CameraPathTimingPolicy {
 
 	private CameraPathTimingPolicy() {}
 
+	/**
+	 * Infers timing mode from bounds deltas.
+	 * <p>
+	 * BB-195: a fixed start/end with duration change is treated as {@link Mode#TRIM}
+	 * (non-destructive window crop). Callers that intend proportional remapping must pass
+	 * {@link Mode#STRETCH} explicitly via {@link #resolve(Mode, double, double, double, double)}.
+	 */
 	public static Mode classify(
 		double oldStart,
 		double oldEnd,
@@ -44,6 +51,24 @@ public final class CameraPathTimingPolicy {
 			return Mode.TRIM;
 		}
 		return Mode.STRETCH;
+	}
+
+	/**
+	 * Resolves an optional explicit edit intent (BB-195).
+	 * Canvas edge resize should pass {@link Mode#TRIM}; Properties Stretch actions pass
+	 * {@link Mode#STRETCH}. {@code null} falls back to {@link #classify}.
+	 */
+	public static Mode resolve(
+		@Nullable Mode explicitIntent,
+		double oldStart,
+		double oldEnd,
+		double newStart,
+		double newEnd
+	) {
+		if (explicitIntent != null) {
+			return explicitIntent;
+		}
+		return classify(oldStart, oldEnd, newStart, newEnd);
 	}
 
 	/**

@@ -3,6 +3,8 @@ package com.beatblock.timeline.editing;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.TimelineEvent;
+import com.beatblock.timeline.camera.CameraPathInterpolation;
+import com.beatblock.timeline.camera.CameraPathInterpolation.Pose;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraTrackFactory;
 import org.jspecify.annotations.Nullable;
@@ -14,40 +16,59 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Camera clip split safety helpers (BB-191).
+ * Camera clip split safety helpers (BB-191 / BB-192 / BB-193).
  * <p>
  * Procedural segment kinds cannot preserve path continuity under ordinary event partition,
- * so they refuse. PATH clips sample a boundary pose so left/right stay continuous at the cut.
+ * so they refuse. PATH clips sample a boundary pose with the same easing + yaw math as formal
+ * playback. Non-LINEAR keyframe spans refuse split because the data model cannot losslessly
+ * rematerialize the original ease domain across two clips.
  */
 public final class CameraPathSplitSupport {
 
 	private CameraPathSplitSupport() {}
 
 	public static boolean supportsSplit(@Nullable Clip clip) {
-		if (clip == null) return false;
-		TimelineEvent head = CameraTrackFactory.findSegmentHeadEvent(clip);
-		if (head == null) {
-			// Legacy keyframe-only clip: partition + boundary pose is enough.
-			return hasKeyframe(clip);
-		}
-		CameraSegmentKind kind = CameraSegmentKind.fromParam(head.getParameters().get("kind"));
-		return kind == CameraSegmentKind.PATH;
+		return supportsSplit(clip, Double.NaN);
+	}
+
+	public static boolean supportsSplit(@Nullable Clip clip, double splitTimeSeconds) {
+		return refuseReason(clip, splitTimeSeconds) == null;
 	}
 
 	public static @Nullable String refuseReason(@Nullable Clip clip) {
-		if (clip == null) return "missing clip";
-		TimelineEvent head = CameraTrackFactory.findSegmentHeadEvent(clip);
-		if (head == null) {
-			return hasKeyframe(clip) ? null : "camera clip has no path keyframes";
-		}
-		CameraSegmentKind kind = CameraSegmentKind.fromParam(head.getParameters().get("kind"));
-		if (kind == CameraSegmentKind.PATH) {
-			return null;
-		}
-		return "unsupported camera segment kind for split: " + kind.name();
+		return refuseReason(clip, Double.NaN);
 	}
 
-	/** Sample PATH pose at {@code timeSeconds} by blending surrounding keyframes. */
+	public static @Nullable String refuseReason(@Nullable Clip clip, double splitTimeSeconds) {
+		if (clip == null) return "missing clip";
+		TimelineEvent head = CameraTrackFactory.findSegmentHeadEvent(clip);
+		if (head != null) {
+			CameraSegmentKind kind = CameraSegmentKind.fromParam(head.getParameters().get("kind"));
+			if (kind != CameraSegmentKind.PATH) {
+				return "unsupported camera segment kind for split: " + kind.name();
+			}
+		} else if (!hasKeyframe(clip)) {
+			return "camera clip has no path keyframes";
+		}
+		if (!Double.isFinite(splitTimeSeconds)) {
+			// Kind / keyframe gate only — timing-specific ease check deferred to timed overload.
+			return null;
+		}
+		SpanningPair span = spanningPair(clip, splitTimeSeconds);
+		if (span == null) {
+			return null;
+		}
+		String ease = stringParam(span.left().getParameters(), "ease", "SMOOTH");
+		if (!CameraPathInterpolation.isLosslessSplitEase(ease)) {
+			return "camera PATH split would rematerialize non-LINEAR ease (" + ease + ")";
+		}
+		return null;
+	}
+
+	/**
+	 * Sample PATH pose at {@code timeSeconds} using formal playback interpolation (BB-192):
+	 * {@link com.beatblock.automap.camera.CameraEasing} + shortest-path yaw.
+	 */
 	public static Map<String, Object> sampleBoundaryPose(@Nullable Clip clip, double timeSeconds) {
 		List<TimelineEvent> keyframes = keyframes(clip);
 		if (keyframes.isEmpty()) {
@@ -66,10 +87,29 @@ public final class CameraPathSplitSupport {
 			double tb = b.getTimeSeconds();
 			if (timeSeconds < ta || timeSeconds > tb) continue;
 			double span = Math.max(1e-9, tb - ta);
-			double w = (timeSeconds - ta) / span;
-			return blendPose(a, b, w);
+			double t = (timeSeconds - ta) / span;
+			Pose blended = CameraPathInterpolation.blend(
+				Pose.fromParameters(a.getParameters()),
+				Pose.fromParameters(b.getParameters()),
+				t
+			);
+			// Boundary keyframe inherits outbound ease from the left key so the right half
+			// continues with the same declared ease mode (LINEAR-only splits).
+			return blended.toKeyframeParams();
 		}
 		return copyPose(keyframes.getFirst());
+	}
+
+	private static @Nullable SpanningPair spanningPair(Clip clip, double timeSeconds) {
+		List<TimelineEvent> keyframes = keyframes(clip);
+		for (int i = 0; i < keyframes.size() - 1; i++) {
+			TimelineEvent a = keyframes.get(i);
+			TimelineEvent b = keyframes.get(i + 1);
+			if (timeSeconds > a.getTimeSeconds() + 1e-9 && timeSeconds < b.getTimeSeconds() - 1e-9) {
+				return new SpanningPair(a, b);
+			}
+		}
+		return null;
 	}
 
 	private static boolean hasKeyframe(@Nullable Clip clip) {
@@ -94,38 +134,12 @@ public final class CameraPathSplitSupport {
 		return params;
 	}
 
-	private static Map<String, Object> blendPose(TimelineEvent a, TimelineEvent b, double w) {
-		w = Math.max(0.0, Math.min(1.0, w));
-		double x = lerp(num(a, "x"), num(b, "x"), w);
-		double y = lerp(num(a, "y"), num(b, "y"), w);
-		double z = lerp(num(a, "z"), num(b, "z"), w);
-		double yaw = lerp(num(a, "yawDeg"), num(b, "yawDeg"), w);
-		double pitch = lerp(num(a, "pitchDeg"), num(b, "pitchDeg"), w);
-		String ease = stringParam(a, "ease", "SMOOTH");
-		return CameraTrackFactory.keyframeParams(x, y, z, yaw, pitch, ease);
-	}
-
-	private static double num(TimelineEvent event, String key) {
-		Object raw = event.getParameters().get(key);
-		if (raw instanceof Number n) return n.doubleValue();
-		if (raw != null) {
-			try {
-				return Double.parseDouble(String.valueOf(raw).trim());
-			} catch (NumberFormatException ignored) {
-				return 0.0;
-			}
-		}
-		return 0.0;
-	}
-
-	private static String stringParam(TimelineEvent event, String key, String def) {
-		Object raw = event.getParameters().get(key);
+	private static String stringParam(Map<String, Object> params, String key, String def) {
+		Object raw = params.get(key);
 		if (raw == null) return def;
 		String s = String.valueOf(raw).trim();
 		return s.isEmpty() ? def : s;
 	}
 
-	private static double lerp(double a, double b, double t) {
-		return a + (b - a) * t;
-	}
+	private record SpanningPair(TimelineEvent left, TimelineEvent right) {}
 }

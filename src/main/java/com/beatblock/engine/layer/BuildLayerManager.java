@@ -3,6 +3,10 @@ package com.beatblock.engine.layer;
 import com.beatblock.engine.GroupSortingStrategy;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.Track;
+import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
@@ -428,13 +432,96 @@ public final class BuildLayerManager {
 		return true;
 	}
 
+	/** Outcome of a bind / transfer attempt (BB-200). */
+	public enum BindOutcome {
+		OK,
+		REJECTED_NULL,
+		REJECTED_LAYER_STATE,
+		REJECTED_CLIP_ID,
+		REJECTED_CLIP_MISSING,
+		REJECTED_TRACK,
+		REJECTED_DUPLICATE
+	}
+
+	/**
+	 * Binds {@code layer} to {@code clipId} without timeline validation.
+	 * Prefer {@link #bindToClip(BuildLayer, String, Timeline)} when a timeline is available.
+	 */
 	public void bindToClip(BuildLayer layer, String clipId) {
-		if (layer == null || !layer.canBindToTrack()) {
-			return;
+		bindToClip(layer, clipId, null);
+	}
+
+	/**
+	 * Authoritative bind entry (BB-186 / BB-200): rejects blank ids, incompatible tracks,
+	 * missing clips (when {@code timeline} is provided), and duplicate clip bindings.
+	 */
+	public BindOutcome bindToClip(
+		BuildLayer layer,
+		String clipId,
+		@Nullable Timeline timeline
+	) {
+		if (layer == null) {
+			return BindOutcome.REJECTED_NULL;
+		}
+		if (!layer.canBindToTrack()) {
+			return BindOutcome.REJECTED_LAYER_STATE;
+		}
+		if (clipId == null || clipId.isBlank()) {
+			return BindOutcome.REJECTED_CLIP_ID;
+		}
+		BuildLayer existing = getByClipId(clipId);
+		if (existing != null && existing != layer) {
+			return BindOutcome.REJECTED_DUPLICATE;
+		}
+		if (timeline != null) {
+			Track track = findTrackContainingClip(timeline, clipId);
+			if (track == null) {
+				return BindOutcome.REJECTED_CLIP_MISSING;
+			}
+			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+				return BindOutcome.REJECTED_TRACK;
+			}
 		}
 		layer.setBoundClipId(clipId);
 		layer.setState(LayerVisibilityState.BOUND_TO_TRACK);
 		bumpContentRevision();
+		return BindOutcome.OK;
+	}
+
+	/**
+	 * Moves an already-bound layer to another clip id (e.g. Split right half).
+	 * Bumps content revision; does not require {@link BuildLayer#canBindToTrack()}.
+	 */
+	public BindOutcome transferBoundClip(
+		BuildLayer layer,
+		String newClipId,
+		@Nullable Timeline timeline
+	) {
+		if (layer == null) {
+			return BindOutcome.REJECTED_NULL;
+		}
+		if (layer.getState() != LayerVisibilityState.BOUND_TO_TRACK) {
+			return BindOutcome.REJECTED_LAYER_STATE;
+		}
+		if (newClipId == null || newClipId.isBlank()) {
+			return BindOutcome.REJECTED_CLIP_ID;
+		}
+		BuildLayer existing = getByClipId(newClipId);
+		if (existing != null && existing != layer) {
+			return BindOutcome.REJECTED_DUPLICATE;
+		}
+		if (timeline != null) {
+			Track track = findTrackContainingClip(timeline, newClipId);
+			if (track == null) {
+				return BindOutcome.REJECTED_CLIP_MISSING;
+			}
+			if (!BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+				return BindOutcome.REJECTED_TRACK;
+			}
+		}
+		layer.setBoundClipId(newClipId);
+		bumpContentRevision();
+		return BindOutcome.OK;
 	}
 
 	public void unbindFromClip(BuildLayer layer) {
@@ -455,6 +542,20 @@ public final class BuildLayerManager {
 		layer.setBoundClipId(clipId);
 		layer.setState(state != null ? state : LayerVisibilityState.FREE_HIDDEN);
 		bumpContentRevision();
+	}
+
+	private static @Nullable Track findTrackContainingClip(Timeline timeline, String clipId) {
+		if (timeline == null || clipId == null || clipId.isBlank()) {
+			return null;
+		}
+		for (Track track : timeline.getTracks()) {
+			if (track == null) continue;
+			Clip clip = track.getClip(clipId);
+			if (clip != null) {
+				return track;
+			}
+		}
+		return null;
 	}
 
 	public void clear() {

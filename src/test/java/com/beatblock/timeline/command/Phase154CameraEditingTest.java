@@ -272,13 +272,14 @@ class Phase154CameraEditingTest {
 		EventPropertiesPresenter presenter = testEventPropertiesPresenter();
 		EventPropertiesRef ref = new EventPropertiesRef(
 			timeline.getTrack(Timeline.TRACK_ID_CAMERA), clip, null);
-		// Both edges move with a duration change → Stretch (not Trim).
+		// BB-195: fixed-start duration change classifies as Trim; Stretch must be explicit.
 		assertTrue(presenter.applyCameraClipOnly(
-			ref, timeline, new CommandManager(), 1.0, 9.0, true) instanceof EventPropertiesPresenter.ApplyResult.Ok);
-		assertEquals(3.0, k1.getTimeSeconds(), 1e-9);
-		assertEquals(7.0, k2.getTimeSeconds(), 1e-9);
-		assertEquals(1.0, clip.getStartTimeSeconds(), 1e-9);
-		assertEquals(9.0, clip.getEndTimeSeconds(), 1e-9);
+			ref, timeline, new CommandManager(), 0.0, 8.0, true,
+			CameraPathTimingPolicy.Mode.STRETCH) instanceof EventPropertiesPresenter.ApplyResult.Ok);
+		assertEquals(2.0, k1.getTimeSeconds(), 1e-9);
+		assertEquals(6.0, k2.getTimeSeconds(), 1e-9);
+		assertEquals(0.0, clip.getStartTimeSeconds(), 1e-9);
+		assertEquals(8.0, clip.getEndTimeSeconds(), 1e-9);
 	}
 
 	@Test

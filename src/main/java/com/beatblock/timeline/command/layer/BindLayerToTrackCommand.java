@@ -113,10 +113,17 @@ public final class BindLayerToTrackCommand implements com.beatblock.timeline.com
 		);
 		clip.addEvent(event);
 
-		layerManager.bindToClip(layer, createdClipId);
-		timeline.markAnimationEventsDirty(track.getId());
-		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), clipEnd));
-	}
+			BuildLayerManager.BindOutcome outcome = layerManager.bindToClip(layer, createdClipId, timeline);
+			if (outcome != BuildLayerManager.BindOutcome.OK) {
+				clip.removeEvent(createdEventId);
+				track.removeClip(createdClipId);
+				createdClipId = null;
+				createdEventId = null;
+				return;
+			}
+			timeline.markAnimationEventsDirty(track.getId());
+			timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), clipEnd));
+		}
 
 	private @Nullable Track resolveTargetTrack() {
 		if (timeline == null) {
