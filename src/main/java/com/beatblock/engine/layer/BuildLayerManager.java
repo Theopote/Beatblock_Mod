@@ -87,7 +87,6 @@ public final class BuildLayerManager {
 
 		public long opId() { return opId; }
 		public String layerId() { return layerId; }
-		public BuildLayer layer() { return layer; }
 		public boolean keepStageObject() { return keepStageObject; }
 		public long sessionGeneration() { return sessionGeneration; }
 		public PendingDeleteState state() { return state; }
@@ -784,14 +783,15 @@ public final class BuildLayerManager {
 		if (gate != BindOutcome.OK) {
 			return gate;
 		}
-		if (layer != null && isDeletePending(layer.getId())) {
+		BuildLayer bound = Objects.requireNonNull(layer);
+		if (isDeletePending(bound.getId())) {
 			return BindOutcome.REJECTED_PENDING_DELETE;
 		}
-		if (!layer.canBindToTrack()) {
+		if (!bound.canBindToTrack()) {
 			return BindOutcome.REJECTED_LAYER_STATE;
 		}
-		layer.setBoundClipId(clipId);
-		layer.setState(LayerVisibilityState.BOUND_TO_TRACK);
+		bound.setBoundClipId(clipId);
+		bound.setState(LayerVisibilityState.BOUND_TO_TRACK);
 		bumpContentRevision();
 		return BindOutcome.OK;
 	}
