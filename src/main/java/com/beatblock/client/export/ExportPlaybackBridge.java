@@ -76,10 +76,10 @@ public final class ExportPlaybackBridge {
 			com.beatblock.client.MutationReceipt lastMutationReceiptSnapshot();
 
 			/**
-			 * Applied BUILD digests harvested from {@code BuildSequencer} after export reconstruction
-			 * (BB-250). Empty when no BUILD instances were scheduled.
-			 */
-			java.util.Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress();
+				 * Submitted BUILD digests from {@code BuildSequencer} after export reconstruction
+				 * (BB-250/261). Not world-verified Applied — bridge samples BlockState for Applied.
+				 */
+				java.util.Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress();
 
 			/** @return false when export must abort the current frame due to non-strict mutations */
 			boolean requireStrictMutationSuccess();
@@ -336,16 +336,20 @@ public final class ExportPlaybackBridge {
 			com.beatblock.client.MutationReceipt receipt = authoritativeWorld
 				? host.lastMutationReceiptSnapshot()
 				: null;
-			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> appliedProgress =
-				host.lastAppliedBuildProgress();
+			// BB-261: Applied digests come from authoritative BlockState readback after mutation
+			// settlement — sequencer Submitted (placedCount) must not alone VERIFIED.
+			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> worldApplied =
+				authoritativeWorld && world != null
+					? com.beatblock.timeline.playback.BuildWorldProgressSampler.sample(
+						snapshot, timeSeconds, world::getBlockState)
+					: null;
 			boolean expectsBuild = frameState.stageState() != null
 				&& frameState.stageState().buildProgress() != null
 				&& !frameState.stageState().buildProgress().isEmpty();
-			// BB-250: when Expected BUILD exists, Applied digests are mandatory for VERIFIED.
 			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> appliedForVerify =
 				expectsBuild
-					? (appliedProgress != null && !appliedProgress.isEmpty() ? appliedProgress : null)
-					: appliedProgress;
+					? (worldApplied != null && !worldApplied.isEmpty() ? worldApplied : null)
+					: worldApplied;
 			ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
 				snapshot,
 				frameState,

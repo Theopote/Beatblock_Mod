@@ -108,9 +108,14 @@ public record MutationReceipt(
 		return new MutationReceipt(outcome, req, app, sat, def, fail);
 	}
 
-	/** Soft realtime playback may continue; export/strict gates must not. */
+	/**
+	 * Soft realtime playback may continue; export/strict gates must not.
+	 * BB-261: also requires {@link #hasConservedCounts()} so a hand-built
+	 * {@code APPLIED} label cannot bypass conservation.
+	 */
 	public boolean isStrictSuccess() {
-		return outcome == MutationOutcome.NO_OP || outcome == MutationOutcome.APPLIED;
+		return (outcome == MutationOutcome.NO_OP || outcome == MutationOutcome.APPLIED)
+			&& hasConservedCounts();
 	}
 
 	/** True when accounting is conserved for a finished batch (no deferred/failed leftover). */

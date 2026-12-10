@@ -1,5 +1,6 @@
 package com.beatblock.client.export;
 
+import com.beatblock.client.camera.FrozenCameraAnchor;
 import com.beatblock.client.camera.TimelineCameraEvaluator;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.PlaybackStateDigest;
@@ -7,6 +8,7 @@ import com.beatblock.timeline.playback.ResolvedStageState;
 import com.beatblock.timeline.playback.StageStateResolver;
 import com.beatblock.video.VideoExportSettings;
 import net.minecraft.util.math.Vec3d;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 导出帧语义权威：从冻结编译快照采样某一帧的 Camera / Stage / VFX / Audio。
@@ -24,7 +26,26 @@ public final class VideoExportFrameSampler {
 		VideoExportSettings settings,
 		int frameIndex
 	) {
-		return sample(program, settings, frameIndex, Vec3d.ZERO, 0f, 0f, DEFAULT_AUDIO_SAMPLE_RATE);
+		return sample(program, settings, frameIndex, FrozenCameraAnchor.origin(), DEFAULT_AUDIO_SAMPLE_RATE);
+	}
+
+	public static VideoExportFrameState sample(
+		CompiledTimelineSnapshot program,
+		VideoExportSettings settings,
+		int frameIndex,
+		@Nullable FrozenCameraAnchor cameraAnchor,
+		int audioSampleRate
+	) {
+		FrozenCameraAnchor anchor = cameraAnchor != null ? cameraAnchor : FrozenCameraAnchor.origin();
+		return sample(
+			program,
+			settings,
+			frameIndex,
+			anchor.position(),
+			anchor.yawDeg(),
+			anchor.pitchDeg(),
+			audioSampleRate
+		);
 	}
 
 	public static VideoExportFrameState sample(

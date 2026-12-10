@@ -68,5 +68,10 @@ class MutationReceiptTest {
 		assertEquals(MutationOutcome.PARTIAL, partial.outcome());
 		assertFalse(partial.isStrictSuccess());
 		assertFalse(partial.hasConservedCounts());
+
+		// Hand-built APPLIED label must not bypass conservation (BB-261).
+		MutationReceipt forged = new MutationReceipt(MutationOutcome.APPLIED, 100, 1, 0, 0, 0);
+		assertFalse(forged.hasConservedCounts());
+		assertFalse(forged.isStrictSuccess());
 	}
 }

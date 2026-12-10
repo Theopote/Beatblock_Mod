@@ -1,6 +1,7 @@
 package com.beatblock.client.export;
 
 import com.beatblock.client.MutationReceipt;
+import com.beatblock.timeline.playback.BuildCompositionValidator;
 import com.beatblock.timeline.playback.BuildProgressDigest;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.PlaybackStateDigest;
@@ -205,6 +206,19 @@ public final class ExportStageStateApplier {
 		Map<String, String> expectedLabels = expectedDigest != null ? expectedDigest.stageStates() : Map.of();
 		Map<String, String> actualLabels = appliedStageLabels != null ? Map.copyOf(appliedStageLabels) : Map.of();
 		int preload = Math.max(0, preloadedBlockCount);
+
+		// BB-261: unsupported BUILD composition cannot claim VERIFIED (Phase 2.2 deferred).
+		if (BuildCompositionValidator.hasUnsupportedComposition(snapshot)) {
+			return new ApplyVerification(
+				false,
+				expectedLabels,
+				actualLabels,
+				preload,
+				"unsupported build composition: " + BuildCompositionValidator.unsupportedCompositionDetail(snapshot),
+				false,
+				BuildAlignment.UNVERIFIED
+			);
+		}
 
 		if (!Objects.equals(expectedLabels, actualLabels)) {
 			return new ApplyVerification(

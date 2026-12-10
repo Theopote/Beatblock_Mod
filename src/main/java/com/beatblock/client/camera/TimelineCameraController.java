@@ -38,7 +38,11 @@ public final class TimelineCameraController {
 
 	/** Captured at formal drive / export start; Seek/Loop/export reuse (BB-260). */
 	private @Nullable FrozenCameraAnchor frozenAnchor;
-	/** Lightweight preview camera compile cache keyed by document generation. */
+	/**
+	 * Lightweight preview camera compile cache keyed by timeline identity + document generation
+	 * (BB-264). Cleared on UI close / project switch / export end.
+	 */
+	private int previewCameraCacheTimelineIdentity;
 	private long previewCameraCacheGeneration = -1L;
 	private @Nullable CompiledTimelineSnapshot previewCameraSnapshot;
 
@@ -192,7 +196,11 @@ public final class TimelineCameraController {
 		sink.applyTimelineSample(sample);
 	}
 
-	/** 在指定时间采样镜头并应用到 CameraRuntime（非导出权威路径；导出请用 {@link #applyExportSample}）。 */
+	/**
+	 * 在指定时间采样镜头并应用到 CameraRuntime（非导出权威路径；导出请用 {@link #applyExportSample}）。
+	 * BB-263: when a compiled playback program is bound, null sample means gap/release —
+	 * never fall back to preview compile (which may hit a live document).
+	 */
 	public void sampleAtExportTime(double timeSeconds) {
 		Timeline timeline = ctx().timeline();
 		if (timeline == null) {
@@ -200,10 +208,9 @@ public final class TimelineCameraController {
 			return;
 		}
 		FrozenCameraAnchor anchor = resolveEvaluationAnchor(true);
-		TimelineCameraEvaluator.CameraSample sample = null;
 		var compiled = BeatBlockClientDriver.compiledPlayback();
 		if (compiled != null) {
-			sample = TimelineCameraEvaluator.evaluate(
+			TimelineCameraEvaluator.CameraSample sample = TimelineCameraEvaluator.evaluate(
 				compiled.cameraTrack(),
 				compiled.bpm(),
 				timeSeconds,
@@ -211,19 +218,20 @@ public final class TimelineCameraController {
 				anchor.yawDeg(),
 				anchor.pitchDeg()
 			);
+			applyExportSample(sample);
+			return;
 		}
-		if (sample == null) {
-			CompiledTimelineSnapshot snapshot = resolvePreviewCompiledCamera(timeline);
-			if (snapshot != null) {
-				sample = TimelineCameraEvaluator.evaluate(
-					snapshot.cameraTrack(),
-					snapshot.bpm(),
-					timeSeconds,
-					anchor.position(),
-					anchor.yawDeg(),
-					anchor.pitchDeg()
-				);
-			}
+		CompiledTimelineSnapshot snapshot = resolvePreviewCompiledCamera(timeline);
+		TimelineCameraEvaluator.CameraSample sample = null;
+		if (snapshot != null) {
+			sample = TimelineCameraEvaluator.evaluate(
+				snapshot.cameraTrack(),
+				snapshot.bpm(),
+				timeSeconds,
+				anchor.position(),
+				anchor.yawDeg(),
+				anchor.pitchDeg()
+			);
 		}
 		applyExportSample(sample);
 	}
@@ -373,13 +381,17 @@ public final class TimelineCameraController {
 			return null;
 		}
 		long generation = timeline.getDocumentGeneration();
-		if (previewCameraSnapshot != null && previewCameraCacheGeneration == generation) {
+		int identity = System.identityHashCode(timeline);
+		if (previewCameraSnapshot != null
+			&& previewCameraCacheGeneration == generation
+			&& previewCameraCacheTimelineIdentity == identity) {
 			return previewCameraSnapshot;
 		}
 		try {
 			CompiledTimelineSnapshot compiled = TimelineCompiler.compile(timeline);
 			previewCameraSnapshot = compiled;
 			previewCameraCacheGeneration = generation;
+			previewCameraCacheTimelineIdentity = identity;
 			return compiled;
 		} catch (RuntimeException ex) {
 			LOGGER.debug("[TimelineCameraController] preview camera compile failed: {}", ex.toString());
@@ -396,6 +408,7 @@ public final class TimelineCameraController {
 
 	private void clearPreviewCameraCacheUnlocked() {
 		previewCameraCacheGeneration = -1L;
+		previewCameraCacheTimelineIdentity = 0;
 		previewCameraSnapshot = null;
 	}
 }

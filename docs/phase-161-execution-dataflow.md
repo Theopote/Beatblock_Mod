@@ -49,11 +49,29 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 
 导出管线持有启动时编译的 snapshot；`VideoExportFrameSampler` / `PresentationFrameProbe` / `StageStateResolver` 只读该快照，不回读可变 Timeline。
 
-## Expected / Applied / Rendered
+## Expected / Submitted / Applied / Rendered
 
 - **Expected**：`PlaybackStateDigest` / `BuildProgressDigest.fromProgram` / `StageStateResolver`（编译程序理论态）
-- **Applied**：正式播放派发后的 `appliedFormalStageLabels`、`MutationReceipt`、`BuildSequencer.snapshotAppliedProgress()`（BB-250）
+- **Submitted**：`BuildSequencer.snapshotSubmittedProgress()`（placedCount digest；**不得单独 VERIFIED**）
+- **Applied**：世界 mutation 结算后 `BuildWorldProgressSampler` 读回权威 `BlockState` 生成的 digests + `MutationReceipt`（须 `hasConservedCounts`）+ `appliedFormalStageLabels`（BB-250/261）
 - **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 Applied digests + receipt 核禁，标签对齐不等于世界写入成功
+
+## Global VFX 消费链（BB-270/271）
+
+```
+ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
+  → CONTINUOUS / FINITE_ENVELOPE / IMPULSE（GlobalEffectActiveWindow）
+  → Preview/Formal：PresentationStateCoordinator.syncStateful
+       · screen tint/flash/lighting → GlobalVisualEffectOverlay / EnvironmentLightingRuntime
+       · weather → client world rain/thunder gradients
+       · audioMix → stemMixer
+       · IMPULSE（ParticleBurst）不 reconstruct
+  → Export 采样：ExportVfxState.resolve（fingerprint = eventId + typed payload + envelope 进度）
+       · 含 tint/flash/lighting/weather/audioMix
+       · GlobalVisualEffectFrameCompositor / restoreExportVfxOverlays
+```
+
+生命周期：Stop / UI Close / Project Switch / Export End·Cancel（isolation 释放后）调用 `PresentationStateCoordinator.clear` / `clearAfterIsolationReleased`，防止灯光/天气/tint/flash/audio mix 泄漏。导出失败时 isolation 门控保留 journal 恢复责任。
 
 ## BUILD 可见集 vs 预加载集（BB-252）
 
@@ -65,10 +83,10 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 
 `BuildOpKind`：`PLACE_BUILD` / `DISSOLVE` / `LAYER_REVEAL`（有 layer 时优先 Reveal）。Digest 与 `BuildSequencer.schedule` 共用。支持：单 BUILD；完整 BUILD 后完整 DISSOLVE。重叠组合由 `BuildCompositionValidator` 警告（完整世界合成 → Phase 2.2）。
 
-## Camera Anchor（BB-259/260）
+## Camera Anchor（BB-259/262–264）
 
-正式驱动 / 导出启动捕获 `FrozenCameraAnchor`；Seek/Loop/导出复用。求值统一走 `CompiledCameraTrack`（预览用 document-generation 缓存的 camera compile）。手动预览可跟玩家；Follow 失效不静默切玩家眼位。
+正式驱动 / 导出启动捕获 `FrozenCameraAnchor`；`ExportRun.cameraAnchor` 持有不可变副本，`scheduleNextFrame` 禁止读 live player。求值统一走 `CompiledCameraTrack`。`sampleAtExportTime`：若已绑定 compiled playback，null sample = gap/释权，**不回退** preview/live 文档。预览缓存键 = `identityHashCode(timeline) + documentGeneration`；UI close / project switch / export end 清缓存。
 
-## 结论（1.6.1 → 1.6.4）
+## 结论（1.6.1 → 1.6.5）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：无 Applied digests → `UNVERIFIED`（严格失败）；receipt 只作 batch 门禁。Camera：Compiled 求值 + 冻结 Anchor。
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；无世界读回 Applied digests → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt 须守恒且只作 batch 门禁。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：ExportVfxState 参数指纹 + weather/audio 覆盖；IMPULSE 不 reconstruct。

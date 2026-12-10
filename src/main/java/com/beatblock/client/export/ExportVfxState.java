@@ -1,26 +1,43 @@
 package com.beatblock.client.export;
 
 import com.beatblock.automap.vfx.ActiveGlobalEffectState;
+import com.beatblock.automap.vfx.GlobalEffectActiveWindow;
+import com.beatblock.automap.vfx.GlobalScreenEffectAppearance;
 import com.beatblock.timeline.playback.CompiledGlobalEvent;
+import com.beatblock.timeline.playback.GlobalEventPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
+import java.util.OptionalDouble;
 
 /**
  * Active screen VFX at a timeline time — thin view over {@link ActiveGlobalEffectState}
- * (typed {@link com.beatblock.timeline.playback.GlobalEventPayload} only).
+ * (typed {@link GlobalEventPayload} only). Fingerprint includes eventId + payload fields +
+ * envelope sample progress (BB-270/271).
  */
 public record ExportVfxState(
 	@Nullable CompiledGlobalEvent activeTint,
 	@Nullable CompiledGlobalEvent activeFlash,
-	@Nullable CompiledGlobalEvent activeEnvironmentLighting
+	@Nullable CompiledGlobalEvent activeEnvironmentLighting,
+	@Nullable CompiledGlobalEvent activeWeather,
+	@Nullable CompiledGlobalEvent activeAudioMix,
+	double timelineTimeSeconds
 ) {
 	public ExportVfxState(
 		@Nullable CompiledGlobalEvent activeTint,
 		@Nullable CompiledGlobalEvent activeFlash
 	) {
-		this(activeTint, activeFlash, null);
+		this(activeTint, activeFlash, null, null, null, Double.NaN);
+	}
+
+	public ExportVfxState(
+		@Nullable CompiledGlobalEvent activeTint,
+		@Nullable CompiledGlobalEvent activeFlash,
+		@Nullable CompiledGlobalEvent activeEnvironmentLighting
+	) {
+		this(activeTint, activeFlash, activeEnvironmentLighting, null, null, Double.NaN);
 	}
 
 	public static ExportVfxState resolve(List<CompiledGlobalEvent> events, double timelineTimeSeconds) {
@@ -28,17 +45,99 @@ public record ExportVfxState(
 			throw new IllegalArgumentException("timelineTimeSeconds must be finite");
 		}
 		ActiveGlobalEffectState active = ActiveGlobalEffectState.resolve(events, timelineTimeSeconds);
-		return new ExportVfxState(active.screenTint(), active.screenFlash(), active.environmentLighting());
+		return new ExportVfxState(
+			active.screenTint(),
+			active.screenFlash(),
+			active.environmentLighting(),
+			active.weather(),
+			active.audioMix(),
+			timelineTimeSeconds
+		);
 	}
 
 	public String fingerprint() {
-		String base = "tint=" + displayName(activeTint) + ";flash=" + displayName(activeFlash);
-		String env = displayName(activeEnvironmentLighting);
-		return env.isEmpty() ? base : base + ";env=" + env;
+		return "tint=" + eventFingerprint(activeTint, timelineTimeSeconds)
+			+ ";flash=" + eventFingerprint(activeFlash, timelineTimeSeconds)
+			+ ";env=" + eventFingerprint(activeEnvironmentLighting, timelineTimeSeconds)
+			+ ";weather=" + eventFingerprint(activeWeather, timelineTimeSeconds)
+			+ ";audio=" + eventFingerprint(activeAudioMix, timelineTimeSeconds);
 	}
 
-	private static String displayName(@Nullable CompiledGlobalEvent event) {
-		return event != null ? event.name() : "";
+	static String eventFingerprint(@Nullable CompiledGlobalEvent event, double timeSeconds) {
+		if (event == null) {
+			return "";
+		}
+		String id = event.id() != null && !event.id().isBlank() ? event.id() : event.name();
+		return id + "@" + payloadFingerprint(event.payload(), event.timeSeconds(), timeSeconds);
+	}
+
+	static String payloadFingerprint(
+		@Nullable GlobalEventPayload payload,
+		double startSeconds,
+		double timeSeconds
+	) {
+		if (payload == null) {
+			return "null";
+		}
+		return switch (payload) {
+			case GlobalEventPayload.ScreenTint tint -> String.format(
+				Locale.ROOT,
+				"tint:i=%.4f,rgb=%.3f/%.3f/%.3f,d=%.3f,p=%.4f",
+				tint.intensity(), tint.r(), tint.g(), tint.b(), tint.durationSeconds(),
+				envelopeProgressOrOne(startSeconds, tint.durationSeconds(), timeSeconds)
+			);
+			case GlobalEventPayload.ScreenFlash flash -> String.format(
+				Locale.ROOT,
+				"flash:rgb=%.3f/%.3f/%.3f,d=%.3f,p=%.4f",
+				flash.r(), flash.g(), flash.b(), flash.durationSeconds(),
+				envelopeProgressOrOne(startSeconds, Math.max(0.01, flash.durationSeconds()), timeSeconds)
+			);
+			case GlobalEventPayload.EnvironmentLighting lighting -> String.format(
+				Locale.ROOT,
+				"env:i=%.4f,rgb=%.3f/%.3f/%.3f,t=%.3f,a=%.4f",
+				lighting.intensity(), lighting.r(), lighting.g(), lighting.b(), lighting.transitionSeconds(),
+				lightingAlpha(lighting, startSeconds, timeSeconds)
+			);
+			case GlobalEventPayload.Lighting legacy -> String.format(
+				Locale.ROOT,
+				"lighting:i=%.4f,rgb=%.3f/%.3f/%.3f",
+				legacy.intensity(), legacy.r(), legacy.g(), legacy.b()
+			);
+			case GlobalEventPayload.LocalVisualWeather weather -> String.format(
+				Locale.ROOT,
+				"weather:%s,t=%.3f",
+				weather.weatherType(), weather.transitionSeconds()
+			);
+			case GlobalEventPayload.AudioMix mix -> String.format(
+				Locale.ROOT,
+				"audio:%s,v=%.4f,f=%.3f",
+				mix.channel(), mix.volume(), mix.fadeSeconds()
+			);
+			default -> payload.getClass().getSimpleName();
+		};
+	}
+
+	private static double envelopeProgressOrOne(double start, double duration, double time) {
+		if (!Double.isFinite(time)) {
+			return 0.0;
+		}
+		OptionalDouble progress = GlobalEffectActiveWindow.envelopeProgress(start, duration, time);
+		return progress.isPresent() ? progress.getAsDouble() : 1.0;
+	}
+
+	private static double lightingAlpha(
+		GlobalEventPayload.EnvironmentLighting lighting,
+		double startSeconds,
+		double timeSeconds
+	) {
+		if (!Double.isFinite(timeSeconds)) {
+			return GlobalScreenEffectAppearance.environmentLighting(lighting)
+				.map(GlobalScreenEffectAppearance.OverlayColor::alpha)
+				.orElse(0.0);
+		}
+		return GlobalScreenEffectAppearance.environmentLighting(lighting, startSeconds, timeSeconds)
+			.map(GlobalScreenEffectAppearance.OverlayColor::alpha)
+			.orElse(0.0);
 	}
 
 	@Override
@@ -49,13 +148,11 @@ public record ExportVfxState(
 		if (!(obj instanceof ExportVfxState other)) {
 			return false;
 		}
-		return Objects.equals(displayName(activeEnvironmentLighting), displayName(other.activeEnvironmentLighting))
-			&& Objects.equals(displayName(activeTint), displayName(other.activeTint))
-			&& Objects.equals(displayName(activeFlash), displayName(other.activeFlash));
+		return Objects.equals(fingerprint(), other.fingerprint());
 	}
 
 	@Override
 	public int hashCode() {
-		return Objects.hash(displayName(activeEnvironmentLighting), displayName(activeTint), displayName(activeFlash));
+		return Objects.hash(fingerprint());
 	}
 }

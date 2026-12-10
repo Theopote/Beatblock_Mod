@@ -292,13 +292,13 @@ public final class BeatBlockClientDriver {
 					}
 
 					@Override
-					public Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress() {
-						var engine = ctx().blockAnimationEngine();
-						if (engine == null || engine.getBuildSequencer() == null) {
-							return Map.of();
+						public Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress() {
+							var engine = ctx().blockAnimationEngine();
+							if (engine == null || engine.getBuildSequencer() == null) {
+								return Map.of();
+							}
+							return engine.getBuildSequencer().snapshotSubmittedProgress();
 						}
-						return engine.getBuildSequencer().snapshotAppliedProgress();
-					}
 
 					@Override
 					public boolean requireStrictMutationSuccess() {
@@ -1082,6 +1082,8 @@ public final class BeatBlockClientDriver {
 		}
 		resetTimelineAnimationScheduling();
 		stopDrivingInternal();
+		// BB-271: Stop must not leak lighting / weather / tint / flash / audio mix.
+		presentation.clearAfterIsolationReleased();
 		com.beatblock.client.camera.TimelineCameraController.getInstance().onTimelineUiClosed();
 	}
 

@@ -42,18 +42,35 @@ public final class PresentationStateCoordinator {
 		return globalEventExecutor;
 	}
 
-	/** Clear screen overlays + environment lighting before reconstruct. */
+	/**
+	 * Clear screen overlays + environment lighting + weather + audio mix before reconstruct.
+	 * Gated by export isolation so export failure retains journal recovery responsibility (BB-271).
+	 */
 	public void clear() {
 		if (exportIsolated.getAsBoolean()) {
 			return;
 		}
-		GlobalVisualEffectOverlay.clear();
-		EnvironmentLightingRuntime.clear();
+		clearPresentationSurfaces();
 	}
 
 	/**
-	 * Sample-at-time sync for continuous/envelope screen VFX and sticky environment lighting
-	 * (seek + forward expiry). Particle impulses are never reconstructed here.
+	 * Force-clear presentation surfaces for Stop / UI Close / Project Switch / Export End
+	 * after isolation has been released. Does not touch journal recovery.
+	 */
+	public void clearAfterIsolationReleased() {
+		clearPresentationSurfaces();
+	}
+
+	private void clearPresentationSurfaces() {
+		GlobalVisualEffectOverlay.clear();
+		EnvironmentLightingRuntime.clear();
+		restoreClientWeather(0f, 0f);
+		resetAudioMixToUnity();
+	}
+
+	/**
+	 * Sample-at-time sync for continuous/envelope screen VFX, sticky environment lighting,
+	 * weather, and audio mix (seek + forward expiry). Particle impulses are never reconstructed.
 	 */
 	public void syncStateful(@Nullable CompiledTimelineSnapshot program, double timeSeconds) {
 		if (exportIsolated.getAsBoolean()) {
@@ -63,13 +80,14 @@ public final class PresentationStateCoordinator {
 			GlobalVisualEffectOverlay.clearScreenTint();
 			GlobalVisualEffectOverlay.clearScreenFlash();
 			EnvironmentLightingRuntime.clear();
+			restoreClientWeather(0f, 0f);
 			return;
 		}
 		ActiveGlobalEffectState active = ActiveGlobalEffectState.resolve(program.globalEvents(), timeSeconds);
 		CompiledGlobalEvent lightingEvent = active.environmentLighting();
 		if (lightingEvent != null && lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
 			EnvironmentLightingRuntime.sync(lighting);
-			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting, lightingEvent.timeSeconds(), timeSeconds);
 		} else if (lightingEvent != null && lightingEvent.payload() instanceof GlobalEventPayload.Lighting legacy) {
 			var lighting = new GlobalEventPayload.EnvironmentLighting(
 				legacy.name(), legacy.intensity(), legacy.r(), legacy.g(), legacy.b(), 0);
@@ -90,6 +108,16 @@ public final class PresentationStateCoordinator {
 			GlobalVisualEffectOverlay.syncScreenFlash(flash, flashEvent.timeSeconds(), timeSeconds);
 		} else {
 			GlobalVisualEffectOverlay.clearScreenFlash();
+		}
+		CompiledGlobalEvent weatherEvent = active.weather();
+		if (weatherEvent != null && weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
+			applyClientVisualWeather(weather);
+		} else {
+			restoreClientWeather(0f, 0f);
+		}
+		CompiledGlobalEvent audioEvent = active.audioMix();
+		if (audioEvent != null && audioEvent.payload() instanceof GlobalEventPayload.AudioMix mix) {
+			applyGlobalAudioMix(mix);
 		}
 	}
 
@@ -119,6 +147,23 @@ public final class PresentationStateCoordinator {
 				flashEvent.timeSeconds(),
 				timelineTimeSeconds
 			);
+		}
+		CompiledGlobalEvent lightingEvent = vfx.activeEnvironmentLighting();
+		if (lightingEvent != null
+			&& lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
+			EnvironmentLightingRuntime.sync(lighting);
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(
+				lighting, lightingEvent.timeSeconds(), timelineTimeSeconds);
+		}
+		CompiledGlobalEvent weatherEvent = vfx.activeWeather();
+		if (weatherEvent != null
+			&& weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
+			applyClientVisualWeather(weather);
+		}
+		CompiledGlobalEvent audioEvent = vfx.activeAudioMix();
+		if (audioEvent != null
+			&& audioEvent.payload() instanceof GlobalEventPayload.AudioMix mix) {
+			applyGlobalAudioMix(mix);
 		}
 	}
 
@@ -231,5 +276,13 @@ public final class PresentationStateCoordinator {
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
 		return mixer != null && mixer.setStemVolume(payload.channel(), payload.volume());
+	}
+
+	private void resetAudioMixToUnity() {
+		BeatBlockContext ctx = contextSource.get();
+		var mixer = ctx != null ? ctx.stemMixer() : null;
+		if (mixer != null) {
+			mixer.setStemVolume("master", 1f);
+		}
 	}
 }

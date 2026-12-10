@@ -135,8 +135,11 @@ public final class BuildSequencer {
 	}
 
 	private final List<BuildInstance> activeInstances = new ArrayList<>();
-	/** Retained Applied digests for finished + active BUILD instances (BB-250). */
-	private final Map<String, BuildProgressDigest> appliedProgressByTarget = new LinkedHashMap<>();
+		/**
+		 * Submitted BUILD digests from placedCount advances (BB-250/261).
+		 * Not world-verified Applied — export must sample BlockState for Applied.
+		 */
+		private final Map<String, BuildProgressDigest> submittedProgressByTarget = new LinkedHashMap<>();
 
 	/** 无节拍上下文时回退线性插值（测试 / 兼容）。 */
 	public @Nullable BuildInstance schedule(TimelineAnimationEvent event) {
@@ -376,17 +379,26 @@ public final class BuildSequencer {
 		}
 
 		/**
-		 * Applied BUILD digests harvested from scheduled / progressed / finished instances (BB-250).
-		 * Survives instance removal so export verification can compare Expected vs Applied.
+		 * Submitted BUILD digests from sequencer placedCount (BB-261).
+		 * Not world-verified Applied — use {@link com.beatblock.timeline.playback.BuildWorldProgressSampler}.
 		 */
+		public Map<String, BuildProgressDigest> snapshotSubmittedProgress() {
+			return Map.copyOf(submittedProgressByTarget);
+		}
+
+		/**
+		 * @deprecated BB-261: this was never world-verified Applied. Use
+		 * {@link #snapshotSubmittedProgress()} or {@link com.beatblock.timeline.playback.BuildWorldProgressSampler}.
+		 */
+		@Deprecated
 		public Map<String, BuildProgressDigest> snapshotAppliedProgress() {
-			return Map.copyOf(appliedProgressByTarget);
+			return snapshotSubmittedProgress();
 		}
 
 		private void recordAppliedProgress(BuildInstance inst) {
 			if (inst == null) return;
 			String key = !inst.targetId.isBlank() ? inst.targetId : "event:" + inst.eventId;
-			appliedProgressByTarget.put(
+			submittedProgressByTarget.put(
 				key,
 				BuildProgressDigest.fromPlacedProgress(
 					inst.targetId,
@@ -416,7 +428,7 @@ public final class BuildSequencer {
 
 	public void clear() {
 		activeInstances.clear();
-		appliedProgressByTarget.clear();
+		submittedProgressByTarget.clear();
 	}
 
 	void enqueueBuildInstance(BuildInstance instance) {

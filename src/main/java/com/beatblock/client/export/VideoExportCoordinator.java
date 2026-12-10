@@ -5,6 +5,7 @@ import com.beatblock.audio.ffmpeg.FfmpegService;
 import com.beatblock.audio.ffmpeg.FfmpegTranscodeOutcome;
 import com.beatblock.audio.ffmpeg.FfmpegVideoEncoder;
 import com.beatblock.client.BeatBlockClientDriver;
+import com.beatblock.client.camera.FrozenCameraAnchor;
 import com.beatblock.client.camera.TimelineCameraController;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.TimelineCompiler;
@@ -14,7 +15,6 @@ import com.beatblock.video.VideoExportProgress;
 import com.beatblock.video.VideoExportService;
 import com.beatblock.video.VideoExportSettings;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.Vec3d;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -74,6 +74,8 @@ public final class VideoExportCoordinator {
 		private @Nullable ExportRenderTarget exportRenderTarget;
 		private @Nullable ExportPresentationSession presentationSession;
 		private @Nullable CompiledTimelineSnapshot exportProgram;
+		/** Immutable camera evaluation anchor captured once at export start (BB-262). */
+		private @Nullable FrozenCameraAnchor cameraAnchor;
 		private @Nullable VideoExportFrameState pendingFrameState;
 		private final AtomicInteger nextFrameIndex = new AtomicInteger();
 		private final ExportThroughputTracker throughputTracker = new ExportThroughputTracker(System.nanoTime());
@@ -296,6 +298,10 @@ public final class VideoExportCoordinator {
 		this.phase = Phase.PREPARING;
 		run.presentationSession = ExportPresentationSession.begin();
 		BeatBlockClientDriver.stopPlaybackForExport();
+		// BB-262: freeze camera anchor once for the entire ExportRun — never re-read live player.
+		TimelineCameraController.getInstance().captureFrozenAnchorFromPlayer();
+		FrozenCameraAnchor captured = TimelineCameraController.getInstance().frozenAnchor();
+		run.cameraAnchor = captured != null ? captured : FrozenCameraAnchor.origin();
 
 		int nativeWidth = Math.max(1, client.getWindow().getFramebufferWidth());
 		int nativeHeight = Math.max(1, client.getWindow().getFramebufferHeight());
@@ -438,17 +444,12 @@ public final class VideoExportCoordinator {
 		if (!isCurrent(run)) {
 			return;
 		}
-		MinecraftClient client = MinecraftClient.getInstance();
-		Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
-		float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
-		float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
+		FrozenCameraAnchor anchor = run.cameraAnchor != null ? run.cameraAnchor : FrozenCameraAnchor.origin();
 		VideoExportFrameState frameState = VideoExportFrameSampler.sample(
 			run.exportProgram,
 			run.settings,
 			run.nextFrameIndex.get(),
 			anchor,
-			fallbackYaw,
-			fallbackPitch,
 			VideoExportFrameSampler.DEFAULT_AUDIO_SAMPLE_RATE
 		);
 		run.pendingFrameState = frameState;
