@@ -240,62 +240,119 @@ public final class SplitClipCommand implements AppliedCommand {
 		timeline.markAnimationEventsDirty(trackId);
 	}
 
-	@Override
-	public void undo() {
-		if (!applied || timeline == null) return;
-		Track track = timeline.getTrack(trackId);
-		if (track == null) return;
-		Clip left = track.getClip(clipId);
-		Clip right = rightClipId != null ? track.getClip(rightClipId) : null;
-		if (left == null) return;
+		@Override
+		public void undo() {
+			if (!applied || timeline == null) return;
+			Track track = timeline.getTrack(trackId);
+			if (track == null) return;
+			Clip left = track.getClip(clipId);
+			Clip right = rightClipId != null ? track.getClip(rightClipId) : null;
+			if (left == null) return;
 
-		if (cameraPathSplit && leftBoundaryEventId != null) {
-			left.removeEvent(leftBoundaryEventId);
-		}
-
-		// Restore events onto the left clip before rebinding — transferBoundClip requires
-		// the binding event to already exist on the target (BB-206 / BB-207).
-		if (right != null) {
-			for (TimelineEvent event : new ArrayList<>(right.getEvents())) {
-				if (cameraPathSplit && (
-					event.getId().equals(rightBoundaryEventId)
-						|| event.getId().equals(rightSegmentEventId))) {
-					continue;
-				}
-				if (left.getEvent(event.getId()) == null) {
-					left.addEvent(copyEvent(event));
+			// Refuse before mutating when the rebound layer is already gone (BB-244).
+			BuildLayer reboundLayer = null;
+			if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
+				reboundLayer = layerManager.get(reboundLayerId);
+				if (reboundLayer == null) {
+					return;
 				}
 			}
-			track.removeClip(rightClipId);
-		}
-		clearRightCameraPathVisibility();
-		if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
-			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
-				timeline, rightClipId);
-		}
-		left.setEndTimeSeconds(originalEndSeconds);
 
-		if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
-			BuildLayer layer = layerManager.get(reboundLayerId);
-			if (layer == null) {
-				return;
+			double leftEndBeforeUndo = left.getEndTimeSeconds();
+			Clip rightSnapshot = right != null ? copyClip(right) : null;
+			List<TimelineEvent> restoredToLeft = new ArrayList<>();
+			@Nullable TimelineEvent removedLeftBoundary = null;
+
+			if (cameraPathSplit && leftBoundaryEventId != null) {
+				TimelineEvent boundary = left.getEvent(leftBoundaryEventId);
+				if (boundary != null) {
+					removedLeftBoundary = copyEvent(boundary);
+					left.removeEvent(leftBoundaryEventId);
+				}
 			}
-			BuildLayerManager.BindOutcome transfer =
-				layerManager.transferBoundClip(layer, clipId, timeline);
-			if (transfer != BuildLayerManager.BindOutcome.OK) {
-				BeatBlock.LOGGER.warn(
-					"SplitClip undo refused layer rebind for {}: {}", reboundLayerId, transfer);
-				return;
+
+			// Restore events onto the left clip before rebinding — transferBoundClip requires
+			// the binding event to already exist on the target (BB-206 / BB-207).
+			if (right != null) {
+				for (TimelineEvent event : new ArrayList<>(right.getEvents())) {
+					if (cameraPathSplit && (
+						event.getId().equals(rightBoundaryEventId)
+							|| event.getId().equals(rightSegmentEventId))) {
+						continue;
+					}
+					if (left.getEvent(event.getId()) == null) {
+						TimelineEvent copied = copyEvent(event);
+						left.addEvent(copied);
+						restoredToLeft.add(copied);
+					}
+				}
+				track.removeClip(rightClipId);
 			}
+			clearRightCameraPathVisibility();
+			if (rightClipId != null && Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearClipAudioMetadata(
+					timeline, rightClipId);
+			}
+			left.setEndTimeSeconds(originalEndSeconds);
+
+			if (reboundLayer != null) {
+				BuildLayerManager.BindOutcome transfer =
+					layerManager.transferBoundClip(reboundLayer, clipId, timeline);
+				if (transfer != BuildLayerManager.BindOutcome.OK) {
+					BeatBlock.LOGGER.warn(
+						"SplitClip undo refused layer rebind for {}: {}", reboundLayerId, transfer);
+					rollbackFailedUndo(
+						track, left, rightSnapshot, restoredToLeft, removedLeftBoundary, leftEndBeforeUndo);
+					return;
+				}
+			}
+
+			timeline.markAnimationEventsDirty(trackId);
+			if (selectionState != null && rightClipId != null) {
+				selectionState.deselectClip(rightClipId);
+				selectionState.selectClip(clipId);
+			}
+			applied = false;
 		}
 
-		timeline.markAnimationEventsDirty(trackId);
-		if (selectionState != null && rightClipId != null) {
-			selectionState.deselectClip(rightClipId);
-			selectionState.selectClip(clipId);
+		/** Restore the post-split document when undo bind transfer fails (BB-244). */
+		private void rollbackFailedUndo(
+			Track track,
+			Clip left,
+			@Nullable Clip rightSnapshot,
+			List<TimelineEvent> restoredToLeft,
+			@Nullable TimelineEvent removedLeftBoundary,
+			double leftEndBeforeUndo
+		) {
+			for (TimelineEvent event : restoredToLeft) {
+				if (event != null) {
+					left.removeEvent(event.getId());
+				}
+			}
+			left.setEndTimeSeconds(leftEndBeforeUndo);
+			if (removedLeftBoundary != null && left.getEvent(removedLeftBoundary.getId()) == null) {
+				left.addEvent(copyEvent(removedLeftBoundary));
+			}
+			if (rightSnapshot != null && rightClipId != null && track.getClip(rightClipId) == null) {
+				track.addClip(copyClip(rightSnapshot));
+				copyCameraPathVisibilityToRight();
+				if (Timeline.TRACK_ID_AUDIO.equals(trackId)) {
+					com.beatblock.timeline.rendering.TimelineAudioBindingSupport.copyClipAudioMetadata(
+						timeline, clipId, rightClipId);
+				}
+			}
+			timeline.markAnimationEventsDirty(trackId);
 		}
-		applied = false;
-	}
+
+		private static Clip copyClip(Clip source) {
+			Clip copy = new Clip(source.getId(), source.getStartTimeSeconds(), source.getEndTimeSeconds());
+			for (TimelineEvent event : source.getEvents()) {
+				if (event != null) {
+					copy.addEvent(copyEvent(event));
+				}
+			}
+			return copy;
+		}
 
 	@Override
 	public boolean wasApplied() {

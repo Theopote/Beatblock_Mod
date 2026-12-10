@@ -44,8 +44,29 @@ public record PlaybackStateDigest(
 			: event.getTargetObjectId();
 	}
 
+	/**
+	 * Deterministic animation state label (BB-247): mode, type, event id, target, param fingerprint.
+	 * Not a full pose hash — distinguishes different pulses with the same type id.
+	 */
 	public static String stageStateLabel(com.beatblock.timeline.TimelineAnimationEvent event) {
-		return event.getActionMode().name() + ":" + event.getAnimationTypeId();
+		return event.getActionMode().name()
+			+ ":" + event.getAnimationTypeId()
+			+ "@" + event.getEventId()
+			+ ">" + event.getTargetObjectId()
+			+ "#" + parameterFingerprint(event);
+	}
+
+	static String parameterFingerprint(com.beatblock.timeline.TimelineAnimationEvent event) {
+		Map<String, Object> params = event.getParameters();
+		if (params == null || params.isEmpty()) {
+			return "0";
+		}
+		StringBuilder out = new StringBuilder(params.size() * 16);
+		params.entrySet().stream()
+			.sorted(Map.Entry.comparingByKey())
+			.forEach(entry -> out.append(entry.getKey()).append('=')
+				.append(entry.getValue()).append(';'));
+		return Integer.toHexString(out.toString().hashCode());
 	}
 
 	private static final class Collector {
@@ -53,6 +74,7 @@ public record PlaybackStateDigest(
 
 		private void stage(CompiledStageEvent compiled, com.beatblock.timeline.TimelineAnimationEvent event) {
 			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) return;
+			if (!StageEventEligibility.isEligible(event)) return;
 			stages.put(stageTargetKey(compiled, event), stageStateLabel(event));
 		}
 

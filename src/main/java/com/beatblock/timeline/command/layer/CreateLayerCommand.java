@@ -140,30 +140,38 @@ public final class CreateLayerCommand implements AppliedCommand {
 	}
 
 	private void onRestoreReadyForUndo(boolean success) {
-		if (!success || !ownsPendingDelete || created == null) {
-			ownsPendingDelete = false;
+		if (!ownsPendingDelete) {
+			return;
+		}
+		if (!success || created == null) {
+			releasePendingUndo(created != null ? created.getId() : null);
 			return;
 		}
 		// BB-230: history eligibility before document mutation.
-		if (commandManager != null) {
-			if (!commandManager.canCompletePendingUndo(this)) {
-				manager.cancelPendingDelete(created.getId());
-				ownsPendingDelete = false;
-				return;
-			}
+		if (commandManager != null && !commandManager.canCompletePendingUndo(this)) {
+			releasePendingUndo(created.getId());
+			return;
 		}
 		if (!manager.isPendingDeleteReady(created.getId())
 			|| !manager.commitPendingDelete(created.getId())) {
-			ownsPendingDelete = false;
-			if (commandManager != null) {
-				commandManager.clearPending();
-			}
+			releasePendingUndo(created.getId());
 			return;
 		}
 		applied = false;
 		ownsPendingDelete = false;
 		if (commandManager != null) {
 			commandManager.completePendingUndo(this);
+		}
+	}
+
+	/** Keep layer / restore duty; release CommandManager gate only for this command (BB-240). */
+	private void releasePendingUndo(@Nullable String layerId) {
+		ownsPendingDelete = false;
+		if (layerId != null) {
+			manager.cancelPendingDelete(layerId);
+		}
+		if (commandManager != null) {
+			commandManager.cancelPending(this);
 		}
 	}
 }

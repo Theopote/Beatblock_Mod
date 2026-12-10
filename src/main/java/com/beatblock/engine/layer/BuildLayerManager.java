@@ -446,23 +446,72 @@ public final class BuildLayerManager {
 	 *
 	 * @return {@code true} when the layer is registered as {@code layer}
 	 */
-	public boolean registerRestored(BuildLayer layer) {
-		if (layer == null) {
-			return false;
+		public boolean registerRestored(BuildLayer layer) {
+			if (layer == null) {
+				return false;
+			}
+			BuildLayer existing = layers.get(layer.getId());
+			if (existing != null && existing != layer) {
+				return false;
+			}
+			RuntimeStageObject stageObject = layer.getStageObject();
+			if (stageObject != null) {
+				RuntimeStageObject registered = stageObjectSystem.get(stageObject.getId());
+				if (registered != null && registered != stageObject) {
+					return false;
+				}
+				BuildLayer stageOwner = findLayerOwningStageObject(stageObject.getId());
+				if (stageOwner != null && stageOwner != layer && stageOwner != existing) {
+					return false;
+				}
+			}
+			if (!canClaimBlocksFor(layer)) {
+				return false;
+			}
+			worldSyncService.clearConfirmation();
+			layers.put(layer.getId(), layer);
+			if (stageObject != null && !stageObjectSystem.register(stageObject)) {
+				if (existing == null) {
+					layers.remove(layer.getId());
+				}
+				return false;
+			}
+			claimBlocks(layer);
+			bumpContentRevision();
+			return true;
 		}
-		BuildLayer existing = layers.get(layer.getId());
-		if (existing != null && existing != layer) {
-			return false;
+
+		/**
+		 * Drop a just-restored layer wrapper without removing its StageObject (BB-242).
+		 * Used when Attach redo registers the layer then fails hide.
+		 */
+		public void discardRestoredKeepStageObject(@Nullable BuildLayer layer) {
+			if (layer == null) {
+				return;
+			}
+			BuildLayer registered = layers.get(layer.getId());
+			if (registered != null && registered != layer) {
+				return;
+			}
+			finishRemoveLayer(layer, true);
 		}
-		worldSyncService.clearConfirmation();
-		layers.put(layer.getId(), layer);
-		if (layer.getStageObject() != null) {
-			stageObjectSystem.register(layer.getStageObject());
+
+		/** {@code true} when every block is free or already owned by {@code layer}. */
+		private boolean canClaimBlocksFor(BuildLayer layer) {
+			if (layer == null || layer.getStageObject() == null) {
+				return true;
+			}
+			for (BlockPos pos : layer.getStageObject().getBlocks()) {
+				if (pos == null) {
+					continue;
+				}
+				String owner = blockOwnerByPos.get(pos.toImmutable());
+				if (owner != null && !owner.equals(layer.getId())) {
+					return false;
+				}
+			}
+			return true;
 		}
-		claimBlocks(layer);
-		bumpContentRevision();
-		return true;
-	}
 
 	public boolean deleteLayer(BuildLayer layer, @Nullable World world) {
 		return removeLayerInternal(layer, world, false);

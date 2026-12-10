@@ -139,16 +139,16 @@ public final class BeatBlockClientDriver {
 				presentation.syncStateful(program, timeSeconds);
 			}
 
-			@Override
-			public void applyStageEvent(
-				TimelineAnimationEvent event,
-				@org.jspecify.annotations.Nullable CompiledStageEvent compiledHint,
-				boolean previewOnly,
-				double[] referenceBeats,
-				double bpm
-			) {
-				applyTimelineActionEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
-			}
+				@Override
+				public com.beatblock.timeline.playback.StageDispatchOutcome applyStageEvent(
+					TimelineAnimationEvent event,
+					@org.jspecify.annotations.Nullable CompiledStageEvent compiledHint,
+					boolean previewOnly,
+					double[] referenceBeats,
+					double bpm
+				) {
+					return applyTimelineActionEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
+				}
 
 			@Override
 			public void advanceStageMutationsTo(double timeSeconds, boolean previewOnly) {
@@ -1176,15 +1176,15 @@ public final class BeatBlockClientDriver {
 			execution.typeName() + ":" + event.name());
 	}
 
-	private void applyTimelineActionEvent(
-		TimelineAnimationEvent event,
-		@org.jspecify.annotations.Nullable CompiledStageEvent compiledHint,
-		boolean previewOnly,
-		double[] referenceBeats,
-		double bpm
-	) {
-		stageEventDispatcher.apply(event, compiledHint, previewOnly, referenceBeats, bpm);
-	}
+		private com.beatblock.timeline.playback.StageDispatchOutcome applyTimelineActionEvent(
+			TimelineAnimationEvent event,
+			@org.jspecify.annotations.Nullable CompiledStageEvent compiledHint,
+			boolean previewOnly,
+			double[] referenceBeats,
+			double bpm
+		) {
+			return stageEventDispatcher.apply(event, compiledHint, previewOnly, referenceBeats, bpm);
+		}
 
 	private void recordActionReport(TimelineAnimationEvent event, int mutationCount, String status, String detail) {
 		if (event == null) return;

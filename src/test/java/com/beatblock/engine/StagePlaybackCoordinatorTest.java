@@ -723,7 +723,7 @@ class StagePlaybackCoordinatorTest {
 		}
 
 		@Override
-		public void applyStageEvent(
+		public com.beatblock.timeline.playback.StageDispatchOutcome applyStageEvent(
 			TimelineAnimationEvent event,
 			CompiledStageEvent compiledHint,
 			boolean previewOnly,
@@ -731,7 +731,7 @@ class StagePlaybackCoordinatorTest {
 			double bpm
 		) {
 			stageApplies.incrementAndGet();
-			super.applyStageEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
+			return super.applyStageEvent(event, compiledHint, previewOnly, referenceBeats, bpm);
 		}
 	}
 
@@ -789,7 +789,7 @@ class StagePlaybackCoordinatorTest {
 		public void syncStatefulGlobalVfx(CompiledTimelineSnapshot program, double timeSeconds) {}
 
 		@Override
-		public void applyStageEvent(
+		public com.beatblock.timeline.playback.StageDispatchOutcome applyStageEvent(
 			TimelineAnimationEvent event,
 			CompiledStageEvent compiledHint,
 			boolean previewOnly,
@@ -798,14 +798,18 @@ class StagePlaybackCoordinatorTest {
 		) {
 			var engine = context.blockAnimationEngine();
 			if (event.getActionMode() == TimelineAnimationActionMode.BUILD) {
-                if (engine != null) {
-                    engine.getBuildSequencer().schedule(compiledHint, referenceBeats, bpm);
-                }
-            } else if (event.getActionMode() == TimelineAnimationActionMode.CLEAR) {
+				if (engine != null) {
+					engine.getBuildSequencer().schedule(compiledHint, referenceBeats, bpm);
+				}
+				return com.beatblock.timeline.playback.StageDispatchOutcome.DISPATCHED;
+			}
+			if (event.getActionMode() == TimelineAnimationActionMode.CLEAR) {
 				for (BlockPos block : blocks) {
 					world.remove(block);
 				}
+				return com.beatblock.timeline.playback.StageDispatchOutcome.DISPATCHED;
 			}
+			return com.beatblock.timeline.playback.StageDispatchOutcome.DISPATCHED;
 		}
 
 		@Override

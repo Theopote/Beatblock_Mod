@@ -122,24 +122,22 @@ public final class DeleteLayerCommand implements AppliedCommand {
 	}
 
 	private void onRestoreReady(boolean success) {
-		if (!success || !ownsPendingDelete) {
-			ownsPendingDelete = false;
+		if (!ownsPendingDelete) {
+			return;
+		}
+		if (!success) {
+			releasePendingCommit();
 			return;
 		}
 		if (commandManager != null) {
 			if (!commandManager.canCompletePendingCommit(this)) {
-				manager.cancelPendingDelete(layerId);
-				commitAfterRestore = false;
-				ownsPendingDelete = false;
-				commandManager.clearPending();
+				releasePendingCommit();
 				return;
 			}
 			commitAfterRestore = true;
 			boolean committed = commandManager.completePendingCommit(this);
 			if (!committed) {
-				manager.cancelPendingDelete(layerId);
-				commitAfterRestore = false;
-				ownsPendingDelete = false;
+				releasePendingCommit();
 			}
 			return;
 		}
@@ -149,6 +147,16 @@ public final class DeleteLayerCommand implements AppliedCommand {
 		}
 		commitAfterRestore = false;
 		ownsPendingDelete = false;
+	}
+
+	/** Keep layer / restore duty; release CommandManager gate only for this command (BB-240). */
+	private void releasePendingCommit() {
+		manager.cancelPendingDelete(layerId);
+		commitAfterRestore = false;
+		ownsPendingDelete = false;
+		if (commandManager != null) {
+			commandManager.cancelPending(this);
+		}
 	}
 
 	@Override
@@ -161,26 +169,28 @@ public final class DeleteLayerCommand implements AppliedCommand {
 			return;
 		}
 		if (existing == null) {
-			manager.registerRestored(snapshot);
+			if (!manager.registerRestored(snapshot)) {
+				return;
+			}
 		}
-			if (previousState == LayerVisibilityState.FREE_HIDDEN) {
-				World world = BuildLayerManager.currentWorld();
-				if (world == null) {
-					// Headless / disconnected: restore identity as FREE_HIDDEN without world writes.
-					snapshot.setState(LayerVisibilityState.FREE_HIDDEN);
-				} else if (!manager.hideLayer(snapshot, world)) {
-					if (existing == null) {
-						manager.dissolveLayer(snapshot);
-					}
-					return;
+		if (previousState == LayerVisibilityState.FREE_HIDDEN) {
+			World world = BuildLayerManager.currentWorld();
+			if (world == null) {
+				// Headless / disconnected: restore identity as FREE_HIDDEN without world writes.
+				snapshot.setState(LayerVisibilityState.FREE_HIDDEN);
+			} else if (!manager.hideLayer(snapshot, world)) {
+				if (existing == null) {
+					manager.dissolveLayer(snapshot);
 				}
+				return;
 			}
-			if (timeline != null && clearedReferences != null) {
-				StageObjectReferenceService.restore(timeline, clearedReferences);
-				clearedReferences = null;
-			}
-			applied = false;
 		}
+		if (timeline != null && clearedReferences != null) {
+			StageObjectReferenceService.restore(timeline, clearedReferences);
+			clearedReferences = null;
+		}
+		applied = false;
+	}
 
 	private void clearReferencesIfNeeded() {
 		if (!clearReferences || timeline == null

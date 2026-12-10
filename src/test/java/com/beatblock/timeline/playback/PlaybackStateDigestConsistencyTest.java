@@ -82,6 +82,50 @@ class PlaybackStateDigestConsistencyTest {
 		assertEquals(1, done.buildProgress().get("stage-main").completedBlockCount());
 	}
 
+	@Test
+	void differentAnimationParametersProduceDifferentDigests() {
+		var low = new com.beatblock.timeline.TimelineAnimationEvent(
+			"evt-a", 1.0, 0.5, "pulse", "stage-a", 0.2f, Map.of("amplitude", 1));
+		var high = new com.beatblock.timeline.TimelineAnimationEvent(
+			"evt-b", 1.0, 2.0, "pulse", "stage-a", 0.9f, Map.of("amplitude", 5));
+		assertNotEquals(
+			PlaybackStateDigest.stageStateLabel(low),
+			PlaybackStateDigest.stageStateLabel(high));
+		assertTrue(PlaybackStateDigest.stageStateLabel(low).contains("evt-a"));
+		assertTrue(PlaybackStateDigest.stageStateLabel(high).contains("#"));
+	}
+
+	@Test
+	void animationSeekMatchesContinuousPlayback() {
+		CompiledTimelineSnapshot program = VideoExportSyncFixtures.tenSecondShowcase();
+		for (double time : new double[] {0.0, 1.25, 3.75, 8.0}) {
+			assertEquals(
+				PlaybackStateDigest.playTo(program, time),
+				PlaybackStateDigest.reconstructAt(program, time),
+				"advance vs seek Expected at t=" + time);
+		}
+	}
+
+	@Test
+	void energyGatedEventIsExcludedFromExpectedState() {
+		var gated = new com.beatblock.timeline.TimelineAnimationEvent(
+			"evt-gated",
+			1.0,
+			0.5,
+			"pulse",
+			"stage-gated",
+			0.1f,
+			Map.of(
+				"actionMode", "ANIMATE",
+				"energyThreshold", 0.9f,
+				"playbackSemantics", "STATEFUL"
+			));
+		assertFalse(StageEventEligibility.isEligible(gated));
+		assertTrue(StageEventEligibility.isEligible(
+			new com.beatblock.timeline.TimelineAnimationEvent(
+				"evt-ok", 1.0, 0.5, "pulse", "stage-ok", 1.0f, Map.of())));
+	}
+
 	private static void assertCameraEquals(
 		TimelineCameraEvaluator.CameraSample expected,
 		TimelineCameraEvaluator.CameraSample actual

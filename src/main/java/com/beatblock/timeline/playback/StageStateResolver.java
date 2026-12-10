@@ -82,11 +82,12 @@ public final class StageStateResolver {
 			return List.of();
 		}
 		List<BlockPos> out = new ArrayList<>();
-		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
-			if (compiled == null || compiled.event() == null) continue;
-			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
-			TimelineAnimationEvent event = compiled.event();
-			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
+			for (CompiledStageEvent compiled : program.compiledStageEvents()) {
+				if (compiled == null || compiled.event() == null) continue;
+				if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
+				if (!StageEventEligibility.isEligible(compiled)) continue;
+				TimelineAnimationEvent event = compiled.event();
+				if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
 				if (event.getTimeSeconds() > timeSeconds) continue;
 
 			CompiledStageTarget target = compiled.target();

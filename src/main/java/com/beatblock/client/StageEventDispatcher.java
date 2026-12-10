@@ -6,6 +6,8 @@ import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.CompiledStageEvent;
+import com.beatblock.timeline.playback.StageDispatchOutcome;
+import com.beatblock.timeline.playback.StageEventEligibility;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
@@ -46,7 +48,10 @@ public final class StageEventDispatcher {
 		this.exportIsolated = exportIsolated != null ? exportIsolated : () -> false;
 	}
 
-	public void apply(
+	/**
+	 * Dispatch a stage event and report whether it was scheduled / submitted (BB-246).
+	 */
+	public StageDispatchOutcome apply(
 		TimelineAnimationEvent event,
 		@Nullable CompiledStageEvent compiledHint,
 		boolean previewOnly,
@@ -54,14 +59,16 @@ public final class StageEventDispatcher {
 		double bpm
 	) {
 		var engine = host.ctx().blockAnimationEngine();
-		if (event == null || engine == null) return;
+		if (event == null || engine == null) {
+			return StageDispatchOutcome.IGNORED;
+		}
 		var compiled = compiledHint != null ? compiledHint : host.resolveCompiled(event);
 		TimelineAnimationEvent effectiveEvent = compiled != null && compiled.event() != null
 			? compiled.event()
 			: event;
-		if (!effectiveEvent.getPayload().passesEnergyGate()) {
+		if (!StageEventEligibility.isEligible(effectiveEvent)) {
 			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "energy-below-threshold");
-			return;
+			return StageDispatchOutcome.SKIPPED_ENERGY;
 		}
 
 		TimelineAnimationActionMode actionMode = effectiveEvent.getActionMode();
@@ -72,7 +79,7 @@ public final class StageEventDispatcher {
 				engine.scheduleTimelineEvent(effectiveEvent, referenceBeats, bpm);
 			}
 			host.recordActionReport(effectiveEvent, 0, "ANIMATE", "scheduled");
-			return;
+			return StageDispatchOutcome.DISPATCHED;
 		}
 
 		if (actionMode == TimelineAnimationActionMode.BUILD) {
@@ -85,7 +92,7 @@ public final class StageEventDispatcher {
 							? "dedicated-unsupported"
 							: "authoritative-unavailable");
 					AuthoritativeConstructionGate.notifyUnsupportedOnce();
-					return;
+					return StageDispatchOutcome.UNSUPPORTED;
 				}
 			}
 			var inst = compiled != null
@@ -96,10 +103,10 @@ public final class StageEventDispatcher {
 					? "preview-scheduled-" + inst.getTotalBlocks() + "-blocks"
 					: "scheduled-" + inst.getTotalBlocks() + "-blocks";
 				host.recordActionReport(effectiveEvent, inst.getTotalBlocks(), "BUILD", detail);
-			} else {
-				host.recordActionReport(effectiveEvent, 0, "SKIPPED", "build-no-target");
+				return StageDispatchOutcome.DISPATCHED;
 			}
-			return;
+			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "build-no-target");
+			return StageDispatchOutcome.SKIPPED;
 		}
 
 		World world = host.clientWorld();
@@ -111,12 +118,12 @@ public final class StageEventDispatcher {
 						? "dedicated-unsupported"
 						: "authoritative-unavailable");
 				AuthoritativeConstructionGate.notifyUnsupportedOnce();
-				return;
+				return StageDispatchOutcome.UNSUPPORTED;
 			}
 		}
 		if (world == null) {
 			host.recordActionReport(effectiveEvent, 0, "SKIPPED", "no-world");
-			return;
+			return StageDispatchOutcome.SKIPPED;
 		}
 		var plan = compiled != null
 			? engine.getBlockControlExecutor().plan(world, compiled)
@@ -127,12 +134,12 @@ public final class StageEventDispatcher {
 				? "skip-" + plan.skipReason().name().toLowerCase(Locale.ROOT)
 				: "skip-no-change";
 			host.recordActionReport(effectiveEvent, 0, "SKIPPED", detail);
-			return;
+			return StageDispatchOutcome.SKIPPED;
 		}
 		if (previewOnly) {
 			ScrubPreviewOverlay.applyMutations(engine.getAnimationPlayer(), mutations);
 			host.recordActionReport(effectiveEvent, mutations.size(), "PREVIEW", "overlay");
-			return;
+			return StageDispatchOutcome.DISPATCHED;
 		}
 		boolean export = exportIsolated.getAsBoolean();
 		engine.applyControlMutations(mutations, host.worldMutationSink(world, export));
@@ -142,5 +149,6 @@ public final class StageEventDispatcher {
 		// Soft async path: submit only. Export/strict path upgrades via receipts (BB-073).
 		host.recordActionReport(effectiveEvent, mutations.size(),
 			export ? "APPLIED" : "SUBMITTED", detail);
+		return StageDispatchOutcome.DISPATCHED;
 	}
 }

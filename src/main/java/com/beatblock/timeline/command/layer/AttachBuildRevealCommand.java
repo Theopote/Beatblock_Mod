@@ -56,24 +56,25 @@ public final class AttachBuildRevealCommand implements AppliedCommand {
 		if (manager == null || stageObject == null || applied) {
 			return;
 		}
-		if (attached != null) {
-			BuildLayer existing = manager.get(attached.getId());
-			if (existing != null && existing != attached) {
+			if (attached != null) {
+				BuildLayer existing = manager.get(attached.getId());
+				if (existing != null && existing != attached) {
+					return;
+				}
+				if (existing == null) {
+					if (!manager.registerRestored(attached)) {
+						return;
+					}
+					World world = BuildLayerManager.currentWorld();
+					if (world == null || !manager.hideLayer(attached, world)) {
+						// Keep the user's original StageObject — only drop the layer wrap (BB-242).
+						manager.discardRestoredKeepStageObject(attached);
+						return;
+					}
+				}
+				applied = true;
 				return;
 			}
-			if (existing == null) {
-				if (!manager.registerRestored(attached)) {
-					return;
-				}
-				World world = BuildLayerManager.currentWorld();
-				if (world == null || !manager.hideLayer(attached, world)) {
-					manager.dissolveLayer(attached);
-					return;
-				}
-			}
-			applied = true;
-			return;
-		}
 		if (manager.findLayerOwningStageObject(stageObject.getId()) != null) {
 			return;
 		}
@@ -115,29 +116,37 @@ public final class AttachBuildRevealCommand implements AppliedCommand {
 	}
 
 	private void onRestoreReadyForUndo(boolean success) {
-		if (!success || !ownsPendingDelete || attached == null) {
-			ownsPendingDelete = false;
+		if (!ownsPendingDelete) {
 			return;
 		}
-		if (commandManager != null) {
-			if (!commandManager.canCompletePendingUndo(this)) {
-				manager.cancelPendingDelete(attached.getId());
-				ownsPendingDelete = false;
-				return;
-			}
+		if (!success || attached == null) {
+			releasePendingUndo(attached != null ? attached.getId() : null);
+			return;
+		}
+		if (commandManager != null && !commandManager.canCompletePendingUndo(this)) {
+			releasePendingUndo(attached.getId());
+			return;
 		}
 		if (!manager.isPendingDeleteReady(attached.getId())
 			|| !manager.commitPendingDelete(attached.getId())) {
-			ownsPendingDelete = false;
-			if (commandManager != null) {
-				commandManager.clearPending();
-			}
+			releasePendingUndo(attached.getId());
 			return;
 		}
 		applied = false;
 		ownsPendingDelete = false;
 		if (commandManager != null) {
 			commandManager.completePendingUndo(this);
+		}
+	}
+
+	/** Keep layer / StageObject; release CommandManager gate only for this command (BB-240). */
+	private void releasePendingUndo(@Nullable String layerId) {
+		ownsPendingDelete = false;
+		if (layerId != null) {
+			manager.cancelPendingDelete(layerId);
+		}
+		if (commandManager != null) {
+			commandManager.cancelPending(this);
 		}
 	}
 }

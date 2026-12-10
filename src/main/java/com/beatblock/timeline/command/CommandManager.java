@@ -165,11 +165,27 @@ public final class CommandManager {
 		return true;
 	}
 
-	/** Drop pending ownership without moving stacks (history refused / session switch). */
-	public void clearPending() {
-		pendingCommand = null;
-		pendingKind = null;
-	}
+		/** Drop pending ownership without moving stacks (history refused / session switch). */
+		public void clearPending() {
+			pendingCommand = null;
+			pendingKind = null;
+		}
+
+		/**
+		 * Release pending ownership only when {@code cmd} still owns the slot (BB-240).
+		 * Stale callbacks must not clear a newer transaction.
+		 *
+		 * @return {@code true} when this command's pending was cleared
+		 */
+		public boolean cancelPending(@Nullable Command cmd) {
+			ClientThreadGuard.assertClientThread();
+			if (cmd == null || pendingCommand != cmd) {
+				return false;
+			}
+			pendingCommand = null;
+			pendingKind = null;
+			return true;
+		}
 
 	/**
 	 * History eligibility for finishing an async undo — must pass before document commit (BB-230).

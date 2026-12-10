@@ -49,13 +49,16 @@ public final class StagePlaybackCoordinator {
 
 		void syncStatefulGlobalVfx(@Nullable CompiledTimelineSnapshot program, double timeSeconds);
 
-		void applyStageEvent(
-			TimelineAnimationEvent event,
-			@Nullable CompiledStageEvent compiledHint,
-			boolean previewOnly,
-			double[] referenceBeats,
-			double bpm
-		);
+			/**
+			 * Dispatch a stage event; return whether it was scheduled / submitted (BB-246).
+			 */
+			com.beatblock.timeline.playback.StageDispatchOutcome applyStageEvent(
+				TimelineAnimationEvent event,
+				@Nullable CompiledStageEvent compiledHint,
+				boolean previewOnly,
+				double[] referenceBeats,
+				double bpm
+			);
 
 		void advanceStageMutationsTo(double timeSeconds, boolean previewOnly);
 
@@ -492,25 +495,30 @@ public final class StagePlaybackCoordinator {
 		lastStageEventTime = currentTime;
 	}
 
-	private void dispatchStageEvent(
-		TimelineAnimationEvent event,
-		@Nullable CompiledStageEvent compiled,
-		boolean previewOnly,
-		double[] referenceBeats,
-		double bpm,
-		boolean reconstructing
-	) {
-		if (reconstructing) {
-			host.advanceStageMutationsTo(event.getTimeSeconds(), previewOnly);
+		private void dispatchStageEvent(
+			TimelineAnimationEvent event,
+			@Nullable CompiledStageEvent compiled,
+			boolean previewOnly,
+			double[] referenceBeats,
+			double bpm,
+			boolean reconstructing
+		) {
+			if (reconstructing) {
+				host.advanceStageMutationsTo(event.getTimeSeconds(), previewOnly);
+			}
+			var outcome = host.applyStageEvent(event, compiled, previewOnly, referenceBeats, bpm);
+			// Record only after successful dispatch — never before energy/target gates (BB-246).
+			if (!previewOnly
+				&& outcome != null
+				&& outcome.countsAsDispatched()
+				&& compiled != null
+				&& compiled.semantics() != PlaybackSemantics.TRANSIENT) {
+				appliedFormalStageLabels.put(
+					PlaybackStateDigest.stageTargetKey(compiled, event),
+					PlaybackStateDigest.stageStateLabel(event)
+				);
+			}
 		}
-		if (!previewOnly && compiled != null && compiled.semantics() != PlaybackSemantics.TRANSIENT) {
-			appliedFormalStageLabels.put(
-				PlaybackStateDigest.stageTargetKey(compiled, event),
-				PlaybackStateDigest.stageStateLabel(event)
-			);
-		}
-		host.applyStageEvent(event, compiled, previewOnly, referenceBeats, bpm);
-	}
 
 	private void syncPreview(
 		double currentTime,

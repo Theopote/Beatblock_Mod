@@ -46,12 +46,13 @@ public record BuildProgressDigest(
 		Map<String, BuildProgressDigest> out = new LinkedHashMap<>();
 		double[] beats = program.referenceBeatTimesSeconds();
 		double bpm = program.bpm();
-		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
-			if (compiled == null || compiled.event() == null) continue;
-			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
-			TimelineAnimationEvent event = compiled.event();
-			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
-			if (event.getTimeSeconds() > timeSeconds) continue;
+			for (CompiledStageEvent compiled : program.compiledStageEvents()) {
+				if (compiled == null || compiled.event() == null) continue;
+				if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
+				if (!StageEventEligibility.isEligible(compiled)) continue;
+				TimelineAnimationEvent event = compiled.event();
+				if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
+				if (event.getTimeSeconds() > timeSeconds) continue;
 
 			BuildProgressDigest digest = forBuildEvent(compiled, timeSeconds, beats, bpm);
 			if (digest == null) continue;
