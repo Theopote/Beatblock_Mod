@@ -1,5 +1,7 @@
 package com.beatblock.timeline.command;
 
+import com.beatblock.automap.choreography.BuildSequenceCompiler;
+import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.engine.layer.BuildLayer;
@@ -7,11 +9,18 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.Track;
 import com.beatblock.timeline.command.layer.AttachBuildRevealCommand;
+import com.beatblock.timeline.command.layer.BindLayerToTrackCommand;
 import com.beatblock.timeline.command.layer.CreateLayerCommand;
 import com.beatblock.timeline.command.layer.DeleteLayerCommand;
+import com.beatblock.timeline.editor.SelectionState;
+import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import com.beatblock.timeline.project.ProjectSessionState;
+import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -169,6 +178,97 @@ class Phase162CloseoutRegressionTest {
 		assertFalse(delete.wasApplied());
 		assertNotNull(layers.get(layer.getId()));
 		assertFalse(commands.hasPendingDocumentTransaction());
+	}
+
+	@Test
+	void buildRegenerationPreservesLockedSourceTrack() {
+		BuildLayer layer = layers.createFromSelection("LockSrc", List.of(new BlockPos(7, 64, 7)));
+		assertNotNull(layer);
+		CommandManager commands = new CommandManager();
+		assertTrue(commands.execute(new BindLayerToTrackCommand(
+			timeline, layers, layer.getId(), null, 1.0, 2.0)));
+		assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
+		String boundClipId = layer.getBoundClipId();
+		assertNotNull(boundClipId);
+
+		Track track = BuildLayerTrackSupport.listTracks(timeline).stream()
+			.filter(t -> t.getClip(boundClipId) != null)
+			.findFirst()
+			.orElse(null);
+		assertNotNull(track);
+
+		com.beatblock.runtime.BeatBlockContext ctx = com.beatblock.BeatBlock.getContextOrNull();
+		assertNotNull(ctx);
+		TimelineEditor editor = ctx.timelineEditor();
+		assertNotNull(editor);
+		int row = TimelineInteractiveTrackSlots.logicalRowForTrackId(timeline, track.getId());
+		assertTrue(row >= 0);
+		editor.getTrackListState().setLocked(row, true);
+
+		// Obsolete cleanup must not strip a binding whose source track is locked (BB-243).
+		int written = BuildSequenceCompiler.compile(
+			timeline,
+			ChoreographyPlan.empty(),
+			layers);
+		assertEquals(0, written);
+		assertEquals(boundClipId, layer.getBoundClipId());
+		assertEquals(LayerVisibilityState.BOUND_TO_TRACK, layer.getState());
+		assertNotNull(track.getClip(boundClipId));
+	}
+
+	@Test
+	void failedSplitUndoPreservesOriginalDocument() {
+		BuildLayer layer = layers.createFromSelection("SplitKeep", List.of(new BlockPos(8, 64, 8)));
+		assertNotNull(layer);
+		CommandManager commands = new CommandManager();
+		assertTrue(commands.execute(new BindLayerToTrackCommand(
+			timeline, layers, layer.getId(), null, 0.0, 10.0)));
+		String leftClipId = layer.getBoundClipId();
+		assertNotNull(leftClipId);
+		Track track = BuildLayerTrackSupport.listTracks(timeline).stream()
+			.filter(t -> t.getClip(leftClipId) != null)
+			.findFirst()
+			.orElse(null);
+		assertNotNull(track);
+		Clip left = track.getClip(leftClipId);
+		assertNotNull(left);
+
+		// Move binding event past the split point so Split transfers the layer to the right half.
+		com.beatblock.timeline.TimelineEvent binding = null;
+		for (com.beatblock.timeline.TimelineEvent event : left.getEvents()) {
+			if (com.beatblock.engine.layer.BuildLayerBindingSupport.isLayerBindingEvent(event, layer)) {
+				binding = event;
+				break;
+			}
+		}
+		assertNotNull(binding);
+		left.removeEvent(binding.getId());
+		left.addEvent(new com.beatblock.timeline.TimelineEvent(
+			binding.getId(), 7.0, binding.getType(), Map.copyOf(binding.getParameters())));
+
+		SplitClipCommand split = new SplitClipCommand(
+			timeline, layers, track.getId(), leftClipId, 5.0, new SelectionState());
+		assertTrue(commands.execute(split));
+		String rightClipId = split.rightClipId();
+		assertNotNull(rightClipId);
+		assertEquals(rightClipId, layer.getBoundClipId());
+		Clip leftAfterSplit = track.getClip(leftClipId);
+		Clip rightAfterSplit = track.getClip(rightClipId);
+		assertNotNull(leftAfterSplit);
+		assertNotNull(rightAfterSplit);
+		double leftEnd = leftAfterSplit.getEndTimeSeconds();
+		int rightEventCount = rightAfterSplit.getEvents().size();
+
+		// Drop StageObject so undo transferBoundClip fails after document mutation (BB-244).
+		stages.remove(layer.getStageObjectId());
+
+		commands.undo();
+		assertTrue(split.wasApplied(), "failed undo must leave history applied flag");
+		assertNotNull(track.getClip(leftClipId));
+		assertNotNull(track.getClip(rightClipId));
+		assertEquals(leftEnd, track.getClip(leftClipId).getEndTimeSeconds(), 1e-9);
+		assertEquals(rightEventCount, track.getClip(rightClipId).getEvents().size());
+		assertEquals(rightClipId, layer.getBoundClipId());
 	}
 
 	private static final class CountingCommand implements AppliedCommand {

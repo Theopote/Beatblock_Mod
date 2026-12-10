@@ -2,8 +2,6 @@ package com.beatblock.timeline.playback;
 
 import com.beatblock.client.camera.TimelineCameraEvaluator;
 import com.beatblock.client.export.ExportVfxState;
-import com.beatblock.engine.BlockBuildOrder;
-import com.beatblock.engine.BuildSequenceMode;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import net.minecraft.util.math.BlockPos;
@@ -11,7 +9,6 @@ import net.minecraft.util.math.Vec3d;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -70,18 +67,21 @@ public final class StageStateResolver {
 		);
 	}
 
-	/**
-	 * 收集 time T 时 BUILD 已揭示的方块坐标（用于 Export chunk preload）。
-	 */
-	static List<BlockPos> collectRequiredBuildBlocks(
-		CompiledTimelineSnapshot program,
-		double timeSeconds,
-		Map<String, BuildProgressDigest> progressByTarget
-	) {
-		if (program == null || progressByTarget == null || progressByTarget.isEmpty()) {
-			return List.of();
-		}
-		List<BlockPos> out = new ArrayList<>();
+		/**
+		 * 收集 time T 时仍应可见的 BUILD 方块坐标（用于 Export chunk preload）。
+		 * <p>
+		 * 同一目标的多个 BUILD / DISSOLVE 事件以 {@link BuildProgressDigest#eventId()} 为准，
+		 * 只取最终覆盖该目标的事件，避免用后一事件的完成数去切前一事件的方块序（BB-248）。
+		 */
+		static List<BlockPos> collectRequiredBuildBlocks(
+			CompiledTimelineSnapshot program,
+			double timeSeconds,
+			Map<String, BuildProgressDigest> progressByTarget
+		) {
+			if (program == null || progressByTarget == null || progressByTarget.isEmpty()) {
+				return List.of();
+			}
+			List<BlockPos> out = new ArrayList<>();
 			for (CompiledStageEvent compiled : program.compiledStageEvents()) {
 				if (compiled == null || compiled.event() == null) continue;
 				if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
@@ -90,51 +90,26 @@ public final class StageStateResolver {
 				if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
 				if (event.getTimeSeconds() > timeSeconds) continue;
 
-			CompiledStageTarget target = compiled.target();
-			if (target == null || target.blocks().isEmpty()) continue;
-			String key = event.getTargetObjectId().isBlank()
-				? "event:" + compiled.stableSequence()
-				: event.getTargetObjectId();
-			BuildProgressDigest progress = progressByTarget.get(key);
-			if (progress == null || progress.completedBlockCount() <= 0) continue;
+				CompiledStageTarget target = compiled.target();
+				if (target == null || target.blocks().isEmpty()) continue;
+				String key = event.getTargetObjectId().isBlank()
+					? "event:" + compiled.stableSequence()
+					: event.getTargetObjectId();
+				BuildProgressDigest progress = progressByTarget.get(key);
+				if (progress == null) continue;
+				// Only the winning (last) event for this target contributes required blocks.
+				if (!progress.eventId().isBlank() && !progress.eventId().equals(event.getEventId())) {
+					continue;
+				}
 
-			List<BlockPos> ordered = orderedBlocksForBuild(compiled);
-			int n = Math.min(progress.completedBlockCount(), ordered.size());
-			for (int i = 0; i < n; i++) {
-				BlockPos pos = ordered.get(i);
-				if (pos != null) out.add(pos.toImmutable());
+				List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(compiled);
+				boolean dissolve = BuildProgressDigest.isDissolve(compiled);
+				List<BlockPos> visible = BuildProgressDigest.visibleBlocks(
+					ordered, progress.completedBlockCount(), dissolve);
+				for (BlockPos pos : visible) {
+					if (pos != null) out.add(pos.toImmutable());
+				}
 			}
+			return List.copyOf(out);
 		}
-		return List.copyOf(out);
 	}
-
-	private static List<BlockPos> orderedBlocksForBuild(CompiledStageEvent compiled) {
-		TimelineAnimationEvent event = compiled.event();
-		CompiledStageTarget target = compiled.target();
-		if (target == null || target.blocks().isEmpty()) {
-			return List.of();
-		}
-		if (!compiled.orderedBlocks().isEmpty()) {
-			return compiled.orderedBlocks();
-		}
-		String buildModeRaw = "wall";
-		boolean dissolve = false;
-		var payload = event.getPayload();
-		if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
-			buildModeRaw = build.buildMode();
-			dissolve = build.dissolve();
-		}
-		List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
-			target.blocks(),
-			BuildSequenceMode.fromValue(buildModeRaw),
-			target.center(),
-			event,
-			target.id()
-		);
-		if (dissolve) {
-			ordered = new ArrayList<>(ordered);
-			Collections.reverse(ordered);
-		}
-		return ordered;
-	}
-}

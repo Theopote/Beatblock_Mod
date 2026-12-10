@@ -66,17 +66,20 @@ public final class ExportPlaybackBridge {
 
 		void syncStageEventsFormal(double timeSeconds);
 
-		Map<String, String> lastAppliedStageLabels();
+			Map<String, String> lastAppliedStageLabels();
 
-		void clearMutationReceipts();
+			void clearMutationReceipts();
 
-		/** @return false when export must abort the current frame due to non-strict mutations */
-		boolean requireStrictMutationSuccess();
+			/** Cumulative authoritative mutation receipt for the current export frame (BB-239). */
+			com.beatblock.client.MutationReceipt lastMutationReceiptSnapshot();
 
-		void beginExportMutationSession();
+			/** @return false when export must abort the current frame due to non-strict mutations */
+			boolean requireStrictMutationSuccess();
 
-		void cancelExportMutationSession();
-	}
+			void beginExportMutationSession();
+
+			void cancelExportMutationSession();
+		}
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(ExportPlaybackBridge.class);
 
@@ -318,24 +321,29 @@ public final class ExportPlaybackBridge {
 				engine.tick(timeSeconds, null, WorldMutationSink.NO_OP);
 			}
 		}
-		ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
-			snapshot,
-			frameState,
-			host.lastAppliedStageLabels(),
-			preloadedBlocks
-		);
-		lastApplyVerification = verification;
-		if (!verification.aligned()) {
-			LOGGER.warn(
-				"Export stage apply digest mismatch at frame {} (t={}s): {}",
-				frameState.frameIndex(),
-				timeSeconds,
-				verification.mismatchDetail()
+			com.beatblock.client.MutationReceipt receipt = authoritativeWorld
+				? host.lastMutationReceiptSnapshot()
+				: null;
+			ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
+				snapshot,
+				frameState,
+				host.lastAppliedStageLabels(),
+				preloadedBlocks,
+				null,
+				receipt
 			);
-			return FramePreparationStatus.FAILED;
+			lastApplyVerification = verification;
+			if (!verification.aligned()) {
+				LOGGER.warn(
+					"Export stage apply digest mismatch at frame {} (t={}s): {}",
+					frameState.frameIndex(),
+					timeSeconds,
+					verification.mismatchDetail()
+				);
+				return FramePreparationStatus.FAILED;
+			}
+			return authoritativeWorld ? FramePreparationStatus.READY : FramePreparationStatus.WAITING_FOR_WORLD;
 		}
-		return authoritativeWorld ? FramePreparationStatus.READY : FramePreparationStatus.WAITING_FOR_WORLD;
-	}
 
 	private void prepareFrameCommon(double timeSeconds) {
 		if (isolated) {

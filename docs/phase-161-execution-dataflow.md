@@ -36,7 +36,7 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 |------|------|-------------|
 | `PlaybackStateDigest.playTo` 与 `reconstructAt` | 同一冻结快照上两种引擎路径求 Expected | 应用作交叉校验；二者都不是 Applied |
 | `StageStateResolver.resolve` | 内部再调 `PlaybackStateDigest.reconstructAt` + `BuildProgressDigest.fromProgram` | Preview scrub / Export 共用；正确重复求值入口 |
-| `ExportStageStateApplier.verifyDigestAlignment` | `expectedDigest.buildProgress()` vs **再次** `BuildProgressDigest.fromProgram` | **理论 vs 理论**（BB-239）；不能证明世界写入。Phase 1.6.3 专项 |
+| `ExportStageStateApplier.verifyDigestAlignment` | 舞台标签 + 可选 Applied digests / `MutationReceipt` | Phase 1.6.3：已移除理论自比；`buildProgressAppliedVerified` 标记是否完成 Applied 核验（BB-239） |
 | `StagePlaybackCoordinator.syncFormal` 在 `formalProgram == null` | 现场 `compileForPlayback(live Timeline, …)` | 正式驱动开始前的冷启动；一旦绑定应保持冻结程序 |
 | `TimelineCompiler.compile(Timeline)` 无 engine | 可能残留 unresolved STEP | 仅检查/静态；`PlaybackEngine.load` / `compileForPlayback` 拒绝 STEP |
 | Live Timeline 编辑路径 | UI / Command 写文档 | **不是**播放执行旁路；播放必须经编译快照 |
@@ -52,9 +52,13 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 ## Expected / Applied / Rendered
 
 - **Expected**：`PlaybackStateDigest` / `BuildProgressDigest.fromProgram` / `StageStateResolver`（编译程序理论态）
-- **Applied**：正式播放派发后的 `appliedFormalStageLabels`、`MutationReceipt` 等执行确认（世界写入确认 → Phase 1.6.3 / BB-239）
-- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出用 `VideoExportFrameState` 对齐 Expected，不宣称 Applied
+- **Applied**：正式播放派发后的 `appliedFormalStageLabels`、`MutationReceipt`、可选 Applied `BuildProgressDigest`（Phase 1.6.3 / BB-239）
+- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 receipt / Applied digests 核验，标签对齐不等于世界写入成功
 
-## 结论（1.6.1）
+## BUILD / DISSOLVE 多事件（BB-248 / 1.6.3）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。已知缺口是导出 BUILD 进度核验仍为理论自比（BB-239），已标记延期至 1.6.3，不得用「两次 fromProgram 相等」宣称真实世界执行一致。
+`BuildProgressDigest.fromProgram` 按 target 保留**最后**覆盖事件；`StageStateResolver.collectRequiredBuildBlocks` 只消费该 `eventId` 对应事件的方块序，并用 `visibleBlocks` 区分 BUILD 前缀与 DISSOLVE 剩余后缀。
+
+## 结论（1.6.1 → 1.6.3）
+
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD 核验不得再做 `fromProgram` 自比；无 Applied 证据时 `buildProgressAppliedVerified=false`，权威路径以 `MutationReceipt`（及可选 Applied digests）门禁。

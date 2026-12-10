@@ -80,6 +80,8 @@ class ExportStageStateApplierTest {
 
 		assertTrue(verification.aligned());
 		assertNull(verification.mismatchDetail());
+		assertFalse(verification.buildProgressAppliedVerified(),
+			"labels-only path must not claim Applied BUILD proof (BB-239)");
 		assertEquals(frame.stageState().stageStates(), verification.appliedStageLabels());
 		assertEquals(frame.requiredBuildBlockPositions().size(), verification.preloadedBlockCount());
 	}
@@ -111,32 +113,50 @@ class ExportStageStateApplierTest {
 			Path.of("out/applier-build-drift.mp4"), 1920, 1080, 60, 0.0, 20.0, false
 		);
 		VideoExportFrameState sampled = VideoExportFrameSampler.sample(program, settings, 600);
-		PlaybackStateDigest staleDigest = new PlaybackStateDigest(
-			sampled.stageState().stageStates(),
-			sampled.stageState().globalStates(),
-			Map.of("stage-main", new BuildProgressDigest("stage-main", "ev-stale", 999, 1000, "deadbeef"))
-		);
-		VideoExportFrameState driftedFrame = new VideoExportFrameState(
-			sampled.frameIndex(),
-			sampled.timelineTimeSeconds(),
-			sampled.audioSampleIndex(),
-			sampled.audioSourceTimeSeconds(),
-			sampled.camera(),
-			staleDigest,
-			sampled.vfxState(),
-			sampled.resolvedStage()
+		Map<String, BuildProgressDigest> expectedProgress = sampled.stageState().buildProgress();
+		Map<String, BuildProgressDigest> driftedApplied = Map.of(
+			"stage-main", new BuildProgressDigest("stage-main", "ev-stale", 999, 1000, "deadbeef")
 		);
 
 		ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
 			program,
-			driftedFrame,
+			sampled,
 			sampled.stageState().stageStates(),
-			0
+			0,
+			driftedApplied,
+			null
 		);
 
 		assertFalse(verification.aligned());
+		assertTrue(verification.buildProgressAppliedVerified());
 		assertNotNull(verification.mismatchDetail());
 		assertTrue(verification.mismatchDetail().contains("build progress mismatch"));
+		assertFalse(expectedProgress.isEmpty());
+	}
+
+	@Test
+	void verifyDigestAlignmentRejectsFailedMutationReceipt() {
+		CompiledTimelineSnapshot program = VideoExportSyncFixtures.tenSecondShowcase();
+		VideoExportSettings settings = new VideoExportSettings(
+			Path.of("out/applier-receipt-fail.mp4"), 1920, 1080, 60, 0.0, 20.0, false
+		);
+		VideoExportFrameState frame = VideoExportFrameSampler.sample(program, settings, 600);
+		com.beatblock.client.MutationReceipt failed =
+			com.beatblock.client.MutationReceipt.fromCounts(4, 0, 0, 0, 4);
+
+		ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
+			program,
+			frame,
+			frame.stageState().stageStates(),
+			0,
+			null,
+			failed
+		);
+
+		assertFalse(verification.aligned());
+		assertTrue(verification.buildProgressAppliedVerified());
+		assertNotNull(verification.mismatchDetail());
+		assertTrue(verification.mismatchDetail().contains("mutation receipt"));
 	}
 
 	@Test

@@ -279,20 +279,25 @@ public final class BeatBlockClientDriver {
 					return stagePlayback.lastAppliedStageLabels();
 				}
 
-				@Override
-				public void clearMutationReceipts() {
-					receiptAccumulator.clear();
-					exportStrictMutationAbort = false;
-				}
-
-				@Override
-				public boolean requireStrictMutationSuccess() {
-					boolean ok = receiptAccumulator.requireStrictSuccess() && !exportStrictMutationAbort;
-					if (!ok) {
-						exportStrictMutationAbort = true;
+					@Override
+					public void clearMutationReceipts() {
+						receiptAccumulator.clear();
+						exportStrictMutationAbort = false;
 					}
-					return ok;
-				}
+
+					@Override
+					public MutationReceipt lastMutationReceiptSnapshot() {
+						return receiptAccumulator.snapshot();
+					}
+
+					@Override
+					public boolean requireStrictMutationSuccess() {
+						boolean ok = receiptAccumulator.requireStrictSuccess() && !exportStrictMutationAbort;
+						if (!ok) {
+							exportStrictMutationAbort = true;
+						}
+						return ok;
+					}
 
 					@Override
 					public void beginExportMutationSession() {

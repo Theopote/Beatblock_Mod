@@ -348,23 +348,30 @@ class Phase158CloseoutRegressionTest {
 			Path.of("out/phase158-theory.mp4"), 1920, 1080, 60, 0.0, 20.0, false);
 		VideoExportFrameState frame = VideoExportFrameSampler.sample(program, settings, 600);
 
-		ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
-			program,
-			frame,
-			frame.stageState().stageStates(),
-			0
-		);
-		assertTrue(verification.aligned());
+		ExportStageStateApplier.ApplyVerification labelsOnly = ExportStageStateApplier.verifyDigestAlignment(
+				program,
+				frame,
+				frame.stageState().stageStates(),
+				0
+			);
+			assertTrue(labelsOnly.aligned());
+			assertFalse(labelsOnly.buildProgressAppliedVerified(),
+				"theory path must not claim Applied BUILD proof (BB-239)");
 
-		Map<String, BuildProgressDigest> theoryAgain = BuildProgressDigest.fromProgram(
-			program, frame.timelineTimeSeconds());
-		assertEquals(frame.stageState().buildProgress(), theoryAgain);
+			Map<String, BuildProgressDigest> theoryAgain = BuildProgressDigest.fromProgram(
+				program, frame.timelineTimeSeconds());
+			assertEquals(frame.stageState().buildProgress(), theoryAgain);
 
-		// Aligned Expected≠Applied: zero applied world mutations still fail strict success (BB-239).
-		MutationReceipt noWorldWrites = MutationReceipt.fromCounts(4, 0, 0, 0, 4);
-		assertFalse(noWorldWrites.isStrictSuccess());
-		assertEquals(MutationOutcome.FAILED, noWorldWrites.outcome());
-	}
+			// Aligned Expected≠Applied: zero applied world mutations still fail strict success (BB-239).
+			MutationReceipt noWorldWrites = MutationReceipt.fromCounts(4, 0, 0, 0, 4);
+			assertFalse(noWorldWrites.isStrictSuccess());
+			assertEquals(MutationOutcome.FAILED, noWorldWrites.outcome());
+			ExportStageStateApplier.ApplyVerification withFailedReceipt =
+				ExportStageStateApplier.verifyDigestAlignment(
+					program, frame, frame.stageState().stageStates(), 0, null, noWorldWrites);
+			assertFalse(withFailedReceipt.aligned());
+			assertTrue(withFailedReceipt.buildProgressAppliedVerified());
+		}
 
 	private static final class CountingCommand implements AppliedCommand {
 		private boolean applied;
