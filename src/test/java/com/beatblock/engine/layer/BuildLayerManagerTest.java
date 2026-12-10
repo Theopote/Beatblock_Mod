@@ -55,16 +55,17 @@ class BuildLayerManagerTest {
 	}
 
 	@Test
-	void overlappingRegistrationUpdatesOwnerToLatestLayer() {
+	void overlappingRegistrationRefusesBlockConflict() {
 		BlockPos pos = new BlockPos(0, 64, 0);
 		RuntimeStageObject first = StageObjectSystem.fromBlocks("s1", "First", List.of(pos));
 		RuntimeStageObject second = StageObjectSystem.fromBlocks("s2", "Second", List.of(pos));
-		manager.registerRestored(new BuildLayer(
-			"layer-a", "A", first, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
-		manager.registerRestored(new BuildLayer(
-			"layer-b", "B", second, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+		assertTrue(manager.registerRestored(new BuildLayer(
+			"layer-a", "A", first, LayerVisibilityState.FREE_VISIBLE, Map.of(), null)));
+		assertFalse(manager.registerRestored(new BuildLayer(
+			"layer-b", "B", second, LayerVisibilityState.FREE_VISIBLE, Map.of(), null)));
 
-		assertEquals("layer-b", manager.getLayerOwningBlock(pos).getId());
+		assertEquals("layer-a", manager.getLayerOwningBlock(pos).getId());
+		assertNull(manager.get("layer-b"));
 	}
 
 	@Test

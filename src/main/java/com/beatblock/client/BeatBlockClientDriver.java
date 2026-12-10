@@ -1,12 +1,10 @@
 package com.beatblock.client;
 
 import com.beatblock.BeatBlock;
-import com.beatblock.automap.vfx.EnvironmentLightingRuntime;
 import com.beatblock.client.export.ExportPlaybackBridge;
 import com.beatblock.client.export.ExportPresentationSnapshot;
 import com.beatblock.client.layer.BuildLayerWorldStore;
 import com.beatblock.client.vfx.VfxEmitter;
-import com.beatblock.client.camera.CameraRuntime;
 import com.beatblock.engine.BuildExecutionPolicy;
 import com.beatblock.engine.WorldMutationSink;
 import com.beatblock.engine.influence.InfluenceFrame;

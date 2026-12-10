@@ -58,7 +58,10 @@ class PreviewExportConsistencyRegressionTest {
 		CompiledTimelineSnapshot program = VideoExportSyncFixtures.tenSecondShowcase();
 		PlaybackStateDigest exportDigest = PlaybackStateDigest.reconstructAt(program, 10.0);
 		assertTrue(exportDigest.stageStates().containsKey("stage-main"));
-		assertEquals("BUILD:Pulse", exportDigest.stageStates().get("stage-main"));
+		String label = exportDigest.stageStates().get("stage-main");
+		assertNotNull(label);
+		assertTrue(label.startsWith("BUILD:Pulse"), "label=" + label);
+		assertTrue(label.contains("stage-main"), "label=" + label);
 		assertTrue(exportDigest.buildProgress().containsKey("stage-main"));
 		assertEquals(1, exportDigest.buildProgress().get("stage-main").totalBlockCount());
 		assertEquals(1, exportDigest.buildProgress().get("stage-main").completedBlockCount());

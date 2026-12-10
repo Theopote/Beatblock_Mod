@@ -251,8 +251,9 @@ public final class SplitClipCommand implements AppliedCommand {
 
 			// Refuse before mutating when the rebound layer is already gone (BB-244).
 			BuildLayer reboundLayer = null;
-			if (rebindLayerToRight && reboundLayerId != null && layerManager != null) {
-				reboundLayer = layerManager.get(reboundLayerId);
+			BuildLayerManager managers = layerManager;
+			if (rebindLayerToRight && reboundLayerId != null && managers != null) {
+				reboundLayer = managers.get(reboundLayerId);
 				if (reboundLayer == null) {
 					return;
 				}
@@ -295,9 +296,9 @@ public final class SplitClipCommand implements AppliedCommand {
 			}
 			left.setEndTimeSeconds(originalEndSeconds);
 
-			if (reboundLayer != null) {
+			if (reboundLayer != null && managers != null) {
 				BuildLayerManager.BindOutcome transfer =
-					layerManager.transferBoundClip(reboundLayer, clipId, timeline);
+					managers.transferBoundClip(reboundLayer, clipId, timeline);
 				if (transfer != BuildLayerManager.BindOutcome.OK) {
 					BeatBlock.LOGGER.warn(
 						"SplitClip undo refused layer rebind for {}: {}", reboundLayerId, transfer);

@@ -987,6 +987,13 @@ public final class BuildLayerManager {
 	public void clear() {
 		worldSyncService.clearConfirmation();
 		cancelAllPendingDeletes();
+		clearSelection();
+		// Drop StageObjects with the layers — otherwise load/registerRestored sees stale
+		// same-id instances and refuses identity restore (BB-241).
+		for (BuildLayer layer : new ArrayList<>(layers.values())) {
+			releaseBlocks(layer);
+			stageObjectSystem.remove(layer.getStageObjectId());
+		}
 		layers.clear();
 		groupCoordinator.clear();
 		blockOwnerByPos.clear();
