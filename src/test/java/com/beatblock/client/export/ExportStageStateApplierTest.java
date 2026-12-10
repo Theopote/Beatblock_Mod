@@ -78,10 +78,16 @@ class ExportStageStateApplierTest {
 			frame.requiredBuildBlockPositions().size()
 		);
 
-		assertTrue(verification.aligned());
-		assertNull(verification.mismatchDetail());
+		boolean expectsBuild = !frame.stageState().buildProgress().isEmpty();
+		if (expectsBuild) {
+			assertFalse(verification.aligned(), "Expected BUILD without Applied digests must be UNVERIFIED (BB-250)");
+			assertEquals(ExportStageStateApplier.BuildAlignment.UNVERIFIED, verification.buildAlignment());
+		} else {
+			assertTrue(verification.aligned());
+			assertNull(verification.mismatchDetail());
+		}
 		assertFalse(verification.buildProgressAppliedVerified(),
-			"labels-only path must not claim Applied BUILD proof (BB-239)");
+			"labels-only path must not claim Applied BUILD proof (BB-239/250)");
 		assertEquals(frame.stageState().stageStates(), verification.appliedStageLabels());
 		assertEquals(frame.requiredBuildBlockPositions().size(), verification.preloadedBlockCount());
 	}
@@ -154,7 +160,9 @@ class ExportStageStateApplierTest {
 		);
 
 		assertFalse(verification.aligned());
-		assertTrue(verification.buildProgressAppliedVerified());
+		assertEquals(ExportStageStateApplier.BuildAlignment.MISMATCH, verification.buildAlignment());
+		assertFalse(verification.buildProgressAppliedVerified(),
+			"failed receipt is batch gate only — not Applied BUILD proof (BB-250)");
 		assertNotNull(verification.mismatchDetail());
 		assertTrue(verification.mismatchDetail().contains("mutation receipt"));
 	}

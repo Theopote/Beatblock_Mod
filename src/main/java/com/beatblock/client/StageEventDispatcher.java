@@ -71,16 +71,18 @@ public final class StageEventDispatcher {
 			return StageDispatchOutcome.SKIPPED_ENERGY;
 		}
 
-		TimelineAnimationActionMode actionMode = effectiveEvent.getActionMode();
-		if (actionMode == TimelineAnimationActionMode.ANIMATE) {
-			if (compiled != null) {
-				engine.scheduleTimelineEvent(compiled, referenceBeats, bpm);
-			} else {
-				engine.scheduleTimelineEvent(effectiveEvent, referenceBeats, bpm);
+			TimelineAnimationActionMode actionMode = effectiveEvent.getActionMode();
+			if (actionMode == TimelineAnimationActionMode.ANIMATE) {
+				int instances = compiled != null
+					? engine.scheduleTimelineEvent(compiled, referenceBeats, bpm)
+					: engine.scheduleTimelineEvent(effectiveEvent, referenceBeats, bpm);
+				if (instances <= 0) {
+					host.recordActionReport(effectiveEvent, 0, "SKIPPED", "animate-no-instances");
+					return StageDispatchOutcome.SKIPPED;
+				}
+				host.recordActionReport(effectiveEvent, instances, "ANIMATE", "scheduled-" + instances);
+				return StageDispatchOutcome.DISPATCHED;
 			}
-			host.recordActionReport(effectiveEvent, 0, "ANIMATE", "scheduled");
-			return StageDispatchOutcome.DISPATCHED;
-		}
 
 		if (actionMode == TimelineAnimationActionMode.BUILD) {
 			if (!previewOnly) {
@@ -128,14 +130,18 @@ public final class StageEventDispatcher {
 		var plan = compiled != null
 			? engine.getBlockControlExecutor().plan(world, compiled)
 			: engine.planControl(effectiveEvent, world);
-		var mutations = plan.allMutations();
-		if (mutations.isEmpty()) {
-			String detail = plan.skipReason() != null
-				? "skip-" + plan.skipReason().name().toLowerCase(Locale.ROOT)
-				: "skip-no-change";
-			host.recordActionReport(effectiveEvent, 0, "SKIPPED", detail);
-			return StageDispatchOutcome.SKIPPED;
-		}
+			var mutations = plan.allMutations();
+			if (mutations.isEmpty()) {
+				if (plan.skipReason() == com.beatblock.engine.BlockControlExecutor.ControlSkipReason.NO_STATE_CHANGE) {
+					host.recordActionReport(effectiveEvent, 0, "ALREADY_SATISFIED", "no-state-change");
+					return StageDispatchOutcome.ALREADY_SATISFIED;
+				}
+				String detail = plan.skipReason() != null
+					? "skip-" + plan.skipReason().name().toLowerCase(Locale.ROOT)
+					: "skip-no-change";
+				host.recordActionReport(effectiveEvent, 0, "SKIPPED", detail);
+				return StageDispatchOutcome.SKIPPED;
+			}
 		if (previewOnly) {
 			ScrubPreviewOverlay.applyMutations(engine.getAnimationPlayer(), mutations);
 			host.recordActionReport(effectiveEvent, mutations.size(), "PREVIEW", "overlay");

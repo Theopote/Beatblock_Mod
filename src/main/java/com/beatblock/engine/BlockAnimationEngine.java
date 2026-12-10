@@ -121,29 +121,37 @@ public final class BlockAnimationEngine {
 		animationPlayer.addInstance(new EngineAnimationInstance(def, target, startTimeSeconds, endTime, energy));
 	}
 
-	public void scheduleTimelineEvent(TimelineAnimationEvent event) {
-		scheduleTimelineEvent(event, new double[0], 120.0);
-	}
-
-	public void scheduleTimelineEvent(TimelineAnimationEvent event, double[] referenceBeatTimesSeconds, double timelineBpm) {
-		if (event == null) return;
-		TimelineAnimationActionMode actionMode = event.getActionMode();
-		if (actionMode == TimelineAnimationActionMode.ANIMATE) {
-			scheduleAnimateEvent(event);
+		public int scheduleTimelineEvent(TimelineAnimationEvent event) {
+			return scheduleTimelineEvent(event, new double[0], 120.0);
 		}
-	}
 
-	public void scheduleTimelineEvent(
-		com.beatblock.timeline.playback.CompiledStageEvent compiled,
-		double[] referenceBeatTimesSeconds,
-		double timelineBpm
-	) {
-		if (compiled == null || compiled.event() == null) return;
-		TimelineAnimationEvent event = compiled.event();
-		if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
-			scheduleAnimateEvent(event, compiled.animationDefinition(), compiled.target());
+		/**
+		 * @return number of animation instances created (0 → dispatcher should SKIPPED, BB-255)
+		 */
+		public int scheduleTimelineEvent(TimelineAnimationEvent event, double[] referenceBeatTimesSeconds, double timelineBpm) {
+			if (event == null) return 0;
+			TimelineAnimationActionMode actionMode = event.getActionMode();
+			if (actionMode == TimelineAnimationActionMode.ANIMATE) {
+				return scheduleAnimateEvent(event);
+			}
+			return 0;
 		}
-	}
+
+		/**
+		 * @return number of animation instances created (0 → dispatcher should SKIPPED, BB-255)
+		 */
+		public int scheduleTimelineEvent(
+			com.beatblock.timeline.playback.CompiledStageEvent compiled,
+			double[] referenceBeatTimesSeconds,
+			double timelineBpm
+		) {
+			if (compiled == null || compiled.event() == null) return 0;
+			TimelineAnimationEvent event = compiled.event();
+			if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
+				return scheduleAnimateEvent(event, compiled.animationDefinition(), compiled.target());
+			}
+			return 0;
+		}
 
 	private static CompiledStageTarget toCompiledStageTarget(RuntimeStageObject source) {
 		if (source == null) return null;
@@ -158,92 +166,97 @@ public final class BlockAnimationEngine {
 		);
 	}
 
-	private void scheduleAnimateEvent(TimelineAnimationEvent event) {
-		if (event == null) return;
-		scheduleAnimateEvent(event, animationLibrary.get(event.getAnimationTypeId()),
-			toCompiledStageTarget(stageObjectSystem.get(event.getTargetObjectId())));
-	}
-
-	private void scheduleAnimateEvent(TimelineAnimationEvent event, AnimationDefinition definition,
-		CompiledStageTarget target) {
-		if (com.beatblock.timeline.generation.StepBurstEventFactory.isStepDispatch(event)) {
-			throw new IllegalStateException(
-				"Unresolved STEP reached runtime (eventId="
-					+ (event != null ? event.getEventId() : "")
-					+ "); compile with TimelineCompiler.compileForPlayback first");
+		private int scheduleAnimateEvent(TimelineAnimationEvent event) {
+			if (event == null) return 0;
+			return scheduleAnimateEvent(event, animationLibrary.get(event.getAnimationTypeId()),
+				toCompiledStageTarget(stageObjectSystem.get(event.getTargetObjectId())));
 		}
-		scheduleFromTimelineEventWithSpatial(event, definition, target);
-	}
 
-	private void scheduleFromTimelineEventWithSpatial(TimelineAnimationEvent event,
-		AnimationDefinition def, CompiledStageTarget target) {
-		if (event == null) return;
-		if (def == null || target == null) return;
-
-		var payload = event.getPayload();
-		if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate) {
-			var ref = animate.singleBlock();
-			if (ref != null) {
-				scheduleSingleBlockBurst(event, target, def, new BlockPos(ref.x(), ref.y(), ref.z()));
-				return;
+		private int scheduleAnimateEvent(TimelineAnimationEvent event, AnimationDefinition definition,
+			CompiledStageTarget target) {
+			if (com.beatblock.timeline.generation.StepBurstEventFactory.isStepDispatch(event)) {
+				throw new IllegalStateException(
+					"Unresolved STEP reached runtime (eventId="
+						+ (event != null ? event.getEventId() : "")
+						+ "); compile with TimelineCompiler.compileForPlayback first");
 			}
+			return scheduleFromTimelineEventWithSpatial(event, definition, target);
 		}
 
-		SpatialDispatchMode spatialMode = resolveSpatialMode(event, target);
-		double stepDelay = resolveSpatialStepDelay(event, target, spatialMode, event.getDurationSeconds(), target.blocks().size());
-		Map<String, Object> influenceParams = influenceParams(event);
-		if (spatialMode == SpatialDispatchMode.ALL || stepDelay <= 0.0 || target.blocks().size() <= 1) {
-			double endTime = event.getTimeSeconds() + Math.max(0.01, event.getDurationSeconds());
-			RuntimeStageObject allBlocksTarget = new RuntimeStageObject(
-				target.id(),
+		private int scheduleFromTimelineEventWithSpatial(TimelineAnimationEvent event,
+			AnimationDefinition def, CompiledStageTarget target) {
+			if (event == null) return 0;
+			if (def == null || target == null || target.blocks() == null || target.blocks().isEmpty()) {
+				return 0;
+			}
+
+			var payload = event.getPayload();
+			if (payload instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate) {
+				var ref = animate.singleBlock();
+				if (ref != null) {
+					scheduleSingleBlockBurst(event, target, def, new BlockPos(ref.x(), ref.y(), ref.z()));
+					return 1;
+				}
+			}
+
+			SpatialDispatchMode spatialMode = resolveSpatialMode(event, target);
+			double stepDelay = resolveSpatialStepDelay(event, target, spatialMode, event.getDurationSeconds(), target.blocks().size());
+			Map<String, Object> influenceParams = influenceParams(event);
+			if (spatialMode == SpatialDispatchMode.ALL || stepDelay <= 0.0 || target.blocks().size() <= 1) {
+				double endTime = event.getTimeSeconds() + Math.max(0.01, event.getDurationSeconds());
+				RuntimeStageObject allBlocksTarget = new RuntimeStageObject(
+					target.id(),
+					target.name(),
+					target.blocks(),
+					target.center(),
+					new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
+				);
+				animationPlayer.addInstance(new EngineAnimationInstance(
+					def, allBlocksTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams));
+				return 1;
+			}
+
+			List<BlockPos> ordered = sortBlocksForSpatialMode(target, spatialMode, event);
+			Vec3d center = target.center();
+			double baseStart = event.getTimeSeconds();
+			double duration = Math.max(0.01, event.getDurationSeconds());
+			float energy = event.getEnergy();
+			int created = 0;
+			for (int i = 0; i < ordered.size(); i++) {
+				BlockPos block = ordered.get(i);
+				double start = baseStart + i * stepDelay;
+				double end = start + duration;
+				RuntimeStageObject perBlockTarget = new RuntimeStageObject(
+					target.id() + "#" + i,
+					target.name(),
+					List.of(block),
+					center,
+					new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
+				);
+				animationPlayer.addInstance(new EngineAnimationInstance(
+					def, perBlockTarget, start, end, energy, influenceParams));
+				created++;
+			}
+			return created;
+		}
+
+		private void scheduleSingleBlockBurst(
+			TimelineAnimationEvent event,
+			CompiledStageTarget target,
+			AnimationDefinition def,
+			net.minecraft.util.math.BlockPos block
+		) {
+			RuntimeStageObject perBlockTarget = new RuntimeStageObject(
+				target.id() + "#block",
 				target.name(),
-				target.blocks(),
+				List.of(block),
 				target.center(),
 				new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
 			);
+			double endTime = event.getTimeSeconds() + Math.max(0.01, event.getDurationSeconds());
 			animationPlayer.addInstance(new EngineAnimationInstance(
-				def, allBlocksTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams));
-			return;
+				def, perBlockTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams(event)));
 		}
-
-		List<BlockPos> ordered = sortBlocksForSpatialMode(target, spatialMode, event);
-		Vec3d center = target.center();
-		double baseStart = event.getTimeSeconds();
-		double duration = Math.max(0.01, event.getDurationSeconds());
-		float energy = event.getEnergy();
-		for (int i = 0; i < ordered.size(); i++) {
-			BlockPos block = ordered.get(i);
-			double start = baseStart + i * stepDelay;
-			double end = start + duration;
-			RuntimeStageObject perBlockTarget = new RuntimeStageObject(
-				target.id() + "#" + i,
-				target.name(),
-				List.of(block),
-				center,
-				new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
-			);
-			animationPlayer.addInstance(new EngineAnimationInstance(
-				def, perBlockTarget, start, end, energy, influenceParams));
-		}
-	}
-
-	private void scheduleSingleBlockBurst(
-		TimelineAnimationEvent event,
-		CompiledStageTarget target,
-		AnimationDefinition def,
-		net.minecraft.util.math.BlockPos block
-	) {
-		RuntimeStageObject perBlockTarget = new RuntimeStageObject(
-			target.id() + "#block",
-			target.name(),
-			List.of(block),
-			target.center(),
-			new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
-		);
-		double endTime = event.getTimeSeconds() + Math.max(0.01, event.getDurationSeconds());
-		animationPlayer.addInstance(new EngineAnimationInstance(
-			def, perBlockTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams(event)));
-	}
 
 	/**
 	 * Influence evaluation still consumes a parameter map (flash / vfx / trajectory extras).

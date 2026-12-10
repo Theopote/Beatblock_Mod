@@ -5,8 +5,11 @@ import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
+import com.beatblock.timeline.playback.TimelineCompiler;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -18,6 +21,7 @@ import java.util.function.Supplier;
  * 职责：
  * - 根据播放 / 拖动 / 预览状态采样 CameraSample，写入 CameraRuntime
  * - 在需要时接管/释放相机控制权（CameraRuntime.Owner）
+ * - Formal / Export 使用 {@link FrozenCameraAnchor} + {@link CompiledCameraTrack}（BB-259/260）
  */
 public final class TimelineCameraController {
 
@@ -32,6 +36,12 @@ public final class TimelineCameraController {
 
 	private long lastUpdateNanoTime = 0L;
 
+	/** Captured at formal drive / export start; Seek/Loop/export reuse (BB-260). */
+	private @Nullable FrozenCameraAnchor frozenAnchor;
+	/** Lightweight preview camera compile cache keyed by document generation. */
+	private long previewCameraCacheGeneration = -1L;
+	private @Nullable CompiledTimelineSnapshot previewCameraSnapshot;
+
 	private TimelineCameraController() {}
 
 	public static TimelineCameraController getInstance() {
@@ -44,6 +54,37 @@ public final class TimelineCameraController {
 
 	private BeatBlockContext ctx() {
 		return contextSource.get();
+	}
+
+	/**
+	 * Capture evaluation anchor for formal drive / export. Subsequent Seek/Loop/export
+	 * samples reuse this instead of live player eye (BB-260).
+	 */
+	public void captureFrozenAnchor(FrozenCameraAnchor anchor) {
+		synchronized (stateLock) {
+			this.frozenAnchor = anchor != null ? anchor : FrozenCameraAnchor.origin();
+		}
+	}
+
+	/** Capture from the current player eye, or origin when no player is present. */
+	public void captureFrozenAnchorFromPlayer() {
+		MinecraftClient client = MinecraftClient.getInstance();
+		Vec3d pos = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
+		float yaw = client != null && client.player != null ? client.player.getYaw() : 0f;
+		float pitch = client != null && client.player != null ? client.player.getPitch() : 0f;
+		captureFrozenAnchor(FrozenCameraAnchor.of(pos, yaw, pitch));
+	}
+
+	public void clearFrozenAnchor() {
+		synchronized (stateLock) {
+			this.frozenAnchor = null;
+		}
+	}
+
+	public @Nullable FrozenCameraAnchor frozenAnchor() {
+		synchronized (stateLock) {
+			return frozenAnchor;
+		}
 	}
 
 	public void previewKeyframeDirect(TimelineCameraEvaluator.CameraSample sample) {
@@ -64,6 +105,8 @@ public final class TimelineCameraController {
 
 	public void onTimelineUiClosed() {
 		stopKeyframePreview();
+		clearFrozenAnchor();
+		clearPreviewCameraCache();
 		CameraCollisionAdjuster.resetDamping();
 		CameraRuntime.getInstance().reset();
 		LOGGER.debug("[TimelineCameraController] UI 关闭，释放摄像机控制权");
@@ -82,6 +125,8 @@ public final class TimelineCameraController {
 			keyframeSample = null;
 			keyframePreviewFrames = 0;
 			lastUpdateNanoTime = 0L;
+			frozenAnchor = null;
+			clearPreviewCameraCacheUnlocked();
 		}
 		CameraCollisionAdjuster.resetDamping();
 		CameraRuntime.getInstance().reset();
@@ -154,11 +199,7 @@ public final class TimelineCameraController {
 			applyExportSample(null);
 			return;
 		}
-		MinecraftClient client = MinecraftClient.getInstance();
-		Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
-		float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
-		float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
-
+		FrozenCameraAnchor anchor = resolveEvaluationAnchor(true);
 		TimelineCameraEvaluator.CameraSample sample = null;
 		var compiled = BeatBlockClientDriver.compiledPlayback();
 		if (compiled != null) {
@@ -166,25 +207,23 @@ public final class TimelineCameraController {
 				compiled.cameraTrack(),
 				compiled.bpm(),
 				timeSeconds,
-				anchor,
-				fallbackYaw,
-				fallbackPitch
+				anchor.position(),
+				anchor.yawDeg(),
+				anchor.pitchDeg()
 			);
 		}
 		if (sample == null) {
-			var engine = ctx().blockAnimationEngine();
-			var snapshot = engine != null
-				? com.beatblock.timeline.playback.TimelineCompiler.compileForPlayback(
-					timeline, engine, ctx().buildLayerManager())
-				: com.beatblock.timeline.playback.TimelineCompiler.compile(timeline);
-			sample = TimelineCameraEvaluator.evaluate(
-				snapshot.cameraTrack(),
-				snapshot.bpm(),
-				timeSeconds,
-				anchor,
-				fallbackYaw,
-				fallbackPitch
-			);
+			CompiledTimelineSnapshot snapshot = resolvePreviewCompiledCamera(timeline);
+			if (snapshot != null) {
+				sample = TimelineCameraEvaluator.evaluate(
+					snapshot.cameraTrack(),
+					snapshot.bpm(),
+					timeSeconds,
+					anchor.position(),
+					anchor.yawDeg(),
+					anchor.pitchDeg()
+				);
+			}
 		}
 		applyExportSample(sample);
 	}
@@ -210,11 +249,9 @@ public final class TimelineCameraController {
 			: (musicPlayer != null && musicPlayer.isPlaying());
 
 		boolean formalDrive = BeatBlockClientDriver.isDriving();
+		boolean exportIsolated = BeatBlockClientDriver.isExportPresentationIsolated();
 		double timeSeconds = BeatBlockClientDriver.previewTimelineTimeSeconds();
-		MinecraftClient client = MinecraftClient.getInstance();
-		Vec3d anchor = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
-		float fallbackYaw = client != null && client.player != null ? client.player.getYaw() : 0f;
-		float fallbackPitch = client != null && client.player != null ? client.player.getPitch() : 0f;
+		FrozenCameraAnchor evalAnchor = resolveEvaluationAnchor(formalDrive || exportIsolated);
 
 		tickWithState(
 			playing,
@@ -222,11 +259,34 @@ public final class TimelineCameraController {
 			timeSeconds,
 			timeline,
 			RUNTIME_SINK,
-			anchor,
-			fallbackYaw,
-			fallbackPitch,
+			evalAnchor.position(),
+			evalAnchor.yawDeg(),
+			evalAnchor.pitchDeg(),
 			deltaSeconds
 		);
+	}
+
+	/**
+	 * Formal / export: frozen anchor (capture once if missing). Manual preview follows player.
+	 */
+	private FrozenCameraAnchor resolveEvaluationAnchor(boolean freezeToCaptured) {
+		synchronized (stateLock) {
+			if (freezeToCaptured) {
+				if (frozenAnchor == null) {
+					MinecraftClient client = MinecraftClient.getInstance();
+					Vec3d pos = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
+					float yaw = client != null && client.player != null ? client.player.getYaw() : 0f;
+					float pitch = client != null && client.player != null ? client.player.getPitch() : 0f;
+					frozenAnchor = FrozenCameraAnchor.of(pos, yaw, pitch);
+				}
+				return frozenAnchor;
+			}
+		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		Vec3d pos = client != null && client.player != null ? client.player.getEyePos() : Vec3d.ZERO;
+		float yaw = client != null && client.player != null ? client.player.getYaw() : 0f;
+		float pitch = client != null && client.player != null ? client.player.getPitch() : 0f;
+		return FrozenCameraAnchor.of(pos, yaw, pitch);
 	}
 
 	void tickWithState(
@@ -253,12 +313,13 @@ public final class TimelineCameraController {
 			var compiledPlayback = formalDrive ? BeatBlockClientDriver.compiledPlayback() : null;
 
 			boolean hasCameraTrackClips = false;
+			CompiledTimelineSnapshot previewProgram = null;
 			if (formalDrive && compiledPlayback != null) {
 				hasCameraTrackClips = !compiledPlayback.cameraTrack().isEmpty();
 			} else if (!formalDrive && timeline != null) {
-				var track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
-				if (track != null && !track.getClips().isEmpty()) {
-					hasCameraTrackClips = true;
+				previewProgram = resolvePreviewCompiledCameraUnlocked(timeline);
+				if (previewProgram != null) {
+					hasCameraTrackClips = !previewProgram.cameraTrack().isEmpty();
 				}
 			}
 
@@ -270,9 +331,11 @@ public final class TimelineCameraController {
 							compiledPlayback.cameraTrack(), compiledPlayback.bpm(), timeSeconds,
 							anchor, fallbackYaw, fallbackPitch)
 						: null;
-				} else if (timeline != null) {
+				} else if (previewProgram != null) {
+					// BB-259: non-keyframe preview uses CompiledCameraTrack, not live Timeline evaluate.
 					activeSample = TimelineCameraEvaluator.evaluate(
-						timeline, timeSeconds, anchor, fallbackYaw, fallbackPitch);
+						previewProgram.cameraTrack(), previewProgram.bpm(), timeSeconds,
+						anchor, fallbackYaw, fallbackPitch);
 				}
 			} else if (previewingKeyframe) {
 				activeSample = keyframeSample;
@@ -297,5 +360,42 @@ public final class TimelineCameraController {
 				sink.tickPlayerLerp(deltaSeconds);
 			}
 		}
+	}
+
+	private @Nullable CompiledTimelineSnapshot resolvePreviewCompiledCamera(Timeline timeline) {
+		synchronized (stateLock) {
+			return resolvePreviewCompiledCameraUnlocked(timeline);
+		}
+	}
+
+	private @Nullable CompiledTimelineSnapshot resolvePreviewCompiledCameraUnlocked(Timeline timeline) {
+		if (timeline == null) {
+			return null;
+		}
+		long generation = timeline.getDocumentGeneration();
+		if (previewCameraSnapshot != null && previewCameraCacheGeneration == generation) {
+			return previewCameraSnapshot;
+		}
+		try {
+			CompiledTimelineSnapshot compiled = TimelineCompiler.compile(timeline);
+			previewCameraSnapshot = compiled;
+			previewCameraCacheGeneration = generation;
+			return compiled;
+		} catch (RuntimeException ex) {
+			LOGGER.debug("[TimelineCameraController] preview camera compile failed: {}", ex.toString());
+			clearPreviewCameraCacheUnlocked();
+			return null;
+		}
+	}
+
+	private void clearPreviewCameraCache() {
+		synchronized (stateLock) {
+			clearPreviewCameraCacheUnlocked();
+		}
+	}
+
+	private void clearPreviewCameraCacheUnlocked() {
+		previewCameraCacheGeneration = -1L;
+		previewCameraSnapshot = null;
 	}
 }

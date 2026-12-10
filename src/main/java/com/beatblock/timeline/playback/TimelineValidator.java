@@ -34,6 +34,8 @@ public final class TimelineValidator {
 	public static final String RULE_MISSING_AUDIO = "missing_audio_asset";
 	public static final String RULE_AUDIO_FILE_MISSING = "audio_file_missing";
 	public static final String RULE_MISSING_BUILD_LAYER = "missing_build_layer";
+	public static final String RULE_UNSUPPORTED_BUILD_COMPOSITION =
+		BuildCompositionValidator.RULE_UNSUPPORTED_BUILD_COMPOSITION;
 	public static final String RULE_MISSING_CAMERA_SUBJECT = CameraValidationRules.MISSING_CAMERA_SUBJECT;
 	public static final String RULE_MISSING_CAMERA_LOOK_AT = CameraValidationRules.MISSING_CAMERA_LOOK_AT;
 	public static final String RULE_MISSING_CAMERA_BUILD_LAYER = CameraValidationRules.MISSING_CAMERA_BUILD_LAYER;
@@ -53,6 +55,7 @@ public final class TimelineValidator {
 			new GlobalTrackValidator(),
 			new StageEventValidator(),
 			new BuildLayerValidator(),
+			new BuildCompositionValidator(),
 			new AudioReferenceValidator()
 		);
 

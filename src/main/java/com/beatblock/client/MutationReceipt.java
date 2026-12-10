@@ -8,6 +8,9 @@ import org.jspecify.annotations.Nullable;
  * Counts are <b>per mutation operation</b> in the submitted batch (not unique block
  * positions). The same coordinate mutated twice in one batch increments the
  * counters twice.
+ * <p>
+ * Invariant (BB-251): when {@code failed == 0} and {@code deferred == 0},
+ * {@code requested == applied + alreadySatisfied} is required for {@link MutationOutcome#APPLIED}.
  */
 public record MutationReceipt(
 	MutationOutcome outcome,
@@ -87,7 +90,12 @@ public record MutationReceipt(
 		}
 		MutationOutcome outcome;
 		if (fail == 0 && def == 0) {
-			outcome = MutationOutcome.APPLIED;
+			// BB-251: APPLIED requires count conservation.
+			if (req == app + sat) {
+				outcome = MutationOutcome.APPLIED;
+			} else {
+				outcome = MutationOutcome.PARTIAL;
+			}
 		} else if (fail == 0 && app == 0 && def > 0) {
 			outcome = MutationOutcome.DEFERRED;
 		} else if (fail == 0) {
@@ -103,6 +111,16 @@ public record MutationReceipt(
 	/** Soft realtime playback may continue; export/strict gates must not. */
 	public boolean isStrictSuccess() {
 		return outcome == MutationOutcome.NO_OP || outcome == MutationOutcome.APPLIED;
+	}
+
+	/** True when accounting is conserved for a finished batch (no deferred/failed leftover). */
+	public boolean hasConservedCounts() {
+		if (outcome == MutationOutcome.NO_OP) {
+			return true;
+		}
+		return failed == 0
+			&& deferred == 0
+			&& requested == applied + alreadySatisfied;
 	}
 
 	public boolean hasUnresolvedWork() {

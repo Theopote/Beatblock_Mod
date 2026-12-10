@@ -46,13 +46,13 @@ public record BuildProgressDigest(
 		Map<String, BuildProgressDigest> out = new LinkedHashMap<>();
 		double[] beats = program.referenceBeatTimesSeconds();
 		double bpm = program.bpm();
-			for (CompiledStageEvent compiled : program.compiledStageEvents()) {
-				if (compiled == null || compiled.event() == null) continue;
-				if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
-				if (!StageEventEligibility.isEligible(compiled)) continue;
-				TimelineAnimationEvent event = compiled.event();
-				if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
-				if (event.getTimeSeconds() > timeSeconds) continue;
+		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
+			if (compiled == null || compiled.event() == null) continue;
+			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) continue;
+			if (!StageEventEligibility.isEligible(compiled)) continue;
+			TimelineAnimationEvent event = compiled.event();
+			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) continue;
+			if (event.getTimeSeconds() > timeSeconds) continue;
 
 			BuildProgressDigest digest = forBuildEvent(compiled, timeSeconds, beats, bpm);
 			if (digest == null) continue;
@@ -97,84 +97,108 @@ public record BuildProgressDigest(
 			completed = BlockBuildOrder.computeTargetBlockCount(total, start, end, timeSeconds);
 		}
 		completed = Math.max(0, Math.min(total, completed));
-			boolean dissolve = isDissolve(compiled);
-			// Visible set ≠ processed prefix for dissolve (BB-248).
-			String hash = hashBlocks(visibleBlocks(ordered, completed, dissolve));
-			return new BuildProgressDigest(event.getTargetObjectId(), event.getEventId(), completed, total, hash);
-		}
-
-		/** True when the compiled BUILD payload dissolves blocks rather than placing them. */
-		public static boolean isDissolve(CompiledStageEvent compiled) {
-			if (compiled == null || compiled.event() == null) {
-				return false;
-			}
-			if (compiled.event().getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
-				return build.dissolve();
-			}
-			return false;
-		}
-
-		/**
-		 * Blocks that should still exist at the given progress.
-		 * BUILD: first {@code completed} of ordered; DISSOLVE: remaining suffix after {@code completed}.
-		 */
-		public static List<BlockPos> visibleBlocks(List<BlockPos> ordered, int completed, boolean dissolve) {
-			if (ordered == null || ordered.isEmpty()) {
-				return List.of();
-			}
-			int total = ordered.size();
-			int done = Math.max(0, Math.min(completed, total));
-			if (!dissolve) {
-				return List.copyOf(ordered.subList(0, done));
-			}
-			return List.copyOf(ordered.subList(done, total));
-		}
-
-		public static List<BlockPos> orderedBlocksForBuild(CompiledStageEvent compiled) {
-			if (!compiled.orderedBlocks().isEmpty()) {
-				return compiled.orderedBlocks();
-			}
-			TimelineAnimationEvent event = compiled.event();
-			CompiledStageTarget target = compiled.target();
-			if (target == null) return List.of();
-			String buildModeRaw = "wall";
-			boolean dissolve = false;
-			if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
-				buildModeRaw = build.buildMode();
-				dissolve = build.dissolve();
-			}
-			List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
-				target.blocks(),
-				BuildSequenceMode.fromValue(buildModeRaw),
-				target.center(),
-				event,
-				target.id()
-			);
-			if (dissolve) {
-				ordered = new java.util.ArrayList<>(ordered);
-				java.util.Collections.reverse(ordered);
-			}
-			return ordered;
-		}
-
-		/** BUILD-prefix hash helper (non-dissolve). Prefer {@link #hashBlocks(List)} for visible sets. */
-		public static String hashVisiblePrefix(List<BlockPos> ordered, int completed) {
-			return hashBlocks(visibleBlocks(ordered, completed, false));
-		}
-
-		public static String hashBlocks(List<BlockPos> blocks) {
-			CRC32 crc = new CRC32();
-			if (blocks != null) {
-				for (BlockPos pos : blocks) {
-					if (pos == null) continue;
-					crc.update(Integer.toString(pos.getX()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-					crc.update((byte) ',');
-					crc.update(Integer.toString(pos.getY()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-					crc.update((byte) ',');
-					crc.update(Integer.toString(pos.getZ()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-					crc.update((byte) ';');
-				}
-			}
-			return String.format(Locale.ROOT, "%08x", crc.getValue());
-		}
+		BuildOpKind op = BuildOpKind.resolve(compiled);
+		String hash = hashBlocks(visibleBlocks(ordered, completed, op.usesDissolveVisibility()));
+		return new BuildProgressDigest(event.getTargetObjectId(), event.getEventId(), completed, total, hash);
 	}
+
+	/** Shared BUILD op resolve — prefer {@link BuildOpKind#resolve(CompiledStageEvent)}. */
+	public static BuildOpKind resolveOpKind(CompiledStageEvent compiled) {
+		return BuildOpKind.resolve(compiled);
+	}
+
+	/**
+	 * True when the compiled BUILD clears blocks (DISSOLVE only).
+	 * Layer reveal is not dissolve visibility (BB-253/254).
+	 */
+	public static boolean isDissolve(CompiledStageEvent compiled) {
+		return BuildOpKind.resolve(compiled) == BuildOpKind.DISSOLVE;
+	}
+
+	/**
+	 * Blocks that should still exist at the given progress.
+	 * PLACE_BUILD / LAYER_REVEAL: first {@code completed} of ordered;
+	 * DISSOLVE: remaining suffix after {@code completed}.
+	 */
+	public static List<BlockPos> visibleBlocks(List<BlockPos> ordered, int completed, boolean dissolve) {
+		if (ordered == null || ordered.isEmpty()) {
+			return List.of();
+		}
+		int total = ordered.size();
+		int done = Math.max(0, Math.min(completed, total));
+		if (!dissolve) {
+			return List.copyOf(ordered.subList(0, done));
+		}
+		return List.copyOf(ordered.subList(done, total));
+	}
+
+	public static List<BlockPos> orderedBlocksForBuild(CompiledStageEvent compiled) {
+		if (!compiled.orderedBlocks().isEmpty()) {
+			return compiled.orderedBlocks();
+		}
+		TimelineAnimationEvent event = compiled.event();
+		CompiledStageTarget target = compiled.target();
+		if (target == null) return List.of();
+		String buildModeRaw = "wall";
+		BuildOpKind op = BuildOpKind.resolve(compiled);
+		if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Build build) {
+			buildModeRaw = build.buildMode();
+		}
+		List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
+			target.blocks(),
+			BuildSequenceMode.fromValue(buildModeRaw),
+			target.center(),
+			event,
+			target.id()
+		);
+		if (op == BuildOpKind.DISSOLVE) {
+			ordered = new java.util.ArrayList<>(ordered);
+			java.util.Collections.reverse(ordered);
+		}
+		return ordered;
+	}
+
+	/** BUILD-prefix hash helper (non-dissolve). Prefer {@link #hashBlocks(List)} for visible sets. */
+	public static String hashVisiblePrefix(List<BlockPos> ordered, int completed) {
+		return hashBlocks(visibleBlocks(ordered, completed, false));
+	}
+
+	public static String hashBlocks(List<BlockPos> blocks) {
+		CRC32 crc = new CRC32();
+		if (blocks != null) {
+			for (BlockPos pos : blocks) {
+				if (pos == null) continue;
+				crc.update(Integer.toString(pos.getX()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				crc.update((byte) ',');
+				crc.update(Integer.toString(pos.getY()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				crc.update((byte) ',');
+				crc.update(Integer.toString(pos.getZ()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+				crc.update((byte) ';');
+			}
+		}
+		return String.format(Locale.ROOT, "%08x", crc.getValue());
+	}
+
+	/**
+	 * Snapshot an Applied digest from a live sequencer instance (BB-250).
+	 */
+	public static BuildProgressDigest fromPlacedProgress(
+		String targetId,
+		String eventId,
+		List<BlockPos> orderedBlocks,
+		int placedCount,
+		BuildOpKind opKind
+	) {
+		List<BlockPos> ordered = orderedBlocks != null ? orderedBlocks : List.of();
+		int total = ordered.size();
+		int done = Math.max(0, Math.min(placedCount, total));
+		boolean dissolveVis = opKind != null && opKind.usesDissolveVisibility();
+		return new BuildProgressDigest(
+			targetId != null ? targetId : "",
+			eventId != null ? eventId : "",
+			done,
+			total,
+			hashBlocks(visibleBlocks(ordered, done, dissolveVis))
+		);
+	}
+}

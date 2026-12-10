@@ -95,7 +95,8 @@ class Phase163CloseoutRegressionTest {
 		ExportStageStateApplier.ApplyVerification labelsOnly =
 			ExportStageStateApplier.verifyDigestAlignment(
 				program, frame, frame.stageState().stageStates(), 0);
-		assertTrue(labelsOnly.aligned());
+		assertFalse(labelsOnly.aligned(), "Expected BUILD without Applied digests is UNVERIFIED (BB-250)");
+		assertEquals(ExportStageStateApplier.BuildAlignment.UNVERIFIED, labelsOnly.buildAlignment());
 		assertFalse(labelsOnly.buildProgressAppliedVerified());
 
 		MutationReceipt failed = MutationReceipt.fromCounts(3, 0, 0, 0, 3);
@@ -104,7 +105,8 @@ class Phase163CloseoutRegressionTest {
 			ExportStageStateApplier.verifyDigestAlignment(
 				program, frame, frame.stageState().stageStates(), 0, null, failed);
 		assertFalse(appliedGate.aligned());
-		assertTrue(appliedGate.buildProgressAppliedVerified());
+		assertEquals(ExportStageStateApplier.BuildAlignment.MISMATCH, appliedGate.buildAlignment());
+		assertFalse(appliedGate.buildProgressAppliedVerified());
 	}
 
 	@Test

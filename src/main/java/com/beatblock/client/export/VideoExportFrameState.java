@@ -41,8 +41,17 @@ public record VideoExportFrameState(
 		);
 	}
 
-	/** 导出前需要确保已加载区块的方块坐标（直接复用 {@link ResolvedStageState} 采样结果）。 */
+	/** 可见 BUILD 方块（digest / 呈现对齐）。 */
 	public List<BlockPos> requiredBuildBlockPositions() {
 		return resolvedStage != null ? resolvedStage.requiredBuildBlockPositions() : List.of();
+	}
+
+	/** Chunk preload / mutation 并集（含已消隐，BB-252）。 */
+	public List<BlockPos> requiredMutationPositions() {
+		if (resolvedStage == null) {
+			return List.of();
+		}
+		List<BlockPos> mutations = resolvedStage.requiredMutationPositions();
+		return mutations.isEmpty() ? resolvedStage.requiredBuildBlockPositions() : mutations;
 	}
 }

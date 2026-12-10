@@ -1,6 +1,7 @@
 package com.beatblock.client;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.client.camera.TimelineCameraController;
 import com.beatblock.client.export.ExportPlaybackBridge;
 import com.beatblock.client.export.ExportPresentationSnapshot;
 import com.beatblock.client.layer.BuildLayerWorldStore;
@@ -288,6 +289,15 @@ public final class BeatBlockClientDriver {
 					@Override
 					public MutationReceipt lastMutationReceiptSnapshot() {
 						return receiptAccumulator.snapshot();
+					}
+
+					@Override
+					public Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress() {
+						var engine = ctx().blockAnimationEngine();
+						if (engine == null || engine.getBuildSequencer() == null) {
+							return Map.of();
+						}
+						return engine.getBuildSequencer().snapshotAppliedProgress();
 					}
 
 					@Override
@@ -862,6 +872,7 @@ public final class BeatBlockClientDriver {
 		receiptAccumulator.clear();
 		receiptAccumulator.bindMutationSession(session);
 		exportStrictMutationAbort = false;
+		TimelineCameraController.getInstance().captureFrozenAnchorFromPlayer();
 		resetTimelineAnimationScheduling();
 		double startTime = ctx().playbackTimeSeconds();
 		double reconstructAt = Double.isFinite(startTime) ? Math.max(0, startTime) : 0.0;
@@ -883,6 +894,7 @@ public final class BeatBlockClientDriver {
 		driving = false;
 		reconstructAwaitingEngineTick = false;
 		BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
+		TimelineCameraController.getInstance().clearFrozenAnchor();
 		stagePlayback.resetFormal();
 		var editor = ctx().timelineEditor();
 		if (editor != null) {
@@ -900,6 +912,7 @@ public final class BeatBlockClientDriver {
 		driving = false;
 		reconstructAwaitingEngineTick = false;
 		drivingCompilePolicy = CompilePolicy.STRICT;
+		TimelineCameraController.getInstance().clearFrozenAnchor();
 		resetTimelineAnimationScheduling();
 		stagePlayback.resetFormal();
 		clearGlobalVfxPresentation();

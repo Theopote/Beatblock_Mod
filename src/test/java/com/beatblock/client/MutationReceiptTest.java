@@ -56,4 +56,17 @@ class MutationReceiptTest {
 		assertFalse(acc.requireStrictSuccess());
 		assertEquals(MutationOutcome.FAILED, acc.lastStrictFailure().outcome());
 	}
+
+	@Test
+	void strictReceiptRequiresCountConservation() {
+		MutationReceipt conserved = MutationReceipt.fromCounts(5, 3, 2, 0, 0);
+		assertEquals(MutationOutcome.APPLIED, conserved.outcome());
+		assertTrue(conserved.isStrictSuccess());
+		assertTrue(conserved.hasConservedCounts());
+
+		MutationReceipt partial = MutationReceipt.fromCounts(100, 1, 0, 0, 0);
+		assertEquals(MutationOutcome.PARTIAL, partial.outcome());
+		assertFalse(partial.isStrictSuccess());
+		assertFalse(partial.hasConservedCounts());
+	}
 }

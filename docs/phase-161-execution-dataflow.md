@@ -36,7 +36,7 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 |------|------|-------------|
 | `PlaybackStateDigest.playTo` 与 `reconstructAt` | 同一冻结快照上两种引擎路径求 Expected | 应用作交叉校验；二者都不是 Applied |
 | `StageStateResolver.resolve` | 内部再调 `PlaybackStateDigest.reconstructAt` + `BuildProgressDigest.fromProgram` | Preview scrub / Export 共用；正确重复求值入口 |
-| `ExportStageStateApplier.verifyDigestAlignment` | 舞台标签 + 可选 Applied digests / `MutationReceipt` | Phase 1.6.3：已移除理论自比；`buildProgressAppliedVerified` 标记是否完成 Applied 核验（BB-239） |
+| `ExportStageStateApplier.verifyDigestAlignment` | 舞台标签 + Applied digests / `MutationReceipt` | BB-250：Batch Success 与 Build Alignment 分离；`BuildAlignment`=`VERIFIED\|MISMATCH\|UNVERIFIED`；有 Expected BUILD 时必须有 Applied digests，receipt/NO_OP 不能冒充 |
 | `StagePlaybackCoordinator.syncFormal` 在 `formalProgram == null` | 现场 `compileForPlayback(live Timeline, …)` | 正式驱动开始前的冷启动；一旦绑定应保持冻结程序 |
 | `TimelineCompiler.compile(Timeline)` 无 engine | 可能残留 unresolved STEP | 仅检查/静态；`PlaybackEngine.load` / `compileForPlayback` 拒绝 STEP |
 | Live Timeline 编辑路径 | UI / Command 写文档 | **不是**播放执行旁路；播放必须经编译快照 |
@@ -52,13 +52,23 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 ## Expected / Applied / Rendered
 
 - **Expected**：`PlaybackStateDigest` / `BuildProgressDigest.fromProgram` / `StageStateResolver`（编译程序理论态）
-- **Applied**：正式播放派发后的 `appliedFormalStageLabels`、`MutationReceipt`、可选 Applied `BuildProgressDigest`（Phase 1.6.3 / BB-239）
-- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 receipt / Applied digests 核验，标签对齐不等于世界写入成功
+- **Applied**：正式播放派发后的 `appliedFormalStageLabels`、`MutationReceipt`、`BuildSequencer.snapshotAppliedProgress()`（BB-250）
+- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 Applied digests + receipt 核禁，标签对齐不等于世界写入成功
 
-## BUILD / DISSOLVE 多事件（BB-248 / 1.6.3）
+## BUILD 可见集 vs 预加载集（BB-252）
 
-`BuildProgressDigest.fromProgram` 按 target 保留**最后**覆盖事件；`StageStateResolver.collectRequiredBuildBlocks` 只消费该 `eventId` 对应事件的方块序，并用 `visibleBlocks` 区分 BUILD 前缀与 DISSOLVE 剩余后缀。
+- `ResolvedStageState.requiredBuildBlockPositions`：time T **仍可见**的方块
+- `ResolvedStageState.requiredMutationPositions`：已发生 BUILD/DISSOLVE/PLACE/CLEAR 触及的并集（含已消隐）
+- `ExportChunkPreloader` / `ExportStageStateApplier.ApplyPlan` 只消费 mutation 并集做 chunk preload
 
-## 结论（1.6.1 → 1.6.3）
+## BUILD 操作类型（BB-253/254）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD 核验不得再做 `fromProgram` 自比；无 Applied 证据时 `buildProgressAppliedVerified=false`，权威路径以 `MutationReceipt`（及可选 Applied digests）门禁。
+`BuildOpKind`：`PLACE_BUILD` / `DISSOLVE` / `LAYER_REVEAL`（有 layer 时优先 Reveal）。Digest 与 `BuildSequencer.schedule` 共用。支持：单 BUILD；完整 BUILD 后完整 DISSOLVE。重叠组合由 `BuildCompositionValidator` 警告（完整世界合成 → Phase 2.2）。
+
+## Camera Anchor（BB-259/260）
+
+正式驱动 / 导出启动捕获 `FrozenCameraAnchor`；Seek/Loop/导出复用。求值统一走 `CompiledCameraTrack`（预览用 document-generation 缓存的 camera compile）。手动预览可跟玩家；Follow 失效不静默切玩家眼位。
+
+## 结论（1.6.1 → 1.6.4）
+
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：无 Applied digests → `UNVERIFIED`（严格失败）；receipt 只作 batch 门禁。Camera：Compiled 求值 + 冻结 Anchor。

@@ -17,11 +17,13 @@ import com.beatblock.timeline.playback.PlaybackEngine;
 import com.beatblock.timeline.playback.TimelineCompilationException;
 import com.beatblock.timeline.playback.TimelineCompiler;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -72,6 +74,12 @@ public final class ExportPlaybackBridge {
 
 			/** Cumulative authoritative mutation receipt for the current export frame (BB-239). */
 			com.beatblock.client.MutationReceipt lastMutationReceiptSnapshot();
+
+			/**
+			 * Applied BUILD digests harvested from {@code BuildSequencer} after export reconstruction
+			 * (BB-250). Empty when no BUILD instances were scheduled.
+			 */
+			java.util.Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress();
 
 			/** @return false when export must abort the current frame due to non-strict mutations */
 			boolean requireStrictMutationSuccess();
@@ -133,6 +141,7 @@ public final class ExportPlaybackBridge {
 		);
 		isolated = true;
 		activeSnapshot = snapshot;
+		TimelineCameraController.getInstance().captureFrozenAnchorFromPlayer();
 		freeze(snapshot);
 		return snapshot;
 	}
@@ -288,56 +297,72 @@ public final class ExportPlaybackBridge {
 			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
 			return FramePreparationStatus.FAILED;
 		}
-		if (authoritativeWorld) {
-			preloadedBlocks = plan.requiredBuildBlockPositions().size();
-			ExportChunkPreloader.ensureChunksLoadedAndAwait(
-				world,
-				plan.requiredBuildBlockPositions(),
-				BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
-			);
-			try {
-				host.tickExportReconstruction(timeSeconds, world);
-			} catch (StrictMutationFailedException ex) {
-				LOGGER.warn(
-					"Export frame {} aborted: strict mutation failure {}",
-					frameState.frameIndex(),
-					ex.receipt().outcome());
-				return FramePreparationStatus.FAILED;
-			}
-			if (!host.requireStrictMutationSuccess()) {
-				LOGGER.warn("Export frame {} aborted: mutation receipt gate failed", frameState.frameIndex());
-				return FramePreparationStatus.FAILED;
-			}
-		} else {
-			// Digest-only path when no world (unit tests / export bootstrap); never READY for capture.
-			host.syncStageEventsFormal(timeSeconds);
-			var engine = host.ctx().blockAnimationEngine();
-			if (engine != null) {
-				var buildSequencer = engine.getBuildSequencer();
-				if (buildSequencer != null) {
-					buildSequencer.setExecutionPolicy(
-						PlaybackExecutionMode.EXPORT_RECONSTRUCTION.buildPolicy());
+			if (authoritativeWorld) {
+				List<BlockPos> preloadPositions = plan.requiredMutationPositions().isEmpty()
+					? plan.requiredBuildBlockPositions()
+					: plan.requiredMutationPositions();
+				preloadedBlocks = preloadPositions.size();
+				ExportChunkPreloader.ensureChunksLoadedAndAwait(
+					world,
+					preloadPositions,
+					BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
+				);
+				try {
+					host.tickExportReconstruction(timeSeconds, world);
+				} catch (StrictMutationFailedException ex) {
+					LOGGER.warn(
+						"Export frame {} aborted: strict mutation failure {}",
+						frameState.frameIndex(),
+						ex.receipt().outcome());
+					return FramePreparationStatus.FAILED;
 				}
-				engine.tick(timeSeconds, null, WorldMutationSink.NO_OP);
+				if (!host.requireStrictMutationSuccess()) {
+					LOGGER.warn("Export frame {} aborted: mutation receipt gate failed", frameState.frameIndex());
+					return FramePreparationStatus.FAILED;
+				}
+			} else {
+				// Digest-only path when no world (unit tests / export bootstrap); never READY for capture.
+				host.syncStageEventsFormal(timeSeconds);
+				var engine = host.ctx().blockAnimationEngine();
+				if (engine != null) {
+					var buildSequencer = engine.getBuildSequencer();
+					if (buildSequencer != null) {
+						buildSequencer.setExecutionPolicy(
+							PlaybackExecutionMode.EXPORT_RECONSTRUCTION.buildPolicy());
+					}
+					engine.tick(timeSeconds, null, WorldMutationSink.NO_OP);
+				}
 			}
-		}
 			com.beatblock.client.MutationReceipt receipt = authoritativeWorld
 				? host.lastMutationReceiptSnapshot()
 				: null;
+			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> appliedProgress =
+				host.lastAppliedBuildProgress();
+			boolean expectsBuild = frameState.stageState() != null
+				&& frameState.stageState().buildProgress() != null
+				&& !frameState.stageState().buildProgress().isEmpty();
+			// BB-250: when Expected BUILD exists, Applied digests are mandatory for VERIFIED.
+			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> appliedForVerify =
+				expectsBuild
+					? (appliedProgress != null && !appliedProgress.isEmpty() ? appliedProgress : null)
+					: appliedProgress;
 			ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
 				snapshot,
 				frameState,
 				host.lastAppliedStageLabels(),
 				preloadedBlocks,
-				null,
+				appliedForVerify,
 				receipt
 			);
 			lastApplyVerification = verification;
-			if (!verification.aligned()) {
+			if (!verification.aligned()
+				|| verification.buildAlignment() == ExportStageStateApplier.BuildAlignment.UNVERIFIED
+				|| verification.buildAlignment() == ExportStageStateApplier.BuildAlignment.MISMATCH) {
 				LOGGER.warn(
-					"Export stage apply digest mismatch at frame {} (t={}s): {}",
+					"Export stage apply digest mismatch at frame {} (t={}s, alignment={}): {}",
 					frameState.frameIndex(),
 					timeSeconds,
+					verification.buildAlignment(),
 					verification.mismatchDetail()
 				);
 				return FramePreparationStatus.FAILED;
