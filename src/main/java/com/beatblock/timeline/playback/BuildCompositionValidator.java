@@ -1,6 +1,5 @@
 package com.beatblock.timeline.playback;
 
-import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 
@@ -26,7 +25,6 @@ public final class BuildCompositionValidator implements TimelineValidationRule {
 		if (context == null || diagnostics == null) {
 			return;
 		}
-		Timeline timeline = context.document();
 		Map<String, List<TimelineAnimationEvent>> byTarget = new LinkedHashMap<>();
 		for (TimelineAnimationEvent event : context.stageEvents()) {
 			if (event == null || event.getActionMode() != TimelineAnimationActionMode.BUILD) {

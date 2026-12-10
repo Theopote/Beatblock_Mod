@@ -8,6 +8,7 @@ import com.beatblock.timeline.playback.BuildOpKind;
 import com.beatblock.timeline.playback.BuildProgressDigest;
 import com.beatblock.timeline.playback.CompiledBuildLayer;
 import com.beatblock.timeline.playback.CompiledStageEvent;
+import com.beatblock.timeline.playback.CompiledStageTarget;
 import com.beatblock.timeline.generation.PacingRequest;
 import com.beatblock.timeline.generation.PacingStrategy;
 import net.minecraft.block.Block;
@@ -78,8 +79,6 @@ public final class BuildSequencer {
 		private final double startTime;
 		private final double endTime;
 		private final BuildOpKind opKind;
-		/** @deprecated prefer {@link #opKind}; true for DISSOLVE / LAYER_REVEAL VFX path */
-		private final boolean dissolve;
 		/** 每个方块各自的揭示时间戳（卡节拍），null 时回退到线性插值 */
 		private final List<Double> blockTimestamps;
 		private int placedCount;
@@ -96,7 +95,6 @@ public final class BuildSequencer {
 			this.startTime = startTime;
 			this.endTime = endTime;
 			this.opKind = opKind != null ? opKind : BuildOpKind.PLACE_BUILD;
-			this.dissolve = this.opKind.usesDissolveVfx();
 			this.blockTimestamps = blockTimestamps != null ? List.copyOf(blockTimestamps) : null;
 			this.placedCount = 0;
 		}
@@ -172,36 +170,47 @@ public final class BuildSequencer {
 
 		if (layer != null) {
 			target = layer.getStageObject();
+			if (target == null) {
+				return null;
+			}
 			perBlockTargets = new LinkedHashMap<>(layer.getCapturedStates());
 			layerReveal = true;
 		} else {
 			target = stageObjectSystem.get(event.getTargetObjectId());
 		}
-		if (target == null || target.getBlocks().isEmpty()) return null;
-
-			BuildSequenceMode mode = BuildSequenceMode.fromValue(buildModeRaw);
-			BuildOpKind opKind = BuildOpKind.resolve(event, layerReveal);
-			BlockState toState = opKind == BuildOpKind.DISSOLVE || opKind == BuildOpKind.LAYER_REVEAL
-				? Blocks.AIR.getDefaultState()
-				: resolveBuildBlockState(placeBlockId);
-
-			List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
-				target.getBlocks(), mode, target.getCenter(), event, target.getId());
-			if (opKind == BuildOpKind.DISSOLVE) Collections.reverse(ordered);
-
-			double startTime = event.getTimeSeconds();
-			double endTime = startTime + Math.max(0.05, event.getDurationSeconds());
-
-			List<Double> blockTimestamps = computeBlockTimestamps(
-				ordered.size(), startTime, endTime, referenceBeatTimes, bpm);
-
-			BuildInstance instance = new BuildInstance(
-				event.getEventId(), target.getId(), ordered, toState, perBlockTargets,
-				startTime, endTime, opKind, blockTimestamps);
-			activeInstances.add(instance);
-			recordAppliedProgress(instance);
-			return instance;
+		if (target == null) {
+			return null;
 		}
+		List<BlockPos> targetBlocks = target.getBlocks();
+		if (targetBlocks == null || targetBlocks.isEmpty()) {
+			return null;
+		}
+
+		BuildSequenceMode mode = BuildSequenceMode.fromValue(buildModeRaw);
+		BuildOpKind opKind = BuildOpKind.resolve(event, layerReveal);
+		BlockState toState = opKind == BuildOpKind.DISSOLVE || opKind == BuildOpKind.LAYER_REVEAL
+			? Blocks.AIR.getDefaultState()
+			: resolveBuildBlockState(placeBlockId);
+
+		List<BlockPos> ordered = BlockBuildOrder.sortBlocks(
+			targetBlocks, mode, target.getCenter(), event, target.getId());
+		if (opKind == BuildOpKind.DISSOLVE) {
+			Collections.reverse(ordered);
+		}
+
+		double startTime = event.getTimeSeconds();
+		double endTime = startTime + Math.max(0.05, event.getDurationSeconds());
+
+		List<Double> blockTimestamps = computeBlockTimestamps(
+			ordered.size(), startTime, endTime, referenceBeatTimes, bpm);
+
+		BuildInstance instance = new BuildInstance(
+			event.getEventId(), target.getId(), ordered, toState, perBlockTargets,
+			startTime, endTime, opKind, blockTimestamps);
+		activeInstances.add(instance);
+		recordAppliedProgress(instance);
+		return instance;
+	}
 
 	/**
 	 * Formal playback overload: consumes only the compiled target, layer snapshot,
@@ -219,14 +228,20 @@ public final class BuildSequencer {
 			return null;
 		}
 		TimelineAnimationEvent event = compiled.event();
+		CompiledStageTarget target = compiled.target();
 		var payload = event.getPayload();
-			String placeBlockId = payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build
-				? build.placeBlockId()
-				: null;
-			CompiledBuildLayer buildLayer = compiled.buildLayer();
+		String placeBlockId = payload instanceof com.beatblock.timeline.payload.StageEventPayload.Build build
+			? build.placeBlockId()
+			: null;
+		CompiledBuildLayer buildLayer = compiled.buildLayer();
 		Map<BlockPos, BlockState> perBlockTargets = null;
 		if (buildLayer != null) {
-			perBlockTargets = buildLayer.capturedStates();
+			Map<BlockPos, BlockState> captured = buildLayer.capturedStates();
+			if (captured == null) {
+				throw new IllegalStateException(
+					"Missing frozen captured states for build layer " + buildLayer.layerId());
+			}
+			perBlockTargets = captured;
 			for (BlockPos pos : compiled.orderedBlocks()) {
 				if (pos == null || !perBlockTargets.containsKey(pos)) {
 					throw new IllegalStateException(
@@ -235,22 +250,22 @@ public final class BuildSequencer {
 				}
 			}
 		}
-			BuildOpKind opKind = BuildOpKind.resolve(compiled);
-			BlockState toState = opKind == BuildOpKind.DISSOLVE || opKind == BuildOpKind.LAYER_REVEAL
-				? Blocks.AIR.getDefaultState()
-				: resolveBuildBlockState(placeBlockId);
-			double startTime = event.getTimeSeconds();
-			double endTime = startTime + Math.max(0.05, event.getDurationSeconds());
-			List<Double> blockTimestamps = computeBlockTimestamps(
-				compiled.orderedBlocks().size(), startTime, endTime, referenceBeatTimes, bpm);
-			String targetId = compiled.target() != null ? compiled.target().id() : event.getTargetObjectId();
-			BuildInstance instance = new BuildInstance(
-				event.getEventId(), targetId, compiled.orderedBlocks(), toState, perBlockTargets,
-				startTime, endTime, opKind, blockTimestamps);
-			activeInstances.add(instance);
-			recordAppliedProgress(instance);
-			return instance;
-		}
+		BuildOpKind opKind = BuildOpKind.resolve(compiled);
+		BlockState toState = opKind == BuildOpKind.DISSOLVE || opKind == BuildOpKind.LAYER_REVEAL
+			? Blocks.AIR.getDefaultState()
+			: resolveBuildBlockState(placeBlockId);
+		double startTime = event.getTimeSeconds();
+		double endTime = startTime + Math.max(0.05, event.getDurationSeconds());
+		List<Double> blockTimestamps = computeBlockTimestamps(
+			compiled.orderedBlocks().size(), startTime, endTime, referenceBeatTimes, bpm);
+		String targetId = target.id();
+		BuildInstance instance = new BuildInstance(
+			event.getEventId(), targetId, compiled.orderedBlocks(), toState, perBlockTargets,
+			startTime, endTime, opKind, blockTimestamps);
+		activeInstances.add(instance);
+		recordAppliedProgress(instance);
+		return instance;
+	}
 
 	/**
 	 * 使用冻结节拍网格预计算每个方块的揭示时间戳；无有效 beats 时返回 null（线性插值）。
@@ -337,12 +352,12 @@ public final class BuildSequencer {
 				if (!current.equals(desired)) {
 					frame.addWorldMutation(new BlockControlExecutor.BlockMutation(
 						pos.toImmutable(), current, desired));
-					frame.addVfxTrigger(new com.beatblock.engine.influence.VfxTrigger(
-						inst.dissolve ? "existence_dissolve" : "existence_place",
-						pos.toImmutable(),
-						currentTime,
-						1f
-					));
+						frame.addVfxTrigger(new com.beatblock.engine.influence.VfxTrigger(
+							inst.opKind.usesDissolveVfx() ? "existence_dissolve" : "existence_place",
+							pos.toImmutable(),
+							currentTime,
+							1f
+						));
 				}
 					inst.placedCount++;
 					remainingBudget--;

@@ -354,15 +354,17 @@ class Phase158CloseoutRegressionTest {
 				frame.stageState().stageStates(),
 				0
 			);
-			assertTrue(labelsOnly.aligned());
+			assertFalse(labelsOnly.aligned(),
+				"Expected BUILD without Applied digests is UNVERIFIED (BB-250)");
+			assertEquals(ExportStageStateApplier.BuildAlignment.UNVERIFIED, labelsOnly.buildAlignment());
 			assertFalse(labelsOnly.buildProgressAppliedVerified(),
-				"theory path must not claim Applied BUILD proof (BB-239)");
+				"theory path must not claim Applied BUILD proof (BB-239/250)");
 
 			Map<String, BuildProgressDigest> theoryAgain = BuildProgressDigest.fromProgram(
 				program, frame.timelineTimeSeconds());
 			assertEquals(frame.stageState().buildProgress(), theoryAgain);
 
-			// Aligned Expected≠Applied: zero applied world mutations still fail strict success (BB-239).
+			// Batch failure still fails alignment; receipt alone is not Applied BUILD proof (BB-250).
 			MutationReceipt noWorldWrites = MutationReceipt.fromCounts(4, 0, 0, 0, 4);
 			assertFalse(noWorldWrites.isStrictSuccess());
 			assertEquals(MutationOutcome.FAILED, noWorldWrites.outcome());
@@ -370,7 +372,8 @@ class Phase158CloseoutRegressionTest {
 				ExportStageStateApplier.verifyDigestAlignment(
 					program, frame, frame.stageState().stageStates(), 0, null, noWorldWrites);
 			assertFalse(withFailedReceipt.aligned());
-			assertTrue(withFailedReceipt.buildProgressAppliedVerified());
+			assertEquals(ExportStageStateApplier.BuildAlignment.MISMATCH, withFailedReceipt.buildAlignment());
+			assertFalse(withFailedReceipt.buildProgressAppliedVerified());
 		}
 
 	private static final class CountingCommand implements AppliedCommand {
