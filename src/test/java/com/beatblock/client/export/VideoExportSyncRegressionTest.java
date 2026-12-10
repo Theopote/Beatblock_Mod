@@ -69,7 +69,13 @@ class VideoExportSyncRegressionTest {
 
 		ExportVfxState expectedVfx = ExportVfxState.resolve(program.globalEvents(), TIMELINE_TIME);
 		assertEquals(expectedVfx, frame.vfxState());
-		assertEquals("tint=Chorus Tint;flash=Pre-Drop Flash", frame.vfxState().fingerprint());
+		// BB-270: fingerprint includes eventId + typed payload fields + envelope progress.
+		String fingerprint = frame.vfxState().fingerprint();
+		assertTrue(fingerprint.contains("tint="), fingerprint);
+		assertTrue(fingerprint.contains("flash="), fingerprint);
+		assertTrue(fingerprint.contains("Chorus Tint") || fingerprint.contains("tint:"), fingerprint);
+		assertTrue(fingerprint.contains("Pre-Drop Flash") || fingerprint.contains("flash:"), fingerprint);
+		assertTrue(fingerprint.contains("p="), "envelope progress must appear: " + fingerprint);
 
 		assertNotNull(frame.resolvedStage(), "frame sampler must retain authoritative ResolvedStageState");
 		ExportStageStateApplier.ApplyPlan applyPlan = ExportStageStateApplier.plan(program, frame);

@@ -91,7 +91,6 @@ public final class BuildWorldProgressSampler {
 	) {
 		TimelineAnimationEvent event = compiled.event();
 		List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(compiled);
-		int total = ordered.size();
 		BuildOpKind op = BuildOpKind.resolve(compiled);
 		int completed = countCompletedFromWorld(ordered, op, compiled, world);
 		return BuildProgressDigest.fromPlacedProgress(
