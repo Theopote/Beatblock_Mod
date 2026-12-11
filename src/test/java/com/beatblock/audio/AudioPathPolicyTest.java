@@ -49,6 +49,17 @@ class AudioPathPolicyTest {
 	}
 
 	@Test
+	void embeddedAbsoluteRealPathReResolvesAgainstLexicalRoot() throws Exception {
+		// StemMixer validate → prepare double-resolve: first pass returns toRealPath(),
+		// second pass must still accept it when root is the pre-realpath lexical form
+		// (/var vs /private/var on macOS, 8.3 vs long path on Windows).
+		Path project = Files.createDirectory(temp.resolve("project"));
+		Path audio = Files.write(project.resolve("song.wav"), new byte[]{1});
+		Path realAudio = AudioPathPolicy.resolveEmbedded("song.wav", project);
+		assertSameAudioFile(audio, AudioPathPolicy.resolveEmbedded(realAudio.toString(), project));
+	}
+
+	@Test
 	void stemsMustBeRelativeAndContained() throws Exception {
 		Path beatmapRoot = Files.createDirectory(temp.resolve("beatmap"));
 		Path stem = Files.write(beatmapRoot.resolve("drums.wav"), new byte[]{1});

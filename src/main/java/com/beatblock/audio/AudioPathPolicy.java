@@ -199,7 +199,10 @@ public final class AudioPathPolicy {
 		Path lexicalCandidate = parsed.isAbsolute()
 			? parsed.normalize()
 			: lexicalRoot.resolve(parsed).normalize();
-		if (!lexicalCandidate.startsWith(lexicalRoot)) {
+		// Lexical prefix can disagree with OS realpath (/var vs /private/var, Windows 8.3).
+		// Absolute candidates that already exist defer to real-path containment below.
+		if (!lexicalCandidate.startsWith(lexicalRoot)
+			&& !(parsed.isAbsolute() && Files.exists(lexicalCandidate))) {
 			throw new PolicyException("音频路径越出所属项目目录: " + lexicalCandidate);
 		}
 		if (isUnc(lexicalCandidate.toString())) {

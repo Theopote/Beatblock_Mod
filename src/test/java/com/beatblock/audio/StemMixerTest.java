@@ -125,12 +125,14 @@ class StemMixerTest {
 	@Test
 	void offlineStemsMuteUnmuteAndRebuildKeepLogicalEffectiveProduct() throws Exception {
 		Path root = Files.createDirectory(temp.resolve("stems-root"));
-		Path bass = Files.write(root.resolve("bass.wav"), new byte[]{0, 0, 1, 0});
-		Path high = Files.write(root.resolve("high.wav"), new byte[]{0, 0, 2, 0});
+		Files.write(root.resolve("bass.wav"), new byte[]{0, 0, 1, 0});
+		Files.write(root.resolve("high.wav"), new byte[]{0, 0, 2, 0});
 		StemMixer mixer = new StemMixer(new AudioPreparationService(
 			Runnable::run, Runnable::run, StemMixerTest::prepared));
 		mixer.setUseOfflineOpenAlForTest(true);
-		assertTrue(mixer.loadStems(Map.of("bass", bass, "high", high), root));
+		// Relative stem paths avoid OS realpath prefix mismatches on macOS/Windows CI.
+		assertTrue(mixer.loadStems(
+			Map.of("bass", Path.of("bass.wav"), "high", Path.of("high.wav")), root));
 		assertTrue(mixer.applyResolvedGains(0.5f, Map.of("bass", 0.8f, "high", 0.4f)));
 		assertEquals(0.4f, mixer.effectiveGainFor(0.8f), 1e-6);
 		assertEquals(0.5f, mixer.masterGain(), 1e-6);

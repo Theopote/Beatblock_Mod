@@ -18,8 +18,14 @@ public final class Phase166TestStemMixers {
 		StemMixer mixer = new StemMixer(new AudioPreparationService(
 			Runnable::run, Runnable::run, Phase166TestStemMixers::decodeStem));
 		mixer.setUseOfflineOpenAlForTest(true);
-		if (!mixer.loadStems(stemPaths, stemRoot)) {
-			throw new IllegalStateException("failed to load offline reference stems");
+		// Prefer relative names so prepareBlocking re-resolve matches beatmap root realpath.
+		Map<String, Path> relative = new java.util.LinkedHashMap<>();
+		for (Map.Entry<String, Path> entry : stemPaths.entrySet()) {
+			Path p = entry.getValue();
+			relative.put(entry.getKey(), p.isAbsolute() ? p.getFileName() : p);
+		}
+		if (!mixer.loadStems(relative, stemRoot)) {
+			throw new IllegalStateException("failed to load offline reference stems under " + stemRoot);
 		}
 		return mixer;
 	}
