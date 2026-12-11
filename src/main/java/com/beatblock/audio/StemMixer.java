@@ -53,8 +53,10 @@ public final class StemMixer implements IAudioPlayer {
 	private volatile double lastKnownTimeSeconds = 0.0;
 	private volatile double playbackSpeed = 1.0;
 	private volatile boolean recoveringOpenAl = false;
-	private long stemGeneration;
-	// ── 公共 API ─────────────────────────────────────────────────────────────
+		private long stemGeneration;
+		/** Independent bus gain multiplied into every stem (BB-281). Default 1. */
+		private volatile float masterGain = 1.0f;
+		// ── 公共 API ─────────────────────────────────────────────────────────────
 
 	public StemMixer() {
 		this(AudioPreparationService.shared());
@@ -162,6 +164,7 @@ public final class StemMixer implements IAudioPlayer {
 			for (StemTrack old : stems.values()) releaseTrack(old);
 			stems.clear();
 			durationSeconds = 0.0;
+			masterGain = 1.0f;
 		} else {
 			for (String key : candidates.keySet()) {
 				StemTrack old = stems.remove(key);
@@ -215,6 +218,16 @@ public final class StemMixer implements IAudioPlayer {
 		stems.clear();
 		playing = false;
 		durationSeconds = 0.0;
+		masterGain = 1.0f;
+	}
+
+	/** Stem batch / clear generation for PresentationBaseline identity (BB-283). */
+	public synchronized long stemGeneration() {
+		return stemGeneration;
+	}
+
+	public synchronized float masterGain() {
+		return masterGain;
 	}
 
 	/**
@@ -229,7 +242,7 @@ public final class StemMixer implements IAudioPlayer {
 		if (t == null) return;
 		t.muted = muted;
 		try {
-			t.stream.setGain(muted ? 0.0f : t.gain);
+			t.stream.setGain(muted ? 0.0f : effectiveGain(t.gain));
 		} catch (Throwable e) {
 			LOGGER.debug("OpenAL gain update failed for stem={}", key, e);
 		}
@@ -237,42 +250,127 @@ public final class StemMixer implements IAudioPlayer {
 
 	// ── IAudioPlayer ─────────────────────────────────────────────────────────
 
-	/** 导出会话恢复：捕获当前各 stem 增益。 */
+	/**
+	 * Snapshot mix state: {@code master} bus gain plus per-stem gains (not effective product).
+	 */
 	public synchronized Map<String, Float> snapshotStemGains() {
 		Map<String, Float> gains = new LinkedHashMap<>();
+		gains.put("master", masterGain);
 		for (StemTrack track : stems.values()) {
 			gains.put(track.key, track.gain);
 		}
 		return gains;
 	}
 
-	/** 导出会话恢复：按捕获值还原 stem 增益（无 stem 时 no-op）。 */
+	/** 导出会话恢复：按捕获值还原 master + stem 增益（无 stem 时仍可还原 master）。 */
 	public synchronized void restoreStemGains(@Nullable Map<String, Float> gains) {
 		if (gains == null || gains.isEmpty()) {
 			return;
 		}
+		Float master = null;
+		Map<String, Float> stemsOnly = new LinkedHashMap<>();
 		for (Map.Entry<String, Float> entry : gains.entrySet()) {
-			Float volume = entry.getValue();
-			if (volume != null) {
-				setStemVolume(entry.getKey(), volume);
+			if (entry.getKey() == null || entry.getValue() == null) {
+				continue;
 			}
+			if ("master".equalsIgnoreCase(entry.getKey())) {
+				master = entry.getValue();
+			} else {
+				stemsOnly.put(entry.getKey(), entry.getValue());
+			}
+		}
+		applyResolvedGains(master != null ? master : masterGain, stemsOnly);
+	}
+
+	/**
+	 * One-shot deterministic mix apply (BB-281/282):
+	 * {@code effective = clamp(masterGain * stemGain)} per stem.
+	 * Missing stem keys keep their previous stem gain.
+	 */
+	public synchronized boolean applyResolvedGains(float master, @Nullable Map<String, Float> stemGains) {
+		if (!Float.isFinite(master)) {
+			return false;
+		}
+		if (!ensureOpenAlBackendReady()) {
+			return false;
+		}
+		this.masterGain = clamp01(master);
+		if (stemGains != null) {
+			for (Map.Entry<String, Float> entry : stemGains.entrySet()) {
+				if (entry.getKey() == null || entry.getValue() == null) {
+					continue;
+				}
+				if ("master".equalsIgnoreCase(entry.getKey())) {
+					continue;
+				}
+				StemTrack track = findStemIgnoreCase(entry.getKey());
+				if (track != null) {
+					track.gain = clamp01(entry.getValue());
+				}
+			}
+		}
+		return refreshAllEffectiveGains();
+	}
+
+	/**
+	 * Sets master bus gain when key is {@code master}; otherwise sets one stem's base gain.
+	 * Effective OpenAL gain is always {@code masterGain * stem.gain} (BB-281).
+	 */
+	public synchronized boolean setStemVolume(@Nullable String key, float volume) {
+		if (!Float.isFinite(volume)) return false;
+		float gain = clamp01(volume);
+		if (!ensureOpenAlBackendReady()) return false;
+		boolean master = key == null || key.isBlank() || "master".equalsIgnoreCase(key);
+		if (master) {
+			this.masterGain = gain;
+			return refreshAllEffectiveGains();
+		}
+		StemTrack track = findStemIgnoreCase(key != null ? key : "");
+		if (track == null) {
+			return false;
+		}
+		track.gain = gain;
+		try {
+			track.stream.setGain(track.muted ? 0.0f : effectiveGain(track.gain));
+			return true;
+		} catch (Throwable e) {
+			LOGGER.debug("OpenAL gain update failed for stem={}", key, e);
+			return false;
 		}
 	}
 
-	/** Applies immediate gain to one stem, or every stem when key is "master". */
-	public synchronized boolean setStemVolume(@Nullable String key, float volume) {
-		if (!Float.isFinite(volume)) return false;
-		float gain = Math.max(0.0f, Math.min(1.0f, volume));
-		if (!ensureOpenAlBackendReady()) return false;
-		boolean master = key == null || key.isBlank() || "master".equalsIgnoreCase(key);
-		boolean applied = false;
+	private boolean refreshAllEffectiveGains() {
+		boolean applied = stems.isEmpty();
 		for (StemTrack track : stems.values()) {
-			if (!master && !track.key.equalsIgnoreCase(key)) continue;
-			track.gain = gain;
-			track.stream.setGain(track.muted ? 0.0f : gain);
-			applied = true;
+			try {
+				track.stream.setGain(track.muted ? 0.0f : effectiveGain(track.gain));
+				applied = true;
+			} catch (Throwable e) {
+				LOGGER.debug("OpenAL gain refresh failed for stem={}", track.key, e);
+			}
 		}
 		return applied;
+	}
+
+	private float effectiveGain(float stemGain) {
+		return clamp01(masterGain * stemGain);
+	}
+
+	private static float clamp01(float value) {
+		return Math.max(0.0f, Math.min(1.0f, value));
+	}
+
+	private @Nullable StemTrack findStemIgnoreCase(String key) {
+		StemTrack direct = stems.get(key);
+		if (direct != null) {
+			return direct;
+		}
+		for (StemTrack track : stems.values()) {
+			if (track.key.equalsIgnoreCase(key)) {
+				return track;
+			}
+		}
+		return null;
 	}
 
 	/** 供客户端 tick 周期性续填环形缓冲区，避免长曲目流式欠载。 */

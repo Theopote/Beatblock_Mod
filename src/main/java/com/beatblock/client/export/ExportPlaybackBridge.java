@@ -350,10 +350,14 @@ public final class ExportPlaybackBridge {
 			boolean expectsBuild = frameState.stageState() != null
 				&& frameState.stageState().buildProgress() != null
 				&& !frameState.stageState().buildProgress().isEmpty();
+			// BB-284: with authoritative world, prefix digests are diagnostic only — pass null so
+			// digest inequality cannot veto before full-region verify.
 			Map<String, com.beatblock.timeline.playback.BuildProgressDigest> appliedForVerify =
-				expectsBuild
-					? (worldApplied != null && !worldApplied.isEmpty() ? worldApplied : null)
-					: worldApplied;
+				(authoritativeWorld && expectsBuild)
+					? null
+					: (expectsBuild
+						? (worldApplied != null && !worldApplied.isEmpty() ? worldApplied : null)
+						: worldApplied);
 			ExportStageStateApplier.ApplyVerification verification = ExportStageStateApplier.verifyDigestAlignment(
 				snapshot,
 				frameState,
@@ -362,25 +366,50 @@ public final class ExportPlaybackBridge {
 				appliedForVerify,
 				receipt
 			);
-			// BB-272: digest progress alone cannot VERIFIED when unfinished cells drifted.
-			if (authoritativeWorld && world != null && expectsBuild
-				&& verification.buildAlignment() == ExportStageStateApplier.BuildAlignment.VERIFIED) {
-				var region = com.beatblock.timeline.playback.BuildWorldProgressSampler.verifyFullRegion(
-					snapshot, timeSeconds, world::getBlockState, buildBaseline);
-				if (!region.verified()) {
-					ExportStageStateApplier.BuildAlignment align =
-						region.alignment() == com.beatblock.timeline.playback.BuildWorldProgressSampler.RegionAlignment.UNVERIFIED
-							? ExportStageStateApplier.BuildAlignment.UNVERIFIED
-							: ExportStageStateApplier.BuildAlignment.MISMATCH;
-					verification = new ExportStageStateApplier.ApplyVerification(
-						false,
-						verification.expectedStageLabels(),
-						verification.appliedStageLabels(),
-						verification.preloadedBlockCount(),
-						region.detail() != null ? region.detail() : "full-region BUILD verify failed",
-						true,
-						align
-					);
+			if (authoritativeWorld && world != null && expectsBuild) {
+				String detail = verification.mismatchDetail();
+				boolean structuralFail = detail != null
+					&& (detail.startsWith("unsupported build composition")
+						|| detail.startsWith("stage labels mismatch")
+						|| detail.startsWith("mutation receipt not strict success"));
+				if (!structuralFail) {
+					var region = com.beatblock.timeline.playback.BuildWorldProgressSampler.verifyFullRegion(
+						snapshot, timeSeconds, world::getBlockState, buildBaseline);
+					if (region.verified()) {
+						Map<String, com.beatblock.timeline.playback.BuildProgressDigest> expectedProgress =
+							frameState.stageState() != null ? frameState.stageState().buildProgress() : Map.of();
+						if (worldApplied != null && !java.util.Objects.equals(expectedProgress, worldApplied)) {
+							LOGGER.warn(
+								"Export frame {} prefix digest diagnostic mismatch (region VERIFIED): expected={} applied={}",
+								frameState.frameIndex(),
+								expectedProgress,
+								worldApplied
+							);
+						}
+						verification = new ExportStageStateApplier.ApplyVerification(
+							true,
+							verification.expectedStageLabels(),
+							verification.appliedStageLabels(),
+							verification.preloadedBlockCount(),
+							null,
+							true,
+							ExportStageStateApplier.BuildAlignment.VERIFIED
+						);
+					} else {
+						ExportStageStateApplier.BuildAlignment align =
+							region.alignment() == com.beatblock.timeline.playback.BuildWorldProgressSampler.RegionAlignment.UNVERIFIED
+								? ExportStageStateApplier.BuildAlignment.UNVERIFIED
+								: ExportStageStateApplier.BuildAlignment.MISMATCH;
+						verification = new ExportStageStateApplier.ApplyVerification(
+							false,
+							verification.expectedStageLabels(),
+							verification.appliedStageLabels(),
+							verification.preloadedBlockCount(),
+							region.detail() != null ? region.detail() : "full-region BUILD verify failed",
+							true,
+							align
+						);
+					}
 				}
 			}
 			lastApplyVerification = verification;

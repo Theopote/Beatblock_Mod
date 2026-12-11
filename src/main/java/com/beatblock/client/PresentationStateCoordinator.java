@@ -15,8 +15,10 @@ import net.minecraft.particle.ParticleTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -212,115 +214,164 @@ public final class PresentationStateCoordinator {
 	private void applyWeatherOwnership(@Nullable CompiledGlobalEvent weatherEvent) {
 		if (weatherEvent != null
 			&& weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
-			ensureWeatherBaseline();
-			baseline.weatherOwned = true;
-			applyClientVisualWeather(weather);
+			if (!ensureWeatherBaseline()) {
+				return;
+			}
+			if (applyClientVisualWeather(weather)) {
+				baseline.weatherOwned = true;
+			}
 			return;
 		}
-		// No active weather event: release ownership if we had taken it; otherwise leave world alone.
 		releaseWeatherToBaselineOrLeave();
 	}
 
+	/**
+	 * BB-281/282: synthesize full mix from baseline + all active events, apply once.
+	 * Order-independent; master is a bus multiplier, not a stem overwrite.
+	 */
 	private void applyAudioMixOwnership(Map<String, CompiledGlobalEvent> byChannel) {
 		Map<String, CompiledGlobalEvent> active = byChannel != null ? byChannel : Map.of();
-		Set<String> nextOwned = new LinkedHashSet<>();
-		for (Map.Entry<String, CompiledGlobalEvent> entry : active.entrySet()) {
-			CompiledGlobalEvent event = entry.getValue();
-			if (event == null || !(event.payload() instanceof GlobalEventPayload.AudioMix mix)) {
-				continue;
-			}
-			String channel = ActiveGlobalEffectState.normalizeChannel(mix.channel());
-			ensureAudioBaseline();
-			baseline.ownedAudioChannels.add(channel);
-			nextOwned.add(channel);
-			applyGlobalAudioMix(mix);
-		}
-		// Channels previously owned but no longer active → restore baseline gain.
-		Set<String> release = new LinkedHashSet<>(baseline.ownedAudioChannels);
-		release.removeAll(nextOwned);
-		for (String channel : release) {
-			restoreAudioChannel(channel);
-			baseline.ownedAudioChannels.remove(channel);
-		}
-	}
-
-	private void ensureWeatherBaseline() {
-		if (baseline.weatherCaptured) {
-			return;
-		}
-		MinecraftClient client = MinecraftClient.getInstance();
-		if (client == null || client.world == null) {
-			return;
-		}
-		baseline.baselineRain = client.world.getRainGradient(0f);
-		baseline.baselineThunder = client.world.getThunderGradient(0f);
-		baseline.weatherCaptured = true;
-	}
-
-	private void ensureAudioBaseline() {
-		if (baseline.audioCaptured) {
-			return;
-		}
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
 		if (mixer == null) {
 			return;
 		}
+		if (!ensureAudioBaseline(mixer)) {
+			return;
+		}
+		if (!baseline.audioIdentityMatches(mixer)) {
+			baseline.discardAudio();
+			if (!ensureAudioBaseline(mixer)) {
+				return;
+			}
+		}
+
+		float master = lookupGainIgnoreCase(baseline.stemGains, "master");
+		if (!Float.isFinite(master)) {
+			master = 1f;
+		}
+		Map<String, Float> stemGains = new LinkedHashMap<>();
+		if (baseline.stemGains != null) {
+			for (Map.Entry<String, Float> entry : baseline.stemGains.entrySet()) {
+				if (entry.getKey() == null || entry.getValue() == null) {
+					continue;
+				}
+				if ("master".equalsIgnoreCase(entry.getKey())) {
+					continue;
+				}
+				stemGains.put(entry.getKey(), entry.getValue());
+			}
+		}
+
+		Set<String> nextOwned = new LinkedHashSet<>();
+		List<String> channels = new ArrayList<>(active.keySet());
+		channels.sort(String::compareTo);
+		for (String channelKey : channels) {
+			CompiledGlobalEvent event = active.get(channelKey);
+			if (event == null || !(event.payload() instanceof GlobalEventPayload.AudioMix mix)) {
+				continue;
+			}
+			String channel = ActiveGlobalEffectState.normalizeChannel(mix.channel());
+			nextOwned.add(channel);
+			if ("master".equals(channel)) {
+				master = mix.volume();
+			} else {
+				stemGains.put(channel, mix.volume());
+			}
+		}
+
+		if (mixer.applyResolvedGains(master, stemGains)) {
+			baseline.ownedAudioChannels.clear();
+			baseline.ownedAudioChannels.addAll(nextOwned);
+		}
+	}
+
+	private boolean ensureWeatherBaseline() {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null || client.world == null) {
+			return false;
+		}
+		int worldId = System.identityHashCode(client.world);
+		if (baseline.weatherCaptured && baseline.worldIdentity != worldId) {
+			baseline.discardWeather();
+		}
+		if (baseline.weatherCaptured) {
+			return true;
+		}
+		baseline.baselineRain = client.world.getRainGradient(0f);
+		baseline.baselineThunder = client.world.getThunderGradient(0f);
+		baseline.worldIdentity = worldId;
+		baseline.weatherCaptured = true;
+		return true;
+	}
+
+	private boolean ensureAudioBaseline(com.beatblock.audio.StemMixer mixer) {
+		if (baseline.audioCaptured && baseline.audioIdentityMatches(mixer)) {
+			return true;
+		}
+		if (baseline.audioCaptured) {
+			baseline.discardAudio();
+		}
 		baseline.stemGains = new LinkedHashMap<>(mixer.snapshotStemGains());
+		baseline.mixerGeneration = mixer.stemGeneration();
 		baseline.audioCaptured = true;
+		return true;
 	}
 
 	private void releaseWeatherToBaselineOrLeave() {
 		if (!baseline.weatherOwned) {
 			return;
 		}
-		if (baseline.weatherCaptured) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client != null && client.world != null
+			&& baseline.weatherCaptured
+			&& baseline.worldIdentity == System.identityHashCode(client.world)) {
 			restoreClientWeather(baseline.baselineRain, baseline.baselineThunder);
 		}
 		baseline.weatherOwned = false;
+		baseline.weatherCaptured = false;
+		baseline.worldIdentity = 0;
 	}
 
 	private void releaseOwnedAudioChannels() {
-		if (baseline.ownedAudioChannels.isEmpty()) {
+		if (!baseline.audioCaptured || baseline.stemGains == null) {
+			baseline.ownedAudioChannels.clear();
 			return;
 		}
-		for (String channel : new LinkedHashSet<>(baseline.ownedAudioChannels)) {
-			restoreAudioChannel(channel);
-		}
-		baseline.ownedAudioChannels.clear();
-	}
-
-	private void restoreAudioChannel(String channel) {
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
-		if (mixer == null || baseline.stemGains == null) {
-			return;
-		}
-		if ("master".equals(channel)) {
+		if (mixer != null && baseline.audioIdentityMatches(mixer)) {
+			float master = lookupGainIgnoreCase(baseline.stemGains, "master");
+			Map<String, Float> stems = new LinkedHashMap<>();
 			for (Map.Entry<String, Float> entry : baseline.stemGains.entrySet()) {
-				if (entry.getValue() != null) {
-					mixer.setStemVolume(entry.getKey(), entry.getValue());
+				if (entry.getKey() == null || entry.getValue() == null) {
+					continue;
 				}
+				if ("master".equalsIgnoreCase(entry.getKey())) {
+					continue;
+				}
+				stems.put(entry.getKey(), entry.getValue());
 			}
-			return;
+			mixer.applyResolvedGains(Float.isFinite(master) ? master : 1f, stems);
 		}
-		Float gain = lookupGainIgnoreCase(baseline.stemGains, channel);
-		if (gain != null) {
-			mixer.setStemVolume(channel, gain);
-		}
+		baseline.ownedAudioChannels.clear();
+		baseline.discardAudio();
 	}
 
-	private static @Nullable Float lookupGainIgnoreCase(Map<String, Float> gains, String channel) {
+	private static float lookupGainIgnoreCase(@Nullable Map<String, Float> gains, String channel) {
+		if (gains == null) {
+			return Float.NaN;
+		}
 		Float direct = gains.get(channel);
 		if (direct != null) {
 			return direct;
 		}
 		for (Map.Entry<String, Float> entry : gains.entrySet()) {
-			if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(channel)) {
+			if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(channel) && entry.getValue() != null) {
 				return entry.getValue();
 			}
 		}
-		return null;
+		return Float.NaN;
 	}
 
 	private GlobalEventExecutor createGlobalEventExecutor() {
@@ -339,9 +390,14 @@ public final class PresentationStateCoordinator {
 
 			@Override
 			public boolean applyLocalVisualWeather(GlobalEventPayload.@NotNull LocalVisualWeather payload) {
-				ensureWeatherBaseline();
-				baseline.weatherOwned = true;
-				return applyClientVisualWeather(payload);
+				if (!ensureWeatherBaseline()) {
+					return false;
+				}
+				boolean ok = applyClientVisualWeather(payload);
+				if (ok) {
+					baseline.weatherOwned = true;
+				}
+				return ok;
 			}
 
 			@Override
@@ -356,9 +412,18 @@ public final class PresentationStateCoordinator {
 
 			@Override
 			public boolean applyAudioMix(GlobalEventPayload.@NotNull AudioMix payload) {
-				ensureAudioBaseline();
-				baseline.ownedAudioChannels.add(ActiveGlobalEffectState.normalizeChannel(payload.channel()));
-				return applyGlobalAudioMix(payload);
+				// Live forward cue: update one channel without wiping siblings; Seek uses syncStateful.
+				BeatBlockContext ctx = contextSource.get();
+				var mixer = ctx != null ? ctx.stemMixer() : null;
+				if (mixer == null || !ensureAudioBaseline(mixer)) {
+					return false;
+				}
+				String channel = ActiveGlobalEffectState.normalizeChannel(payload.channel());
+				boolean ok = mixer.setStemVolume(channel, payload.volume());
+				if (ok) {
+					baseline.ownedAudioChannels.add(channel);
+				}
+				return ok;
 			}
 
 			@Override
@@ -417,30 +482,40 @@ public final class PresentationStateCoordinator {
 		return true;
 	}
 
-	private boolean applyGlobalAudioMix(GlobalEventPayload.AudioMix payload) {
-		BeatBlockContext ctx = contextSource.get();
-		var mixer = ctx != null ? ctx.stemMixer() : null;
-		return mixer != null && mixer.setStemVolume(payload.channel(), payload.volume());
-	}
-
-	/** Session baseline for weather / AudioMix ownership (BB-274/275). */
+	/** Session baseline for weather / AudioMix ownership (BB-274/275/283). */
 	private static final class PresentationBaseline {
 		boolean weatherCaptured;
 		boolean weatherOwned;
 		float baselineRain;
 		float baselineThunder;
+		int worldIdentity;
 		boolean audioCaptured;
+		long mixerGeneration = -1L;
 		@Nullable Map<String, Float> stemGains;
 		final Set<String> ownedAudioChannels = new LinkedHashSet<>();
 
-		void reset() {
+		boolean audioIdentityMatches(com.beatblock.audio.StemMixer mixer) {
+			return audioCaptured && mixer != null && mixer.stemGeneration() == mixerGeneration;
+		}
+
+		void discardWeather() {
 			weatherCaptured = false;
 			weatherOwned = false;
 			baselineRain = 0f;
 			baselineThunder = 0f;
+			worldIdentity = 0;
+		}
+
+		void discardAudio() {
 			audioCaptured = false;
+			mixerGeneration = -1L;
 			stemGains = null;
 			ownedAudioChannels.clear();
+		}
+
+		void reset() {
+			discardWeather();
+			discardAudio();
 		}
 	}
 }

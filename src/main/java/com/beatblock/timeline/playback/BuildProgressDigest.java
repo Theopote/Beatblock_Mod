@@ -37,6 +37,24 @@ public record BuildProgressDigest(
 	}
 
 	/**
+	 * Shared Expected/Applied progress map key (BB-279).
+	 * Prefer targetId; when blank use {@code event:} + {@link CompiledStageEvent#stableSequence()}.
+	 */
+	public static String progressKey(@org.jspecify.annotations.Nullable String targetId, long stableSequence) {
+		if (targetId != null && !targetId.isBlank()) {
+			return targetId;
+		}
+		return "event:" + stableSequence;
+	}
+
+	public static String progressKey(CompiledStageEvent compiled) {
+		if (compiled == null || compiled.event() == null) {
+			return "event:0";
+		}
+		return progressKey(compiled.event().getTargetObjectId(), compiled.stableSequence());
+	}
+
+	/**
 	 * 从冻结编译快照推导目标时刻的 BUILD 期望进度（不读 live Timeline / 不写世界）。
 	 */
 	public static Map<String, BuildProgressDigest> fromProgram(CompiledTimelineSnapshot program, double timeSeconds) {
@@ -56,10 +74,7 @@ public record BuildProgressDigest(
 
 			BuildProgressDigest digest = forBuildEvent(compiled, timeSeconds, beats, bpm);
 			if (digest == null) continue;
-			String key = digest.targetId().isBlank()
-				? "event:" + compiled.stableSequence()
-				: digest.targetId();
-			out.put(key, digest);
+			out.put(progressKey(compiled), digest);
 		}
 		return Map.copyOf(out);
 	}

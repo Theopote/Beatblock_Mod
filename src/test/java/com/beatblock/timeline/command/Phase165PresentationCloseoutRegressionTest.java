@@ -6,6 +6,7 @@ import com.beatblock.client.MutationReceipt;
 import com.beatblock.client.PresentationStateCoordinator;
 import com.beatblock.client.export.ExportStageStateApplier;
 import com.beatblock.client.export.ExportVfxState;
+import com.beatblock.client.export.VideoExportFrameState;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.runtime.BeatBlockContext;
@@ -15,6 +16,7 @@ import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.BuildProgressDigest;
 import com.beatblock.timeline.playback.BuildWorldProgressSampler;
 import com.beatblock.timeline.playback.CompiledGlobalEvent;
+import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 import com.beatblock.timeline.playback.TimelineCompiler;
@@ -38,7 +40,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Phase 1.6.5 closeout regressions for BB-272～BB-278.
+ * Phase 1.6.5 closeout regressions for BB-272～BB-284 (Final Closeout).
  */
 class Phase165PresentationCloseoutRegressionTest {
 
@@ -299,6 +301,191 @@ class Phase165PresentationCloseoutRegressionTest {
 				.getMethod("lastSubmittedBuildProgress"));
 	}
 
+	// --- BB-279: Expected eventId lookup + unified progressKey ---
+
+	@Test
+	void progressKeyFallsBackToEventStableSequenceWhenTargetBlank() {
+		assertEquals("event:42", BuildProgressDigest.progressKey("", 42L));
+		assertEquals("event:7", BuildProgressDigest.progressKey(null, 7L));
+		assertEquals("wall", BuildProgressDigest.progressKey("wall", 99L));
+
+		CompiledTimelineSnapshot program = compileTenBlockBuild();
+		var compiled = program.compiledStageEvents().stream()
+			.filter(c -> c.event() != null && "BUILD".equals(c.event().getActionMode().name()))
+			.findFirst()
+			.orElseThrow();
+		assertEquals("wall", BuildProgressDigest.progressKey(compiled));
+		BuildProgressDigest digest = BuildProgressDigest.fromProgram(program, 5.8).get("wall");
+		assertNotNull(digest);
+		assertEquals(compiled,
+			BuildWorldProgressSampler.findCompiledByEventId(program, digest.eventId()));
+		assertNull(BuildWorldProgressSampler.findCompiledByEventId(program, "missing-id"));
+	}
+
+	@Test
+	void expectedAndAppliedShareProgressKeyViaEventId() {
+		CompiledTimelineSnapshot program = compileTenBlockBuild();
+		double time = 5.8;
+		Map<String, BuildProgressDigest> expected = BuildProgressDigest.fromProgram(program, time);
+		assertEquals(1, expected.size());
+		String key = expected.keySet().iterator().next();
+		assertEquals("wall", key);
+
+		var compiled = program.compiledStageEvents().stream()
+			.filter(c -> c.event() != null && "BUILD".equals(c.event().getActionMode().name()))
+			.findFirst()
+			.orElseThrow();
+		List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(compiled);
+		int done = expected.get(key).completedBlockCount();
+		Map<BlockPos, BlockState> world = new HashMap<>();
+		for (int i = 0; i < ordered.size(); i++) {
+			world.put(ordered.get(i),
+				i < done ? Blocks.DIAMOND_BLOCK.getDefaultState() : Blocks.AIR.getDefaultState());
+		}
+		Map<String, BuildProgressDigest> applied =
+			BuildWorldProgressSampler.sample(program, time, world::get);
+		assertEquals(expected.keySet(), applied.keySet());
+		assertEquals(expected.get(key).eventId(), applied.get(key).eventId());
+	}
+
+	// --- BB-280: DISSOLVE unfinished cells use prior PLACE_BUILD material ---
+
+	@Test
+	void dissolveUnfinishedExpectsPriorPlaceMaterialNotSessionBaselineAlone() {
+		CompiledTimelineSnapshot program = compileBuildThenDissolve();
+		double midDissolve = 13.0;
+		Map<String, BuildProgressDigest> expected = BuildProgressDigest.fromProgram(program, midDissolve);
+		BuildProgressDigest dig = expected.get("wall");
+		assertNotNull(dig);
+		assertEquals("dissolve-wall", dig.eventId());
+		int done = dig.completedBlockCount();
+		assertTrue(done > 0 && done < dig.totalBlockCount(),
+			"need partial dissolve, got " + done + "/" + dig.totalBlockCount());
+
+		CompiledStageEvent dissolve = BuildWorldProgressSampler.findCompiledByEventId(program, "dissolve-wall");
+		assertNotNull(dissolve);
+		assertEquals(com.beatblock.timeline.playback.BuildOpKind.DISSOLVE,
+			com.beatblock.timeline.playback.BuildOpKind.resolve(dissolve));
+		List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(dissolve);
+
+		// Session baseline is AIR (wrong for unfinished dissolve after prior PLACE).
+		Map<BlockPos, BlockState> baseline = new HashMap<>();
+		Map<BlockPos, BlockState> wrongWorld = new HashMap<>();
+		Map<BlockPos, BlockState> correctWorld = new HashMap<>();
+		for (int i = 0; i < ordered.size(); i++) {
+			BlockPos pos = ordered.get(i);
+			baseline.put(pos, Blocks.AIR.getDefaultState());
+			// Completed dissolve prefix → AIR; unfinished → must still be prior PLACE material.
+			wrongWorld.put(pos, Blocks.AIR.getDefaultState());
+			correctWorld.put(pos, i < done
+				? Blocks.AIR.getDefaultState()
+				: Blocks.DIAMOND_BLOCK.getDefaultState());
+		}
+
+		BuildWorldProgressSampler.RegionVerification wrong =
+			BuildWorldProgressSampler.verifyFullRegion(program, midDissolve, wrongWorld::get, baseline);
+		assertEquals(BuildWorldProgressSampler.RegionAlignment.MISMATCH, wrong.alignment(),
+			"AIR unfinished must fail when prior PLACE material is expected");
+
+		assertTrue(BuildWorldProgressSampler.verifyFullRegion(
+			program, midDissolve, correctWorld::get, baseline).verified());
+	}
+
+	// --- BB-281/282: masterGain × stem + one-shot apply ---
+
+	@Test
+	void stemMixerMasterGainIsBusMultiplierInSnapshotAndApply() {
+		com.beatblock.audio.StemMixer mixer = new com.beatblock.audio.StemMixer();
+		assertEquals(1.0f, mixer.masterGain(), 1e-6);
+		assertTrue(mixer.applyResolvedGains(0.5f, Map.of()));
+		assertEquals(0.5f, mixer.masterGain(), 1e-6);
+		assertEquals(0.5f, mixer.snapshotStemGains().get("master"), 1e-6);
+
+		assertTrue(mixer.setStemVolume("master", 0.25f));
+		assertEquals(0.25f, mixer.masterGain(), 1e-6);
+
+		// Restore path consumes master key without treating it as a stem overwrite.
+		mixer.restoreStemGains(Map.of("master", 0.8f));
+		assertEquals(0.8f, mixer.masterGain(), 1e-6);
+	}
+
+	@Test
+	void presentationAppliesAudioMixOnceViaResolvedGains() {
+		com.beatblock.audio.StemMixer mixer = new com.beatblock.audio.StemMixer();
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		CompiledGlobalEvent master = new CompiledGlobalEvent(
+			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.4f, 0));
+		ActiveGlobalEffectState active = ActiveGlobalEffectState.resolve(List.of(master), 2.0);
+		presentation.applyResolved(active, 2.0, PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.4f, mixer.masterGain(), 1e-6);
+	}
+
+	// --- BB-283: Baseline mixer generation / release ---
+
+	@Test
+	void stemGenerationBumpsOnClearAndDiscardBaselineIsSafe() {
+		com.beatblock.audio.StemMixer mixer = new com.beatblock.audio.StemMixer();
+		long gen0 = mixer.stemGeneration();
+		mixer.clearStems();
+		assertTrue(mixer.stemGeneration() > gen0);
+
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 0.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		presentation.discardBaseline();
+		presentation.clearAfterIsolationReleased();
+	}
+
+	// --- BB-284: region + receipt authority; prefix digests diagnostic ---
+
+	@Test
+	void prefixDigestMatchAloneIsNotAuthorityWhenRegionMismatches() {
+		// Already covered by residueAfterCorrectPrefixFailsFullRegionVerify; assert API contract:
+		// digest equality ≠ region VERIFIED.
+		CompiledTimelineSnapshot program = compileTenBlockBuild();
+		double time = 5.8;
+		Map<String, BuildProgressDigest> expected = BuildProgressDigest.fromProgram(program, time);
+		var compiled = program.compiledStageEvents().stream()
+			.filter(c -> c.event() != null && "BUILD".equals(c.event().getActionMode().name()))
+			.findFirst()
+			.orElseThrow();
+		List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(compiled);
+		int done = expected.values().iterator().next().completedBlockCount();
+		Map<BlockPos, BlockState> baseline = new HashMap<>();
+		Map<BlockPos, BlockState> world = new HashMap<>();
+		for (BlockPos pos : ordered) {
+			baseline.put(pos, Blocks.AIR.getDefaultState());
+			world.put(pos, Blocks.AIR.getDefaultState());
+		}
+		for (int i = 0; i < done; i++) {
+			world.put(ordered.get(i), Blocks.DIAMOND_BLOCK.getDefaultState());
+		}
+		world.put(ordered.get(Math.min(ordered.size() - 1, done + 1)), Blocks.STONE.getDefaultState());
+
+		assertEquals(expected, BuildWorldProgressSampler.sample(program, time, world::get));
+		assertFalse(BuildWorldProgressSampler.verifyFullRegion(program, time, world::get, baseline).verified());
+	}
+
+	@Test
+	void receiptFailureStillBlocksDigestVerification() {
+		CompiledTimelineSnapshot program = compileTenBlockBuild();
+		VideoExportFrameState frame = ExportStageStateApplier.synthesizeFrameState(program, 5.8);
+		MutationReceipt bad = MutationReceipt.fromCounts(4, 1, 0, 0, 3);
+		assertFalse(bad.isStrictSuccess());
+		ExportStageStateApplier.ApplyVerification verification =
+			ExportStageStateApplier.verifyDigestAlignment(
+				program, frame, frame.stageState() != null ? frame.stageState().stageStates() : Map.of(),
+				10, frame.stageState() != null ? frame.stageState().buildProgress() : Map.of(), bad);
+		assertFalse(verification.aligned());
+		assertEquals(ExportStageStateApplier.BuildAlignment.MISMATCH, verification.buildAlignment());
+	}
+
 	private static void assertThrowsNoSuchMethod(Class<?> type, String name) {
 		try {
 			type.getMethod(name);
@@ -325,6 +512,39 @@ class Phase165PresentationCloseoutRegressionTest {
 				"playbackSemantics", "STATEFUL",
 				"targetObject", "wall",
 				"buildMode", "wall",
+				"durationSeconds", 2.0)));
+		for (double t = 0.0; t <= 20.0; t += 0.5) {
+			timeline.addFeatureEvent("kick", new com.beatblock.timeline.FeatureEvent(t, 1f));
+		}
+		return TimelineCompiler.compile(timeline, engine, null);
+	}
+
+	private static CompiledTimelineSnapshot compileBuildThenDissolve() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(20.0);
+		timeline.setMetadata("bpm", 120.0);
+		List<BlockPos> blocks = new ArrayList<>();
+		for (int i = 0; i < 10; i++) {
+			blocks.add(new BlockPos(i, 64, 0));
+		}
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks("wall", "Wall", blocks));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"build-wall", 5.0, 2.0, "Pulse", "wall", 1f,
+			Map.of(
+				"actionMode", "BUILD",
+				"playbackSemantics", "STATEFUL",
+				"targetObject", "wall",
+				"buildMode", "wall",
+				"durationSeconds", 2.0)));
+		timeline.addAutoAnimationEvent(new TimelineAnimationEvent(
+			"dissolve-wall", 12.0, 2.0, "Pulse", "wall", 1f,
+			Map.of(
+				"actionMode", "BUILD",
+				"playbackSemantics", "STATEFUL",
+				"targetObject", "wall",
+				"buildMode", "wall",
+				"buildDissolve", true,
 				"durationSeconds", 2.0)));
 		for (double t = 0.0; t <= 20.0; t += 0.5) {
 			timeline.addFeatureEvent("kick", new com.beatblock.timeline.FeatureEvent(t, 1f));

@@ -53,17 +53,19 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 
 - **Expected**：`PlaybackStateDigest` / `BuildProgressDigest.fromProgram` / `StageStateResolver`（编译程序理论态）
 - **Submitted**：`BuildSequencer.snapshotSubmittedProgress()`（placedCount digest；**不得单独 VERIFIED**；BB-278 已删除 `snapshotAppliedProgress` 别名）
-- **Applied**：世界 mutation 结算后 `BuildWorldProgressSampler` 读回权威 `BlockState` 生成的 digests + **全区域核验**（BB-272）+ `MutationReceipt`（须 `hasConservedCounts`；BB-277 `NO_OP` 仅全零）+ `appliedFormalStageLabels`
-- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 Applied digests + 全区域核验 + receipt 核禁，标签对齐不等于世界写入成功
+- **Applied**：世界 mutation 结算后 `BuildWorldProgressSampler` 读回权威 `BlockState` + **全区域核验**（BB-272/284）+ `MutationReceipt`（须 `hasConservedCounts`；BB-277 `NO_OP` 仅全零）+ `appliedFormalStageLabels`；前缀 digests 降为诊断
+- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以全区域核验 + receipt 共决，标签对齐不等于世界写入成功
 
-### BUILD 全区域 Applied 核验（BB-272）
+### BUILD 全区域 Applied 核验（BB-272 / BB-279 / BB-280 / BB-284）
 
-`ExportPlaybackBridge.prepareFrameFromState`：journal restore 成功后、`tickExportReconstruction` 前捕获 `Map<BlockPos,BlockState>` baseline；重建后除 digest 对齐外，调用 `BuildWorldProgressSampler.verifyFullRegion`：
+`ExportPlaybackBridge.prepareFrameFromState`：journal restore 成功后、`tickExportReconstruction` 前捕获 `Map<BlockPos,BlockState>` baseline；有权威世界且 expects BUILD 时：
 
+- **权威**：`BuildWorldProgressSampler.verifyFullRegion` + `MutationReceipt.isStrictSuccess` 共决 `VERIFIED`
+- **诊断**：前缀 digests 不对齐只打 warn，**不再**单独否决（BB-284）
+- Expected / Applied 统一 `BuildProgressDigest.progressKey`；核验按 Expected `eventId` 定位编译事件（BB-279；空白 target → `event:{stableSequence}`）
 - 已完成前缀：`actual == desired`（PLACE_BUILD / DISSOLVE / LAYER_REVEAL）
-- 未完成后缀：`actual == baseline[pos]`（**禁止**默认假设 AIR）
-- 不可读 / 缺 baseline → `UNVERIFIED`；提前施工 / 错误材质 → `MISMATCH`
-- 仅全区域 `VERIFIED` 才允许导出帧 READY
+- 未完成后缀：PLACE_BUILD → session baseline；**DISSOLVE → 前序已完成 PLACE_BUILD 材质**（缺则回退 baseline；BB-280）；**禁止**默认假设 AIR
+- 不可读 / 缺 unfinished 证据 → `UNVERIFIED`；提前施工 / 错误材质 → `MISMATCH`
 
 ## Global VFX 消费链（BB-270/271 → BB-273～276）
 
@@ -74,14 +76,15 @@ ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
   → Preview/Formal/Export overlays：PresentationStateCoordinator.applyResolved
        · Lighting（含 legacy Lighting→EnvironmentLighting）/ Tint / Flash
        · Weather：仅在有事件时接管；否则不写世界（PresentationBaseline）
-       · AudioMix：仅恢复曾接管通道到会话基准音量（禁止一律 master=1）
+       · AudioMix（BB-281/282）：baseline + 全通道合成一次 `StemMixer.applyResolvedGains`
+            effective = clamp(masterGain × stem.gain)；master 是总线增益，不是茎覆盖
        · IMPULSE（ParticleBurst）不 reconstruct
   → Export 采样：ExportVfxState.resolve（fingerprint = eventId + payload + 全通道稳定排序）
   → Export 会话恢复：ExportPresentationSnapshot 拥有 weather/stemGains；
        restoreExportVfxOverlays 仅 overlays（不双写天气）
 ```
 
-生命周期：Stop / UI Close / Project Switch / Export End·Cancel（isolation 释放后）调用 `clearAfterIsolationReleased` + `discardBaseline`。`ProjectRuntimeResetService` 经 `BeatBlockClientDriver.clearPresentationAfterProjectReset` 统一清理。导出失败时 isolation 门控保留 journal 恢复责任。
+生命周期（BB-283）：Stop / UI Close / Project Switch / Export End·Cancel（isolation 释放后）调用 `clearAfterIsolationReleased` + `discardBaseline`。`PresentationBaseline` 绑定 `StemMixer.stemGeneration()` 与 world identity；stem 批次替换 / clear 使 audio baseline 失效并重捕。`ProjectRuntimeResetService` 经 `BeatBlockClientDriver.clearPresentationAfterProjectReset` 统一清理。导出失败时 isolation 门控保留 journal 恢复责任。
 ## BUILD 可见集 vs 预加载集（BB-252）
 
 - `ResolvedStageState.requiredBuildBlockPositions`：time T **仍可见**的方块
@@ -96,6 +99,6 @@ ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
 
 正式驱动 / 导出启动捕获 `FrozenCameraAnchor`；`ExportRun.cameraAnchor` 持有不可变副本，`scheduleNextFrame` 禁止读 live player。求值统一走 `CompiledCameraTrack`。`sampleAtExportTime`：若已绑定 compiled playback，null sample = gap/释权，**不回退** preview/live 文档。预览缓存键 = `identityHashCode(timeline) + documentGeneration`；UI close / project switch / export end 清缓存。
 
-## 结论（1.6.1 → 1.6.5 Closeout）
+## 结论（1.6.1 → 1.6.5 Final Closeout / BB-279～284）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；全区域核验 + digests 共同决定 `VERIFIED`；缺 baseline / 不可读 → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt `NO_OP` 仅全零、须守恒。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：多通道 AudioMix + PresentationBaseline 天气/音量所有权；统一 `applyResolved`；IMPULSE 不 reconstruct。本轮结束后不自动进入 Phase 2 / 1.6.6。
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；**全区域核验 + MutationReceipt 共决** `VERIFIED`（前缀 digests 仅诊断）；DISSOLVE 未完成区绑前序 PLACE 材质；缺证据 / 不可读 → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt `NO_OP` 仅全零、须守恒。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：多通道 AudioMix（Master×Stem 一次合成）+ PresentationBaseline（mixer generation / world identity）；统一 `applyResolved`；IMPULSE 不 reconstruct。本轮结束后不自动进入 Phase 2 / 1.6.6。

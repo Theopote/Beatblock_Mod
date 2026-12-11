@@ -14,13 +14,14 @@ import org.jspecify.annotations.Nullable;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Reads authoritative {@link BlockState} after mutation settlement — never uses
  * sequencer {@code placedCount} / Submitted digests as Applied evidence.
  * <p>
- * BB-272: {@link #verifyFullRegion} checks the entire BUILD order against Expected
- * completed prefix + frozen baseline for unfinished cells (not AIR-by-default).
+ * BB-272/279/280: full-region verify binds Expected digests by {@code eventId}, and
+ * unfinished DISSOLVE cells expect prior PLACE_BUILD material (not session baseline alone).
  */
 public final class BuildWorldProgressSampler {
 
@@ -32,7 +33,7 @@ public final class BuildWorldProgressSampler {
 	}
 
 	/**
-	 * Result of scanning every ordered BUILD cell against Expected + baseline.
+	 * Result of scanning every ordered BUILD cell against Expected + baseline / pre-event.
 	 */
 	public record RegionVerification(
 		RegionAlignment alignment,
@@ -61,7 +62,7 @@ public final class BuildWorldProgressSampler {
 
 	/**
 	 * Sample Applied digests for Expected BUILD targets by reading world BlockState
-	 * along each compiled BUILD order (prefix progress only — not a VERIFIED gate).
+	 * along each Expected event's compiled BUILD order (progress digest only).
 	 */
 	public static Map<String, BuildProgressDigest> sample(
 		@Nullable CompiledTimelineSnapshot program,
@@ -75,10 +76,9 @@ public final class BuildWorldProgressSampler {
 		if (expected.isEmpty()) {
 			return Map.of();
 		}
-		Map<String, CompiledStageEvent> byKey = indexEligibleBuilds(program);
 		Map<String, BuildProgressDigest> applied = new LinkedHashMap<>();
 		for (Map.Entry<String, BuildProgressDigest> entry : expected.entrySet()) {
-			CompiledStageEvent compiled = byKey.get(entry.getKey());
+			CompiledStageEvent compiled = findCompiledByEventId(program, entry.getValue().eventId());
 			if (compiled == null) {
 				continue;
 			}
@@ -116,8 +116,8 @@ public final class BuildWorldProgressSampler {
 	}
 
 	/**
-	 * Verify every Expected BUILD target's full ordered region against world + baseline.
-	 * Missing baseline for unfinished cells → {@link RegionAlignment#UNVERIFIED}.
+	 * Verify every Expected BUILD target's full ordered region against world + baseline /
+	 * pre-event state. Missing evidence → {@link RegionAlignment#UNVERIFIED}.
 	 */
 	public static RegionVerification verifyFullRegion(
 		@Nullable CompiledTimelineSnapshot program,
@@ -133,23 +133,26 @@ public final class BuildWorldProgressSampler {
 			return RegionVerification.verified(0, 0);
 		}
 		Map<BlockPos, BlockState> base = baseline != null ? baseline : Map.of();
-		Map<String, CompiledStageEvent> byKey = indexEligibleBuilds(program);
 		int matchedTotal = 0;
 		int blockTotal = 0;
 		for (Map.Entry<String, BuildProgressDigest> entry : expected.entrySet()) {
-			CompiledStageEvent compiled = byKey.get(entry.getKey());
+			BuildProgressDigest exp = entry.getValue();
+			CompiledStageEvent compiled = findCompiledByEventId(program, exp.eventId());
 			if (compiled == null) {
 				return RegionVerification.unverified(
-					"missing compiled BUILD for target " + entry.getKey(), matchedTotal, blockTotal);
+					"missing compiled BUILD for eventId=" + exp.eventId()
+						+ " key=" + entry.getKey(),
+					matchedTotal,
+					blockTotal);
 			}
-			BuildProgressDigest exp = entry.getValue();
+			BlockState unfinishedExpected = resolveUnfinishedExpectedState(program, compiled, base);
 			RegionVerification one = verifyOneFullRegion(
-				compiled, exp.completedBlockCount(), world, base);
+				compiled, exp.completedBlockCount(), world, base, unfinishedExpected);
 			blockTotal += one.totalBlocks();
 			matchedTotal += one.matchedCompleted();
 			if (!one.verified()) {
 				String detail = one.detail() != null
-					? one.detail() + " (target=" + entry.getKey() + ")"
+					? one.detail() + " (key=" + entry.getKey() + ", eventId=" + exp.eventId() + ")"
 					: "region verify failed for " + entry.getKey();
 				return new RegionVerification(one.alignment(), detail, matchedTotal, blockTotal);
 			}
@@ -157,11 +160,119 @@ public final class BuildWorldProgressSampler {
 		return RegionVerification.verified(matchedTotal, blockTotal);
 	}
 
+		/**
+		 * Locate the compiled BUILD event that Expected already selected (BB-279).
+		 */
+		public static @Nullable CompiledStageEvent findCompiledByEventId(
+		CompiledTimelineSnapshot program,
+		@Nullable String eventId
+	) {
+		if (program == null || eventId == null || eventId.isBlank()) {
+			return null;
+		}
+		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
+			if (compiled == null || compiled.event() == null) {
+				continue;
+			}
+			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) {
+				continue;
+			}
+			if (!StageEventEligibility.isEligible(compiled)) {
+				continue;
+			}
+			TimelineAnimationEvent event = compiled.event();
+			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) {
+				continue;
+			}
+			if (eventId.equals(event.getEventId())) {
+				return compiled;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Expected BlockState for unfinished cells (BB-280).
+	 * PLACE_BUILD → session baseline per cell (caller supplies map);
+	 * DISSOLVE → prior PLACE_BUILD material when available;
+	 * LAYER_REVEAL → hidden: prefer captured/baseline (null means caller must UNVERIFY per cell).
+	 */
+	static @Nullable BlockState resolveUnfinishedExpectedState(
+		CompiledTimelineSnapshot program,
+		CompiledStageEvent compiled,
+		Map<BlockPos, BlockState> sessionBaseline
+	) {
+		BuildOpKind op = BuildOpKind.resolve(compiled);
+		if (op == BuildOpKind.PLACE_BUILD) {
+			return null; // per-cell session baseline
+		}
+		if (op == BuildOpKind.DISSOLVE) {
+			CompiledStageEvent prior = findPriorCompletedPlaceBuild(program, compiled);
+			if (prior != null) {
+				return resolveDesiredState(prior, BuildOpKind.PLACE_BUILD);
+			}
+			return null; // fall back to session baseline per cell
+		}
+		// LAYER_REVEAL unfinished = still hidden: no single default; prefer captured/baseline per cell
+		return null;
+	}
+
+	/**
+	 * Same progressKey, earlier start, PLACE_BUILD that has fully ended before {@code current} starts.
+	 */
+	static @Nullable CompiledStageEvent findPriorCompletedPlaceBuild(
+		CompiledTimelineSnapshot program,
+		CompiledStageEvent current
+	) {
+		if (program == null || current == null || current.event() == null) {
+			return null;
+		}
+		String key = BuildProgressDigest.progressKey(current);
+		double currentStart = current.event().getTimeSeconds();
+		CompiledStageEvent best = null;
+		double bestStart = Double.NEGATIVE_INFINITY;
+		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
+			if (compiled == null || compiled.event() == null) {
+				continue;
+			}
+			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) {
+				continue;
+			}
+			if (!StageEventEligibility.isEligible(compiled)) {
+				continue;
+			}
+			TimelineAnimationEvent event = compiled.event();
+			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) {
+				continue;
+			}
+			if (!Objects.equals(key, BuildProgressDigest.progressKey(compiled))) {
+				continue;
+			}
+			if (BuildOpKind.resolve(compiled) != BuildOpKind.PLACE_BUILD) {
+				continue;
+			}
+			double start = event.getTimeSeconds();
+			double end = start + Math.max(0.05, event.getDurationSeconds());
+			if (start >= currentStart) {
+				continue;
+			}
+			if (end > currentStart + 1e-9) {
+				continue; // must fully complete before dissolve starts
+			}
+			if (start >= bestStart) {
+				bestStart = start;
+				best = compiled;
+			}
+		}
+		return best;
+	}
+
 	static RegionVerification verifyOneFullRegion(
 		CompiledStageEvent compiled,
 		int expectedCompleted,
 		BlockStateLookup world,
-		Map<BlockPos, BlockState> baseline
+		Map<BlockPos, BlockState> baseline,
+		@Nullable BlockState unfinishedDefault
 	) {
 		List<BlockPos> ordered = BuildProgressDigest.orderedBlocksForBuild(compiled);
 		if (ordered.isEmpty()) {
@@ -204,15 +315,16 @@ public final class BuildWorldProgressSampler {
 				}
 				matched++;
 			} else {
-				BlockState expectedBaseline = baseline.get(pos);
-				if (expectedBaseline == null) {
+				BlockState expectedUnfinished = resolveUnfinishedCell(
+					op, pos, unfinishedDefault, baseline, perBlock);
+				if (expectedUnfinished == null) {
 					return RegionVerification.unverified(
-						"missing baseline for unfinished cell " + pos, matched, ordered.size());
+						"missing unfinished expected state at " + pos, matched, ordered.size());
 				}
-				if (!expectedBaseline.equals(actual)) {
+				if (!expectedUnfinished.equals(actual)) {
 					return RegionVerification.mismatch(
-						"unfinished cell drifted from baseline at " + pos
-							+ ": baseline=" + expectedBaseline + ", actual=" + actual
+						"unfinished cell mismatch at " + pos
+							+ ": expected=" + expectedUnfinished + ", actual=" + actual
 							+ ", desiredIfBuilt=" + desired,
 						matched,
 						ordered.size());
@@ -222,27 +334,31 @@ public final class BuildWorldProgressSampler {
 		return RegionVerification.verified(matched, ordered.size());
 	}
 
-	private static Map<String, CompiledStageEvent> indexEligibleBuilds(CompiledTimelineSnapshot program) {
-		Map<String, CompiledStageEvent> out = new LinkedHashMap<>();
-		for (CompiledStageEvent compiled : program.compiledStageEvents()) {
-			if (compiled == null || compiled.event() == null) {
-				continue;
+	private static @Nullable BlockState resolveUnfinishedCell(
+		BuildOpKind op,
+		BlockPos pos,
+		@Nullable BlockState unfinishedDefault,
+		Map<BlockPos, BlockState> baseline,
+		@Nullable Map<BlockPos, BlockState> perBlock
+	) {
+		if (op == BuildOpKind.DISSOLVE) {
+			if (unfinishedDefault != null) {
+				return unfinishedDefault;
 			}
-			TimelineAnimationEvent event = compiled.event();
-			if (event.getActionMode() != TimelineAnimationActionMode.BUILD) {
-				continue;
-			}
-			if (compiled.semantics() == PlaybackSemantics.TRANSIENT) {
-				continue;
-			}
-			if (!StageEventEligibility.isEligible(compiled)) {
-				continue;
-			}
-			String targetId = event.getTargetObjectId();
-			String key = targetId != null && !targetId.isBlank() ? targetId : "event:" + event.getEventId();
-			out.putIfAbsent(key, compiled);
+			return baseline.get(pos);
 		}
-		return out;
+		if (op == BuildOpKind.LAYER_REVEAL) {
+			// Hidden until revealed: prefer captured original, else session baseline.
+			if (perBlock != null) {
+				BlockState captured = perBlock.get(pos);
+				if (captured != null) {
+					return captured;
+				}
+			}
+			return baseline.get(pos);
+		}
+		// PLACE_BUILD: session baseline
+		return baseline.get(pos);
 	}
 
 	private static @Nullable BuildProgressDigest sampleOne(
@@ -276,8 +392,9 @@ public final class BuildWorldProgressSampler {
 			return 0;
 		}
 		Map<BlockPos, BlockState> perBlock = null;
-		if (compiled.buildLayer() != null) {
-			perBlock = compiled.buildLayer().capturedStates();
+		var buildLayer = compiled.buildLayer();
+		if (buildLayer != null) {
+			perBlock = buildLayer.capturedStates();
 		}
 		BlockState defaultDesired = resolveDesiredState(compiled, op);
 		int completed = 0;
@@ -285,11 +402,12 @@ public final class BuildWorldProgressSampler {
 			if (pos == null) {
 				break;
 			}
-			BlockState desired = perBlock != null && perBlock.containsKey(pos)
-				? perBlock.get(pos)
-				: defaultDesired;
-			if (desired == null) {
-				desired = defaultDesired;
+			BlockState desired = defaultDesired;
+			if (perBlock != null) {
+				BlockState layered = perBlock.get(pos);
+				if (layered != null) {
+					desired = layered;
+				}
 			}
 			BlockState actual = world.getBlockState(pos);
 			if (actual == null || !actual.equals(desired)) {
@@ -300,7 +418,7 @@ public final class BuildWorldProgressSampler {
 		return completed;
 	}
 
-	private static BlockState resolveDesiredState(CompiledStageEvent compiled, BuildOpKind op) {
+	static BlockState resolveDesiredState(CompiledStageEvent compiled, BuildOpKind op) {
 		if (op == BuildOpKind.DISSOLVE || op == BuildOpKind.LAYER_REVEAL) {
 			return Blocks.AIR.getDefaultState();
 		}
