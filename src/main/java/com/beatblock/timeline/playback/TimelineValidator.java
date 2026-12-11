@@ -24,6 +24,7 @@ public final class TimelineValidator {
 	public static final String RULE_NON_POSITIVE_EVENT_DURATION = "non_positive_event_duration";
 	public static final String RULE_MISSING_ANIMATION_PRESET = "missing_animation_preset";
 	public static final String RULE_UNSUPPORTED_PAYLOAD = "unsupported_payload";
+	public static final String RULE_UNKNOWN_PLACE_BLOCK = "unknown_place_block";
 	public static final String RULE_INVALID_GLOBAL_PAYLOAD = "invalid_global_payload";
 	public static final String RULE_UNKNOWN_GLOBAL_EVENT = "unknown_global_event";
 	public static final String RULE_INVALID_REFERENCE_BEAT_DATA = "invalid_reference_beat_data";

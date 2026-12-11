@@ -11,11 +11,8 @@ import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompiledStageTarget;
 import com.beatblock.timeline.generation.PacingRequest;
 import com.beatblock.timeline.generation.PacingStrategy;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
@@ -477,18 +474,7 @@ public final class BuildSequencer {
 		return Math.min(count, Math.max(0, totalBlocks));
 	}
 
-	private static BlockState resolveBuildBlockState(@Nullable String placeBlockId) {
-		if (placeBlockId == null || placeBlockId.isBlank()) {
-			return Blocks.DIAMOND_BLOCK.getDefaultState();
+		private static BlockState resolveBuildBlockState(@Nullable String placeBlockId) {
+			return PlaceBlockResolver.resolve(placeBlockId);
 		}
-		String str = placeBlockId.trim();
-		try {
-			Identifier id = Identifier.of(str);
-			if (!Registries.BLOCK.containsId(id)) return Blocks.DIAMOND_BLOCK.getDefaultState();
-			Block block = Registries.BLOCK.get(id);
-			return block.getDefaultState();
-		} catch (Exception ex) {
-			return Blocks.DIAMOND_BLOCK.getDefaultState();
-		}
-	}
 }

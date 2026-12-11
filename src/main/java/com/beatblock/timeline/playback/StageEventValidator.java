@@ -1,9 +1,11 @@
 package com.beatblock.timeline.playback;
 
 import com.beatblock.engine.AnimationDefinition;
+import com.beatblock.engine.PlaceBlockResolver;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.payload.StageEventPayload;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -81,31 +83,44 @@ final class StageEventValidator implements TimelineValidationRule {
 			}
 		}
 
-		if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
-			String animationType = event.getAnimationTypeId();
-			if (animationType == null || animationType.isBlank()) {
-				diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
-					"Event " + label + " has empty animation preset id", eventId, time));
-			} else {
-				var engine = context.engine();
-				if (engine != null) {
-					var library = engine.getAnimationLibrary();
-					if (library != null) {
-						AnimationDefinition definition = library.get(animationType);
-						if (definition == null) {
-							boolean found = library.getAll().keySet().stream()
-								.anyMatch(key -> key != null && key.equalsIgnoreCase(animationType));
-							if (!found) {
-								diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
-									"Event " + label + " references unknown animation preset \"" + animationType + "\"",
-									eventId, time));
+			if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
+				String animationType = event.getAnimationTypeId();
+				if (animationType == null || animationType.isBlank()) {
+					diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
+						"Event " + label + " has empty animation preset id", eventId, time));
+				} else {
+					var engine = context.engine();
+					if (engine != null) {
+						var library = engine.getAnimationLibrary();
+						if (library != null) {
+							AnimationDefinition definition = library.get(animationType);
+							if (definition == null) {
+								boolean found = library.getAll().keySet().stream()
+									.anyMatch(key -> key != null && key.equalsIgnoreCase(animationType));
+								if (!found) {
+									diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_MISSING_ANIMATION_PRESET,
+										"Event " + label + " references unknown animation preset \"" + animationType + "\"",
+										eventId, time));
+								}
 							}
 						}
 					}
 				}
 			}
+
+			try {
+				StageEventPayload payload = event.getPayload();
+				payload.resolvePlaceBlockId().ifPresent(placeBlockId -> {
+					if (!PlaceBlockResolver.isKnownOrBlank(placeBlockId)) {
+						diagnostics.add(TimelineDiagnostic.error(TimelineValidator.RULE_UNKNOWN_PLACE_BLOCK,
+							"Event " + label + " references unknown placeBlockId \"" + placeBlockId + "\"",
+							eventId, time));
+					}
+				});
+			} catch (RuntimeException ignored) {
+				// RULE_UNSUPPORTED_PAYLOAD already recorded above.
+			}
 		}
-	}
 
 	private static String formatTime(double seconds) {
 		return String.format(Locale.ROOT, "%.3f", seconds);

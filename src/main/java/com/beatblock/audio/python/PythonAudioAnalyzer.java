@@ -209,7 +209,7 @@ public final class PythonAudioAnalyzer implements IAudioAnalyzer {
 		onProgress.onProgress("DEPENDENCY_INSTALL", 0);
 		Path scriptParent = scriptPath.getParent();
 		Path requirementsPath = scriptParent != null ? scriptParent.resolve("requirements.txt") : Path.of("requirements.txt");
-		String dependencyError = pythonDiagnostics.ensurePythonDependencies(
+		String dependencyError = pythonDiagnostics.probePythonDependencies(
 			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs, deadline);
 		if (dependencyError != null) {
 			if (allowDemucsFallback && analysisUseDemucs

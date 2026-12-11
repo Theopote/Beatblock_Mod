@@ -178,7 +178,9 @@ public final class AudioAnalysisEngine {
 	) {
 		if (timeline == null || beatmap == null) return;
 
-		timeline.setDurationSeconds(Math.max(0.0, beatmap.meta.durationMs() / 1000.0));
+		// Never silently shrink an existing timeline (hand-edited ranges / clips may extend past audio).
+		double beatmapDuration = Math.max(0.0, beatmap.meta.durationMs() / 1000.0);
+		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), beatmapDuration));
 
 		if (beatmap.waveformPreview != null && beatmap.waveformPreview.data() != null) {
 			float[] peaks = beatmap.waveformPreview.data().clone();
@@ -191,7 +193,7 @@ public final class AudioAnalysisEngine {
 			}
 			timeline.setWaveform(new WaveformData(
 				peaks,
-				timeline.getDurationSeconds(),
+				Math.max(beatmapDuration, 1e-6),
 				beatmap.meta.sampleRate()
 			));
 		}
@@ -220,9 +222,12 @@ public final class AudioAnalysisEngine {
 		timeline.setMetadata("sourceFile", beatmap.meta.sourceFile());
 		if (beatmap.meta.separationMode() != null) {
 			timeline.setMetadata("separationMode", beatmap.meta.separationMode());
+		} else {
+			timeline.setMetadata("separationMode", null);
 		}
 
-		// 茎波形（Demucs 模式）
+		// Replace stem previews entirely so basic↔demucs re-imports do not leave stale stems.
+		timeline.clearStemWaveforms();
 		if (!beatmap.stemWaveforms.isEmpty()) {
 			for (var entry : beatmap.stemWaveforms.entrySet()) {
 				com.beatblock.audio.beatmap.WaveformPreview wp = entry.getValue();
@@ -234,7 +239,7 @@ public final class AudioAnalysisEngine {
 						for (int i = 0; i < peaks.length; i++) peaks[i] /= max;
 					}
 					timeline.setStemWaveform(entry.getKey(), new WaveformData(
-						peaks, timeline.getDurationSeconds(), beatmap.meta.sampleRate()
+						peaks, Math.max(beatmapDuration, 1e-6), beatmap.meta.sampleRate()
 					));
 				}
 			}

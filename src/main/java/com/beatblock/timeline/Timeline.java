@@ -331,6 +331,13 @@ public class Timeline {
 		if (ad != null) ad.setStemWaveform(stemKey, data);
 	}
 
+	/** Clear Demucs stem waveform previews (e.g. before re-importing a basic beatmap). */
+	public void clearStemWaveforms() {
+		requireClientThread();
+		AudioTrackData ad = getAudioTrackData();
+		if (ad != null) ad.clearStemWaveforms();
+	}
+
 	public @Nullable WaveformData getStemWaveform(@Nullable String stemKey) {
 		AudioTrackData ad = getAudioTrackData();
 		return ad != null ? ad.getStemWaveform(stemKey) : null;

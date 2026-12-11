@@ -224,6 +224,11 @@ public class BeatBlockUIManager {
 		videoExportDialog.open();
 	}
 
+	/** Esc / 菜单关闭统一走未保存门禁。 */
+	public void requestCloseBeatBlock() {
+		menuBarPanel.requestCloseBeatBlock();
+	}
+
 	private void generateRhythmDropFromMenu() {
 		var result = timelineActions.execute(TimelineActionId.GENERATE_RHYTHM_DROP);
 		BeatBlockSelectionManager.get().setMessage(result.message());

@@ -297,12 +297,27 @@ public final class BuildLayerManager {
 
 	/**
 	 * 为已有 StageObject 附加 Build / Reveal 能力（捕获方块并隐藏）。
+	 * <p>任一非空方块已被其它图层占用时整体拒绝，避免部分重叠时窃取属主并隐藏异层方块。
 	 */
 	public @Nullable BuildLayer attachBuildReveal(RuntimeStageObject stageObject, @Nullable String preferredLayerName) {
 		if (stageObject == null || findLayerOwningStageObject(stageObject.getId()) != null) {
 			return null;
 		}
-		List<BlockPos> available = filterUnclaimedBlocks(stageObject.getBlocks());
+		List<BlockPos> blocks = stageObject.getBlocks();
+		if (blocks == null || blocks.isEmpty()) {
+			return null;
+		}
+		List<BlockPos> available = new ArrayList<>(blocks.size());
+		for (BlockPos pos : blocks) {
+			if (pos == null) {
+				continue;
+			}
+			if (isBlockClaimed(pos)) {
+				// Partial overlap: refuse entirely rather than steal claimed cells.
+				return null;
+			}
+			available.add(pos.toImmutable());
+		}
 		if (available.isEmpty()) {
 			return null;
 		}
@@ -1242,9 +1257,22 @@ public final class BuildLayerManager {
 		if (layer == null || layer.getStageObject() == null) {
 			return;
 		}
+		List<BlockPos> newlyClaimed = new ArrayList<>();
 		for (BlockPos pos : layer.getStageObject().getBlocks()) {
-			if (pos != null) {
-				blockOwnerByPos.put(pos.toImmutable(), layer.getId());
+			if (pos == null) {
+				continue;
+			}
+			BlockPos immutable = pos.toImmutable();
+			String previous = blockOwnerByPos.putIfAbsent(immutable, layer.getId());
+			if (previous != null && !previous.equals(layer.getId())) {
+				for (BlockPos claimed : newlyClaimed) {
+					blockOwnerByPos.remove(claimed, layer.getId());
+				}
+				throw new IllegalStateException(
+					"block already claimed by layer \"" + previous + "\" at " + immutable);
+			}
+			if (previous == null) {
+				newlyClaimed.add(immutable);
 			}
 		}
 	}

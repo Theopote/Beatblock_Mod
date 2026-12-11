@@ -5,11 +5,8 @@ import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompiledStageTarget;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.jspecify.annotations.Nullable;
@@ -277,17 +274,8 @@ public final class BlockControlExecutor {
 		}
 
 	private static BlockState resolvePlacementBlockState(TimelineAnimationEvent event) {
-		if (event == null) return Blocks.DIAMOND_BLOCK.getDefaultState();
-		String raw = event.getPayload().resolvePlaceBlockId().orElse("minecraft:diamond_block");
-		if (raw.isEmpty()) return Blocks.DIAMOND_BLOCK.getDefaultState();
-		Identifier id;
-		try {
-			id = Identifier.of(raw);
-		} catch (Exception ex) {
-			return Blocks.DIAMOND_BLOCK.getDefaultState();
-		}
-		if (!Registries.BLOCK.containsId(id)) return Blocks.DIAMOND_BLOCK.getDefaultState();
-		Block block = Registries.BLOCK.get(id);
-		return block.getDefaultState();
+		if (event == null) return PlaceBlockResolver.resolve(null);
+		String raw = event.getPayload().resolvePlaceBlockId().orElse(PlaceBlockResolver.DEFAULT_PLACE_BLOCK_ID);
+		return PlaceBlockResolver.resolve(raw);
 	}
 }

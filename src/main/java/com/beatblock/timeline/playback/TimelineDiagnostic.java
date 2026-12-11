@@ -69,6 +69,7 @@ public record TimelineDiagnostic(
 	 */
 	public boolean isFatal() {
 		return "unsupported_payload".equals(ruleId)
+			|| "unknown_place_block".equals(ruleId)
 			|| "unsupported_parameter_type".equals(ruleId)
 			|| "invalid_global_payload".equals(ruleId)
 			|| "invalid_reference_beat_data".equals(ruleId)

@@ -3,11 +3,8 @@ package com.beatblock.timeline.playback;
 import com.beatblock.selection.BlockStateLookup;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
-import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.BlockPos;
 import org.jspecify.annotations.Nullable;
 
@@ -426,19 +423,7 @@ public final class BuildWorldProgressSampler {
 		return resolveBuildBlockState(placeBlockId);
 	}
 
-	private static BlockState resolveBuildBlockState(@Nullable String placeBlockId) {
-		if (placeBlockId == null || placeBlockId.isBlank()) {
-			return Blocks.DIAMOND_BLOCK.getDefaultState();
+		private static BlockState resolveBuildBlockState(@Nullable String placeBlockId) {
+			return com.beatblock.engine.PlaceBlockResolver.resolve(placeBlockId);
 		}
-		try {
-			Identifier id = Identifier.of(placeBlockId.trim());
-			if (!Registries.BLOCK.containsId(id)) {
-				return Blocks.DIAMOND_BLOCK.getDefaultState();
-			}
-			Block block = Registries.BLOCK.get(id);
-			return block.getDefaultState();
-		} catch (RuntimeException ex) {
-			return Blocks.DIAMOND_BLOCK.getDefaultState();
-		}
-	}
 }

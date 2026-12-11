@@ -232,7 +232,7 @@ public final class PythonEnvironmentDiagnostics {
 	) {
 		return ensurePythonDependencies(
 			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs,
-			ProcessIo.Deadline.after(30, TimeUnit.MINUTES)
+			ProcessIo.Deadline.after(30, TimeUnit.MINUTES), true
 		);
 	}
 
@@ -243,6 +243,37 @@ public final class PythonEnvironmentDiagnostics {
 		AnalysisProgressCallback onProgress,
 		boolean analysisUseDemucs,
 		ProcessIo.@Nullable Deadline deadline
+	) {
+		return ensurePythonDependencies(
+			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs, deadline, true
+		);
+	}
+
+	/**
+	 * Analysis-path probe: never pip-installs. Missing deps → error pointing at Environment Setup.
+	 * Wizard / explicit setup still uses {@link #ensurePythonDependencies} with install allowed.
+	 */
+	public String probePythonDependencies(
+		String pythonExe,
+		Path requirementsPath,
+		AnalysisCancelControl control,
+		AnalysisProgressCallback onProgress,
+		boolean analysisUseDemucs,
+		ProcessIo.@Nullable Deadline deadline
+	) {
+		return ensurePythonDependencies(
+			pythonExe, requirementsPath, control, onProgress, analysisUseDemucs, deadline, false
+		);
+	}
+
+	private String ensurePythonDependencies(
+		String pythonExe,
+		Path requirementsPath,
+		AnalysisCancelControl control,
+		AnalysisProgressCallback onProgress,
+		boolean analysisUseDemucs,
+		ProcessIo.@Nullable Deadline deadline,
+		boolean allowInstall
 	) {
 		ProcessIo.Deadline effectiveDeadline = deadline != null
 			? deadline : ProcessIo.Deadline.after(30, TimeUnit.MINUTES);
@@ -257,6 +288,11 @@ public final class PythonEnvironmentDiagnostics {
 			if (control.isCancelled()) return "分析被取消";
 			if (PythonPackageProbe.deadlineExpired(effectiveDeadline)) return "检查 Python 依赖超时";
 			if (check.exitCode() != 0) {
+				if (!allowInstall) {
+					String detail = ProcessIo.sanitizeProcessOutput(check.output());
+					return "Python 依赖缺失，请先在「环境设置」向导中安装依赖后再分析。"
+						+ (detail.isEmpty() ? "" : ("\n" + detail));
+				}
 				if (!Files.isRegularFile(requirementsPath)) {
 					return "Python 依赖缺失，且找不到 requirements.txt：" + requirementsPath;
 				}
@@ -278,7 +314,7 @@ public final class PythonEnvironmentDiagnostics {
 
 			if (analysisUseDemucs) {
 				String demucsError = ensureDemucsDependencies(
-					pythonExe, requirementsPath, control, onProgress, effectiveDeadline);
+					pythonExe, requirementsPath, control, onProgress, effectiveDeadline, allowInstall);
 				if (demucsError != null) return demucsError;
 			}
 			return null;
@@ -294,7 +330,8 @@ public final class PythonEnvironmentDiagnostics {
 		Path requirementsPath,
 		AnalysisCancelControl control,
 		AnalysisProgressCallback onProgress,
-		ProcessIo.Deadline effectiveDeadline
+		ProcessIo.Deadline effectiveDeadline,
+		boolean allowInstall
 	) throws IOException {
 		onProgress.onProgress("DEMUCS_DEP_CHECK", 0);
 		PythonPackageProbe.DependencyProcessResult demucsCheck = PythonPackageProbe.runDependencyProcess(
@@ -308,6 +345,13 @@ public final class PythonEnvironmentDiagnostics {
 			onProgress.onProgress("DEMUCS_DEP_CHECK", 100);
 			onProgress.onProgress("DEMUCS_DEP_INSTALL_SUCCESS", 100);
 			return null;
+		}
+		if (!allowInstall) {
+			String detail = ProcessIo.sanitizeProcessOutput(demucsCheck.output());
+			onProgress.onProgress(demucsInstallFailureStep(detail), 100);
+			onProgress.onProgress("DEMUCS_DEP_INSTALL_FAILED", 100);
+			return "Demucs 依赖缺失，请先在「环境设置」向导中安装 Demucs 后再分析。"
+				+ (detail.isEmpty() ? "" : ("\n" + detail));
 		}
 		onProgress.onProgress("DEMUCS_DEP_INSTALL", 0);
 		Path reqParent = requirementsPath.getParent();

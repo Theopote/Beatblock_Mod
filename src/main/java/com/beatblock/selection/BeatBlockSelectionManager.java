@@ -289,8 +289,6 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		mode = SelectionMode.OFF;
 		operation = SelectionOperation.NEW;
 		selected.clear();
-		boxFirstCorner = null;
-		lineFirstCorner = null;
 		includeAir = false;
 		sphereBrushRadius = 3;
 		connectedMatchFullState = false;
@@ -299,11 +297,21 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		maxDistanceFromCamera = 128;
 		maxMagicWandSpreadFromSeed = 64;
 		lineThicknessRadius = 0;
-		interactionCameraPos = null;
 		selectionFillEnabled = false;
+		clearTransientInteraction();
+		lastMessage = "";
+	}
+
+	/**
+	 * Drop in-progress gestures / camera pick context only.
+	 * Keeps selected blocks, mode, and tool settings (editor close must not wipe them).
+	 */
+	public void clearTransientInteraction() {
+		boxFirstCorner = null;
+		lineFirstCorner = null;
+		interactionCameraPos = null;
 		clearBrushAnchor();
 		brushHadStroke = false;
-		lastMessage = "";
 	}
 
 	/**

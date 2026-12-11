@@ -111,7 +111,8 @@ public class BeatBlockUIScreen extends Screen {
 		restoreVanillaBackgroundMusic(client);
 		BeatBlockInputSystem.resetInputState();
 		BeatBlockWorldPick.clear();
-		BeatBlockSelectionManager.get().reset();
+		// Keep selection blocks + tool settings across editor close; only drop in-progress gestures.
+		BeatBlockSelectionManager.get().clearTransientInteraction();
 		// 仅当关闭后没有其他 Screen 时恢复锁定（回到游戏视角）
 		if (client != null && client.mouse != null && client.currentScreen == null) {
 			client.mouse.lockCursor();
@@ -162,6 +163,14 @@ public class BeatBlockUIScreen extends Screen {
 		if (ImGui.getIO() != null && ImGui.getIO().getWantCaptureKeyboard()) {
 			return super.keyPressed(input);
 		}
+		if (input.key() == GLFW.GLFW_KEY_ESCAPE) {
+			if (uiManager != null) {
+				uiManager.requestCloseBeatBlock();
+			} else {
+				close();
+			}
+			return true;
+		}
 		return false;
 	}
 
@@ -170,10 +179,11 @@ public class BeatBlockUIScreen extends Screen {
 		if (client == null || client.interactionManager == null || client.player == null || client.world == null) return;
 		HitResult hit = BeatBlockInputSystem.pickTargetFromImGui();
 		if (hit == null) return;
-		if (click.button() == 0) { // left：不破坏方块，仅记录拾取（工具面板等可用）
+		var sel = BeatBlockSelectionManager.get();
+		boolean selectionActive = sel.getMode() != SelectionMode.OFF;
+		if (click.button() == 0) { // left：不破坏方块；选区模式只做选区，不攻击实体
 			if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
-				var sel = BeatBlockSelectionManager.get();
-				if (sel.getMode() != SelectionMode.OFF) {
+				if (selectionActive) {
 					sel.setInteractionCameraPos(client.gameRenderer.getCamera().getCameraPos());
 					long win = client.getWindow().getHandle();
 					boolean shift = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_LEFT_SHIFT) == GLFW.GLFW_PRESS
@@ -183,10 +193,15 @@ public class BeatBlockUIScreen extends Screen {
 					}
 				}
 				BeatBlockWorldPick.setLastLeftClickedBlock(blockHit.getBlockPos());
-			} else if (hit.getType() == HitResult.Type.ENTITY && hit instanceof EntityHitResult entityHit) {
+			} else if (!selectionActive
+				&& hit.getType() == HitResult.Type.ENTITY
+				&& hit instanceof EntityHitResult entityHit) {
 				client.interactionManager.attackEntity(client.player, entityHit.getEntity());
 			}
-		} else if (click.button() == 1) { // right
+		} else if (click.button() == 1) { // right：选区模式不交互世界
+			if (selectionActive) {
+				return;
+			}
 			if (hit.getType() == HitResult.Type.BLOCK && hit instanceof BlockHitResult blockHit) {
 				client.interactionManager.interactBlock(client.player, net.minecraft.util.Hand.MAIN_HAND, blockHit);
 			} else {
@@ -202,7 +217,8 @@ public class BeatBlockUIScreen extends Screen {
 
 	@Override
 	public boolean shouldCloseOnEsc() {
-		return true;
+		// Esc is handled in keyPressed so close always goes through the unsaved-changes gate.
+		return false;
 	}
 
 	private void muteVanillaBackgroundMusic(MinecraftClient client) {

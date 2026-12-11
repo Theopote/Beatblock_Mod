@@ -75,7 +75,8 @@ public final class CommandManager {
 		try {
 			toExecute.execute();
 		} catch (RuntimeException | Error failure) {
-			markHistoryCorrupt("execute failed: " + failure.getMessage());
+			// Command never entered the undo stack — leave history intact (unlike undo/redo,
+			// where a mid-flight failure can leave document state ambiguous → corrupt).
 			throw failure;
 		}
 		if (toExecute instanceof AppliedCommand applied && !applied.wasApplied()) {
