@@ -135,7 +135,7 @@ public final class PresentationStateCoordinator {
 		ApplyScope scope
 	) {
 		ActiveGlobalEffectState state = active != null ? active : ActiveGlobalEffectState.empty();
-		applyLighting(state.environmentLighting(), timeSeconds);
+		applyLighting(state.environmentLighting(), timeSeconds, scope);
 		applyTint(state.screenTint());
 		applyFlash(state.screenFlash(), timeSeconds);
 		if (scope == ApplyScope.FULL) {
@@ -165,19 +165,29 @@ public final class PresentationStateCoordinator {
 		GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
 	}
 
-	private void applyLighting(@Nullable CompiledGlobalEvent lightingEvent, double timeSeconds) {
+	private void applyLighting(
+		@Nullable CompiledGlobalEvent lightingEvent,
+		double timeSeconds,
+		ApplyScope scope
+	) {
 		if (lightingEvent != null
 			&& lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
 			EnvironmentLightingRuntime.sync(lighting);
 			GlobalVisualEffectOverlay.syncEnvironmentLighting(
 				lighting, lightingEvent.timeSeconds(), timeSeconds);
-		} else if (lightingEvent != null
+			return;
+		}
+		if (lightingEvent != null
 			&& lightingEvent.payload() instanceof GlobalEventPayload.Lighting legacy) {
 			var lighting = new GlobalEventPayload.EnvironmentLighting(
 				legacy.name(), legacy.intensity(), legacy.r(), legacy.g(), legacy.b(), 0);
 			EnvironmentLightingRuntime.sync(lighting);
 			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
-		} else {
+			return;
+		}
+		// OVERLAYS_ONLY (export restore): leave EnvironmentLightingRuntime alone so
+		// ExportPresentationSnapshot.syncEnvironmentLighting is not wiped (BB-276).
+		if (scope == ApplyScope.FULL) {
 			EnvironmentLightingRuntime.clear();
 			GlobalVisualEffectOverlay.syncEnvironmentLighting(null);
 		}

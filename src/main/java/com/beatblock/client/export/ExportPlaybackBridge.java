@@ -416,16 +416,17 @@ public final class ExportPlaybackBridge {
 	}
 
 	private void restorePresentation(ExportPresentationSnapshot snapshot) {
-		var lighting = snapshot.environmentLighting().toPayload("export-restore");
-		PresentationStateCoordinator presentation = host.presentation();
-		presentation.syncEnvironmentLighting(lighting);
-		presentation.restoreExportVfxOverlays(snapshot.vfxState(), snapshot.restoreTimelineTimeSeconds());
-		presentation.restoreClientWeather(snapshot.rainGradient(), snapshot.thunderGradient());
-		var mixer = host.ctx().stemMixer();
-		if (mixer != null) {
-			mixer.restoreStemGains(snapshot.stemGains());
+			PresentationStateCoordinator presentation = host.presentation();
+			// Overlays first (tint/flash; lighting only if VFX carries it), then snapshot lighting
+			// wins as the export-session owner (BB-275/276).
+			presentation.restoreExportVfxOverlays(snapshot.vfxState(), snapshot.restoreTimelineTimeSeconds());
+			presentation.syncEnvironmentLighting(snapshot.environmentLighting().toPayload("export-restore"));
+			presentation.restoreClientWeather(snapshot.rainGradient(), snapshot.thunderGradient());
+			var mixer = host.ctx().stemMixer();
+			if (mixer != null) {
+				mixer.restoreStemGains(snapshot.stemGains());
+			}
 		}
-	}
 
 	private void restoreCamera(ExportPresentationSnapshot snapshot) {
 		var runtime = CameraRuntime.getInstance();

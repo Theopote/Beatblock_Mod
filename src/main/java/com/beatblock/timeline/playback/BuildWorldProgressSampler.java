@@ -68,8 +68,11 @@ public final class BuildWorldProgressSampler {
 		double timeSeconds,
 		@Nullable BlockStateLookup world
 	) {
+		if (program == null || world == null) {
+			return Map.of();
+		}
 		Map<String, BuildProgressDigest> expected = BuildProgressDigest.fromProgram(program, timeSeconds);
-		if (expected.isEmpty() || world == null || program == null) {
+		if (expected.isEmpty()) {
 			return Map.of();
 		}
 		Map<String, CompiledStageEvent> byKey = indexEligibleBuilds(program);
