@@ -97,6 +97,59 @@ class StemMixerTest {
 	}
 
 	@Test
+	void backendRebuildThenPresentationReleaseRestoresBaseline() {
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.7f, Map.of()));
+		com.beatblock.client.PresentationStateCoordinator presentation =
+			new com.beatblock.client.PresentationStateCoordinator(
+				() -> com.beatblock.runtime.BeatBlockContext.builder().stemMixer(mixer).build(),
+				() -> false
+			);
+		var master = new com.beatblock.timeline.playback.CompiledGlobalEvent(
+			"m", 1.0, new com.beatblock.timeline.playback.GlobalEventPayload.AudioMix("Master", "master", 0.35f, 0));
+		presentation.applyResolved(
+			com.beatblock.automap.vfx.ActiveGlobalEffectState.resolve(java.util.List.of(master), 2.0),
+			2.0,
+			com.beatblock.client.PresentationStateCoordinator.ApplyScope.FULL);
+
+		long gen = mixer.resourceGeneration();
+		mixer.restoreMixAfterBackendRebuildForTest(0.35f, Map.of(), Map.of());
+		assertEquals(gen, mixer.resourceGeneration());
+
+		presentation.applyResolved(
+			com.beatblock.automap.vfx.ActiveGlobalEffectState.empty(), 3.0,
+			com.beatblock.client.PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.7f, mixer.masterGain(), 1e-6);
+	}
+
+	@Test
+	void offlineStemsMuteUnmuteAndRebuildKeepLogicalEffectiveProduct() throws Exception {
+		Path root = Files.createDirectory(temp.resolve("stems-root"));
+		Path bass = Files.write(root.resolve("bass.wav"), new byte[]{0, 0, 1, 0});
+		Path high = Files.write(root.resolve("high.wav"), new byte[]{0, 0, 2, 0});
+		StemMixer mixer = new StemMixer(new AudioPreparationService(
+			Runnable::run, Runnable::run, StemMixerTest::prepared));
+		mixer.setUseOfflineOpenAlForTest(true);
+		assertTrue(mixer.loadStems(Map.of("bass", bass, "high", high), root));
+		assertTrue(mixer.applyResolvedGains(0.5f, Map.of("bass", 0.8f, "high", 0.4f)));
+		assertEquals(0.4f, mixer.effectiveGainFor(0.8f), 1e-6);
+		assertEquals(0.5f, mixer.masterGain(), 1e-6);
+		assertEquals(0.8f, mixer.snapshotStemGains().get("bass"), 1e-6);
+
+		mixer.setStemMuted("bass", true);
+		mixer.setStemMuted("bass", false);
+		assertTrue(mixer.setStemVolume("bass", 0.8f));
+
+		long resourceBefore = mixer.resourceGeneration();
+		mixer.restoreMixAfterBackendRebuildForTest(
+			0.5f, Map.of("bass", 0.8f, "high", 0.4f), Map.of("bass", false, "high", false));
+		assertEquals(resourceBefore, mixer.resourceGeneration());
+		assertEquals(0.5f, mixer.masterGain(), 1e-6);
+		assertEquals(0.8f, mixer.snapshotStemGains().get("bass"), 1e-6);
+		assertEquals(0.4f, mixer.effectiveGainFor(0.8f), 1e-6);
+	}
+
+	@Test
 	void failedLoadDoesNotBumpResourceGeneration() throws Exception {
 		Path root = Files.createDirectory(temp.resolve("beatmap"));
 		Path outside = Files.write(temp.resolve("escape.wav"), new byte[]{1});

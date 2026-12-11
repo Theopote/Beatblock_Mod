@@ -1,0 +1,89 @@
+package com.beatblock.client;
+
+import com.beatblock.audio.StemMixer;
+import com.beatblock.automap.vfx.ActiveGlobalEffectState;
+import com.beatblock.runtime.BeatBlockContext;
+import com.beatblock.testutil.MinecraftTestBootstrap;
+import com.beatblock.timeline.playback.CompiledGlobalEvent;
+import com.beatblock.timeline.playback.GlobalEventPayload;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/**
+ * BB-296 — AudioMix release failure must keep session baseline until apply succeeds or identity changes.
+ */
+class Phase166AudioReleaseRegressionTest {
+
+	@BeforeAll
+	static void bootstrap() {
+		MinecraftTestBootstrap.ensureInitialized();
+	}
+
+	@Test
+	void failedApplyResolvedGainsKeepsBaselineForRetry() {
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.75f, Map.of()));
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		CompiledGlobalEvent master = new CompiledGlobalEvent(
+			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.2f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(master), 2.0), 2.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.2f, mixer.masterGain(), 1e-6);
+		assertTrue(presentation.hasAudioBaselineForTest());
+
+		mixer.setForceApplyGainsFailureForTest(true);
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 3.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertTrue(presentation.hasPendingAudioReleaseForTest());
+		assertTrue(presentation.hasAudioBaselineForTest());
+		assertEquals(0.2f, mixer.masterGain(), 1e-6, "failed release must not discard show gains yet");
+
+		mixer.setForceApplyGainsFailureForTest(false);
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 4.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertFalse(presentation.hasPendingAudioReleaseForTest());
+		assertFalse(presentation.hasAudioBaselineForTest());
+		assertEquals(0.75f, mixer.masterGain(), 1e-6, "retry restores session baseline");
+	}
+
+	@Test
+	void resourceGenerationChangeDiscardsStaleBaselineWithoutWritingOldGains() {
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.9f, Map.of()));
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		CompiledGlobalEvent master = new CompiledGlobalEvent(
+			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.25f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(master), 2.0), 2.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.25f, mixer.masterGain(), 1e-6);
+
+		mixer.setForceApplyGainsFailureForTest(true);
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 3.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertTrue(presentation.hasPendingAudioReleaseForTest());
+
+		mixer.clearStems(); // bumps resourceGeneration — stale baseline must drop
+		mixer.setForceApplyGainsFailureForTest(false);
+		assertTrue(mixer.applyResolvedGains(0.55f, Map.of()));
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 4.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertFalse(presentation.hasAudioBaselineForTest());
+		assertFalse(presentation.hasPendingAudioReleaseForTest());
+		assertEquals(0.55f, mixer.masterGain(), 1e-6,
+			"replaced resource must not restore pre-replace baseline 0.9");
+	}
+
+}

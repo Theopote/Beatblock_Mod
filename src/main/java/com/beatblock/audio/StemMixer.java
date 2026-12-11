@@ -205,7 +205,9 @@ public final class StemMixer implements IAudioPlayer {
 		if (audio == null || audio.sizeBytes() == 0) throw new IOException("茎 PCM 为空");
 		int channels = audio.format().getChannels();
 		if (channels != 1 && channels != 2) throw new IOException("不支持的茎声道数: " + channels);
-		OpenAlRingStream stream = new OpenAlRingStream();
+		OpenAlRingStream stream = useOfflineOpenAlForTest
+			? OpenAlRingStream.createOfflineForTest()
+			: new OpenAlRingStream();
 		try {
 			stream.open(audio.pcmForPlayback(), audio.format(), 1.0f, (float) playbackSpeed);
 			return new StemTrack(key, audio, stream);
@@ -328,8 +330,30 @@ public final class StemMixer implements IAudioPlayer {
 	 * {@code effective = clamp(masterGain * stemGain)} per stem.
 	 * Missing stem keys keep their previous stem gain.
 	 */
+	/** Test-only: force {@link #applyResolvedGains} to fail without touching OpenAL (BB-296). */
+	private volatile boolean forceApplyGainsFailureForTest;
+
+	/**
+	 * Test-only: create stems with {@link OpenAlRingStream#createOfflineForTest()} so Wave B
+	 * can exercise Master×Stem / mute / rebuild without a native OpenAL device.
+	 */
+	private volatile boolean useOfflineOpenAlForTest;
+
+	/** Wave B / BB-296 test hook. */
+	public void setForceApplyGainsFailureForTest(boolean force) {
+		this.forceApplyGainsFailureForTest = force;
+	}
+
+	/** Wave B offline OpenAL hook. */
+	public void setUseOfflineOpenAlForTest(boolean offline) {
+		this.useOfflineOpenAlForTest = offline;
+	}
+
 	public synchronized boolean applyResolvedGains(float master, @Nullable Map<String, Float> stemGains) {
 		if (!Float.isFinite(master)) {
+			return false;
+		}
+		if (forceApplyGainsFailureForTest) {
 			return false;
 		}
 		if (!ensureOpenAlBackendReady()) {
@@ -632,13 +656,7 @@ public final class StemMixer implements IAudioPlayer {
 				playing = false;
 				return false;
 			}
-			masterGain = clamp01(retainedMaster);
-			for (StemTrack track : stems.values()) {
-				track.muted = muted.getOrDefault(track.key, false);
-				track.gain = gains.getOrDefault(track.key, 1.0f);
-			}
-			refreshAllEffectiveGains();
-			backendEpoch++;
+			restoreLogicalMixAfterBackendRebuild(retainedMaster, gains, muted);
 			setCurrentTimeSeconds(resumeTime);
 			if (resumePlaying) {
 				playAll();
@@ -653,28 +671,40 @@ public final class StemMixer implements IAudioPlayer {
 		}
 	}
 
-	/** Package-visible for BB-286 regressions without requiring invalid OpenAL handles. */
-	synchronized void restoreMixAfterBackendRebuildForTest(
+	/**
+	 * Shared mix restore after OpenAL backend rebuild (BB-286/295).
+	 * Production recovery and tests must call this same path.
+	 */
+	private synchronized void restoreLogicalMixAfterBackendRebuild(
 		float retainedMaster,
 		@Nullable Map<String, Float> stemGains,
 		@Nullable Map<String, Boolean> muted
 	) {
 		masterGain = clamp01(retainedMaster);
-		if (stemGains != null || muted != null) {
-			for (StemTrack track : stems.values()) {
-				if (stemGains != null && stemGains.containsKey(track.key)) {
-					Float g = stemGains.get(track.key);
-					if (g != null) {
-						track.gain = clamp01(g);
-					}
+		for (StemTrack track : stems.values()) {
+			if (stemGains != null && stemGains.containsKey(track.key)) {
+				Float g = stemGains.get(track.key);
+				if (g != null) {
+					track.gain = clamp01(g);
 				}
-				if (muted != null && muted.containsKey(track.key)) {
-					track.muted = Boolean.TRUE.equals(muted.get(track.key));
-				}
+			}
+			if (muted != null && muted.containsKey(track.key)) {
+				track.muted = Boolean.TRUE.equals(muted.get(track.key));
 			}
 		}
 		refreshAllEffectiveGains();
 		backendEpoch++;
+	}
+
+	/**
+	 * Package-visible test entry that exercises the same restore path as {@link #recoverOpenAlBackend()}.
+	 */
+	synchronized void restoreMixAfterBackendRebuildForTest(
+		float retainedMaster,
+		@Nullable Map<String, Float> stemGains,
+		@Nullable Map<String, Boolean> muted
+	) {
+		restoreLogicalMixAfterBackendRebuild(retainedMaster, stemGains, muted);
 	}
 
 }

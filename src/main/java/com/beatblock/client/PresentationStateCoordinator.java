@@ -76,6 +76,16 @@ public final class PresentationStateCoordinator {
 		baseline.reset();
 	}
 
+	/** Package-visible Wave B regression probe (BB-296). */
+	boolean hasPendingAudioReleaseForTest() {
+		return baseline.pendingAudioRelease;
+	}
+
+	/** Package-visible Wave B regression probe (BB-296). */
+	boolean hasAudioBaselineForTest() {
+		return baseline.audioCaptured;
+	}
+
 	private void clearPresentationSurfaces() {
 		GlobalVisualEffectOverlay.clear();
 		EnvironmentLightingRuntime.clear();
@@ -236,8 +246,9 @@ public final class PresentationStateCoordinator {
 		if (mixer == null) {
 			return;
 		}
+		retryPendingAudioReleaseIfNeeded();
 		if (active.isEmpty()) {
-			if (!baseline.ownedAudioChannels.isEmpty()) {
+			if (!baseline.ownedAudioChannels.isEmpty() || baseline.pendingAudioRelease) {
 				releaseOwnedAudioChannels();
 			}
 			return;
@@ -361,31 +372,55 @@ public final class PresentationStateCoordinator {
 	private void releaseOwnedAudioChannels() {
 		if (!baseline.audioCaptured || baseline.stemGains == null) {
 			baseline.ownedAudioChannels.clear();
+			baseline.pendingAudioRelease = false;
 			return;
 		}
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
-		if (mixer != null && baseline.audioIdentityMatches(mixer) && !baseline.ownedAudioChannels.isEmpty()) {
-			// Restore only channels the show actually owned (BB-285).
-			float master = mixer.masterGain();
-			Map<String, Float> stems = new LinkedHashMap<>();
-			for (String channel : baseline.ownedAudioChannels) {
-				if ("master".equals(channel)) {
-					float b = lookupGainIgnoreCase(baseline.stemGains, "master");
-					if (Float.isFinite(b)) {
-						master = b;
-					}
-				} else {
-					float b = lookupGainIgnoreCase(baseline.stemGains, channel);
-					if (Float.isFinite(b)) {
-						stems.put(channel, b);
-					}
+		if (mixer == null || !baseline.audioIdentityMatches(mixer)) {
+			// Mixer gone or logical resource replaced — drop stale ownership (BB-296).
+			baseline.ownedAudioChannels.clear();
+			baseline.discardAudio();
+			baseline.pendingAudioRelease = false;
+			return;
+		}
+		if (baseline.ownedAudioChannels.isEmpty()) {
+			baseline.discardAudio();
+			baseline.pendingAudioRelease = false;
+			return;
+		}
+		// Restore only channels the show actually owned (BB-285).
+		float master = mixer.masterGain();
+		Map<String, Float> stems = new LinkedHashMap<>();
+		for (String channel : baseline.ownedAudioChannels) {
+			if ("master".equals(channel)) {
+				float b = lookupGainIgnoreCase(baseline.stemGains, "master");
+				if (Float.isFinite(b)) {
+					master = b;
+				}
+			} else {
+				float b = lookupGainIgnoreCase(baseline.stemGains, channel);
+				if (Float.isFinite(b)) {
+					stems.put(channel, b);
 				}
 			}
-			mixer.applyResolvedGains(master, stems);
+		}
+		if (!mixer.applyResolvedGains(master, stems)) {
+			// Same mixer temporarily unavailable — keep baseline for a later retry (BB-296).
+			baseline.pendingAudioRelease = true;
+			return;
 		}
 		baseline.ownedAudioChannels.clear();
 		baseline.discardAudio();
+		baseline.pendingAudioRelease = false;
+	}
+
+	/** Retry a soft-failed AudioMix release after backend becomes ready again (BB-296). */
+	private void retryPendingAudioReleaseIfNeeded() {
+		if (!baseline.pendingAudioRelease) {
+			return;
+		}
+		releaseOwnedAudioChannels();
 	}
 
 	private static float lookupGainIgnoreCase(@Nullable Map<String, Float> gains, String channel) {
@@ -526,6 +561,8 @@ public final class PresentationStateCoordinator {
 		long mixerGeneration = -1L;
 		@Nullable Map<String, Float> stemGains;
 		final Set<String> ownedAudioChannels = new LinkedHashSet<>();
+		/** Soft release failed; keep logical baseline until apply succeeds or identity changes (BB-296). */
+		boolean pendingAudioRelease;
 
 		boolean audioIdentityMatches(com.beatblock.audio.StemMixer mixer) {
 			return audioCaptured
@@ -548,6 +585,7 @@ public final class PresentationStateCoordinator {
 			mixerGeneration = -1L;
 			stemGains = null;
 			ownedAudioChannels.clear();
+			pendingAudioRelease = false;
 		}
 
 		void reset() {

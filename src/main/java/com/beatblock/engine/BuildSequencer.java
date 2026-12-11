@@ -317,12 +317,15 @@ public final class BuildSequencer {
 		contributeExistenceMutations(frame, currentTime, world::getBlockState, world::isChunkLoaded);
 	}
 
-	void contributeExistenceMutations(
-		com.beatblock.engine.influence.InfluenceFrame frame,
-		double currentTime,
-		BlockStateLookup blockStates,
-		Predicate<BlockPos> chunkLoaded
-	) {
+		/**
+		 * Memory-world / test Host entry (same logic as {@link #contributeExistenceMutations(InfluenceFrame, double, World)}).
+		 */
+		public void contributeExistenceMutations(
+			com.beatblock.engine.influence.InfluenceFrame frame,
+			double currentTime,
+			BlockStateLookup blockStates,
+			Predicate<BlockPos> chunkLoaded
+		) {
 		if (frame == null || blockStates == null || chunkLoaded == null || activeInstances.isEmpty()) return;
 		int remainingBudget = mutationBudgetPerTick;
 		Iterator<BuildInstance> it = activeInstances.iterator();

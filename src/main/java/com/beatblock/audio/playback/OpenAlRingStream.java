@@ -101,6 +101,63 @@ public final class OpenAlRingStream {
 		this.requestedChunkBytes = Math.max(1024, chunkBytes);
 	}
 
+	/**
+	 * Heap-backed OpenAL stand-in for unit tests without a native device (Phase 1.6.6 Wave B).
+	 */
+	public static OpenAlRingStream createOfflineForTest() {
+		return new OpenAlRingStream(OFFLINE_OPS, DEFAULT_BUFFER_COUNT, Math.min(DEFAULT_CHUNK_BYTES, 4096));
+	}
+
+	private static final AlOps OFFLINE_OPS = new AlOps() {
+		private int nextBuffer = 1;
+		private int nextSource = 100;
+		private final java.util.Set<Integer> buffers = new java.util.HashSet<>();
+		private final java.util.Set<Integer> sources = new java.util.HashSet<>();
+		private final java.util.ArrayDeque<Integer> queued = new java.util.ArrayDeque<>();
+		private int sourceState = AL10.AL_INITIAL;
+
+		@Override public int alGenBuffers() {
+			int id = nextBuffer++;
+			buffers.add(id);
+			return id;
+		}
+		@Override public void alDeleteBuffers(int buffer) { buffers.remove(buffer); }
+		@Override public void alBufferData(int buffer, int format, ByteBuffer data, int sampleRate) {}
+		@Override public int alGenSources() {
+			int id = nextSource++;
+			sources.add(id);
+			return id;
+		}
+		@Override public void alDeleteSources(int source) { sources.remove(source); }
+		@Override public void alSourcei(int source, int param, int value) {
+			if (param == AL10.AL_BUFFER && value == 0) {
+				queued.clear();
+			}
+		}
+		@Override public void alSourcef(int source, int param, float value) {}
+		@Override public void alSource3f(int source, int param, float x, float y, float z) {}
+		@Override public void alSourceQueueBuffers(int source, int buffer) { queued.addLast(buffer); }
+		@Override public int alSourceUnqueueBuffers(int source) {
+			Integer head = queued.pollFirst();
+			return head != null ? head : 0;
+		}
+		@Override public void alSourcePlay(int source) { sourceState = AL10.AL_PLAYING; }
+		@Override public void alSourcePause(int source) { sourceState = AL10.AL_PAUSED; }
+		@Override public void alSourceStop(int source) { sourceState = AL10.AL_STOPPED; }
+		@Override public int alGetSourcei(int source, int param) {
+			if (param == AL10.AL_BUFFERS_PROCESSED) return 0;
+			if (param == AL10.AL_BUFFERS_QUEUED) return queued.size();
+			if (param == AL10.AL_SOURCE_STATE) return sourceState;
+			if (param == AL11.AL_BYTE_OFFSET) return 0;
+			return 0;
+		}
+		@Override public boolean alIsSource(int source) { return sources.contains(source); }
+		@Override public boolean alIsBuffer(int buffer) { return buffers.contains(buffer); }
+		@Override public int alGetError() { return AL10.AL_NO_ERROR; }
+		@Override public ByteBuffer allocDirectBuffer(int capacity) { return ByteBuffer.allocate(capacity); }
+		@Override public void freeDirectBuffer(ByteBuffer buffer) {}
+	};
+
 	public boolean isActive() {
 		return alSource != 0;
 	}
