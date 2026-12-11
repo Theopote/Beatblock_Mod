@@ -36,6 +36,21 @@ public final class ExportStageStateApplier {
 	}
 
 	/**
+	 * Structured export verification reason (BB-289).
+	 * Structural failures must not be overridden by full-region VERIFIED.
+	 */
+	public enum VerificationFailure {
+		NONE,
+		UNSUPPORTED_COMPOSITION,
+		STAGE_LABEL_MISMATCH,
+		MUTATION_FAILED,
+		MISSING_EVIDENCE,
+		WORLD_STATE_MISMATCH,
+		/** Prefix digest mismatch — diagnostic only when region authority applies. */
+		PREFIX_DIGEST_MISMATCH
+	}
+
+	/**
 	 * 由权威 {@link VideoExportFrameState} 派生出的单帧舞台应用计划。
 	 */
 	public record ApplyPlan(
@@ -85,12 +100,43 @@ public final class ExportStageStateApplier {
 		int preloadedBlockCount,
 		@Nullable String mismatchDetail,
 		boolean buildProgressAppliedVerified,
-		BuildAlignment buildAlignment
+		BuildAlignment buildAlignment,
+		VerificationFailure failure
 	) {
 		public ApplyVerification {
 			expectedStageLabels = Map.copyOf(expectedStageLabels != null ? expectedStageLabels : Map.of());
 			appliedStageLabels = Map.copyOf(appliedStageLabels != null ? appliedStageLabels : Map.of());
 			buildAlignment = buildAlignment != null ? buildAlignment : BuildAlignment.UNVERIFIED;
+			failure = failure != null ? failure : VerificationFailure.NONE;
+		}
+
+		/** Structural gate: region verify must not override these failures (BB-289). */
+		public boolean isStructuralFailure() {
+			return failure == VerificationFailure.UNSUPPORTED_COMPOSITION
+				|| failure == VerificationFailure.STAGE_LABEL_MISMATCH
+				|| failure == VerificationFailure.MUTATION_FAILED;
+		}
+
+		/** 兼容旧 7 参构造（无 failure 字段）。 */
+		public ApplyVerification(
+			boolean aligned,
+			Map<String, String> expectedStageLabels,
+			Map<String, String> appliedStageLabels,
+			int preloadedBlockCount,
+			@Nullable String mismatchDetail,
+			boolean buildProgressAppliedVerified,
+			BuildAlignment buildAlignment
+		) {
+			this(
+				aligned,
+				expectedStageLabels,
+				appliedStageLabels,
+				preloadedBlockCount,
+				mismatchDetail,
+				buildProgressAppliedVerified,
+				buildAlignment,
+				aligned ? VerificationFailure.NONE : VerificationFailure.MISSING_EVIDENCE
+			);
 		}
 
 		/** 兼容旧 6 参构造。 */
@@ -207,83 +253,90 @@ public final class ExportStageStateApplier {
 		Map<String, String> actualLabels = appliedStageLabels != null ? Map.copyOf(appliedStageLabels) : Map.of();
 		int preload = Math.max(0, preloadedBlockCount);
 
-		// BB-261: unsupported BUILD composition cannot claim VERIFIED (Phase 2.2 deferred).
-		if (BuildCompositionValidator.hasUnsupportedComposition(snapshot)) {
-			return new ApplyVerification(
-				false,
-				expectedLabels,
-				actualLabels,
-				preload,
-				"unsupported build composition: " + BuildCompositionValidator.unsupportedCompositionDetail(snapshot),
-				false,
-				BuildAlignment.UNVERIFIED
-			);
-		}
-
-		if (!Objects.equals(expectedLabels, actualLabels)) {
-			return new ApplyVerification(
-				false,
-				expectedLabels,
-				actualLabels,
-				preload,
-				"stage labels mismatch: expected=" + expectedLabels + ", actual=" + actualLabels,
-				false,
-				BuildAlignment.MISMATCH
-			);
-		}
-
-		Map<String, BuildProgressDigest> expectedProgress =
-			expectedDigest != null ? expectedDigest.buildProgress() : Map.of();
-		boolean expectsBuild = !expectedProgress.isEmpty() && sumCompleted(expectedProgress) > 0;
-
-		if (mutationReceipt != null && !mutationReceipt.isStrictSuccess()) {
-			return new ApplyVerification(
-				false,
-				expectedLabels,
-				actualLabels,
-				preload,
-				"mutation receipt not strict success: " + mutationReceipt,
-				false,
-				BuildAlignment.MISMATCH
-			);
-		}
-
-		if (appliedBuildProgress != null) {
-			if (!Objects.equals(expectedProgress, appliedBuildProgress)) {
+			// BB-261: unsupported BUILD composition cannot claim VERIFIED (Phase 2.2 deferred).
+			if (BuildCompositionValidator.hasUnsupportedComposition(snapshot)) {
 				return new ApplyVerification(
 					false,
 					expectedLabels,
 					actualLabels,
 					preload,
-					"build progress mismatch: expected=" + expectedProgress
-						+ ", applied=" + appliedBuildProgress,
-					true,
-					BuildAlignment.MISMATCH
+					"unsupported build composition: " + BuildCompositionValidator.unsupportedCompositionDetail(snapshot),
+					false,
+					BuildAlignment.UNVERIFIED,
+					VerificationFailure.UNSUPPORTED_COMPOSITION
 				);
 			}
-			return new ApplyVerification(
-				true, expectedLabels, actualLabels, preload, null, true, BuildAlignment.VERIFIED);
-		}
 
-		if (!expectsBuild) {
-			// No BUILD progress to prove — labels (+ optional batch) are enough.
-			return new ApplyVerification(
-				true, expectedLabels, actualLabels, preload, null, false, BuildAlignment.VERIFIED);
-		}
+			if (!Objects.equals(expectedLabels, actualLabels)) {
+				return new ApplyVerification(
+					false,
+					expectedLabels,
+					actualLabels,
+					preload,
+					"stage labels mismatch: expected=" + expectedLabels + ", actual=" + actualLabels,
+					false,
+					BuildAlignment.MISMATCH,
+					VerificationFailure.STAGE_LABEL_MISMATCH
+				);
+			}
 
-		// Expected BUILD without per-target Applied digests → UNVERIFIED (BB-250).
-		// Receipt alone (including NO_OP / unrelated PLACE) must not claim VERIFIED.
-		return new ApplyVerification(
-			false,
-			expectedLabels,
-			actualLabels,
-			preload,
-			"expected build progress lacks applied digests; receipt alone cannot prove alignment"
-				+ (mutationReceipt != null ? ": " + mutationReceipt : ""),
-			false,
-			BuildAlignment.UNVERIFIED
-		);
-	}
+			Map<String, BuildProgressDigest> expectedProgress =
+				expectedDigest != null ? expectedDigest.buildProgress() : Map.of();
+			boolean expectsBuild = !expectedProgress.isEmpty() && sumCompleted(expectedProgress) > 0;
+
+			if (mutationReceipt != null && !mutationReceipt.isStrictSuccess()) {
+				return new ApplyVerification(
+					false,
+					expectedLabels,
+					actualLabels,
+					preload,
+					"mutation receipt not strict success: " + mutationReceipt,
+					false,
+					BuildAlignment.MISMATCH,
+					VerificationFailure.MUTATION_FAILED
+				);
+			}
+
+			if (appliedBuildProgress != null) {
+				if (!Objects.equals(expectedProgress, appliedBuildProgress)) {
+					return new ApplyVerification(
+						false,
+						expectedLabels,
+						actualLabels,
+						preload,
+						"build progress mismatch: expected=" + expectedProgress
+							+ ", applied=" + appliedBuildProgress,
+						true,
+						BuildAlignment.MISMATCH,
+						VerificationFailure.PREFIX_DIGEST_MISMATCH
+					);
+				}
+				return new ApplyVerification(
+					true, expectedLabels, actualLabels, preload, null, true,
+					BuildAlignment.VERIFIED, VerificationFailure.NONE);
+			}
+
+			if (!expectsBuild) {
+				// No BUILD progress to prove — labels (+ optional batch) are enough.
+				return new ApplyVerification(
+					true, expectedLabels, actualLabels, preload, null, false,
+					BuildAlignment.VERIFIED, VerificationFailure.NONE);
+			}
+
+			// Expected BUILD without per-target Applied digests → UNVERIFIED (BB-250).
+			// Receipt alone (including NO_OP / unrelated PLACE) must not claim VERIFIED.
+			return new ApplyVerification(
+				false,
+				expectedLabels,
+				actualLabels,
+				preload,
+				"expected build progress lacks applied digests; receipt alone cannot prove alignment"
+					+ (mutationReceipt != null ? ": " + mutationReceipt : ""),
+				false,
+				BuildAlignment.UNVERIFIED,
+				VerificationFailure.MISSING_EVIDENCE
+			);
+		}
 
 	private static int sumCompleted(Map<String, BuildProgressDigest> progress) {
 		if (progress == null || progress.isEmpty()) {

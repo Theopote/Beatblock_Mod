@@ -101,4 +101,8 @@ ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
 
 ## 结论（1.6.1 → 1.6.5 Final Closeout / BB-279～284）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；**全区域核验 + MutationReceipt 共决** `VERIFIED`（前缀 digests 仅诊断）；DISSOLVE 未完成区绑前序 PLACE 材质；缺证据 / 不可读 → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt `NO_OP` 仅全零、须守恒。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：多通道 AudioMix（Master×Stem 一次合成）+ PresentationBaseline（mixer generation / world identity）；统一 `applyResolved`；IMPULSE 不 reconstruct。本轮结束后不自动进入 Phase 2 / 1.6.6。
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；**全区域核验 + MutationReceipt 共决** `VERIFIED`（前缀 digests 仅诊断）；DISSOLVE 未完成区绑前序 PLACE 材质；缺证据 / 不可读 → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt `NO_OP` 仅全零、须守恒。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：多通道 AudioMix（Master×Stem 一次合成）+ PresentationBaseline（mixer generation / world identity）；统一 `applyResolved`；IMPULSE 不 reconstruct。
+
+## Phase 1.6.6 续（BB-285～289）
+
+执行遗漏与端到端一致性专项，见 [phase-166-e2e-matrix.md](phase-166-e2e-matrix.md)。要点：无 AudioMix 不接管混音器；OpenAL 恢复保留 Master×Stem；Baseline 绑 Mixer 实例 + `resourceGeneration`；LAYER_REVEAL 未完成区用 session baseline；导出门禁用 `VerificationFailure` 结构化原因。完成后停止，不自动进入 Phase 2。

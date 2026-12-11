@@ -347,16 +347,12 @@ public final class BuildWorldProgressSampler {
 			}
 			return baseline.get(pos);
 		}
-		if (op == BuildOpKind.LAYER_REVEAL) {
-			// Hidden until revealed: prefer captured original, else session baseline.
-			if (perBlock != null) {
-				BlockState captured = perBlock.get(pos);
-				if (captured != null) {
-					return captured;
-				}
+			if (op == BuildOpKind.LAYER_REVEAL) {
+				// BB-288: BuildSequencer places capturedStates only for completed (revealed) cells.
+				// Unfinished cells must still be the pre-reveal hidden world state (session baseline),
+				// never captured material. Missing baseline → UNVERIFIED via caller.
+				return baseline.get(pos);
 			}
-			return baseline.get(pos);
-		}
 		// PLACE_BUILD: session baseline
 		return baseline.get(pos);
 	}

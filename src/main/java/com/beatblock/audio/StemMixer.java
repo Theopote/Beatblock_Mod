@@ -53,10 +53,17 @@ public final class StemMixer implements IAudioPlayer {
 	private volatile double lastKnownTimeSeconds = 0.0;
 	private volatile double playbackSpeed = 1.0;
 	private volatile boolean recoveringOpenAl = false;
-		private long stemGeneration;
-		/** Independent bus gain multiplied into every stem (BB-281). Default 1. */
-		private volatile float masterGain = 1.0f;
-		// ── 公共 API ─────────────────────────────────────────────────────────────
+	/**
+	 * Logical audio-resource identity for PresentationBaseline (BB-287).
+	 * Bumps only on successful stem replace / clear — never on OpenAL backend rebuild.
+	 */
+	private long resourceGeneration;
+	/** Cancels in-flight async loads when a newer load starts (BB-287). */
+	private long loadEpoch;
+	/** Diagnostic OpenAL rebuild counter; does not affect resource identity (BB-287). */
+	private long backendEpoch;
+	/** Independent bus gain multiplied into every stem (BB-281). Default 1. */
+	private volatile float masterGain = 1.0f;
 
 	public StemMixer() {
 		this(AudioPreparationService.shared());
@@ -71,7 +78,7 @@ public final class StemMixer implements IAudioPlayer {
 	 * be canonical stem paths contained by {@code beatmapRoot}.
 	 */
 	public synchronized boolean loadStems(Map<String, Path> resolvedStems, @Nullable Path beatmapRoot) {
-		long generation = ++stemGeneration;
+		long attempt = ++loadEpoch;
 		Map<String, String> validated;
 		try {
 			validated = validateResolvedStems(resolvedStems, beatmapRoot);
@@ -90,7 +97,7 @@ public final class StemMixer implements IAudioPlayer {
 			LOGGER.warn("BeatBlock StemMixer: failed to prepare stem batch: {}", e.getMessage());
 			return false;
 		}
-		return installPreparedStems(prepared, true, generation);
+		return installPreparedStems(prepared, true, attempt, true, true);
 	}
 
 	/**
@@ -99,7 +106,7 @@ public final class StemMixer implements IAudioPlayer {
 	 */
 	public synchronized void loadStemsAsync(Map<String, Path> resolvedStems, @Nullable Path beatmapRoot,
 		Consumer<Boolean> onComplete) {
-		long generation = ++stemGeneration;
+		long attempt = ++loadEpoch;
 		Map<String, String> validated;
 		try {
 			validated = validateResolvedStems(resolvedStems, beatmapRoot);
@@ -115,7 +122,7 @@ public final class StemMixer implements IAudioPlayer {
 			for (String key : validated.keySet()) {
 				prepared.put(key, audios.get(index++));
 			}
-			boolean installed = installPreparedStems(prepared, true, generation);
+			boolean installed = installPreparedStems(prepared, true, attempt, true, true);
 			if (installed) {
 				LOGGER.info("BeatBlock StemMixer: loaded {} stems", prepared.size());
 			} else {
@@ -123,7 +130,7 @@ public final class StemMixer implements IAudioPlayer {
 			}
 			onComplete.accept(installed);
 		}, error -> {
-			if (generation == stemGeneration) {
+			if (attempt == loadEpoch) {
 				LOGGER.warn("BeatBlock StemMixer: failed to prepare stem batch: {}", error.getMessage());
 			}
 			onComplete.accept(false);
@@ -146,9 +153,19 @@ public final class StemMixer implements IAudioPlayer {
 		return validated;
 	}
 
-	private synchronized boolean installPreparedStems(Map<String, PreparedAudio> prepared, boolean replaceAll,
-		long expectedGeneration) {
-		if (expectedGeneration != stemGeneration) return false;
+	/**
+	 * @param expectedLoadEpoch       must match {@link #loadEpoch} (async cancellation)
+	 * @param resetMasterOnReplace    true for user resource replace; false for OpenAL rebuild (BB-286)
+	 * @param bumpResourceGeneration  true when logical audio identity changes (BB-287)
+	 */
+	private synchronized boolean installPreparedStems(
+		Map<String, PreparedAudio> prepared,
+		boolean replaceAll,
+		long expectedLoadEpoch,
+		boolean resetMasterOnReplace,
+		boolean bumpResourceGeneration
+	) {
+		if (expectedLoadEpoch != loadEpoch) return false;
 		Map<String, StemTrack> candidates = new LinkedHashMap<>();
 		try {
 			for (Map.Entry<String, PreparedAudio> entry : prepared.entrySet()) {
@@ -164,7 +181,12 @@ public final class StemMixer implements IAudioPlayer {
 			for (StemTrack old : stems.values()) releaseTrack(old);
 			stems.clear();
 			durationSeconds = 0.0;
-			masterGain = 1.0f;
+			if (resetMasterOnReplace) {
+				masterGain = 1.0f;
+			}
+			if (bumpResourceGeneration) {
+				resourceGeneration++;
+			}
 		} else {
 			for (String key : candidates.keySet()) {
 				StemTrack old = stems.remove(key);
@@ -213,7 +235,8 @@ public final class StemMixer implements IAudioPlayer {
 	 * 必须从渲染线程调用。
 	 */
 	public synchronized void clearStems() {
-		stemGeneration++;
+		loadEpoch++;
+		resourceGeneration++;
 		for (StemTrack t : stems.values()) releaseTrack(t);
 		stems.clear();
 		playing = false;
@@ -221,13 +244,31 @@ public final class StemMixer implements IAudioPlayer {
 		masterGain = 1.0f;
 	}
 
-	/** Stem batch / clear generation for PresentationBaseline identity (BB-283). */
+	/**
+	 * Logical stem-resource generation for PresentationBaseline identity (BB-283/287).
+	 * Unchanged across OpenAL backend rebuilds.
+	 */
 	public synchronized long stemGeneration() {
-		return stemGeneration;
+		return resourceGeneration;
+	}
+
+	/** Alias of {@link #stemGeneration()} — logical resource identity (BB-287). */
+	public synchronized long resourceGeneration() {
+		return resourceGeneration;
+	}
+
+	/** OpenAL rebuild count (diagnostic only; not part of baseline identity). */
+	public synchronized long backendEpoch() {
+		return backendEpoch;
 	}
 
 	public synchronized float masterGain() {
 		return masterGain;
+	}
+
+	/** Effective OpenAL gain for a stem base gain under current master (BB-281/286). */
+	public synchronized float effectiveGainFor(float stemGain) {
+		return effectiveGain(stemGain);
 	}
 
 	/**
@@ -570,6 +611,7 @@ public final class StemMixer implements IAudioPlayer {
 		recoveringOpenAl = true;
 		boolean resumePlaying = playing;
 		double resumeTime = lastKnownTimeSeconds;
+		float retainedMaster = masterGain;
 		Map<String, StemTrack> snapshot = new LinkedHashMap<>(stems);
 		Map<String, PreparedAudio> retainedAudio = new LinkedHashMap<>();
 		Map<String, Boolean> muted = new LinkedHashMap<>();
@@ -579,22 +621,24 @@ public final class StemMixer implements IAudioPlayer {
 			muted.put(track.key, track.muted);
 			gains.put(track.key, track.gain);
 		}
-		long generation = ++stemGeneration;
 		try {
 			LOGGER.warn("BeatBlock StemMixer: OpenAL handles became invalid, rebuilding {} stems at {}s",
 				snapshot.size(), String.format("%.3f", resumeTime));
 			for (StemTrack track : snapshot.values()) releaseTrack(track);
 			stems.clear();
 			durationSeconds = 0.0;
-			if (!installPreparedStems(retainedAudio, true, generation)) {
+			// Keep loadEpoch / resourceGeneration — same logical audio (BB-286/287).
+			if (!installPreparedStems(retainedAudio, true, loadEpoch, false, false)) {
 				playing = false;
 				return false;
 			}
+			masterGain = clamp01(retainedMaster);
 			for (StemTrack track : stems.values()) {
 				track.muted = muted.getOrDefault(track.key, false);
 				track.gain = gains.getOrDefault(track.key, 1.0f);
-				track.stream.setGain(track.muted ? 0.0f : track.gain);
 			}
+			refreshAllEffectiveGains();
+			backendEpoch++;
 			setCurrentTimeSeconds(resumeTime);
 			if (resumePlaying) {
 				playAll();
@@ -607,6 +651,30 @@ public final class StemMixer implements IAudioPlayer {
 		} finally {
 			recoveringOpenAl = false;
 		}
+	}
+
+	/** Package-visible for BB-286 regressions without requiring invalid OpenAL handles. */
+	synchronized void restoreMixAfterBackendRebuildForTest(
+		float retainedMaster,
+		@Nullable Map<String, Float> stemGains,
+		@Nullable Map<String, Boolean> muted
+	) {
+		masterGain = clamp01(retainedMaster);
+		if (stemGains != null || muted != null) {
+			for (StemTrack track : stems.values()) {
+				if (stemGains != null && stemGains.containsKey(track.key)) {
+					Float g = stemGains.get(track.key);
+					if (g != null) {
+						track.gain = clamp01(g);
+					}
+				}
+				if (muted != null && muted.containsKey(track.key)) {
+					track.muted = Boolean.TRUE.equals(muted.get(track.key));
+				}
+			}
+		}
+		refreshAllEffectiveGains();
+		backendEpoch++;
 	}
 
 }

@@ -226,14 +226,20 @@ public final class PresentationStateCoordinator {
 	}
 
 	/**
-	 * BB-281/282: synthesize full mix from baseline + all active events, apply once.
-	 * Order-independent; master is a bus multiplier, not a stem overwrite.
+	 * BB-281/282/285: synthesize mix for show-owned channels only; apply once.
+	 * No AudioMix and no prior ownership → do not capture baseline or touch the mixer.
 	 */
 	private void applyAudioMixOwnership(Map<String, CompiledGlobalEvent> byChannel) {
 		Map<String, CompiledGlobalEvent> active = byChannel != null ? byChannel : Map.of();
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
 		if (mixer == null) {
+			return;
+		}
+		if (active.isEmpty()) {
+			if (!baseline.ownedAudioChannels.isEmpty()) {
+				releaseOwnedAudioChannels();
+			}
 			return;
 		}
 		if (!ensureAudioBaseline(mixer)) {
@@ -246,23 +252,6 @@ public final class PresentationStateCoordinator {
 			}
 		}
 
-		float master = lookupGainIgnoreCase(baseline.stemGains, "master");
-		if (!Float.isFinite(master)) {
-			master = 1f;
-		}
-		Map<String, Float> stemGains = new LinkedHashMap<>();
-		if (baseline.stemGains != null) {
-			for (Map.Entry<String, Float> entry : baseline.stemGains.entrySet()) {
-				if (entry.getKey() == null || entry.getValue() == null) {
-					continue;
-				}
-				if ("master".equalsIgnoreCase(entry.getKey())) {
-					continue;
-				}
-				stemGains.put(entry.getKey(), entry.getValue());
-			}
-		}
-
 		Set<String> nextOwned = new LinkedHashSet<>();
 		List<String> channels = new ArrayList<>(active.keySet());
 		channels.sort(String::compareTo);
@@ -271,16 +260,51 @@ public final class PresentationStateCoordinator {
 			if (event == null || !(event.payload() instanceof GlobalEventPayload.AudioMix mix)) {
 				continue;
 			}
-			String channel = ActiveGlobalEffectState.normalizeChannel(mix.channel());
-			nextOwned.add(channel);
-			if ("master".equals(channel)) {
-				master = mix.volume();
+			nextOwned.add(ActiveGlobalEffectState.normalizeChannel(mix.channel()));
+		}
+		if (nextOwned.isEmpty()) {
+			if (!baseline.ownedAudioChannels.isEmpty()) {
+				releaseOwnedAudioChannels();
+			}
+			return;
+		}
+
+		// Start from live mixer values so uncontrolled channels are never rewritten (BB-285).
+		float master = mixer.masterGain();
+		Map<String, Float> stemUpdates = new LinkedHashMap<>();
+
+		// Channels that drop out of ownership this frame restore to session baseline.
+		for (String previouslyOwned : baseline.ownedAudioChannels) {
+			if (nextOwned.contains(previouslyOwned)) {
+				continue;
+			}
+			if ("master".equals(previouslyOwned)) {
+				float b = lookupGainIgnoreCase(baseline.stemGains, "master");
+				if (Float.isFinite(b)) {
+					master = b;
+				}
 			} else {
-				stemGains.put(channel, mix.volume());
+				float b = lookupGainIgnoreCase(baseline.stemGains, previouslyOwned);
+				if (Float.isFinite(b)) {
+					stemUpdates.put(previouslyOwned, b);
+				}
 			}
 		}
 
-		if (mixer.applyResolvedGains(master, stemGains)) {
+		for (String channelKey : channels) {
+			CompiledGlobalEvent event = active.get(channelKey);
+			if (event == null || !(event.payload() instanceof GlobalEventPayload.AudioMix mix)) {
+				continue;
+			}
+			String channel = ActiveGlobalEffectState.normalizeChannel(mix.channel());
+			if ("master".equals(channel)) {
+				master = mix.volume();
+			} else {
+				stemUpdates.put(channel, mix.volume());
+			}
+		}
+
+		if (mixer.applyResolvedGains(master, stemUpdates)) {
 			baseline.ownedAudioChannels.clear();
 			baseline.ownedAudioChannels.addAll(nextOwned);
 		}
@@ -313,7 +337,8 @@ public final class PresentationStateCoordinator {
 			baseline.discardAudio();
 		}
 		baseline.stemGains = new LinkedHashMap<>(mixer.snapshotStemGains());
-		baseline.mixerGeneration = mixer.stemGeneration();
+		baseline.mixerIdentity = System.identityHashCode(mixer);
+		baseline.mixerGeneration = mixer.resourceGeneration();
 		baseline.audioCaptured = true;
 		return true;
 	}
@@ -340,19 +365,24 @@ public final class PresentationStateCoordinator {
 		}
 		BeatBlockContext ctx = contextSource.get();
 		var mixer = ctx != null ? ctx.stemMixer() : null;
-		if (mixer != null && baseline.audioIdentityMatches(mixer)) {
-			float master = lookupGainIgnoreCase(baseline.stemGains, "master");
+		if (mixer != null && baseline.audioIdentityMatches(mixer) && !baseline.ownedAudioChannels.isEmpty()) {
+			// Restore only channels the show actually owned (BB-285).
+			float master = mixer.masterGain();
 			Map<String, Float> stems = new LinkedHashMap<>();
-			for (Map.Entry<String, Float> entry : baseline.stemGains.entrySet()) {
-				if (entry.getKey() == null || entry.getValue() == null) {
-					continue;
+			for (String channel : baseline.ownedAudioChannels) {
+				if ("master".equals(channel)) {
+					float b = lookupGainIgnoreCase(baseline.stemGains, "master");
+					if (Float.isFinite(b)) {
+						master = b;
+					}
+				} else {
+					float b = lookupGainIgnoreCase(baseline.stemGains, channel);
+					if (Float.isFinite(b)) {
+						stems.put(channel, b);
+					}
 				}
-				if ("master".equalsIgnoreCase(entry.getKey())) {
-					continue;
-				}
-				stems.put(entry.getKey(), entry.getValue());
 			}
-			mixer.applyResolvedGains(Float.isFinite(master) ? master : 1f, stems);
+			mixer.applyResolvedGains(master, stems);
 		}
 		baseline.ownedAudioChannels.clear();
 		baseline.discardAudio();
@@ -482,7 +512,7 @@ public final class PresentationStateCoordinator {
 		return true;
 	}
 
-	/** Session baseline for weather / AudioMix ownership (BB-274/275/283). */
+	/** Session baseline for weather / AudioMix ownership (BB-274/275/283/287). */
 	private static final class PresentationBaseline {
 		boolean weatherCaptured;
 		boolean weatherOwned;
@@ -490,12 +520,18 @@ public final class PresentationStateCoordinator {
 		float baselineThunder;
 		int worldIdentity;
 		boolean audioCaptured;
+		/** StemMixer instance identity — different mixer objects never share a baseline (BB-287). */
+		int mixerIdentity;
+		/** Logical {@link com.beatblock.audio.StemMixer#resourceGeneration()} (BB-287). */
 		long mixerGeneration = -1L;
 		@Nullable Map<String, Float> stemGains;
 		final Set<String> ownedAudioChannels = new LinkedHashSet<>();
 
 		boolean audioIdentityMatches(com.beatblock.audio.StemMixer mixer) {
-			return audioCaptured && mixer != null && mixer.stemGeneration() == mixerGeneration;
+			return audioCaptured
+				&& mixer != null
+				&& mixerIdentity == System.identityHashCode(mixer)
+				&& mixer.resourceGeneration() == mixerGeneration;
 		}
 
 		void discardWeather() {
@@ -508,6 +544,7 @@ public final class PresentationStateCoordinator {
 
 		void discardAudio() {
 			audioCaptured = false;
+			mixerIdentity = 0;
 			mixerGeneration = -1L;
 			stemGains = null;
 			ownedAudioChannels.clear();

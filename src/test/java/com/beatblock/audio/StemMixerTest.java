@@ -78,6 +78,44 @@ class StemMixerTest {
 		assertEquals(1, workers.size());
 	}
 
+	@Test
+	void backendRebuildPreservesMasterGainAndUsesEffectiveProduct() {
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.4f, Map.of()));
+		assertEquals(0.4f, mixer.masterGain(), 1e-6);
+		assertEquals(0.32f, mixer.effectiveGainFor(0.8f), 1e-6);
+
+		long resourceBefore = mixer.resourceGeneration();
+		long backendBefore = mixer.backendEpoch();
+		mixer.restoreMixAfterBackendRebuildForTest(0.4f, Map.of(), Map.of());
+
+		assertEquals(0.4f, mixer.masterGain(), 1e-6);
+		assertEquals(0.32f, mixer.effectiveGainFor(0.8f), 1e-6);
+		assertEquals(resourceBefore, mixer.resourceGeneration(),
+			"OpenAL rebuild must not bump logical resource generation (BB-287)");
+		assertTrue(mixer.backendEpoch() > backendBefore);
+	}
+
+	@Test
+	void failedLoadDoesNotBumpResourceGeneration() throws Exception {
+		Path root = Files.createDirectory(temp.resolve("beatmap"));
+		Path outside = Files.write(temp.resolve("escape.wav"), new byte[]{1});
+		StemMixer mixer = new StemMixer(new AudioPreparationService(
+			Runnable::run, Runnable::run, StemMixerTest::prepared));
+		long gen0 = mixer.resourceGeneration();
+		assertFalse(mixer.loadStems(Map.of("drums", outside), root));
+		assertEquals(gen0, mixer.resourceGeneration());
+	}
+
+	@Test
+	void clearStemsBumpsResourceGeneration() {
+		StemMixer mixer = new StemMixer();
+		long gen0 = mixer.resourceGeneration();
+		mixer.clearStems();
+		assertTrue(mixer.resourceGeneration() > gen0);
+		assertEquals(1.0f, mixer.masterGain(), 1e-6);
+	}
+
 	private static PreparedAudio prepared(Path path) {
 		AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
 		return new PreparedAudio(path, new byte[]{0, 0}, format, 1.0, null);
