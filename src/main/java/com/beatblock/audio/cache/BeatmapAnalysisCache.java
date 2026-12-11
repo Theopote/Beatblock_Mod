@@ -53,10 +53,7 @@ public final class BeatmapAnalysisCache {
 		Path audioFileName = audioPath != null ? audioPath.getFileName() : null;
 		String fileName = audioFileName != null ? audioFileName.toString() : "audio";
 		String baseName = sanitizeBeatmapBaseName(fileName.replaceAll("\\.[^.]+$", ""));
-		String normalized = audioPath == null
-			? "audio"
-			: audioPath.toAbsolutePath().normalize().toString().toLowerCase();
-		String audioFingerprint = Integer.toHexString(normalized.hashCode());
+		String audioFingerprint = audioIdentityFingerprint(audioPath);
 		String separationTag = demucsMode ? "demucs" : "basic";
 		return outputDir.resolve(baseName + "-" + audioFingerprint + "-" + separationTag + ".beatmap");
 	}
@@ -154,20 +151,45 @@ public final class BeatmapAnalysisCache {
 	}
 
 	private static String stemCacheFingerprint(Path audioPath) {
-		String normalized = audioPath == null
-			? "audio"
-			: audioPath.toAbsolutePath().normalize().toString().toLowerCase();
+		return audioIdentityFingerprint(audioPath);
+	}
+
+	/**
+	 * Cache identity: absolute path + size + mtime, hashed with SHA-256 (truncated).
+	 * Same path overwritten with a different file must miss cache.
+	 */
+	static String audioIdentityFingerprint(@Nullable Path audioPath) {
+		String identity = audioIdentityMaterial(audioPath);
 		try {
-			MessageDigest digest = MessageDigest.getInstance("SHA-1");
-			byte[] hash = digest.digest(normalized.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-			StringBuilder sb = new StringBuilder();
-			for (int i = 0; i < Math.min(hash.length, 8); i++) {
+			MessageDigest digest = MessageDigest.getInstance("SHA-256");
+			byte[] hash = digest.digest(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			StringBuilder sb = new StringBuilder(16);
+			for (int i = 0; i < 8; i++) {
 				sb.append(String.format("%02x", hash[i]));
 			}
 			return sb.toString();
 		} catch (Exception e) {
-			return Integer.toHexString(normalized.hashCode());
+			return Integer.toHexString(identity.hashCode());
 		}
+	}
+
+	private static String audioIdentityMaterial(@Nullable Path audioPath) {
+		if (audioPath == null) {
+			return "audio|0|0";
+		}
+		Path abs = audioPath.toAbsolutePath().normalize();
+		String path = abs.toString().toLowerCase();
+		long size = 0L;
+		long mtime = 0L;
+		try {
+			if (Files.isRegularFile(abs)) {
+				size = Files.size(abs);
+				mtime = Files.getLastModifiedTime(abs).toMillis();
+			}
+		} catch (IOException ignored) {
+			// Fall through with zeros — still path-keyed, just weaker.
+		}
+		return path + "|" + size + "|" + mtime;
 	}
 
 	private static String sanitizeBeatmapBaseName(String baseName) {

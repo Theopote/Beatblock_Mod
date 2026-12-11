@@ -60,6 +60,8 @@ def _ensure_audio_deps():
 
 ANALYZER_VERSION = "3.1.0"
 SCHEMA_VERSION   = 1
+# Soft ceiling: refuse analysis before Ward/Demucs burns the full Java deadline.
+MAX_ANALYSIS_DURATION_SECONDS = 30 * 60
 
 # ── 进度报告（Java 端按行读取 stdout）──────────────────────────────────────
 
@@ -73,6 +75,82 @@ def fatal(msg: str):
     sys.exit(2)
 
 
+def _atomic_replace(tmp_path: str, final_path: str):
+    """Best-effort atomic publish of a completed temp file onto final_path."""
+    os.makedirs(os.path.dirname(os.path.abspath(final_path)), exist_ok=True)
+    os.replace(tmp_path, final_path)
+
+
+def _write_json_atomic(path: str, payload: dict):
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".beatmap-", suffix=".tmp", dir=parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+            f.flush()
+            os.fsync(f.fileno())
+        _atomic_replace(tmp_path, path)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def _write_wav_atomic(path: str, audio_np, sample_rate: int):
+    parent = os.path.dirname(os.path.abspath(path))
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(prefix=".stem-", suffix=".wav.tmp", dir=parent)
+    os.close(fd)
+    try:
+        sf.write(tmp_path, audio_np, sample_rate, format="WAV", subtype="PCM_16")
+        _atomic_replace(tmp_path, path)
+    except Exception:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
+def _audio_identity_fingerprint(input_path: str) -> str:
+    """Match Java BeatmapAnalysisCache: path|size|mtime → SHA-256[:16]."""
+    abs_path = os.path.abspath(input_path)
+    normalized = abs_path.lower()
+    try:
+        st = os.stat(abs_path)
+        size = int(st.st_size)
+        mtime_ms = int(st.st_mtime * 1000)
+    except OSError:
+        size = 0
+        mtime_ms = 0
+    material = f"{normalized}|{size}|{mtime_ms}".encode("utf-8")
+    return hashlib.sha256(material).hexdigest()[:16]
+
+
+def _refuse_if_too_long(input_path: str):
+    """Reject overlong audio before full decode / Demucs / Ward clustering."""
+    try:
+        duration_s = float(librosa.get_duration(path=input_path))
+    except Exception:
+        return
+    if duration_s > MAX_ANALYSIS_DURATION_SECONDS:
+        fatal(
+            f"音频过长（约 {duration_s / 60.0:.1f} 分钟），超过分析上限 "
+            f"{MAX_ANALYSIS_DURATION_SECONDS // 60} 分钟。请先裁剪后再分析。"
+        )
+
+
+def _demucs_device() -> str:
+    """Prefer CUDA when available (matches README); otherwise CPU."""
+    import torch
+    if torch.cuda.is_available():
+        return "cuda"
+    return "cpu"
+
+
 # ── 通用边界安全辅助函数 ─────────────────────────────────────────────────────
 
 def _is_silent(y) -> bool:
@@ -84,6 +162,7 @@ def _load_audio_or_fatal(input_path: str):
     """安全加载单声道音频，处理缺失文件、损坏头、空样本与非有限值。"""
     if not os.path.isfile(input_path):
         fatal(f"文件不存在：{input_path}")
+    _refuse_if_too_long(input_path)
     try:
         # mono=True：librosa 内部统一转为单声道用于分析
         # sr=None：保留原始采样率（含 96kHz 等高采样率）
@@ -438,14 +517,20 @@ def detect_sections(y, sr: int, duration_ms: int) -> list:
         # Chroma 特征（对调性/段落变化敏感），shape = (12, T)
         chroma = librosa.feature.chroma_cqt(y=y, sr=sr, hop_length=hop_length)
 
+        # Cap Ward input frames — full-resolution clustering is ~O(T²) and blows up on long songs.
+        max_frames = 4000
+        frame_step = max(1, int(np.ceil(chroma.shape[1] / max_frames)))
+        chroma_for_cluster = chroma[:, ::frame_step]
+        cluster_hop = hop_length * frame_step
+
         # Ward 层次聚类：对每一帧的 12 维 chroma 向量聚成 k 类
         # Ward linkage 是确定性的（不依赖随机种子），且对噪声鲁棒
         ward = AgglomerativeClustering(n_clusters=k, metric="euclidean", linkage="ward")
-        seg_labels = ward.fit_predict(chroma.T)   # shape (T,)
+        seg_labels = ward.fit_predict(chroma_for_cluster.T)   # shape (T',)
 
         # 找标签序列发生变化的帧号（即段落边界）
         change_frames = np.flatnonzero(np.diff(seg_labels))   # 变化前一帧的索引
-        bounds_times  = librosa.frames_to_time(change_frames + 1, sr=sr, hop_length=hop_length)
+        bounds_times  = librosa.frames_to_time(change_frames + 1, sr=sr, hop_length=cluster_hop)
 
         # 在首尾补边界
         boundary_ms = sorted(set([0] + [int(t * 1000) for t in bounds_times] + [duration_ms]))
@@ -598,8 +683,8 @@ def _run_demucs(input_path: str, stems_dir: str) -> tuple[dict[str, str], bool]:
     import torch
     from demucs.apply import apply_model
 
-    # 检查缓存：所有 4 条茎的 wav 文件都存在且有效才直接返回
-    # 最小有效大小 4096 字节，过滤中断产生的空文件或损坏文件
+    # 检查缓存：所有 4 条茎的 wav 文件都存在且可读才直接返回
+    # 最小有效大小 4096 字节，过滤中断产生的空文件或损坏文件；再校验 WAV 头。
     _MIN_STEM_BYTES = 4096
 
     stem_paths = {}
@@ -609,6 +694,13 @@ def _run_demucs(input_path: str, stems_dir: str) -> tuple[dict[str, str], bool]:
         stem_paths[stem] = p
         if not (os.path.isfile(p) and os.path.getsize(p) > _MIN_STEM_BYTES):
             all_cached = False
+            continue
+        try:
+            info = sf.info(p)
+            if info is None or int(getattr(info, "frames", 0) or 0) <= 0:
+                all_cached = False
+        except Exception:
+            all_cached = False
 
     if all_cached:
         progress("DEMUCS_SEPARATE", 40)
@@ -617,6 +709,7 @@ def _run_demucs(input_path: str, stems_dir: str) -> tuple[dict[str, str], bool]:
     # 运行 demucs 分离
     progress("DEMUCS_SEPARATE", 10)
     os.makedirs(stems_dir, exist_ok=True)
+    _refuse_if_too_long(input_path)
 
     model = _get_demucs_model()
     progress("DEMUCS_SEPARATE", 20)
@@ -636,14 +729,15 @@ def _run_demucs(input_path: str, stems_dir: str) -> tuple[dict[str, str], bool]:
     elif mix_np.shape[0] > 2:
         mix_np = mix_np[:2, :]
 
+    device = _demucs_device()
     mix = torch.from_numpy(np.ascontiguousarray(mix_np))
 
     with torch.no_grad():
-        estimates = apply_model(model, mix[None], device="cpu", progress=False, num_workers=0)
+        estimates = apply_model(model, mix[None], device=device, progress=False, num_workers=0)
 
     progress("DEMUCS_SEPARATE", 35)
 
-    # 将分离结果保存为 wav
+    # 将分离结果保存为 wav（临时文件 + replace，避免取消留下可复用截断文件）
     source_names = list(getattr(model, "sources", _DEMUCS_STEMS))
     estimates = estimates[0].cpu()
     source_to_tensor = {
@@ -659,7 +753,13 @@ def _run_demucs(input_path: str, stems_dir: str) -> tuple[dict[str, str], bool]:
         # apply_model 输出 shape: (sources, channels, samples)
         # 为 JavaSound 兼容性，显式写出 PCM_16 WAV（避免 float WAV 被部分后端拒绝）。
         audio_np = tensor.numpy()
-        sf.write(stem_paths[stem_name], audio_np.T, sample_rate, format="WAV", subtype="PCM_16")
+        _write_wav_atomic(stem_paths[stem_name], audio_np.T, sample_rate)
+
+    # Require every expected stem to exist after a fresh run.
+    for stem_name in _DEMUCS_STEMS:
+        p = stem_paths.get(stem_name)
+        if p is None or not (os.path.isfile(p) and os.path.getsize(p) > _MIN_STEM_BYTES):
+            fatal(f"Demucs 茎缺失或损坏：{stem_name}")
 
     progress("DEMUCS_SEPARATE", 40)
     return stem_paths, False
@@ -693,8 +793,8 @@ def analyze_demucs(input_path: str, output_path: str,
 
     # ── 4. Demucs 茎分离 ────────────────────────────────────────────────────
     # 茎缓存目录：与输出 beatmap 同目录下的 stems/<音频指纹>/
-    normalized_input_path = os.path.abspath(input_path).lower().encode("utf-8")
-    audio_fingerprint = hashlib.sha1(normalized_input_path).hexdigest()[:16]
+    # 指纹与 Java BeatmapAnalysisCache 对齐：path|size|mtime → SHA-256[:16]
+    audio_fingerprint = _audio_identity_fingerprint(input_path)
     output_parent = os.path.dirname(os.path.abspath(output_path))
     stems_dir = os.path.join(output_parent, "stems", audio_fingerprint)
     stem_paths, stem_cache_reused = _run_demucs(input_path, stems_dir)
@@ -941,11 +1041,9 @@ def main():
         print(f"ERROR 分析异常：{traceback.format_exc()}", flush=True)
         sys.exit(2)
 
-    # 写入 JSON
+    # 写入 JSON（临时文件 + replace，避免中途崩溃毁掉上一份好缓存）
     try:
-        os.makedirs(os.path.dirname(os.path.abspath(args.output)), exist_ok=True)
-        with open(args.output, "w", encoding="utf-8") as f:
-            json.dump(beatmap, f, ensure_ascii=False, indent=2)
+        _write_json_atomic(args.output, beatmap)
     except OSError as e:
         print(f"ERROR 写入失败：{e}", flush=True)
         sys.exit(3)

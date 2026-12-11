@@ -72,6 +72,24 @@ class BeatmapAnalysisCacheTest {
 		assertTrue(basicB.getFileName().toString().startsWith("song-"));
 	}
 
+	@Test
+	void samePathOverwriteChangesCacheIdentity() throws Exception {
+		Path outputDir = Files.createDirectory(tempDir.resolve("out-overwrite"));
+		Path audio = tempDir.resolve("overwrite").resolve("song.mp3");
+		Files.createDirectories(audio.getParent());
+		Files.writeString(audio, "song-v1");
+		Path first = BeatmapAnalysisCache.buildBeatmapPath(outputDir, audio, false);
+		String firstFp = BeatmapAnalysisCache.audioIdentityFingerprint(audio);
+
+		Thread.sleep(5);
+		Files.writeString(audio, "song-v2-different-bytes");
+		Path second = BeatmapAnalysisCache.buildBeatmapPath(outputDir, audio, false);
+		String secondFp = BeatmapAnalysisCache.audioIdentityFingerprint(audio);
+
+		assertFalse(first.equals(second), "同路径覆盖换歌后缓存路径必须变化");
+		assertFalse(firstFp.equals(secondFp), "同路径覆盖换歌后指纹必须变化");
+	}
+
 	private static Beatmap beatmapWithStem(String stemPath) {
 		BeatmapMeta meta = new BeatmapMeta(
 			"song.wav", 1_000, 120, 1, "4/4", 44_100, "", "3.0.0",

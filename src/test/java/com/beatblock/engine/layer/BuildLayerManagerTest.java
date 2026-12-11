@@ -197,6 +197,24 @@ class BuildLayerManagerTest {
 		assertNull(manager.attachBuildReveal(solo, "Again"));
 	}
 
+	@Test
+	void attachBuildRevealRefusesPartialOverlapWithoutStealingClaims() {
+		BuildLayer owner = restoredLayer("owner", 1);
+		BlockPos claimed = new BlockPos(1, 64, 0);
+		BlockPos free = new BlockPos(9, 64, 9);
+		assertEquals(owner.getId(), manager.getLayerOwningBlock(claimed).getId());
+
+		RuntimeStageObject overlapping = StageObjectSystem.fromSelectionSnapshot(
+			"overlap", "Overlap", List.of(claimed, free),
+			com.beatblock.engine.GroupSortingStrategy.SEQUENTIAL, 0.0);
+		stageObjectSystem.register(overlapping);
+
+		assertNull(manager.attachBuildReveal(overlapping, "Steal"));
+		assertEquals(owner.getId(), manager.getLayerOwningBlock(claimed).getId());
+		assertFalse(manager.isBlockClaimed(free));
+		assertNull(manager.findLayerOwningStageObject("overlap"));
+	}
+
 	private BuildLayer restoredLayer(String id, int x) {
 		RuntimeStageObject stage = StageObjectSystem.fromBlocks(
 			"stage-" + id, id, List.of(new BlockPos(x, 64, 0)));

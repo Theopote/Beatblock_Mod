@@ -94,58 +94,60 @@ public final class ChoreographyPlanCompiler {
 		);
 	}
 
-		private static int compileAnimationEvents(
-			Timeline timeline,
-			ChoreographyPlan plan,
-			ContentReplacePolicy policy,
-			double minGapSeconds,
-			GenerationSession session
-		) {
-			var trackListState = resolveTrackListState();
-			if (ChoreographyCompileApplicator.isTrackLocked(
-				timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
-				return 0;
+			private static int compileAnimationEvents(
+				Timeline timeline,
+				ChoreographyPlan plan,
+				ContentReplacePolicy policy,
+				double minGapSeconds,
+				GenerationSession session
+			) {
+				var trackListState = resolveTrackListState();
+				if (ChoreographyCompileApplicator.isTrackLocked(
+					timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
+					return 0;
+				}
+
+			// Build the full draft in memory first. Only then delete/replace + insert,
+			// so a mid-materialize failure leaves the previous timeline intact.
+			String fallbackTarget = AutoMapGenerator.resolveTargetObjectId();
+			List<ChoreographyPlan.MotionPhrase> candidates = new ArrayList<>();
+			for (ChoreographyPlan.MotionPhrase phrase : plan.motionPhrases()) {
+				if (!ChoreographyPlanEditor.isMotionEnabled(plan, phrase)) continue;
+
+				double density = plan.densityCurve().sampleAt(phrase.timeSeconds());
+				double densityThreshold = ChoreographyPlanEditor.resolveDensityThreshold(plan, phrase, 0.15);
+				if (density < densityThreshold) continue;
+
+				candidates.add(phrase);
 			}
+
+			List<ChoreographyPlan.MotionPhrase> resolved = ChoreographyMotionGapResolver.resolve(
+				candidates,
+				minGapSeconds > 0 ? minGapSeconds : ChoreographyCompileOptions.DEFAULT_MIN_GAP_SECONDS
+			);
+			TimingSnapResolver.SnapContext snapContext = TimingSnapResolver.SnapContext.from(plan);
+
+			List<ChoreographyPhraseInstance> instances = new ArrayList<>();
+			int accentOrdinal = 0;
+			for (ChoreographyPlan.MotionPhrase phrase : resolved) {
+				String targetId = plan.resolveTargetObjectId(phrase.normalizedFeatureKey(), fallbackTarget);
+				instances.add(ChoreographyPhraseInstanceMaterializer.fromAccent(
+					phrase, targetId, accentOrdinal++, plan, snapContext
+				));
+			}
+			instances.addAll(materializeSpatialMotifInstances(plan, snapContext));
+			instances.addAll(materializeGrammarInstances(timeline, plan, snapContext));
+			instances = ChoreographyBudgetEnforcer.enforceInstances(instances, plan);
+			instances = ChoreographyConflictResolver.resolve(instances);
+
+			List<TimelineAnimationEvent> draft = expandInstances(instances, plan, session);
 			ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
-
-		String fallbackTarget = AutoMapGenerator.resolveTargetObjectId();
-		List<ChoreographyPlan.MotionPhrase> candidates = new ArrayList<>();
-		for (ChoreographyPlan.MotionPhrase phrase : plan.motionPhrases()) {
-			if (!ChoreographyPlanEditor.isMotionEnabled(plan, phrase)) continue;
-
-			double density = plan.densityCurve().sampleAt(phrase.timeSeconds());
-			double densityThreshold = ChoreographyPlanEditor.resolveDensityThreshold(plan, phrase, 0.15);
-			if (density < densityThreshold) continue;
-
-			candidates.add(phrase);
+			return TimelineDraftWriter.insertGeneratedEvents(
+				timeline,
+				Timeline.TRACK_ID_ANIMATION_AUTO,
+				draft
+			);
 		}
-
-		List<ChoreographyPlan.MotionPhrase> resolved = ChoreographyMotionGapResolver.resolve(
-			candidates,
-			minGapSeconds > 0 ? minGapSeconds : ChoreographyCompileOptions.DEFAULT_MIN_GAP_SECONDS
-		);
-		TimingSnapResolver.SnapContext snapContext = TimingSnapResolver.SnapContext.from(plan);
-
-		List<ChoreographyPhraseInstance> instances = new ArrayList<>();
-		int accentOrdinal = 0;
-		for (ChoreographyPlan.MotionPhrase phrase : resolved) {
-			String targetId = plan.resolveTargetObjectId(phrase.normalizedFeatureKey(), fallbackTarget);
-			instances.add(ChoreographyPhraseInstanceMaterializer.fromAccent(
-				phrase, targetId, accentOrdinal++, plan, snapContext
-			));
-		}
-		instances.addAll(materializeSpatialMotifInstances(plan, snapContext));
-		instances.addAll(materializeGrammarInstances(timeline, plan, snapContext));
-		instances = ChoreographyBudgetEnforcer.enforceInstances(instances, plan);
-		instances = ChoreographyConflictResolver.resolve(instances);
-
-		List<TimelineAnimationEvent> draft = expandInstances(instances, plan, session);
-		return TimelineDraftWriter.insertGeneratedEvents(
-			timeline,
-			Timeline.TRACK_ID_ANIMATION_AUTO,
-			draft
-		);
-	}
 
 
 	private static List<ChoreographyPhraseInstance> materializeSpatialMotifInstances(
@@ -311,8 +313,10 @@ public final class ChoreographyPlanCompiler {
 				timeline, trackListState, Timeline.TRACK_ID_CAMERA)) {
 				return 0;
 			}
-			ChoreographyCompileApplicator.applyCamera(timeline, policy, trackListState);
-			if (plan.cameraPhrases().isEmpty()) return 0;
+			if (plan.cameraPhrases().isEmpty()) {
+				ChoreographyCompileApplicator.applyCamera(timeline, policy, trackListState);
+				return 0;
+			}
 		GenerationSession resolved = session != null
 			? session
 			: GenerationSession.create(
@@ -341,6 +345,7 @@ public final class ChoreographyPlanCompiler {
 		for (int i = 0; i < planned.size(); i++) {
 			shots.add(new CameraShotTimelineWriter.TaggedShot(planned.get(i), metadataByShot.get(i)));
 		}
+		ChoreographyCompileApplicator.applyCamera(timeline, policy, trackListState);
 		return CameraShotTimelineWriter.writeTagged(timeline, shots);
 	}
 
@@ -372,8 +377,10 @@ public final class ChoreographyPlanCompiler {
 				timeline, trackListState, Timeline.TRACK_ID_GLOBAL)) {
 				return 0;
 			}
-			ChoreographyCompileApplicator.applyVfx(timeline, policy, trackListState);
-			if (plan.vfxPhrases().isEmpty()) return 0;
+			if (plan.vfxPhrases().isEmpty()) {
+				ChoreographyCompileApplicator.applyVfx(timeline, policy, trackListState);
+				return 0;
+			}
 		GenerationSession resolved = session != null
 			? session
 			: GenerationSession.create(
@@ -381,7 +388,8 @@ public final class ChoreographyPlanCompiler {
 				timeline
 			);
 		TimingSnapResolver.SnapContext snapContext = TimingSnapResolver.SnapContext.from(plan);
-		int count = 0;
+		record PendingVfx(double timeSeconds, GlobalEventPayload payload, TimelineGenerationMetadata metadata) {}
+		List<PendingVfx> pending = new ArrayList<>();
 		for (ChoreographyVfx phrase : plan.vfxPhrases()) {
 			if (!ChoreographyPlanEditor.isVfxEnabled(plan, phrase)) continue;
 			double eventTime = TimingSnapResolver.snap(
@@ -394,10 +402,13 @@ public final class ChoreographyPlanCompiler {
 				phrase.sectionIndex(),
 				plan.musicalPhraseIndexAt(eventTime)
 			);
-			timeline.addGlobalPayloadEvent(eventTime, payload, metadata);
-			count++;
+			pending.add(new PendingVfx(eventTime, payload, metadata));
 		}
-		return count;
+		ChoreographyCompileApplicator.applyVfx(timeline, policy, trackListState);
+		for (PendingVfx item : pending) {
+			timeline.addGlobalPayloadEvent(item.timeSeconds(), item.payload(), item.metadata());
+		}
+		return pending.size();
 	}
 
 	/** 编译动画、镜头与 VFX 短语（Smart Auto-Map 统一入口）。 */
