@@ -163,8 +163,7 @@ class ProjectLifecycleRegressionTest {
 		List<String> steps = ProjectRuntimeResetService.lastPresentationStepsForTests;
 		assertNotNull(steps);
 		assertTrue(steps.contains("camera"));
-		assertTrue(steps.contains("vfx_overlay"));
-		assertTrue(steps.contains("environment_lighting"));
+		assertTrue(steps.contains("presentation"));
 	}
 
 	@Test
@@ -176,8 +175,7 @@ class ProjectLifecycleRegressionTest {
 		List<String> steps = ProjectRuntimeResetService.lastPresentationStepsForTests;
 		assertNotNull(steps);
 		assertTrue(steps.contains("camera"));
-		assertTrue(steps.contains("vfx_overlay"));
-		assertTrue(steps.contains("environment_lighting"));
+		assertTrue(steps.contains("presentation"));
 	}
 
 	@Test

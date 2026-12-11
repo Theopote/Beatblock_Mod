@@ -228,7 +228,8 @@ class Phase165CloseoutRegressionTest {
 			"mix", 1.0, new GlobalEventPayload.AudioMix("Duck", "master", 0.4f, 0.2));
 		ExportVfxState state = ExportVfxState.resolve(List.of(weather, audio), 3.0);
 		assertNotNull(state.activeWeather());
-		assertNotNull(state.activeAudioMix());
+		assertFalse(state.activeAudioMixByChannel().isEmpty());
+		assertTrue(state.activeAudioMixByChannel().containsKey("master"));
 		assertTrue(state.fingerprint().contains("weather="));
 		assertTrue(state.fingerprint().contains("audio="));
 		assertTrue(state.fingerprint().contains("rain"));

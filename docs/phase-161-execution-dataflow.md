@@ -52,27 +52,36 @@ Camera / Global VFX 变更通过 document / stageEvents generation 或 stamp 字
 ## Expected / Submitted / Applied / Rendered
 
 - **Expected**：`PlaybackStateDigest` / `BuildProgressDigest.fromProgram` / `StageStateResolver`（编译程序理论态）
-- **Submitted**：`BuildSequencer.snapshotSubmittedProgress()`（placedCount digest；**不得单独 VERIFIED**）
-- **Applied**：世界 mutation 结算后 `BuildWorldProgressSampler` 读回权威 `BlockState` 生成的 digests + `MutationReceipt`（须 `hasConservedCounts`）+ `appliedFormalStageLabels`（BB-250/261）
-- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 Applied digests + receipt 核禁，标签对齐不等于世界写入成功
+- **Submitted**：`BuildSequencer.snapshotSubmittedProgress()`（placedCount digest；**不得单独 VERIFIED**；BB-278 已删除 `snapshotAppliedProgress` 别名）
+- **Applied**：世界 mutation 结算后 `BuildWorldProgressSampler` 读回权威 `BlockState` 生成的 digests + **全区域核验**（BB-272）+ `MutationReceipt`（须 `hasConservedCounts`；BB-277 `NO_OP` 仅全零）+ `appliedFormalStageLabels`
+- **Rendered**：最终呈现（相机采样、VFX 包络、画面）；导出权威路径以 Applied digests + 全区域核验 + receipt 核禁，标签对齐不等于世界写入成功
 
-## Global VFX 消费链（BB-270/271）
+### BUILD 全区域 Applied 核验（BB-272）
+
+`ExportPlaybackBridge.prepareFrameFromState`：journal restore 成功后、`tickExportReconstruction` 前捕获 `Map<BlockPos,BlockState>` baseline；重建后除 digest 对齐外，调用 `BuildWorldProgressSampler.verifyFullRegion`：
+
+- 已完成前缀：`actual == desired`（PLACE_BUILD / DISSOLVE / LAYER_REVEAL）
+- 未完成后缀：`actual == baseline[pos]`（**禁止**默认假设 AIR）
+- 不可读 / 缺 baseline → `UNVERIFIED`；提前施工 / 错误材质 → `MISMATCH`
+- 仅全区域 `VERIFIED` 才允许导出帧 READY
+
+## Global VFX 消费链（BB-270/271 → BB-273～276）
 
 ```
 ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
   → CONTINUOUS / FINITE_ENVELOPE / IMPULSE（GlobalEffectActiveWindow）
-  → Preview/Formal：PresentationStateCoordinator.syncStateful
-       · screen tint/flash/lighting → GlobalVisualEffectOverlay / EnvironmentLightingRuntime
-       · weather → client world rain/thunder gradients
-       · audioMix → stemMixer
+  → audioMixByChannel：每通道独立 last-writer（BB-273）
+  → Preview/Formal/Export overlays：PresentationStateCoordinator.applyResolved
+       · Lighting（含 legacy Lighting→EnvironmentLighting）/ Tint / Flash
+       · Weather：仅在有事件时接管；否则不写世界（PresentationBaseline）
+       · AudioMix：仅恢复曾接管通道到会话基准音量（禁止一律 master=1）
        · IMPULSE（ParticleBurst）不 reconstruct
-  → Export 采样：ExportVfxState.resolve（fingerprint = eventId + typed payload + envelope 进度）
-       · 含 tint/flash/lighting/weather/audioMix
-       · GlobalVisualEffectFrameCompositor / restoreExportVfxOverlays
+  → Export 采样：ExportVfxState.resolve（fingerprint = eventId + payload + 全通道稳定排序）
+  → Export 会话恢复：ExportPresentationSnapshot 拥有 weather/stemGains；
+       restoreExportVfxOverlays 仅 overlays（不双写天气）
 ```
 
-生命周期：Stop / UI Close / Project Switch / Export End·Cancel（isolation 释放后）调用 `PresentationStateCoordinator.clear` / `clearAfterIsolationReleased`，防止灯光/天气/tint/flash/audio mix 泄漏。导出失败时 isolation 门控保留 journal 恢复责任。
-
+生命周期：Stop / UI Close / Project Switch / Export End·Cancel（isolation 释放后）调用 `clearAfterIsolationReleased` + `discardBaseline`。`ProjectRuntimeResetService` 经 `BeatBlockClientDriver.clearPresentationAfterProjectReset` 统一清理。导出失败时 isolation 门控保留 journal 恢复责任。
 ## BUILD 可见集 vs 预加载集（BB-252）
 
 - `ResolvedStageState.requiredBuildBlockPositions`：time T **仍可见**的方块
@@ -87,6 +96,6 @@ ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
 
 正式驱动 / 导出启动捕获 `FrozenCameraAnchor`；`ExportRun.cameraAnchor` 持有不可变副本，`scheduleNextFrame` 禁止读 live player。求值统一走 `CompiledCameraTrack`。`sampleAtExportTime`：若已绑定 compiled playback，null sample = gap/释权，**不回退** preview/live 文档。预览缓存键 = `identityHashCode(timeline) + documentGeneration`；UI close / project switch / export end 清缓存。
 
-## 结论（1.6.1 → 1.6.5）
+## 结论（1.6.1 → 1.6.5 Closeout）
 
-Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；无世界读回 Applied digests → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt 须守恒且只作 batch 门禁。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：ExportVfxState 参数指纹 + weather/audio 覆盖；IMPULSE 不 reconstruct。
+Preview / Playback / Export 在逻辑态上对齐同一编译快照语义。导出 BUILD：Submitted ≠ Applied；全区域核验 + digests 共同决定 `VERIFIED`；缺 baseline / 不可读 → `UNVERIFIED`；unsupported composition → `UNVERIFIED`；receipt `NO_OP` 仅全零、须守恒。Camera：ExportRun 冻结 Anchor + Compiled 求值。VFX：多通道 AudioMix + PresentationBaseline 天气/音量所有权；统一 `applyResolved`；IMPULSE 不 reconstruct。本轮结束后不自动进入 Phase 2 / 1.6.6。

@@ -291,14 +291,14 @@ public final class BeatBlockClientDriver {
 						return receiptAccumulator.snapshot();
 					}
 
-					@Override
-						public Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress() {
-							var engine = ctx().blockAnimationEngine();
-							if (engine == null || engine.getBuildSequencer() == null) {
-								return Map.of();
+						@Override
+							public Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastSubmittedBuildProgress() {
+								var engine = ctx().blockAnimationEngine();
+								if (engine == null || engine.getBuildSequencer() == null) {
+									return Map.of();
+								}
+								return engine.getBuildSequencer().snapshotSubmittedProgress();
 							}
-							return engine.getBuildSequencer().snapshotSubmittedProgress();
-						}
 
 					@Override
 					public boolean requireStrictMutationSuccess() {
@@ -591,14 +591,30 @@ public final class BeatBlockClientDriver {
 		return false;
 	}
 
-		/** Project switch: invalidate late mutation writes. */
+		/** Project switch: invalidate late mutation writes and drop presentation baseline (BB-275). */
 		public static void onProjectSwitch() {
 			BeatBlockAuthoritativeWorldMutator.cancelMutationSession();
 			BeatBlockClientDriver driver = instance;
 			if (driver != null) {
 				driver.receiptAccumulator.clear();
 				driver.exportStrictMutationAbort = false;
+				driver.presentation.discardBaseline();
 			}
+		}
+
+		/**
+		 * Close / New / Open success: full presentation teardown via coordinator (BB-275).
+		 * Safe when driver is unavailable (unit tests).
+		 */
+		public static void clearPresentationAfterProjectReset() {
+			BeatBlockClientDriver driver = instance;
+			if (driver == null) {
+				com.beatblock.client.render.GlobalVisualEffectOverlay.clear();
+				com.beatblock.automap.vfx.EnvironmentLightingRuntime.clear();
+				return;
+			}
+			driver.presentation.clearAfterIsolationReleased();
+			driver.presentation.discardBaseline();
 		}
 
 	static @org.jspecify.annotations.Nullable CompiledTimelineSnapshot compiledPlaybackForTests() {

@@ -83,7 +83,7 @@ class EnvironmentLightingRuntimeTest {
 		assertNull(after.environmentLighting());
 		assertNull(after.weather());
 		assertNull(after.screenTint());
-		assertNull(after.audioMix());
+		assertTrue(after.audioMixByChannel().isEmpty());
 	}
 
 	@Test

@@ -77,9 +77,9 @@ public final class ExportPlaybackBridge {
 
 			/**
 				 * Submitted BUILD digests from {@code BuildSequencer} after export reconstruction
-				 * (BB-250/261). Not world-verified Applied — bridge samples BlockState for Applied.
+				 * (BB-250/261/278). Not world-verified Applied — bridge samples BlockState for Applied.
 				 */
-				java.util.Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastAppliedBuildProgress();
+				java.util.Map<String, com.beatblock.timeline.playback.BuildProgressDigest> lastSubmittedBuildProgress();
 
 			/** @return false when export must abort the current frame due to non-strict mutations */
 			boolean requireStrictMutationSuccess();
@@ -297,6 +297,7 @@ public final class ExportPlaybackBridge {
 			com.beatblock.client.AuthoritativeConstructionGate.notifyUnsupportedOnce();
 			return FramePreparationStatus.FAILED;
 		}
+			Map<BlockPos, net.minecraft.block.BlockState> buildBaseline = Map.of();
 			if (authoritativeWorld) {
 				List<BlockPos> preloadPositions = plan.requiredMutationPositions().isEmpty()
 					? plan.requiredBuildBlockPositions()
@@ -307,6 +308,9 @@ public final class ExportPlaybackBridge {
 					preloadPositions,
 					BeatBlockAuthoritativeWorldMutator.DEFAULT_AWAIT_TIMEOUT
 				);
+				// BB-272: freeze baseline after journal restore, before reconstruction.
+				buildBaseline = com.beatblock.timeline.playback.BuildWorldProgressSampler.captureBaseline(
+					preloadPositions, world::getBlockState);
 				try {
 					host.tickExportReconstruction(timeSeconds, world);
 				} catch (StrictMutationFailedException ex) {
@@ -358,6 +362,27 @@ public final class ExportPlaybackBridge {
 				appliedForVerify,
 				receipt
 			);
+			// BB-272: digest progress alone cannot VERIFIED when unfinished cells drifted.
+			if (authoritativeWorld && world != null && expectsBuild
+				&& verification.buildAlignment() == ExportStageStateApplier.BuildAlignment.VERIFIED) {
+				var region = com.beatblock.timeline.playback.BuildWorldProgressSampler.verifyFullRegion(
+					snapshot, timeSeconds, world::getBlockState, buildBaseline);
+				if (!region.verified()) {
+					ExportStageStateApplier.BuildAlignment align =
+						region.alignment() == com.beatblock.timeline.playback.BuildWorldProgressSampler.RegionAlignment.UNVERIFIED
+							? ExportStageStateApplier.BuildAlignment.UNVERIFIED
+							: ExportStageStateApplier.BuildAlignment.MISMATCH;
+					verification = new ExportStageStateApplier.ApplyVerification(
+						false,
+						verification.expectedStageLabels(),
+						verification.appliedStageLabels(),
+						verification.preloadedBlockCount(),
+						region.detail() != null ? region.detail() : "full-region BUILD verify failed",
+						true,
+						align
+					);
+				}
+			}
 			lastApplyVerification = verification;
 			if (!verification.aligned()
 				|| verification.buildAlignment() == ExportStageStateApplier.BuildAlignment.UNVERIFIED

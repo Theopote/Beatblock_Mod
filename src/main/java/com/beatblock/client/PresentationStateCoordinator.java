@@ -15,19 +15,27 @@ import net.minecraft.particle.ParticleTypes;
 import org.jetbrains.annotations.NotNull;
 import org.jspecify.annotations.Nullable;
 
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 /**
  * Client presentation surface for global VFX / weather / stem mix.
  * Separated from {@link BeatBlockClientDriver} so playback orchestration does not own overlay details.
+ * <p>
+ * BB-273–276: single {@link #applyResolved} path for Preview / Formal / Export overlays,
+ * with {@link PresentationBaseline} ownership for weather and AudioMix channels.
  */
 public final class PresentationStateCoordinator {
 
 	private final Supplier<BeatBlockContext> contextSource;
 	private final BooleanSupplier exportIsolated;
 	private final GlobalEventExecutor globalEventExecutor;
+	private final PresentationBaseline baseline = new PresentationBaseline();
 
 	public PresentationStateCoordinator(
 		Supplier<BeatBlockContext> contextSource,
@@ -61,11 +69,17 @@ public final class PresentationStateCoordinator {
 		clearPresentationSurfaces();
 	}
 
+	/** Discard baseline ownership after world / project switch (BB-275). */
+	public void discardBaseline() {
+		baseline.reset();
+	}
+
 	private void clearPresentationSurfaces() {
 		GlobalVisualEffectOverlay.clear();
 		EnvironmentLightingRuntime.clear();
-		restoreClientWeather(0f, 0f);
-		resetAudioMixToUnity();
+		releaseWeatherToBaselineOrLeave();
+		releaseOwnedAudioChannels();
+		baseline.reset();
 	}
 
 	/**
@@ -77,48 +91,11 @@ public final class PresentationStateCoordinator {
 			return;
 		}
 		if (program == null) {
-			GlobalVisualEffectOverlay.clearScreenTint();
-			GlobalVisualEffectOverlay.clearScreenFlash();
-			EnvironmentLightingRuntime.clear();
-			restoreClientWeather(0f, 0f);
+			applyResolved(ActiveGlobalEffectState.empty(), timeSeconds, ApplyScope.FULL);
 			return;
 		}
 		ActiveGlobalEffectState active = ActiveGlobalEffectState.resolve(program.globalEvents(), timeSeconds);
-		CompiledGlobalEvent lightingEvent = active.environmentLighting();
-		if (lightingEvent != null && lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
-			EnvironmentLightingRuntime.sync(lighting);
-			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting, lightingEvent.timeSeconds(), timeSeconds);
-		} else if (lightingEvent != null && lightingEvent.payload() instanceof GlobalEventPayload.Lighting legacy) {
-			var lighting = new GlobalEventPayload.EnvironmentLighting(
-				legacy.name(), legacy.intensity(), legacy.r(), legacy.g(), legacy.b(), 0);
-			EnvironmentLightingRuntime.sync(lighting);
-			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
-		} else {
-			EnvironmentLightingRuntime.clear();
-			GlobalVisualEffectOverlay.syncEnvironmentLighting(null);
-		}
-		CompiledGlobalEvent tintEvent = active.screenTint();
-		if (tintEvent != null && tintEvent.payload() instanceof GlobalEventPayload.ScreenTint tint) {
-			GlobalVisualEffectOverlay.syncScreenTint(tint);
-		} else {
-			GlobalVisualEffectOverlay.clearScreenTint();
-		}
-		CompiledGlobalEvent flashEvent = active.screenFlash();
-		if (flashEvent != null && flashEvent.payload() instanceof GlobalEventPayload.ScreenFlash flash) {
-			GlobalVisualEffectOverlay.syncScreenFlash(flash, flashEvent.timeSeconds(), timeSeconds);
-		} else {
-			GlobalVisualEffectOverlay.clearScreenFlash();
-		}
-		CompiledGlobalEvent weatherEvent = active.weather();
-		if (weatherEvent != null && weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
-			applyClientVisualWeather(weather);
-		} else {
-			restoreClientWeather(0f, 0f);
-		}
-		CompiledGlobalEvent audioEvent = active.audioMix();
-		if (audioEvent != null && audioEvent.payload() instanceof GlobalEventPayload.AudioMix mix) {
-			applyGlobalAudioMix(mix);
-		}
+		applyResolved(active, timeSeconds, ApplyScope.FULL);
 	}
 
 	public GlobalEventExecutor.ExecutionResult executeCompiledGlobal(@Nullable CompiledGlobalEvent event) {
@@ -128,43 +105,50 @@ public final class PresentationStateCoordinator {
 		return globalEventExecutor.execute(event);
 	}
 
+	/**
+	 * Restore editor overlay lighting/tint/flash from a frozen export VFX snapshot.
+	 * Weather and AudioMix are owned by {@link com.beatblock.client.export.ExportPresentationSnapshot}
+	 * during export restore — this method does not write them (BB-275/276).
+	 */
 	public void restoreExportVfxOverlays(@Nullable ExportVfxState vfx, double timelineTimeSeconds) {
-		GlobalVisualEffectOverlay.clearScreenTint();
-		GlobalVisualEffectOverlay.clearScreenFlash();
 		if (vfx == null) {
+			applyResolved(ActiveGlobalEffectState.empty(), timelineTimeSeconds, ApplyScope.OVERLAYS_ONLY);
 			return;
 		}
-		CompiledGlobalEvent tintEvent = vfx.activeTint();
-		if (tintEvent != null
-			&& tintEvent.payload() instanceof GlobalEventPayload.ScreenTint tint) {
-			GlobalVisualEffectOverlay.syncScreenTint(tint);
+		ActiveGlobalEffectState active = new ActiveGlobalEffectState(
+			vfx.activeEnvironmentLighting(),
+			vfx.activeTint(),
+			vfx.activeFlash(),
+			vfx.activeWeather(),
+			vfx.activeAudioMixByChannel()
+		);
+		applyResolved(active, timelineTimeSeconds, ApplyScope.OVERLAYS_ONLY);
+	}
+
+	/**
+	 * Apply a resolved presentation state. {@link ApplyScope#FULL} owns weather + audio;
+	 * {@link ApplyScope#OVERLAYS_ONLY} updates lighting/tint/flash only.
+	 */
+	public void applyResolved(
+		@Nullable ActiveGlobalEffectState active,
+		double timeSeconds,
+		ApplyScope scope
+	) {
+		ActiveGlobalEffectState state = active != null ? active : ActiveGlobalEffectState.empty();
+		applyLighting(state.environmentLighting(), timeSeconds);
+		applyTint(state.screenTint());
+		applyFlash(state.screenFlash(), timeSeconds);
+		if (scope == ApplyScope.FULL) {
+			applyWeatherOwnership(state.weather());
+			applyAudioMixOwnership(state.audioMixByChannel());
 		}
-		CompiledGlobalEvent flashEvent = vfx.activeFlash();
-		if (flashEvent != null
-			&& flashEvent.payload() instanceof GlobalEventPayload.ScreenFlash flash) {
-			GlobalVisualEffectOverlay.syncScreenFlash(
-				flash,
-				flashEvent.timeSeconds(),
-				timelineTimeSeconds
-			);
-		}
-		CompiledGlobalEvent lightingEvent = vfx.activeEnvironmentLighting();
-		if (lightingEvent != null
-			&& lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
-			EnvironmentLightingRuntime.sync(lighting);
-			GlobalVisualEffectOverlay.syncEnvironmentLighting(
-				lighting, lightingEvent.timeSeconds(), timelineTimeSeconds);
-		}
-		CompiledGlobalEvent weatherEvent = vfx.activeWeather();
-		if (weatherEvent != null
-			&& weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
-			applyClientVisualWeather(weather);
-		}
-		CompiledGlobalEvent audioEvent = vfx.activeAudioMix();
-		if (audioEvent != null
-			&& audioEvent.payload() instanceof GlobalEventPayload.AudioMix mix) {
-			applyGlobalAudioMix(mix);
-		}
+	}
+
+	public enum ApplyScope {
+		/** Preview / Formal: lighting, overlays, weather, audio. */
+		FULL,
+		/** Export editor restore: lighting + overlays only (snapshot owns weather/audio). */
+		OVERLAYS_ONLY
 	}
 
 	public void restoreClientWeather(float rainGradient, float thunderGradient) {
@@ -179,6 +163,154 @@ public final class PresentationStateCoordinator {
 	public void syncEnvironmentLighting(GlobalEventPayload.EnvironmentLighting lighting) {
 		EnvironmentLightingRuntime.sync(lighting);
 		GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
+	}
+
+	private void applyLighting(@Nullable CompiledGlobalEvent lightingEvent, double timeSeconds) {
+		if (lightingEvent != null
+			&& lightingEvent.payload() instanceof GlobalEventPayload.EnvironmentLighting lighting) {
+			EnvironmentLightingRuntime.sync(lighting);
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(
+				lighting, lightingEvent.timeSeconds(), timeSeconds);
+		} else if (lightingEvent != null
+			&& lightingEvent.payload() instanceof GlobalEventPayload.Lighting legacy) {
+			var lighting = new GlobalEventPayload.EnvironmentLighting(
+				legacy.name(), legacy.intensity(), legacy.r(), legacy.g(), legacy.b(), 0);
+			EnvironmentLightingRuntime.sync(lighting);
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(lighting);
+		} else {
+			EnvironmentLightingRuntime.clear();
+			GlobalVisualEffectOverlay.syncEnvironmentLighting(null);
+		}
+	}
+
+	private void applyTint(@Nullable CompiledGlobalEvent tintEvent) {
+		if (tintEvent != null && tintEvent.payload() instanceof GlobalEventPayload.ScreenTint tint) {
+			GlobalVisualEffectOverlay.syncScreenTint(tint);
+		} else {
+			GlobalVisualEffectOverlay.clearScreenTint();
+		}
+	}
+
+	private void applyFlash(@Nullable CompiledGlobalEvent flashEvent, double timeSeconds) {
+		if (flashEvent != null && flashEvent.payload() instanceof GlobalEventPayload.ScreenFlash flash) {
+			GlobalVisualEffectOverlay.syncScreenFlash(flash, flashEvent.timeSeconds(), timeSeconds);
+		} else {
+			GlobalVisualEffectOverlay.clearScreenFlash();
+		}
+	}
+
+	private void applyWeatherOwnership(@Nullable CompiledGlobalEvent weatherEvent) {
+		if (weatherEvent != null
+			&& weatherEvent.payload() instanceof GlobalEventPayload.LocalVisualWeather weather) {
+			ensureWeatherBaseline();
+			baseline.weatherOwned = true;
+			applyClientVisualWeather(weather);
+			return;
+		}
+		// No active weather event: release ownership if we had taken it; otherwise leave world alone.
+		releaseWeatherToBaselineOrLeave();
+	}
+
+	private void applyAudioMixOwnership(Map<String, CompiledGlobalEvent> byChannel) {
+		Map<String, CompiledGlobalEvent> active = byChannel != null ? byChannel : Map.of();
+		Set<String> nextOwned = new LinkedHashSet<>();
+		for (Map.Entry<String, CompiledGlobalEvent> entry : active.entrySet()) {
+			CompiledGlobalEvent event = entry.getValue();
+			if (event == null || !(event.payload() instanceof GlobalEventPayload.AudioMix mix)) {
+				continue;
+			}
+			String channel = ActiveGlobalEffectState.normalizeChannel(mix.channel());
+			ensureAudioBaseline();
+			baseline.ownedAudioChannels.add(channel);
+			nextOwned.add(channel);
+			applyGlobalAudioMix(mix);
+		}
+		// Channels previously owned but no longer active → restore baseline gain.
+		Set<String> release = new LinkedHashSet<>(baseline.ownedAudioChannels);
+		release.removeAll(nextOwned);
+		for (String channel : release) {
+			restoreAudioChannel(channel);
+			baseline.ownedAudioChannels.remove(channel);
+		}
+	}
+
+	private void ensureWeatherBaseline() {
+		if (baseline.weatherCaptured) {
+			return;
+		}
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client == null || client.world == null) {
+			return;
+		}
+		baseline.baselineRain = client.world.getRainGradient(0f);
+		baseline.baselineThunder = client.world.getThunderGradient(0f);
+		baseline.weatherCaptured = true;
+	}
+
+	private void ensureAudioBaseline() {
+		if (baseline.audioCaptured) {
+			return;
+		}
+		BeatBlockContext ctx = contextSource.get();
+		var mixer = ctx != null ? ctx.stemMixer() : null;
+		if (mixer == null) {
+			return;
+		}
+		baseline.stemGains = new LinkedHashMap<>(mixer.snapshotStemGains());
+		baseline.audioCaptured = true;
+	}
+
+	private void releaseWeatherToBaselineOrLeave() {
+		if (!baseline.weatherOwned) {
+			return;
+		}
+		if (baseline.weatherCaptured) {
+			restoreClientWeather(baseline.baselineRain, baseline.baselineThunder);
+		}
+		baseline.weatherOwned = false;
+	}
+
+	private void releaseOwnedAudioChannels() {
+		if (baseline.ownedAudioChannels.isEmpty()) {
+			return;
+		}
+		for (String channel : new LinkedHashSet<>(baseline.ownedAudioChannels)) {
+			restoreAudioChannel(channel);
+		}
+		baseline.ownedAudioChannels.clear();
+	}
+
+	private void restoreAudioChannel(String channel) {
+		BeatBlockContext ctx = contextSource.get();
+		var mixer = ctx != null ? ctx.stemMixer() : null;
+		if (mixer == null || baseline.stemGains == null) {
+			return;
+		}
+		if ("master".equals(channel)) {
+			for (Map.Entry<String, Float> entry : baseline.stemGains.entrySet()) {
+				if (entry.getValue() != null) {
+					mixer.setStemVolume(entry.getKey(), entry.getValue());
+				}
+			}
+			return;
+		}
+		Float gain = lookupGainIgnoreCase(baseline.stemGains, channel);
+		if (gain != null) {
+			mixer.setStemVolume(channel, gain);
+		}
+	}
+
+	private static @Nullable Float lookupGainIgnoreCase(Map<String, Float> gains, String channel) {
+		Float direct = gains.get(channel);
+		if (direct != null) {
+			return direct;
+		}
+		for (Map.Entry<String, Float> entry : gains.entrySet()) {
+			if (entry.getKey() != null && entry.getKey().equalsIgnoreCase(channel)) {
+				return entry.getValue();
+			}
+		}
+		return null;
 	}
 
 	private GlobalEventExecutor createGlobalEventExecutor() {
@@ -197,6 +329,8 @@ public final class PresentationStateCoordinator {
 
 			@Override
 			public boolean applyLocalVisualWeather(GlobalEventPayload.@NotNull LocalVisualWeather payload) {
+				ensureWeatherBaseline();
+				baseline.weatherOwned = true;
 				return applyClientVisualWeather(payload);
 			}
 
@@ -212,6 +346,8 @@ public final class PresentationStateCoordinator {
 
 			@Override
 			public boolean applyAudioMix(GlobalEventPayload.@NotNull AudioMix payload) {
+				ensureAudioBaseline();
+				baseline.ownedAudioChannels.add(ActiveGlobalEffectState.normalizeChannel(payload.channel()));
 				return applyGlobalAudioMix(payload);
 			}
 
@@ -233,17 +369,16 @@ public final class PresentationStateCoordinator {
 		return true;
 	}
 
+	/**
+	 * Live EnvironmentReset impulse: clear overlays/lighting and release weather/audio to baseline.
+	 * ScreenFlash is envelope-managed and not cleared here (matches ActiveGlobalEffectState).
+	 */
 	private boolean applyEnvironmentResetPresentation(GlobalEventPayload.EnvironmentReset payload) {
 		EnvironmentLightingRuntime.clear();
 		GlobalVisualEffectOverlay.syncEnvironmentLighting(null);
 		GlobalVisualEffectOverlay.clearScreenTint();
-		applyClientVisualWeather(new GlobalEventPayload.LocalVisualWeather(
-			payload != null ? payload.name() : "Clear", "clear", 0));
-		BeatBlockContext ctx = contextSource.get();
-		var mixer = ctx != null ? ctx.stemMixer() : null;
-		if (mixer != null) {
-			mixer.setStemVolume("master", 1f);
-		}
+		releaseWeatherToBaselineOrLeave();
+		releaseOwnedAudioChannels();
 		return true;
 	}
 
@@ -278,11 +413,24 @@ public final class PresentationStateCoordinator {
 		return mixer != null && mixer.setStemVolume(payload.channel(), payload.volume());
 	}
 
-	private void resetAudioMixToUnity() {
-		BeatBlockContext ctx = contextSource.get();
-		var mixer = ctx != null ? ctx.stemMixer() : null;
-		if (mixer != null) {
-			mixer.setStemVolume("master", 1f);
+	/** Session baseline for weather / AudioMix ownership (BB-274/275). */
+	private static final class PresentationBaseline {
+		boolean weatherCaptured;
+		boolean weatherOwned;
+		float baselineRain;
+		float baselineThunder;
+		boolean audioCaptured;
+		@Nullable Map<String, Float> stemGains;
+		final Set<String> ownedAudioChannels = new LinkedHashSet<>();
+
+		void reset() {
+			weatherCaptured = false;
+			weatherOwned = false;
+			baselineRain = 0f;
+			baselineThunder = 0f;
+			audioCaptured = false;
+			stemGains = null;
+			ownedAudioChannels.clear();
 		}
 	}
 }

@@ -99,7 +99,15 @@ public record PlaybackStateDigest(
 		Map<String, String> globals = new LinkedHashMap<>();
 		putGlobal(globals, active.environmentLighting());
 		putGlobal(globals, active.weather());
-		putGlobal(globals, active.audioMix());
+		for (Map.Entry<String, CompiledGlobalEvent> audioEntry : active.audioMixByChannel().entrySet()) {
+			CompiledGlobalEvent audio = audioEntry.getValue();
+			if (audio == null) {
+				continue;
+			}
+			globals.put(
+				"AudioMix:" + audioEntry.getKey(),
+				audio.name() + ":" + canonicalPayload(audio.payload()));
+		}
 		putGlobal(globals, active.screenTint());
 		putGlobal(globals, active.screenFlash());
 		return Map.copyOf(globals);

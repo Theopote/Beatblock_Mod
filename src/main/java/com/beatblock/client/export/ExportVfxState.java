@@ -7,29 +7,38 @@ import com.beatblock.timeline.playback.CompiledGlobalEvent;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalDouble;
 
 /**
  * Active screen VFX at a timeline time — thin view over {@link ActiveGlobalEffectState}
  * (typed {@link GlobalEventPayload} only). Fingerprint includes eventId + payload fields +
- * envelope sample progress (BB-270/271).
+ * envelope sample progress (BB-270/271). Multi-channel AudioMix is sorted stably (BB-273).
  */
 public record ExportVfxState(
 	@Nullable CompiledGlobalEvent activeTint,
 	@Nullable CompiledGlobalEvent activeFlash,
 	@Nullable CompiledGlobalEvent activeEnvironmentLighting,
 	@Nullable CompiledGlobalEvent activeWeather,
-	@Nullable CompiledGlobalEvent activeAudioMix,
+	Map<String, CompiledGlobalEvent> activeAudioMixByChannel,
 	double timelineTimeSeconds
 ) {
+	public ExportVfxState {
+		activeAudioMixByChannel = activeAudioMixByChannel != null
+			? Map.copyOf(activeAudioMixByChannel)
+			: Map.of();
+	}
+
 	public ExportVfxState(
 		@Nullable CompiledGlobalEvent activeTint,
 		@Nullable CompiledGlobalEvent activeFlash
 	) {
-		this(activeTint, activeFlash, null, null, null, Double.NaN);
+		this(activeTint, activeFlash, null, null, Map.of(), Double.NaN);
 	}
 
 	public ExportVfxState(
@@ -37,7 +46,22 @@ public record ExportVfxState(
 		@Nullable CompiledGlobalEvent activeFlash,
 		@Nullable CompiledGlobalEvent activeEnvironmentLighting
 	) {
-		this(activeTint, activeFlash, activeEnvironmentLighting, null, null, Double.NaN);
+		this(activeTint, activeFlash, activeEnvironmentLighting, null, Map.of(), Double.NaN);
+	}
+
+	/**
+	 * @deprecated BB-273: prefer {@link #activeAudioMixByChannel()}.
+	 */
+	@Deprecated
+	public @Nullable CompiledGlobalEvent activeAudioMix() {
+		if (activeAudioMixByChannel.isEmpty()) {
+			return null;
+		}
+		CompiledGlobalEvent last = null;
+		for (CompiledGlobalEvent event : activeAudioMixByChannel.values()) {
+			last = event;
+		}
+		return last;
 	}
 
 	public static ExportVfxState resolve(List<CompiledGlobalEvent> events, double timelineTimeSeconds) {
@@ -50,7 +74,7 @@ public record ExportVfxState(
 			active.screenFlash(),
 			active.environmentLighting(),
 			active.weather(),
-			active.audioMix(),
+			active.audioMixByChannel(),
 			timelineTimeSeconds
 		);
 	}
@@ -60,7 +84,28 @@ public record ExportVfxState(
 			+ ";flash=" + eventFingerprint(activeFlash, timelineTimeSeconds)
 			+ ";env=" + eventFingerprint(activeEnvironmentLighting, timelineTimeSeconds)
 			+ ";weather=" + eventFingerprint(activeWeather, timelineTimeSeconds)
-			+ ";audio=" + eventFingerprint(activeAudioMix, timelineTimeSeconds);
+			+ ";audio=" + audioFingerprint(activeAudioMixByChannel, timelineTimeSeconds);
+	}
+
+	static String audioFingerprint(
+		@Nullable Map<String, CompiledGlobalEvent> byChannel,
+		double timeSeconds
+	) {
+		if (byChannel == null || byChannel.isEmpty()) {
+			return "";
+		}
+		List<String> channels = new ArrayList<>(byChannel.keySet());
+		Collections.sort(channels);
+		StringBuilder sb = new StringBuilder();
+		for (int i = 0; i < channels.size(); i++) {
+			if (i > 0) {
+				sb.append('|');
+			}
+			String channel = channels.get(i);
+			sb.append(channel).append('=')
+				.append(eventFingerprint(byChannel.get(channel), timeSeconds));
+		}
+		return sb.toString();
 	}
 
 	static String eventFingerprint(@Nullable CompiledGlobalEvent event, double timeSeconds) {

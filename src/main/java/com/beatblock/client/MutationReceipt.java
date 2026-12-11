@@ -11,6 +11,8 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * Invariant (BB-251): when {@code failed == 0} and {@code deferred == 0},
  * {@code requested == applied + alreadySatisfied} is required for {@link MutationOutcome#APPLIED}.
+ * <p>
+ * BB-277: {@link MutationOutcome#NO_OP} is valid only when every count is zero.
  */
 public record MutationReceipt(
 	MutationOutcome outcome,
@@ -43,6 +45,7 @@ public record MutationReceipt(
 	/**
 	 * Merge two batch receipts by summing operation counts.
 	 * CANCELLED / UNSUPPORTED outcomes win the label but must not zero successful counts (BB-049).
+	 * Illegal NO_OP receipts with non-zero counts are not silently dropped (BB-277).
 	 */
 	public static MutationReceipt merge(@Nullable MutationReceipt a, @Nullable MutationReceipt b) {
 		if (a == null) {
@@ -51,10 +54,12 @@ public record MutationReceipt(
 		if (b == null) {
 			return a;
 		}
-		if (a.outcome() == MutationOutcome.NO_OP) {
+		boolean aCleanNoOp = a.outcome() == MutationOutcome.NO_OP && a.allCountsZero();
+		boolean bCleanNoOp = b.outcome() == MutationOutcome.NO_OP && b.allCountsZero();
+		if (aCleanNoOp) {
 			return b;
 		}
-		if (b.outcome() == MutationOutcome.NO_OP) {
+		if (bCleanNoOp) {
 			return a;
 		}
 		int requested = a.requested() + b.requested();
@@ -85,8 +90,12 @@ public record MutationReceipt(
 		int sat = Math.max(0, alreadySatisfied);
 		int def = Math.max(0, deferred);
 		int fail = Math.max(0, failed);
-		if (req == 0) {
+		if (req == 0 && app == 0 && sat == 0 && def == 0 && fail == 0) {
 			return noOp();
+		}
+		if (req == 0) {
+			// BB-277: non-zero leftover counts with requested==0 cannot become a clean NO_OP.
+			return new MutationReceipt(MutationOutcome.PARTIAL, req, app, sat, def, fail);
 		}
 		MutationOutcome outcome;
 		if (fail == 0 && def == 0) {
@@ -121,11 +130,20 @@ public record MutationReceipt(
 	/** True when accounting is conserved for a finished batch (no deferred/failed leftover). */
 	public boolean hasConservedCounts() {
 		if (outcome == MutationOutcome.NO_OP) {
-			return true;
+			// BB-277: illegal NO_OP with non-zero counts fails conservation.
+			return allCountsZero();
 		}
 		return failed == 0
 			&& deferred == 0
 			&& requested == applied + alreadySatisfied;
+	}
+
+	public boolean allCountsZero() {
+		return requested == 0
+			&& applied == 0
+			&& alreadySatisfied == 0
+			&& deferred == 0
+			&& failed == 0;
 	}
 
 	public boolean hasUnresolvedWork() {
@@ -134,6 +152,7 @@ public record MutationReceipt(
 			|| outcome == MutationOutcome.DEFERRED
 			|| outcome == MutationOutcome.FAILED
 			|| outcome == MutationOutcome.UNSUPPORTED
-			|| outcome == MutationOutcome.CANCELLED;
+			|| outcome == MutationOutcome.CANCELLED
+			|| (outcome == MutationOutcome.NO_OP && !allCountsZero());
 	}
 }

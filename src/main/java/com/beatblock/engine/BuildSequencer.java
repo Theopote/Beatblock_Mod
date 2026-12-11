@@ -211,12 +211,12 @@ public final class BuildSequencer {
 			event.getEventId(), target.getId(), ordered, toState, perBlockTargets,
 			startTime, endTime, opKind, blockTimestamps);
 		activeInstances.add(instance);
-		recordAppliedProgress(instance);
-		return instance;
-	}
+			recordSubmittedProgress(instance);
+			return instance;
+		}
 
-	/**
-	 * Formal playback overload: consumes only the compiled target, layer snapshot,
+		/**
+		 * Formal playback overload: consumes only the compiled target, layer snapshot,
 	 * and precomputed order. No live stage-object or layer lookup is performed.
 	 */
 	public @Nullable BuildInstance schedule(
@@ -266,13 +266,13 @@ public final class BuildSequencer {
 			event.getEventId(), targetId, compiled.orderedBlocks(), toState, perBlockTargets,
 			startTime, endTime, opKind, blockTimestamps);
 		activeInstances.add(instance);
-		recordAppliedProgress(instance);
-		return instance;
-	}
+			recordSubmittedProgress(instance);
+			return instance;
+		}
 
-	/**
-	 * 使用冻结节拍网格预计算每个方块的揭示时间戳；无有效 beats 时返回 null（线性插值）。
-	 */
+		/**
+		 * 使用冻结节拍网格预计算每个方块的揭示时间戳；无有效 beats 时返回 null（线性插值）。
+		 */
 	public static @Nullable List<Double> computeBlockTimestamps(
 		int blockCount,
 		double startTime,
@@ -365,50 +365,41 @@ public final class BuildSequencer {
 					inst.placedCount++;
 					remainingBudget--;
 				}
-				recordAppliedProgress(inst);
-				if (inst.isFinished()) it.remove();
+					recordSubmittedProgress(inst);
+					if (inst.isFinished()) it.remove();
+				}
 			}
-		}
 
-		public List<BuildInstance> getActiveInstances() {
-			return Collections.unmodifiableList(activeInstances);
-		}
+			public List<BuildInstance> getActiveInstances() {
+				return Collections.unmodifiableList(activeInstances);
+			}
 
-		public boolean hasActiveInstances() {
-			return !activeInstances.isEmpty();
-		}
+			public boolean hasActiveInstances() {
+				return !activeInstances.isEmpty();
+			}
 
-		/**
-		 * Submitted BUILD digests from sequencer placedCount (BB-261).
-		 * Not world-verified Applied — use {@link com.beatblock.timeline.playback.BuildWorldProgressSampler}.
-		 */
-		public Map<String, BuildProgressDigest> snapshotSubmittedProgress() {
-			return Map.copyOf(submittedProgressByTarget);
-		}
+			/**
+			 * Submitted BUILD digests from sequencer placedCount (BB-261).
+			 * Not world-verified Applied — use {@link com.beatblock.timeline.playback.BuildWorldProgressSampler}.
+			 */
+			public Map<String, BuildProgressDigest> snapshotSubmittedProgress() {
+				return Map.copyOf(submittedProgressByTarget);
+			}
 
-		/**
-		 * @deprecated BB-261: this was never world-verified Applied. Use
-		 * {@link #snapshotSubmittedProgress()} or {@link com.beatblock.timeline.playback.BuildWorldProgressSampler}.
-		 */
-		@Deprecated
-		public Map<String, BuildProgressDigest> snapshotAppliedProgress() {
-			return snapshotSubmittedProgress();
-		}
-
-		private void recordAppliedProgress(BuildInstance inst) {
-			if (inst == null) return;
-			String key = !inst.targetId.isBlank() ? inst.targetId : "event:" + inst.eventId;
-			submittedProgressByTarget.put(
-				key,
-				BuildProgressDigest.fromPlacedProgress(
-					inst.targetId,
-					inst.eventId,
-					inst.orderedBlocks,
-					inst.placedCount,
-					inst.opKind
-				)
-			);
-		}
+			private void recordSubmittedProgress(BuildInstance inst) {
+				if (inst == null) return;
+				String key = !inst.targetId.isBlank() ? inst.targetId : "event:" + inst.eventId;
+				submittedProgressByTarget.put(
+					key,
+					BuildProgressDigest.fromPlacedProgress(
+						inst.targetId,
+						inst.eventId,
+						inst.orderedBlocks,
+						inst.placedCount,
+						inst.opKind
+					)
+				);
+			}
 
 	/**
 	 * True when any active BUILD instance that has started by {@code targetTime}

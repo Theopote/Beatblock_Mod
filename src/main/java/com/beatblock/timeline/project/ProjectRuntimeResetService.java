@@ -1,10 +1,8 @@
 package com.beatblock.timeline.project;
 
 import com.beatblock.BeatBlock;
-import com.beatblock.automap.vfx.EnvironmentLightingRuntime;
 import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.client.camera.TimelineCameraController;
-import com.beatblock.client.render.GlobalVisualEffectOverlay;
 import com.beatblock.timeline.TimelineEditor;
 import org.jspecify.annotations.Nullable;
 
@@ -91,15 +89,14 @@ public final class ProjectRuntimeResetService {
 	}
 
 	/**
-	 * Full presentation teardown using existing Camera / VFX / Environment APIs.
-	 * Idempotent; safe when Minecraft / driver is unavailable (unit tests).
+	 * Full presentation teardown via Driver → PresentationStateCoordinator
+	 * (same Stop / Close semantics; BB-275). Idempotent; safe when driver unavailable.
 	 */
 	static void clearPresentationSafely() {
 		List<String> steps = new ArrayList<>(4);
 		runPresentationStep(steps, "camera", () ->
 			TimelineCameraController.getInstance().onTimelineUiClosed());
-		runPresentationStep(steps, "vfx_overlay", GlobalVisualEffectOverlay::clear);
-		runPresentationStep(steps, "environment_lighting", EnvironmentLightingRuntime::clear);
+		runPresentationStep(steps, "presentation", BeatBlockClientDriver::clearPresentationAfterProjectReset);
 		runPresentationStep(steps, "stop_driving_if_needed", () -> {
 			// stopPlayback already clears driving+VFX+camera; call only if still driving.
 			if (BeatBlockClientDriver.isDriving()) {
