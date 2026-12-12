@@ -62,6 +62,8 @@ class Phase166ExecutionPathConsistencyTest {
 		assertCameraAgree(forward, jump);
 		assertCameraAgree(forward, backward);
 		assertVfxStatefulAgree(forward, jump);
+		assertAudioStateAgree(forward, jump);
+		assertAudioStateAgree(forward, backward);
 		assertEquals(0.8f, forward.masterGain(), 1e-5f);
 		assertEquals(0.5f, forward.logicalStemGains().get(ReferenceShowV1.STEM_BASS), 1e-5f);
 		assertEquals(0.6f, forward.logicalStemGains().get(ReferenceShowV1.STEM_HIGH), 1e-5f);
@@ -86,18 +88,20 @@ class Phase166ExecutionPathConsistencyTest {
 		assertWorldAndProgressAgree(fresh, afterLoops);
 		assertCameraAgree(fresh, afterLoops);
 		assertVfxStatefulAgree(fresh, afterLoops);
-		// Mid-show (15s) still has an active LAYER_REVEAL instance — residual is cleared at loop restore.
+		assertAudioStateAgree(fresh, afterLoops);
 		assertEquals(0.8f * 0.5f, afterLoops.effectiveStemGains().get(ReferenceShowV1.STEM_BASS), 1e-5f);
 	}
 
 	@Test
 	void seekDoesNotRequireHistoricalImpulseParticles() {
 		ObservedExecutionState forward = harness.advanceContinuousTo(17.0);
-		assertTrue(forward.impulseTriggeredCount() >= 1, "forward path fires ParticleBurst at 16s");
+		assertEquals(1, forward.impulseTriggeredCount(),
+			"Reference Show has exactly one ParticleBurst at 16s");
 		ObservedExecutionState seek = new ReferenceShowExecutionHarness(ReferenceShowV1.create(), reloadMixer())
 			.seekReconstructTo(17.0);
 		assertEquals(0, seek.impulseTriggeredCount(), "RECONSTRUCT_STATE must not re-fire IMPULSE");
 		assertWorldAndProgressAgree(forward, seek);
+		assertAudioStateAgree(forward, seek);
 	}
 
 	@ParameterizedTest
@@ -111,6 +115,7 @@ class Phase166ExecutionPathConsistencyTest {
 		assertWorldAndProgressAgree(forward, seek);
 		assertCameraAgree(forward, seek);
 		assertVfxStatefulAgree(forward, seek);
+		assertAudioStateAgree(forward, seek);
 		assertTimeSemantics(t, forward);
 	}
 
@@ -179,6 +184,7 @@ class Phase166ExecutionPathConsistencyTest {
 	}
 
 	private static void assertCameraAgree(ObservedExecutionState a, ObservedExecutionState b) {
+		// Resolved samples only (BB-299) — not CameraRuntime / GPU applied pose. FOV not on CameraSample.
 		if (a.camera() == null && b.camera() == null) {
 			return;
 		}
@@ -189,6 +195,13 @@ class Phase166ExecutionPathConsistencyTest {
 		assertEquals(a.camera().position().z, b.camera().position().z, 1e-6);
 		assertEquals(a.camera().yawDeg(), b.camera().yawDeg(), 1e-3f);
 		assertEquals(a.camera().pitchDeg(), b.camera().pitchDeg(), 1e-3f);
+	}
+
+	/** BB-300: compare Observed mixer state between paths. */
+	private static void assertAudioStateAgree(ObservedExecutionState a, ObservedExecutionState b) {
+		assertEquals(a.masterGain(), b.masterGain(), 1e-5f, "masterGain at t=" + a.timeSeconds());
+		assertEquals(a.logicalStemGains(), b.logicalStemGains(), "logicalStemGains at t=" + a.timeSeconds());
+		assertEquals(a.effectiveStemGains(), b.effectiveStemGains(), "effectiveStemGains at t=" + a.timeSeconds());
 	}
 
 	private static void assertVfxStatefulAgree(ObservedExecutionState a, ObservedExecutionState b) {
@@ -263,6 +276,10 @@ class Phase166ExecutionPathConsistencyTest {
 		}
 		if (t >= 0.0 && t <= 6.0) {
 			assertNotNull(state.camera(), "camera clip 0–6 at " + t);
+		}
+		// Camera gap 6–9s: resolver sample must release (null) — BB-300.
+		if (t > 6.0 + EPS && t < 9.0 - EPS) {
+			assertNull(state.camera(), "camera gap 6–9 must release at " + t);
 		}
 		if (t >= 9.0 && t <= 20.0) {
 			assertNotNull(state.camera(), "camera clip 9–20 at " + t);

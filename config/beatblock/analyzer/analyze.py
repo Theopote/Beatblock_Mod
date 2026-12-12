@@ -116,13 +116,17 @@ def _write_wav_atomic(path: str, audio_np, sample_rate: int):
 
 
 def _audio_identity_fingerprint(input_path: str) -> str:
-    """Match Java BeatmapAnalysisCache: path|size|mtime → SHA-256[:16]."""
+    """Match Java BeatmapAnalysisCache: path|size|mtimeMs → SHA-256[:16] (BB-302).
+
+    mtimeMs uses st_mtime_ns // 1_000_000 so float st_mtime rounding cannot drift
+    from Java Files.getLastModifiedTime(...).toMillis().
+    """
     abs_path = os.path.abspath(input_path)
     normalized = abs_path.lower()
     try:
         st = os.stat(abs_path)
         size = int(st.st_size)
-        mtime_ms = int(st.st_mtime * 1000)
+        mtime_ms = int(st.st_mtime_ns // 1_000_000)
     except OSError:
         size = 0
         mtime_ms = 0

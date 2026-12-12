@@ -75,8 +75,12 @@ public final class CommandManager {
 		try {
 			toExecute.execute();
 		} catch (RuntimeException | Error failure) {
-			// Command never entered the undo stack — leave history intact (unlike undo/redo,
-			// where a mid-flight failure can leave document state ambiguous → corrupt).
+			// Clean rollback (no suppressed): leave history intact — command never entered
+			// the undo stack. Suppressed exceptions mean Composite/batch rollback itself
+			// failed → document may be inconsistent → corrupt (BB-303).
+			if (failure.getSuppressed().length > 0) {
+				markHistoryCorrupt("execute rollback failed: " + failure.getMessage());
+			}
 			throw failure;
 		}
 		if (toExecute instanceof AppliedCommand applied && !applied.wasApplied()) {

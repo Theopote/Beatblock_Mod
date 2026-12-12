@@ -13,6 +13,16 @@ import java.util.Objects;
 
 /**
  * Snapshot of in-memory execution after Playback / Seek / Loop (Phase 1.6.6 Wave B class B).
+ * <p>
+ * BB-299 field semantics:
+ * <ul>
+ *   <li><b>Observed</b>: {@code world}, {@code submittedBuildProgress}, mixer gains,
+ *       {@code impulseTriggeredCount}, {@code hasActiveBuildInstances}</li>
+ *   <li><b>Resolved / Expected</b> (not GPU / Camera-driver applied): {@code camera} from
+ *       {@code StageStateResolver}, {@code vfx} from {@code ExportVfxState.resolve},
+ *       {@code expectedBuildProgress} from {@code BuildProgressDigest.fromProgram}</li>
+ * </ul>
+ * FOV is not on {@link TimelineCameraEvaluator.CameraSample} — treat as class-C manual check.
  */
 public record ObservedExecutionState(
 	double timeSeconds,

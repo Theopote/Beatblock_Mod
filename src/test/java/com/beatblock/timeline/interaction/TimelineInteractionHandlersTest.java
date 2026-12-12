@@ -2,6 +2,7 @@ package com.beatblock.timeline.interaction;
 
 import com.beatblock.audio.MusicPlayer;
 import com.beatblock.automap.choreography.ChoreographyPlan;
+import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.choreography.DensityCurve;
 import com.beatblock.automap.engine.SectionType;
@@ -23,6 +24,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TimelineInteractionHandlersTest {
@@ -193,6 +195,34 @@ class TimelineInteractionHandlersTest {
 		assertNotNull(restored);
 		assertEquals(12.0, restored.sections().get(1).startSeconds(), 1e-6);
 		assertEquals(InteractionMode.NONE, state.getMode());
+	}
+
+	@Test
+	void sectionBoundaryCompileFailureRestoresPreCompileDocument() {
+		// BB-301: mid-compileAll failure must not leave partial animation writes.
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		ChoreographyPlan plan = new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
+			),
+			List.of(),
+			List.of(),
+			List.of(),
+			List.of(),
+			DensityCurve.uniform(1.0)
+		);
+		ChoreographyPlanStore.save(timeline, plan, null);
+		assertTrue(timeline.getAutoAnimationEvents().isEmpty());
+
+		ChoreographyPlanCompiler.armCompileAllFailureAfterAnimationsForTest();
+		IllegalStateException failure = assertThrows(IllegalStateException.class, () ->
+			SectionBoundaryInteraction.recompileWithDocumentSnapshot(timeline, plan));
+		assertEquals("injected compileAll failure after animations", failure.getMessage());
+		assertTrue(timeline.getAutoAnimationEvents().isEmpty(),
+			"snapshot restore must clear partial compile writes");
+		assertEquals(32.0, timeline.getDurationSeconds(), 1e-9);
 	}
 
 	@Test

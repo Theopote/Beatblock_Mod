@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -155,8 +156,12 @@ public final class BeatmapAnalysisCache {
 	}
 
 	/**
-	 * Cache identity: absolute path + size + mtime, hashed with SHA-256 (truncated).
+	 * Cache identity: absolute path + size + mtimeMs, hashed with SHA-256 (truncated 16 hex).
 	 * Same path overwritten with a different file must miss cache.
+	 * <p>
+	 * Path lowercasing uses {@link Locale#ROOT} (BB-302). Case-sensitive filesystems that
+	 * distinguish path case remain a known limitation — fingerprints collide only when the
+	 * OS path string lowercases to the same value.
 	 */
 	static String audioIdentityFingerprint(@Nullable Path audioPath) {
 		String identity = audioIdentityMaterial(audioPath);
@@ -165,7 +170,7 @@ public final class BeatmapAnalysisCache {
 			byte[] hash = digest.digest(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8));
 			StringBuilder sb = new StringBuilder(16);
 			for (int i = 0; i < 8; i++) {
-				sb.append(String.format("%02x", hash[i]));
+				sb.append(String.format(Locale.ROOT, "%02x", hash[i]));
 			}
 			return sb.toString();
 		} catch (Exception e) {
@@ -173,12 +178,14 @@ public final class BeatmapAnalysisCache {
 		}
 	}
 
-	private static String audioIdentityMaterial(@Nullable Path audioPath) {
+	/** Visible for golden-vector tests: {@code pathLower|size|mtimeMs}. */
+	static String audioIdentityMaterial(@Nullable Path audioPath) {
 		if (audioPath == null) {
 			return "audio|0|0";
 		}
 		Path abs = audioPath.toAbsolutePath().normalize();
-		String path = abs.toString().toLowerCase();
+		// Locale.ROOT: avoid Turkish/etc. locale breaking ASCII path case fold vs Python .lower().
+		String path = abs.toString().toLowerCase(Locale.ROOT);
 		long size = 0L;
 		long mtime = 0L;
 		try {

@@ -66,14 +66,24 @@ public final class PresentationStateCoordinator {
 	/**
 	 * Force-clear presentation surfaces for Stop / UI Close / Project Switch / Export End
 	 * after isolation has been released. Does not touch journal recovery.
+	 * <p>BB-297: soft-failed AudioMix release keeps baseline; retry once after clear.
 	 */
 	public void clearAfterIsolationReleased() {
 		clearPresentationSurfaces();
+		retryPendingAudioReleaseIfNeeded();
 	}
 
-	/** Discard baseline ownership after world / project switch (BB-275). */
+	/** Discard baseline ownership after world / project switch (BB-275). Always drops pending audio. */
 	public void discardBaseline() {
 		baseline.reset();
+	}
+
+	/**
+	 * Retry a soft-failed AudioMix release without requiring Timeline sync (BB-297).
+	 * Safe to call from client tick after Stop when playback no longer drives syncStateful.
+	 */
+	public void retryPendingAudioRelease() {
+		retryPendingAudioReleaseIfNeeded();
 	}
 
 	/** Package-visible Wave B regression probe (BB-296). */
@@ -91,6 +101,11 @@ public final class PresentationStateCoordinator {
 		EnvironmentLightingRuntime.clear();
 		releaseWeatherToBaselineOrLeave();
 		releaseOwnedAudioChannels();
+		if (baseline.pendingAudioRelease) {
+			// BB-297: release soft-failed — keep audio capture + pending; drop weather only.
+			baseline.discardWeather();
+			return;
+		}
 		baseline.reset();
 	}
 

@@ -1,15 +1,18 @@
 package com.beatblock.timeline.interaction;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.choreography.ChoreographyCompileOptions;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanEditor;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.editor.InteractionMode;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.marker.SectionMarkerStructureBridge;
 import com.beatblock.timeline.rendering.ChoreographyMusicalStructureRenderer;
 import com.beatblock.timeline.rendering.ChoreographySectionBandRenderer;
@@ -89,7 +92,9 @@ final class SectionBoundaryInteraction {
 			double finalTime = plan.sections().get(boundaryIndex).startSeconds();
 			if (Math.abs(finalTime - originalTime) > 1e-6) {
 				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(timeline, originalTime, finalTime);
-				ChoreographyPlanCompiler.compileAll(timeline, plan, ChoreographyCompileOptions.smartAutoMap());
+				// BB-301: wrap bare compileAll with the same GenerationDocumentSnapshot restore
+				// contract as SmartAutoMapGenerateCommand (no new transaction framework).
+				recompileWithDocumentSnapshot(timeline, plan);
 				if (timelineEditor != null) {
 					timelineEditor.syncClockDuration();
 				}
@@ -97,6 +102,38 @@ final class SectionBoundaryInteraction {
 			interactionState.setMode(InteractionMode.NONE);
 			interactionState.clearActive();
 		}
+	}
+
+	/**
+	 * Compile after a boundary commit. On mid-compile failure, restore the pre-compile
+	 * document snapshot so partial multi-track writes cannot stick (BB-301).
+	 */
+	static void recompileWithDocumentSnapshot(Timeline timeline, ChoreographyPlan plan) {
+		BuildLayerManager layerManager = currentLayerManager();
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
+		double beforeDuration = timeline != null ? timeline.getDurationSeconds() : 0.0;
+		try {
+			ChoreographyPlanCompiler.compileAll(
+				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+		} catch (RuntimeException | Error failure) {
+			try {
+				if (!before.restore(timeline, layerManager) && timeline != null) {
+					failure.addSuppressed(new IllegalStateException(
+						"section-boundary compile rollback refused required binds"));
+				}
+				if (timeline != null) {
+					timeline.setDurationSeconds(beforeDuration);
+				}
+			} catch (RuntimeException | Error rollbackFailure) {
+				failure.addSuppressed(rollbackFailure);
+			}
+			throw failure;
+		}
+	}
+
+	private static @Nullable BuildLayerManager currentLayerManager() {
+		var ctx = BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.buildLayerManager() : null;
 	}
 
 	/** Reverts an in-progress section boundary drag back to its original timestamp. */

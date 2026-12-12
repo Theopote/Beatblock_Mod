@@ -26,6 +26,7 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 将 {@link ChoreographyPlan} 编译为 Timeline 草稿事件。
@@ -411,6 +412,14 @@ public final class ChoreographyPlanCompiler {
 		return pending.size();
 	}
 
+	/** Test-only: fail after animation compile so callers can prove outer snapshot rollback (BB-301). */
+	private static final AtomicBoolean FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST = new AtomicBoolean(false);
+
+	/** Arm one mid-{@link #compileAll} failure after animations are written. */
+	public static void armCompileAllFailureAfterAnimationsForTest() {
+		FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.set(true);
+	}
+
 	/** 编译动画、镜头与 VFX 短语（Smart Auto-Map 统一入口）。 */
 	public static SmartAutoMapCompileResult compileAll(
 		Timeline timeline,
@@ -435,6 +444,9 @@ public final class ChoreographyPlanCompiler {
 			compileOptions.minGapSeconds(),
 			session
 		);
+		if (FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.compareAndSet(true, false)) {
+			throw new IllegalStateException("injected compileAll failure after animations");
+		}
 		int cameras = compileCameraEvents(timeline, plan, compileOptions.cameraMode(), session);
 		int vfx = compileVfxEvents(timeline, plan, compileOptions.vfxMode(), session);
 		int builds = BuildSequenceCompiler.compile(

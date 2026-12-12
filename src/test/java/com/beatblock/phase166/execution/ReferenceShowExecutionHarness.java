@@ -144,6 +144,9 @@ public final class ReferenceShowExecutionHarness {
 			restoreBaselineWorld();
 			presentation.clearAfterIsolationReleased();
 			presentation.discardBaseline();
+			// Mirror BeatBlockClientDriver.resetTimelineAnimationScheduling (class B component reset,
+			// not the full client Loop controller — see phase-166-e2e-matrix.md).
+			fixture.engine().clear();
 			playback.load(program);
 			impulseTriggeredCount = 0;
 			assertNoActiveBuildResidual();
@@ -267,9 +270,10 @@ public final class ReferenceShowExecutionHarness {
 	}
 
 	private void assertNoActiveBuildResidual() {
-		if (fixture.engine().getBuildSequencer().hasActiveInstances()) {
-			fixture.engine().getBuildSequencer().clear();
-		}
+		// BB-298: assert only — never clear() to hide leftover BUILD instances.
+		org.junit.jupiter.api.Assertions.assertFalse(
+			fixture.engine().getBuildSequencer().hasActiveInstances(),
+			"Loop restart must not retain old BUILD instances");
 	}
 
 	private double clampTime(double timeSeconds) {

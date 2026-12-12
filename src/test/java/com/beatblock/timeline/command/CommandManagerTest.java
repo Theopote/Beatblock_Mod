@@ -211,6 +211,46 @@ class CommandManagerTest {
 	}
 
 	@Test
+	void compositeExecuteExceptionWithSuccessfulRollbackLeavesHistoryClean() {
+		// BB-303: mid-composite throw + child undo OK → not corrupt; history continues.
+		AtomicInteger a = new AtomicInteger();
+		CommandManager manager = new CommandManager();
+		manager.execute(new ToggleCommand());
+		assertEquals(1, manager.undoCount());
+
+		CompositeCommand composite = CompositeCommand.of(
+			new CountingAppliedCommand(a, true),
+			new ThrowingExecuteCommand("boom mid composite")
+		);
+		IllegalStateException failure = assertThrows(IllegalStateException.class,
+			() -> manager.execute(composite));
+		assertEquals("boom mid composite", failure.getMessage());
+		assertEquals(0, failure.getSuppressed().length);
+		assertEquals(0, a.get(), "first child rolled back");
+		assertFalse(manager.isHistoryCorrupt());
+		assertEquals(1, manager.undoCount(), "prior history preserved");
+		assertTrue(manager.canUndo());
+	}
+
+	@Test
+	void compositeExecuteExceptionWithFailedRollbackMarksHistoryCorrupt() {
+		// BB-303: rollback itself fails → document ambiguous → corrupt.
+		CommandManager manager = new CommandManager();
+		manager.execute(new ToggleCommand());
+		CompositeCommand composite = CompositeCommand.of(
+			new FailingUndoCommand(),
+			new ThrowingExecuteCommand("boom after sticky child")
+		);
+		IllegalStateException failure = assertThrows(IllegalStateException.class,
+			() -> manager.execute(composite));
+		assertEquals("boom after sticky child", failure.getMessage());
+		assertTrue(failure.getSuppressed().length > 0, "rollback failure attached");
+		assertTrue(manager.isHistoryCorrupt());
+		assertEquals(0, manager.undoCount());
+		assertFalse(manager.canUndo());
+	}
+
+	@Test
 	void compositeUndoOnlyRevertsAppliedChildren() {
 		AtomicInteger a = new AtomicInteger();
 		AtomicInteger b = new AtomicInteger();
@@ -327,6 +367,22 @@ class CommandManagerTest {
 		public void undo() {
 			throw new IllegalStateException("undo boom");
 		}
+	}
+
+	private static final class ThrowingExecuteCommand implements Command {
+		private final String message;
+
+		private ThrowingExecuteCommand(String message) {
+			this.message = message;
+		}
+
+		@Override
+		public void execute() {
+			throw new IllegalStateException(message);
+		}
+
+		@Override
+		public void undo() {}
 	}
 
 	private static final class RefusedAfterUndoCommand implements AppliedCommand {
