@@ -84,6 +84,36 @@ class Phase166AudioReleaseRegressionTest {
 	}
 
 	@Test
+	void tickRetryRespectsBackoffAfterFailedAttempt() {
+		// R4-03: OnTick must not bypass backoff the way explicit retryPendingAudioRelease does.
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.8f, Map.of()));
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		CompiledGlobalEvent master = new CompiledGlobalEvent(
+			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.3f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(master), 2.0), 2.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+
+		mixer.setForceApplyGainsFailureForTest(true);
+		presentation.clearAfterIsolationReleased();
+		assertTrue(presentation.hasPendingAudioReleaseForTest());
+
+		mixer.setForceApplyGainsFailureForTest(false);
+		// Immediate OnTick after a failed attempt is still inside backoff window.
+		presentation.retryPendingAudioReleaseOnTick();
+		assertTrue(presentation.hasPendingAudioReleaseForTest(),
+			"OnTick must honor backoff and not restore yet");
+		assertEquals(0.3f, mixer.masterGain(), 1e-6);
+
+		presentation.retryPendingAudioRelease();
+		assertFalse(presentation.hasPendingAudioReleaseForTest());
+		assertEquals(0.8f, mixer.masterGain(), 1e-6);
+	}
+
+	@Test
 	void discardBaselineDropsPendingAudioRelease() {
 		StemMixer mixer = new StemMixer();
 		assertTrue(mixer.applyResolvedGains(0.7f, Map.of()));

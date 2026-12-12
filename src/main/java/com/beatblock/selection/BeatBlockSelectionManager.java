@@ -249,6 +249,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 			lastMessage = "套索：未选中任何方块。";
 			return;
 		}
+		bindToCurrentClientWorldIfPresent();
 		mergeBlockListIntoSelection(blocks, op);
 	}
 
@@ -299,6 +300,19 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		applySelectionWorldIdentity(key);
 	}
 
+	/** Test-only: seed blocks without binding/clearing world identity (R4-02). */
+	void seedBlocksIgnoringWorldBindForTest(Collection<BlockPos> toAdd) {
+		if (toAdd == null || toAdd.isEmpty()) {
+			return;
+		}
+		for (BlockPos pos : toAdd) {
+			if (pos == null) {
+				continue;
+			}
+			selected.add(pos.toImmutable());
+		}
+	}
+
 	private void bindSelectionWorld(@Nullable World world) {
 		if (world == null) {
 			return;
@@ -334,16 +348,45 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		}
 	}
 
+	/**
+	 * Composite world identity (R4-01): dimension + save archive + session + world instance.
+	 * Dimension alone is not enough — same overworld across saves/servers must not share
+	 * bare BlockPos selections.
+	 */
 	private static Object worldIdentityKey(World world) {
+		Object dimension = "unknown-dim";
 		try {
 			var registryKey = world.getRegistryKey();
 			if (registryKey != null) {
-				return registryKey;
+				dimension = registryKey;
 			}
 		} catch (RuntimeException ignored) {
-			// Fall through to identity hash for test doubles.
+			// Test doubles / early bootstrap.
 		}
-		return System.identityHashCode(world);
+		String archive = "no-archive";
+		long session = 0L;
+		try {
+			var archiveId = com.beatblock.client.BeatBlockClientDriver.currentWorldArchiveId();
+			if (archiveId != null) {
+				archive = archiveId.toString();
+			}
+			session = com.beatblock.client.BeatBlockClientDriver.currentWorldSessionId();
+		} catch (RuntimeException ignored) {
+			// Driver may be unavailable in unit tests.
+		}
+		return List.of(dimension, archive, session, System.identityHashCode(world));
+	}
+
+	/** Bind to the live client world when available (preset / lasso / addBlocks — R4-02). */
+	private void bindToCurrentClientWorldIfPresent() {
+		try {
+			var client = net.minecraft.client.MinecraftClient.getInstance();
+			if (client != null && client.world != null) {
+				bindSelectionWorld(client.world);
+			}
+		} catch (RuntimeException ignored) {
+			// Headless / early bootstrap — leave identity unchanged.
+		}
 	}
 
 	public void cancelBoxCorner() {
@@ -758,6 +801,8 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 			clearSelection();
 			return;
 		}
+		// R4-02: bind identity before filling so createLayer does not treat preset as orphan.
+		bindToCurrentClientWorldIfPresent();
 		mergeBlockListIntoSelection(new ArrayList<>(blocks), SelectionOperation.NEW);
 	}
 
@@ -771,6 +816,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	public void addBlocks(Collection<BlockPos> toAdd) {
 		if (toAdd == null || toAdd.isEmpty()) return;
+		bindToCurrentClientWorldIfPresent();
 		for (BlockPos pos : toAdd) {
 			if (pos == null || isClaimedByBuildLayer(pos)) continue;
 			selected.add(pos.toImmutable());

@@ -94,12 +94,18 @@ public final class PresentationStateCoordinator {
 	}
 
 	/**
-	 * Retry a soft-failed AudioMix release without requiring Timeline sync (BB-297).
-	 * Safe to call from client tick after Stop when playback no longer drives syncStateful.
+	 * Explicit retry (tests / Stop recovery): bypasses tick backoff.
 	 */
 	public void retryPendingAudioRelease() {
-		// Explicit callers (tests / Stop recovery) bypass tick backoff.
 		nextAudioReleaseRetryAtMs = 0L;
+		retryPendingAudioReleaseIfNeeded();
+	}
+
+	/**
+	 * Client-tick retry that respects exponential backoff (R4-03 / R3-06).
+	 * Must be used from ordinary tick — not {@link #retryPendingAudioRelease()}.
+	 */
+	public void retryPendingAudioReleaseOnTick() {
 		retryPendingAudioReleaseIfNeeded();
 	}
 

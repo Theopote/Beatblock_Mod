@@ -723,8 +723,9 @@ public final class BeatBlockClientDriver {
 		}
 		if (!mode.blocksOrdinaryClientTick()) {
 			com.beatblock.client.camera.TimelineCameraController.getInstance().tick();
-			// BB-297: after Stop, syncStateful may not run — still retry soft-failed AudioMix release.
-			presentation.retryPendingAudioRelease();
+			// BB-297 / R4-03: tick retries respect backoff; explicit Stop recovery uses
+			// retryPendingAudioRelease() which bypasses the delay.
+			presentation.retryPendingAudioReleaseOnTick();
 		}
 
 		// 导出重建由 VideoExportCoordinator 独占驱动，禁止普通 preview/realtime tick 推进同一引擎

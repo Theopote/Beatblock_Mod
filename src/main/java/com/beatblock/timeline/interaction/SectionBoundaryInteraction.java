@@ -121,14 +121,16 @@ final class SectionBoundaryInteraction {
 		// Capture before marker projection so restore brings markers back with tracks.
 		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
 		double beforeDuration = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(timeline, originalTime, finalTime);
+		boolean markersProjected = false;
 		try {
+			markersProjected = SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
+				timeline, originalTime, finalTime);
 			ChoreographyPlanCompiler.compileAll(
 				timeline, planAtFinal, ChoreographyCompileOptions.smartAutoMap(), layerManager);
 		} catch (RuntimeException | Error failure) {
 			abortBoundaryCommit(
 				timeline, layerManager, before, beforeDuration,
-				planAtFinal, boundaryIndex, originalTime, finalTime, failure);
+				planAtFinal, boundaryIndex, originalTime, finalTime, markersProjected, failure);
 			throw failure;
 		}
 	}
@@ -160,6 +162,10 @@ final class SectionBoundaryInteraction {
 		}
 	}
 
+	/**
+	 * Stepwise abort (R4-04 / R4-05): each compensating step runs in its own try so one
+	 * failure cannot skip the rest. Reverse marker projection only when forward succeeded.
+	 */
 	private static void abortBoundaryCommit(
 		Timeline timeline,
 		@Nullable BuildLayerManager layerManager,
@@ -169,6 +175,7 @@ final class SectionBoundaryInteraction {
 		int boundaryIndex,
 		double originalTime,
 		double finalTime,
+		boolean markersProjected,
 		Throwable failure
 	) {
 		try {
@@ -176,21 +183,36 @@ final class SectionBoundaryInteraction {
 				failure.addSuppressed(new IllegalStateException(
 					"section-boundary compile rollback refused required binds"));
 			}
-			if (timeline != null) {
-				timeline.setDurationSeconds(beforeDuration);
-				// Snapshot plan is the live-drag (final) plan — revert to drag-start.
-				ChoreographyPlan current = ChoreographyPlanStore.loadPlan(timeline);
-				ChoreographyPlan source = current != null ? current : planAtFinal;
-				if (source != null && boundaryIndex >= 1 && boundaryIndex < source.sections().size()) {
-					ChoreographyPlan aborted = ChoreographyPlanEditor.moveSectionBoundary(
-						source, boundaryIndex, originalTime);
-					ChoreographyPlanStore.save(
-						timeline, aborted, ChoreographyPlanStore.loadConfig(timeline));
-				}
-				// Reverse marker projection if it stuck after a partial restore.
-				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
-					timeline, finalTime, originalTime);
+		} catch (RuntimeException | Error rollbackFailure) {
+			failure.addSuppressed(rollbackFailure);
+		}
+		if (timeline == null) {
+			return;
+		}
+		try {
+			timeline.setDurationSeconds(beforeDuration);
+		} catch (RuntimeException | Error rollbackFailure) {
+			failure.addSuppressed(rollbackFailure);
+		}
+		try {
+			// Snapshot plan is the live-drag (final) plan — revert to drag-start.
+			ChoreographyPlan current = ChoreographyPlanStore.loadPlan(timeline);
+			ChoreographyPlan source = current != null ? current : planAtFinal;
+			if (source != null && boundaryIndex >= 1 && boundaryIndex < source.sections().size()) {
+				ChoreographyPlan aborted = ChoreographyPlanEditor.moveSectionBoundary(
+					source, boundaryIndex, originalTime);
+				ChoreographyPlanStore.save(
+					timeline, aborted, ChoreographyPlanStore.loadConfig(timeline));
 			}
+		} catch (RuntimeException | Error rollbackFailure) {
+			failure.addSuppressed(rollbackFailure);
+		}
+		if (!markersProjected) {
+			return;
+		}
+		try {
+			SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
+				timeline, finalTime, originalTime);
 		} catch (RuntimeException | Error rollbackFailure) {
 			failure.addSuppressed(rollbackFailure);
 		}
