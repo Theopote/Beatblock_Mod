@@ -5,6 +5,7 @@
 	"mixins": [
 		"CameraMixin",
 		"GameRendererAccessor",
+		"ImGuiImplGlfwMixin",
 		"InGameHudMixin",
 		"KeyboardMixin",
 		"MouseMixin",
