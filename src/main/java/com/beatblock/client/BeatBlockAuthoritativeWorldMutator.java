@@ -432,8 +432,9 @@ public final class BeatBlockAuthoritativeWorldMutator {
 				throw new MutationRestoreSkippedException("session changed before snapshot restore");
 			}
 			for (var entry : requested.entrySet()) {
-				if (!serverWorld.isChunkLoaded(entry.getKey())) {
-					throw new IllegalStateException("Chunk unloaded before restoring block snapshot at " + entry.getKey());
+				BlockPos pos = entry.getKey();
+				if (serverWorld.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+					throw new IllegalStateException("Chunk unloaded before restoring block snapshot at " + pos);
 				}
 				if (!restoreSnapshot(serverWorld, entry.getKey(), entry.getValue())) {
 					throw new IllegalStateException("Failed to restore block snapshot at " + entry.getKey());
@@ -545,7 +546,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 
 			@Override
 			public boolean isChunkLoaded(BlockPos pos) {
-				return world.isChunkLoaded(pos);
+				return world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) != null;
 			}
 
 			@Override
@@ -576,7 +577,7 @@ public final class BeatBlockAuthoritativeWorldMutator {
 		BlockPos pos,
 		TimelineWorldMutationJournal.OriginalState snapshot
 	) {
-		if (!world.isChunkLoaded(pos)) return true;
+		if (world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) == null) return true;
 		if (!world.getBlockState(pos).equals(snapshot.state()) && !world.setBlockState(pos, snapshot.state(), 3)) {
 			return false;
 		}

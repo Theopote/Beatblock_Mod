@@ -311,7 +311,11 @@ public final class BuildSequencer {
 		World world
 	) {
 		if (frame == null || world == null || activeInstances.isEmpty()) return;
-		contributeExistenceMutations(frame, currentTime, world::getBlockState, world::isChunkLoaded);
+		contributeExistenceMutations(
+			frame,
+			currentTime,
+			world::getBlockState,
+			pos -> world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) != null);
 	}
 
 		/**
