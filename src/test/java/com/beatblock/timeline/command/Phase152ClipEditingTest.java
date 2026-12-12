@@ -69,9 +69,11 @@ class Phase152ClipEditingTest {
 			},
 			new CountingApplied(new AtomicInteger(), false)
 		);
-		IllegalStateException rollback = assertThrows(
-			IllegalStateException.class, refuseThenRollbackFail::execute);
-		assertEquals("rollback boom", rollback.getMessage());
+		// R3-02: refuse path + compensating undo failure → CommandRollbackFailedException.
+		CommandRollbackFailedException rollback = assertThrows(
+			CommandRollbackFailedException.class, refuseThenRollbackFail::execute);
+		assertTrue(rollback.getMessage().contains("child refuse"));
+		assertEquals("rollback boom", rollback.getCause().getMessage());
 	}
 
 	@Test
