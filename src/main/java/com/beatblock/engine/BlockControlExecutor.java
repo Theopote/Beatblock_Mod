@@ -129,7 +129,7 @@ public final class BlockControlExecutor {
 		}
 		RuntimeStageObject target = stageObjectSystem != null ? stageObjectSystem.get(event.getTargetObjectId()) : null;
 		return plan(event, target != null ? toCompiledTarget(target) : null,
-			world::getBlockState, world::isChunkLoaded);
+			world::getBlockState, pos -> isBlockPosInLoadedChunk(world, pos));
 	}
 
 	/** Formal playback overload; block positions come only from the compiled target. */
@@ -137,7 +137,7 @@ public final class BlockControlExecutor {
 		if (world == null || compiled == null || compiled.event() == null) {
 			return invalidInput();
 		}
-		return plan(compiled.event(), compiled.target(), world::getBlockState, world::isChunkLoaded);
+		return plan(compiled.event(), compiled.target(), world::getBlockState, pos -> isBlockPosInLoadedChunk(world, pos));
 	}
 
 	/** Testable frozen planning overload with no live stage registry or Minecraft world lookup. */
@@ -255,7 +255,7 @@ public final class BlockControlExecutor {
 					failed++;
 					continue;
 				}
-				if (!world.isChunkLoaded(mutation.pos())) {
+				if (!isBlockPosInLoadedChunk(world, mutation.pos())) {
 					deferred++;
 					continue;
 				}
@@ -277,5 +277,13 @@ public final class BlockControlExecutor {
 		if (event == null) return PlaceBlockResolver.resolve(null);
 		String raw = event.getPayload().resolvePlaceBlockId().orElse(PlaceBlockResolver.DEFAULT_PLACE_BLOCK_ID);
 		return PlaceBlockResolver.resolve(raw);
+	}
+
+	/** Prefer {@link World#getChunkAsView} — {@code World#isChunkLoaded(BlockPos)} is deprecated. */
+	private static boolean isBlockPosInLoadedChunk(@Nullable World world, @Nullable BlockPos pos) {
+		if (world == null || pos == null) {
+			return false;
+		}
+		return world.getChunkAsView(pos.getX() >> 4, pos.getZ() >> 4) != null;
 	}
 }
