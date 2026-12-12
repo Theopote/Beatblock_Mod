@@ -13,6 +13,10 @@ import java.util.List;
  * Ordinary batch edits are atomic (BB-161 / BB-162): on child refuse or exception,
  * already-applied children are reverse-undone and {@link #wasApplied()} stays false
  * so {@link CommandManager} does not commit history. Empty composites are no-ops.
+ * <p>
+ * When compensating undo fails, throws {@link CommandRollbackFailedException} so
+ * {@link CommandManager} can mark history corrupt without guessing from suppressed
+ * exceptions (BB-303 / R3-02 / R3-03).
  */
 public final class CompositeCommand implements AppliedCommand {
 
@@ -66,16 +70,33 @@ public final class CompositeCommand implements AppliedCommand {
 			try {
 				command.execute();
 			} catch (RuntimeException | Error failure) {
-				rollbackAppliedChildren(failure);
-				throw failure;
+				throw afterFailedChild(failure);
 			}
 			if (command instanceof AppliedCommand appliedCommand && !appliedCommand.wasApplied()) {
-				rollbackAppliedChildren(null);
+				RuntimeException rollbackFailure = rollbackAppliedChildren();
+				if (rollbackFailure != null) {
+					// Refuse path with failed compensating undo — explicit corrupt signal (R3-02).
+					throw new CommandRollbackFailedException(
+						"composite rollback failed after child refuse", rollbackFailure);
+				}
 				return;
 			}
 			appliedChildren.add(command);
 		}
 		applied = !appliedChildren.isEmpty();
+	}
+
+	private RuntimeException afterFailedChild(Throwable failure) {
+		RuntimeException rollbackFailure = rollbackAppliedChildren();
+		RuntimeException primary = failure instanceof RuntimeException runtime
+			? runtime
+			: new RuntimeException(failure);
+		if (rollbackFailure != null) {
+			primary.addSuppressed(rollbackFailure);
+			return new CommandRollbackFailedException(
+				"composite rollback failed after child failure: " + primary.getMessage(), primary);
+		}
+		return primary;
 	}
 
 	@Override
@@ -104,30 +125,27 @@ public final class CompositeCommand implements AppliedCommand {
 	}
 
 	/**
-	 * Reverse-undo applied children. Rollback failures are attached to {@code primaryFailure}
-	 * when present; otherwise the first rollback failure is rethrown (BB-163).
+	 * Reverse-undo applied children. Returns the first rollback failure, or {@code null}
+	 * when all compensating undos succeed. Always clears {@link #appliedChildren}.
 	 */
-	private void rollbackAppliedChildren(@Nullable Throwable primaryFailure) {
-		RuntimeException orphanRollback = null;
+	private @Nullable RuntimeException rollbackAppliedChildren() {
+		RuntimeException firstFailure = null;
 		for (int i = appliedChildren.size() - 1; i >= 0; i--) {
 			try {
 				appliedChildren.get(i).undo();
 			} catch (RuntimeException | Error rollbackFailure) {
-				if (primaryFailure != null) {
-					primaryFailure.addSuppressed(rollbackFailure);
-				} else if (orphanRollback == null) {
-					orphanRollback = rollbackFailure instanceof RuntimeException runtime
-						? runtime
-						: new RuntimeException(rollbackFailure);
+				RuntimeException asRuntime = rollbackFailure instanceof RuntimeException runtime
+					? runtime
+					: new RuntimeException(rollbackFailure);
+				if (firstFailure == null) {
+					firstFailure = asRuntime;
 				} else {
-					orphanRollback.addSuppressed(rollbackFailure);
+					firstFailure.addSuppressed(asRuntime);
 				}
 			}
 		}
 		appliedChildren.clear();
 		applied = false;
-		if (primaryFailure == null && orphanRollback != null) {
-			throw orphanRollback;
-		}
+		return firstFailure;
 	}
 }

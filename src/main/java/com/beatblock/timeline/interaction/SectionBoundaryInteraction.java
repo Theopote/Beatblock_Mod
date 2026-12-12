@@ -88,25 +88,54 @@ final class SectionBoundaryInteraction {
 		plan = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, newTime);
 		ChoreographyPlanStore.save(timeline, plan, ChoreographyPlanStore.loadConfig(timeline));
 		if (mouseReleased) {
-			double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
-			double finalTime = plan.sections().get(boundaryIndex).startSeconds();
-			if (Math.abs(finalTime - originalTime) > 1e-6) {
-				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(timeline, originalTime, finalTime);
-				// BB-301: wrap bare compileAll with the same GenerationDocumentSnapshot restore
-				// contract as SmartAutoMapGenerateCommand (no new transaction framework).
-				recompileWithDocumentSnapshot(timeline, plan);
-				if (timelineEditor != null) {
-					timelineEditor.syncClockDuration();
+			// R3-04: always leave drag mode even when compile throws — otherwise cancel()
+			// can revert plan while leaving projected markers behind.
+			try {
+				double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
+				double finalTime = plan.sections().get(boundaryIndex).startSeconds();
+				if (Math.abs(finalTime - originalTime) > 1e-6) {
+					commitBoundaryRecompile(timeline, plan, boundaryIndex, originalTime, finalTime);
+					if (timelineEditor != null) {
+						timelineEditor.syncClockDuration();
+					}
 				}
+			} finally {
+				interactionState.setMode(InteractionMode.NONE);
+				interactionState.clearActive();
 			}
-			interactionState.setMode(InteractionMode.NONE);
-			interactionState.clearActive();
 		}
 	}
 
 	/**
-	 * Compile after a boundary commit. On mid-compile failure, restore the pre-compile
-	 * document snapshot so partial multi-track writes cannot stick (BB-301).
+	 * Commit boundary: snapshot before marker projection, compile, and on failure abort
+	 * plan + markers + tracks together (BB-301 / R3-04).
+	 */
+	static void commitBoundaryRecompile(
+		Timeline timeline,
+		ChoreographyPlan planAtFinal,
+		int boundaryIndex,
+		double originalTime,
+		double finalTime
+	) {
+		BuildLayerManager layerManager = currentLayerManager();
+		// Capture before marker projection so restore brings markers back with tracks.
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
+		double beforeDuration = timeline != null ? timeline.getDurationSeconds() : 0.0;
+		SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(timeline, originalTime, finalTime);
+		try {
+			ChoreographyPlanCompiler.compileAll(
+				timeline, planAtFinal, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+		} catch (RuntimeException | Error failure) {
+			abortBoundaryCommit(
+				timeline, layerManager, before, beforeDuration,
+				planAtFinal, boundaryIndex, originalTime, finalTime, failure);
+			throw failure;
+		}
+	}
+
+	/**
+	 * Snapshot + compile only (no marker projection). Used by unit tests to prove
+	 * mid-compile restore without exercising marker bridge.
 	 */
 	static void recompileWithDocumentSnapshot(Timeline timeline, ChoreographyPlan plan) {
 		BuildLayerManager layerManager = currentLayerManager();
@@ -128,6 +157,42 @@ final class SectionBoundaryInteraction {
 				failure.addSuppressed(rollbackFailure);
 			}
 			throw failure;
+		}
+	}
+
+	private static void abortBoundaryCommit(
+		Timeline timeline,
+		@Nullable BuildLayerManager layerManager,
+		GenerationDocumentSnapshot before,
+		double beforeDuration,
+		ChoreographyPlan planAtFinal,
+		int boundaryIndex,
+		double originalTime,
+		double finalTime,
+		Throwable failure
+	) {
+		try {
+			if (!before.restore(timeline, layerManager) && timeline != null) {
+				failure.addSuppressed(new IllegalStateException(
+					"section-boundary compile rollback refused required binds"));
+			}
+			if (timeline != null) {
+				timeline.setDurationSeconds(beforeDuration);
+				// Snapshot plan is the live-drag (final) plan — revert to drag-start.
+				ChoreographyPlan current = ChoreographyPlanStore.loadPlan(timeline);
+				ChoreographyPlan source = current != null ? current : planAtFinal;
+				if (source != null && boundaryIndex >= 1 && boundaryIndex < source.sections().size()) {
+					ChoreographyPlan aborted = ChoreographyPlanEditor.moveSectionBoundary(
+						source, boundaryIndex, originalTime);
+					ChoreographyPlanStore.save(
+						timeline, aborted, ChoreographyPlanStore.loadConfig(timeline));
+				}
+				// Reverse marker projection if it stuck after a partial restore.
+				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
+					timeline, finalTime, originalTime);
+			}
+		} catch (RuntimeException | Error rollbackFailure) {
+			failure.addSuppressed(rollbackFailure);
 		}
 	}
 

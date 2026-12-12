@@ -279,7 +279,12 @@ public final class BlockControlExecutor {
 		return PlaceBlockResolver.resolve(raw);
 	}
 
-	/** Prefer {@link World#getChunkAsView} — {@code World#isChunkLoaded(BlockPos)} is deprecated. */
+	/**
+	 * Prefer {@link World#getChunkAsView} — {@code World#isChunkLoaded(BlockPos)} is deprecated.
+	 * <p>Yarn 1.21.11: {@code getChunkAsView} already delegates to
+	 * {@code getChunk(cx, cz, ChunkStatus.FULL, false)}, so it is equivalent to a FULL
+	 * loaded-chunk check (R3-01 claim of EMPTY/proto equivalence does not hold here).
+	 */
 	private static boolean isBlockPosInLoadedChunk(@Nullable World world, @Nullable BlockPos pos) {
 		if (world == null || pos == null) {
 			return false;

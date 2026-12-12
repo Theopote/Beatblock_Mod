@@ -102,7 +102,8 @@ class Phase166AudioReleaseRegressionTest {
 		presentation.discardBaseline();
 		assertFalse(presentation.hasPendingAudioReleaseForTest());
 		assertFalse(presentation.hasAudioBaselineForTest());
-		assertEquals(0.15f, mixer.masterGain(), 1e-6, "discardBaseline does not rewrite mixer");
+		assertEquals(0.7f, mixer.masterGain(), 1e-6,
+			"discardBaseline restores logical session gains before abandon (R3-07)");
 	}
 
 	@Test

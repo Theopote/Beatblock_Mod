@@ -39,9 +39,9 @@
 | BB-297 | AudioMix 恢复生命周期 | `clearPresentationSurfaces` 保留 `pendingAudioRelease`；Stop 后 `retryPendingAudioRelease` | `Phase166AudioReleaseRegressionTest` | B | 已验证 |
 | BB-298 | Loop 断言真实性 | Harness：`engine.clear` 后 `assertFalse(hasActiveInstances)`（禁止静默 clear） | `ReferenceShowExecutionHarness` / `realLoopThreeRounds*` | **B**（≠ C 客户端 Loop 控制器） | 已验证（B） |
 | BB-299/300 | Expected vs Observed | `ObservedExecutionState` 字段语义；音频 agree；camera gap 6–9 null；`ParticleBurst==1`；FOV 无字段 → C | `Phase166ExecutionPathConsistencyTest` | B（FOV→C） | 已验证（B） |
-| BB-301 | Smart Auto-Map 原子性 | UI：`SmartAutoMapGenerateCommand` 外层快照；段落边界：`recompileWithDocumentSnapshot` | `SmartAutoMapGenerateCommandTest` + `sectionBoundaryCompileFailureRestoresPreCompileDocument` | B | 已验证 |
-| BB-302 | 缓存指纹 | `Locale.ROOT` + `path\|size\|mtimeMs`；Python `st_mtime_ns // 1_000_000` | `BeatmapAnalysisCacheTest` golden / 跨语言 | B | 已验证 |
-| BB-303 | Command 异常安全 | Composite 回滚成功不 corrupt；回滚失败（suppressed）→ corrupt | `CommandManagerTest` BB-303 用例 | B | 已验证 |
+| BB-301 | Smart Auto-Map 原子性 | UI：`SmartAutoMapGenerateCommand` 外层快照；段落边界：`commitBoundaryRecompile`（失败 abort plan/marker/tracks） | `SmartAutoMapGenerateCommandTest` + `sectionBoundaryCompileFailureRestoresPreCompileDocument`（含部分写入探针） | B | 已验证（B）；presenter `commands==null` 已拒绝裸写 |
+| BB-302 | 缓存指纹 | `Locale.ROOT` + `path\|size\|mtimeMs`；Python `st_mtime_ns // 1_000_000` | 硬编码 golden + `analyze.py` 本体 helper exec；python 缺失时 skip | B | 契约已锁定；跨语言需本机 python |
+| BB-303 | Command 异常安全 | `CommandRollbackFailedException` 显式信号；拒绝路径回滚失败亦 corrupt；incidental suppressed 不 corrupt | `CommandManagerTest` R3-02/R3-03 用例 | B | 已验证 |
 
 ## Reference Show v1
 
@@ -76,7 +76,9 @@
 | Mutation 非严格成功 | `MutationReceipt` 失败计数 | `VerificationFailure.MUTATION_FAILED` |
 | Smart Auto-Map 中途失败 | plan-save / `armCompileAllFailureAfterAnimationsForTest` | 文档回到 before；历史不入栈 |
 | Composite 中途失败 + 子 undo 成功 | `ThrowingExecuteCommand` | 文档一致、历史不 corrupt |
-| Composite 回滚失败 | `FailingUndoCommand` + throw | `markHistoryCorrupt` |
+| Composite 回滚失败 / 拒绝+回滚失败 | `CommandRollbackFailedException` | `markHistoryCorrupt` |
+| execute 带 incidental suppressed | `ThrowingExecuteWithSuppressedCommand` | 历史不 corrupt（R3-03） |
+| 项目切换 discardBaseline | `restoreLogicalGainsIgnoringBackend` | 逻辑增益先还原再丢弃 pending（R3-07） |
 
 ## 人工验收清单（类 C — 未跑真机不得标通过）
 

@@ -359,22 +359,42 @@ public final class StemMixer implements IAudioPlayer {
 		if (!ensureOpenAlBackendReady()) {
 			return false;
 		}
+		applyLogicalGains(master, stemGains);
+		return refreshAllEffectiveGains();
+	}
+
+	/**
+	 * Restore logical Master/Stem gains even when OpenAL apply is unavailable.
+	 * Used when abandoning presentation ownership on project switch (R3-07) so show
+	 * gains cannot become the next project's captured baseline.
+	 */
+	public synchronized void restoreLogicalGainsIgnoringBackend(float master, @Nullable Map<String, Float> stemGains) {
+		if (!Float.isFinite(master)) {
+			return;
+		}
+		applyLogicalGains(master, stemGains);
+		if (!forceApplyGainsFailureForTest && ensureOpenAlBackendReady()) {
+			refreshAllEffectiveGains();
+		}
+	}
+
+	private void applyLogicalGains(float master, @Nullable Map<String, Float> stemGains) {
 		this.masterGain = clamp01(master);
-		if (stemGains != null) {
-			for (Map.Entry<String, Float> entry : stemGains.entrySet()) {
-				if (entry.getKey() == null || entry.getValue() == null) {
-					continue;
-				}
-				if ("master".equalsIgnoreCase(entry.getKey())) {
-					continue;
-				}
-				StemTrack track = findStemIgnoreCase(entry.getKey());
-				if (track != null) {
-					track.gain = clamp01(entry.getValue());
-				}
+		if (stemGains == null) {
+			return;
+		}
+		for (Map.Entry<String, Float> entry : stemGains.entrySet()) {
+			if (entry.getKey() == null || entry.getValue() == null) {
+				continue;
+			}
+			if ("master".equalsIgnoreCase(entry.getKey())) {
+				continue;
+			}
+			StemTrack track = findStemIgnoreCase(entry.getKey());
+			if (track != null) {
+				track.gain = clamp01(entry.getValue());
 			}
 		}
-		return refreshAllEffectiveGains();
 	}
 
 	/**

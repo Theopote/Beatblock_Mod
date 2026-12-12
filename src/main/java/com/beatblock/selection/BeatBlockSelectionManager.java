@@ -18,6 +18,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -57,6 +58,11 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 	private SelectionMode mode = SelectionMode.OFF;
 	private SelectionOperation operation = SelectionOperation.NEW;
 	private final LinkedHashSet<BlockPos> selected = new LinkedHashSet<>();
+	/**
+	 * World/dimension identity for the current selection (R2-02).
+	 * Bare BlockPos sets are meaningless across worlds — clear on mismatch.
+	 */
+	private @Nullable Object selectionWorldIdentity;
 	private BlockPos boxFirstCorner;
 	private BlockPos lineFirstCorner;
 	private boolean includeAir;
@@ -103,7 +109,11 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 	}
 
 	private BuildLayerManager buildLayerManager() {
-		var engine = ctx().blockAnimationEngine();
+		BeatBlockContext context = ctx();
+		if (context == null) {
+			return null;
+		}
+		var engine = context.blockAnimationEngine();
 		return engine != null ? engine.getBuildLayerManager() : null;
 	}
 
@@ -268,11 +278,72 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	public void clearSelection() {
 		selected.clear();
+		selectionWorldIdentity = null;
 		boxFirstCorner = null;
 		lineFirstCorner = null;
 		clearBrushAnchor();
 		brushHadStroke = false;
 		lastMessage = "已清空选区。";
+	}
+
+	/**
+	 * Bind or validate selection against {@code world} (R2-02).
+	 * Clears bare BlockPos selection when the world/dimension identity changes.
+	 */
+	public void ensureSelectionMatchesWorld(@Nullable World world) {
+		bindSelectionWorld(world);
+	}
+
+	/** Test-only world-identity bind without a live {@link World} (R2-02). */
+	void bindSelectionWorldIdentityForTest(@Nullable Object key) {
+		applySelectionWorldIdentity(key);
+	}
+
+	private void bindSelectionWorld(@Nullable World world) {
+		if (world == null) {
+			return;
+		}
+		applySelectionWorldIdentity(worldIdentityKey(world));
+	}
+
+	private void applySelectionWorldIdentity(@Nullable Object key) {
+		if (key == null) {
+			return;
+		}
+		if (selectionWorldIdentity == null) {
+			if (!selected.isEmpty() || boxFirstCorner != null || lineFirstCorner != null) {
+				// Orphan coordinates with no identity — refuse reuse across sessions.
+				selected.clear();
+				boxFirstCorner = null;
+				lineFirstCorner = null;
+				clearBrushAnchor();
+				brushHadStroke = false;
+				lastMessage = "选区缺少世界身份，已清空以防跨世界误用。";
+			}
+			selectionWorldIdentity = key;
+			return;
+		}
+		if (!selectionWorldIdentity.equals(key)) {
+			selected.clear();
+			boxFirstCorner = null;
+			lineFirstCorner = null;
+			clearBrushAnchor();
+			brushHadStroke = false;
+			selectionWorldIdentity = key;
+			lastMessage = "世界/维度已切换，已清空旧选区。";
+		}
+	}
+
+	private static Object worldIdentityKey(World world) {
+		try {
+			var registryKey = world.getRegistryKey();
+			if (registryKey != null) {
+				return registryKey;
+			}
+		} catch (RuntimeException ignored) {
+			// Fall through to identity hash for test doubles.
+		}
+		return System.identityHashCode(world);
 	}
 
 	public void cancelBoxCorner() {
@@ -289,6 +360,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 		mode = SelectionMode.OFF;
 		operation = SelectionOperation.NEW;
 		selected.clear();
+		selectionWorldIdentity = null;
 		includeAir = false;
 		sphereBrushRadius = 3;
 		connectedMatchFullState = false;
@@ -320,6 +392,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 	 */
 	public void handleBlockSelectClick(World world, BlockHitResult hit, boolean shiftDown) {
 		if (mode == SelectionMode.OFF || world == null || hit == null) return;
+		bindSelectionWorld(world);
 		BlockPos pos = hit.getBlockPos();
 		Direction side = hit.getSide();
 
@@ -336,12 +409,18 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	/** 无击中面信息时使用（例如测试）；一般应使用 {@link #handleBlockSelectClick(World, BlockHitResult, boolean)}。 */
 	public void handleLeftClick(World world, BlockPos pos, boolean shiftDown) {
+		if (world != null) {
+			bindSelectionWorld(world);
+		}
 		if (world == null || pos == null) return;
 		BlockHitResult hit = new BlockHitResult(Vec3d.ofCenter(pos), Direction.UP, pos, false);
 		handleBlockSelectClick(world, hit, shiftDown);
 	}
 
 	public void stampBrushIfNeeded(World world, BlockPos center, boolean shiftDown) {
+		if (world != null) {
+			bindSelectionWorld(world);
+		}
 		BlockPos imm = center.toImmutable();
 		if (brushLastStampBlock != null && brushLastStampBlock.equals(imm)) {
 			return;
@@ -397,6 +476,9 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void handleDirectClick(World world, BlockPos pos, SelectionOperation op) {
+		if (world != null) {
+			bindSelectionWorld(world);
+		}
 		if (!isWithinCameraReach(pos)) {
 			lastMessage = "点击选择：该方块超出「相对视角最大距离」。";
 			return;
@@ -456,6 +538,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromBox(World world, BlockPos cornerA, BlockPos cornerB, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectBox(world, cornerA, cornerB);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -464,6 +547,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromLine(World world, BlockPos endA, BlockPos endB, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectLine(world, endA, endB);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -472,6 +556,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromBrush(World world, BlockPos center, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectBrush(world, center);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -480,6 +565,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromConnected(World world, BlockPos start, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectConnected(world, start);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -488,6 +574,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromColumn(World world, BlockPos pos, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectColumn(world, pos);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -496,6 +583,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromPlaneSlice(World world, BlockPos pos, Direction face, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectPlaneSlice(world, pos, face);
 		if (blocks != null) {
 			mergeBlockListIntoSelection(blocks, op);
@@ -504,6 +592,7 @@ public final class BeatBlockSelectionManager implements SelectionToolHost {
 
 	@Override
 	public void mergeFromSelectionWand(World world, BlockPos pos, SelectionOperation op) {
+		bindSelectionWorld(world);
 		List<BlockPos> blocks = collectConnectedInBounds(
 			world, pos, getBoundingMin(), getBoundingMax());
 		if (blocks != null) {

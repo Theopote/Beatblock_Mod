@@ -1,6 +1,7 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.audio.MusicPlayer;
+import com.beatblock.automap.choreography.ChoreographyCompileOptions;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
@@ -199,20 +200,31 @@ class TimelineInteractionHandlersTest {
 
 	@Test
 	void sectionBoundaryCompileFailureRestoresPreCompileDocument() {
-		// BB-301: mid-compileAll failure must not leave partial animation writes.
-		Timeline timeline = Timeline.createDefault();
-		timeline.setDurationSeconds(32.0);
+		// BB-301 / R3-05: fixture must write animations before the inject point so restore
+		// is falsifiable (empty-plan fixture was near-tautological).
 		ChoreographyPlan plan = new ChoreographyPlan(
 			List.of(
 				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
 				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
 			),
-			List.of(),
-			List.of(),
+			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
+			List.of(new ChoreographyPlan.MotionPhrase(
+				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
 			List.of(),
 			List.of(),
 			DensityCurve.uniform(1.0)
 		);
+
+		Timeline probe = Timeline.createDefault();
+		probe.setDurationSeconds(32.0);
+		ChoreographyPlanCompiler.armCompileAllFailureAfterAnimationsForTest();
+		assertThrows(IllegalStateException.class, () ->
+			ChoreographyPlanCompiler.compileAll(probe, plan, ChoreographyCompileOptions.smartAutoMap()));
+		assertFalse(probe.getAutoAnimationEvents().isEmpty(),
+			"inject point is after animations — partial writes must exist without restore");
+
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
 		ChoreographyPlanStore.save(timeline, plan, null);
 		assertTrue(timeline.getAutoAnimationEvents().isEmpty());
 

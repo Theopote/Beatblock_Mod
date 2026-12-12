@@ -7,14 +7,14 @@ There is no second UI undo stack.
 ## Commit order
 
 1. **execute** — Returns `boolean` (BB-166): `true` when committed to undo history. If the undo top is mergeable with the new command, compute `merged = top.mergeWith(cmd)` **without** popping. Run `merged.execute()`. If `AppliedCommand` and `!wasApplied()`, leave stacks unchanged and return `false`. On success: pop old top (when merging), push the applied command, clear redo, enforce the 128-entry cap, then notify once.
-2. **undo** — Peek → `undo()` → on success pop undo / push redo → notify. On exception the undo stack stays intact.
-3. **redo** — Peek → `execute()` → if `AppliedCommand` and `!wasApplied()`, stacks stay put. On success pop redo / push undo → notify.
+2. **undo** — Peek → `undo()` → on success pop undo / push redo → notify. On exception (BB-187) history is marked **corrupt**, both stacks are cleared, and further mutations refuse until `clear()` — the document may already be partially undone.
+3. **redo** — Peek → `execute()` → if `AppliedCommand` and `!wasApplied()`, stacks stay put. On success pop redo / push undo → notify. On exception (BB-187) history is marked corrupt the same way as undo.
 
 Callers must use the execute return value / `wasApplied()` — never infer success from undo-stack size alone.
 
 ## Atomic composites
 
-`CompositeCommand` is an `AppliedCommand`. Children run in order. On refuse or exception, successfully applied children are reverse-undone and `wasApplied()` stays false so history is not committed. Rollback failures are attached via `Throwable.addSuppressed` (or rethrown on the refuse path) — they are not swallowed (BB-163). Ordinary `undo()` likewise reports the first child failure and attaches later failures via `addSuppressed` so partial undo cannot leave an inconsistent silent history. Empty composites are no-ops. One composite → one history entry → one document notification.
+`CompositeCommand` is an `AppliedCommand`. Children run in order. On refuse or exception, successfully applied children are reverse-undone and `wasApplied()` stays false so history is not committed. When compensating undo fails, Composite throws `CommandRollbackFailedException` (wrapping the primary failure); `CommandManager.execute` marks history corrupt **only** on that explicit type — not on incidental `Throwable.getSuppressed()` from try-with-resources (BB-303 / R3-02 / R3-03). Ordinary `undo()` still stops on the first child failure so Manager can corrupt without re-undoing success paths (BB-187). Empty composites are no-ops. One composite → one history entry → one document notification.
 
 ## Mergeable absolute-state contract
 

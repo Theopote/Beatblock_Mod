@@ -67,12 +67,27 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 	) {
 		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
 		double beforeDurationSeconds = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		SmartAutoMapEngine.AutoMapResult result;
-		GenerationDocumentSnapshot after;
 		try {
-			result = TimelineDraftWriter.runWithoutUndo(() ->
+			SmartAutoMapEngine.AutoMapResult result = TimelineDraftWriter.runWithoutUndo(() ->
 				SmartAutoMapEngine.generate(featureTimeline, settings, timeline, layerManager));
-			after = GenerationDocumentSnapshot.capture(timeline, layerManager);
+			GenerationDocumentSnapshot after = GenerationDocumentSnapshot.capture(timeline, layerManager);
+			double afterDurationSeconds = timeline != null ? timeline.getDurationSeconds() : 0.0;
+			boolean changed = !before.sameDocumentContent(after)
+				|| Double.compare(beforeDurationSeconds, afterDurationSeconds) != 0;
+			// Roll live document back so CommandManager refusal cannot leave a half-applied generate.
+			// Keep restore inside try so a restore throw is treated as generate failure (A-04).
+			restore(before, timeline, layerManager, beforeDurationSeconds);
+			return new SmartAutoMapGenerateCommand(
+				timeline,
+				layerManager,
+				before,
+				after,
+				beforeDurationSeconds,
+				afterDurationSeconds,
+				result,
+				changed,
+				false
+			);
 		} catch (RuntimeException | Error failure) {
 			try {
 				restore(before, timeline, layerManager, beforeDurationSeconds);
@@ -81,22 +96,6 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 			}
 			throw failure;
 		}
-		double afterDurationSeconds = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		boolean changed = !before.sameDocumentContent(after)
-			|| Double.compare(beforeDurationSeconds, afterDurationSeconds) != 0;
-		// Roll live document back so CommandManager refusal cannot leave a half-applied generate.
-		restore(before, timeline, layerManager, beforeDurationSeconds);
-		return new SmartAutoMapGenerateCommand(
-			timeline,
-			layerManager,
-			before,
-			after,
-			beforeDurationSeconds,
-			afterDurationSeconds,
-			result,
-			changed,
-			false
-		);
 	}
 
 	public SmartAutoMapEngine.AutoMapResult result() {

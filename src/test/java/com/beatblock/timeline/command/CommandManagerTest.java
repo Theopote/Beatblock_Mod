@@ -234,20 +234,50 @@ class CommandManagerTest {
 
 	@Test
 	void compositeExecuteExceptionWithFailedRollbackMarksHistoryCorrupt() {
-		// BB-303: rollback itself fails → document ambiguous → corrupt.
+		// BB-303 / R3-02: rollback itself fails → explicit CommandRollbackFailedException → corrupt.
 		CommandManager manager = new CommandManager();
 		manager.execute(new ToggleCommand());
 		CompositeCommand composite = CompositeCommand.of(
 			new FailingUndoCommand(),
 			new ThrowingExecuteCommand("boom after sticky child")
 		);
-		IllegalStateException failure = assertThrows(IllegalStateException.class,
+		CommandRollbackFailedException failure = assertThrows(CommandRollbackFailedException.class,
 			() -> manager.execute(composite));
-		assertEquals("boom after sticky child", failure.getMessage());
-		assertTrue(failure.getSuppressed().length > 0, "rollback failure attached");
+		assertTrue(failure.getMessage().contains("boom after sticky child"));
+		assertTrue(failure.getCause() instanceof IllegalStateException);
+		assertTrue(failure.getCause().getSuppressed().length > 0, "rollback failure attached");
 		assertTrue(manager.isHistoryCorrupt());
 		assertEquals(0, manager.undoCount());
 		assertFalse(manager.canUndo());
+	}
+
+	@Test
+	void compositeRefuseWithSingleRollbackFailureMarksHistoryCorrupt() {
+		// R3-02 false-negative fix: refuse path + one undo failure had suppressed.length==0.
+		CommandManager manager = new CommandManager();
+		manager.execute(new ToggleCommand());
+		CompositeCommand composite = CompositeCommand.of(
+			new FailingUndoCommand(),
+			new RefusedCommand()
+		);
+		CommandRollbackFailedException failure = assertThrows(CommandRollbackFailedException.class,
+			() -> manager.execute(composite));
+		assertTrue(failure.getMessage().contains("child refuse"));
+		assertTrue(manager.isHistoryCorrupt());
+		assertEquals(0, manager.undoCount());
+	}
+
+	@Test
+	void executeFailureWithIncidentalSuppressedDoesNotCorruptHistory() {
+		// R3-03 false-positive fix: try-with-resources-style suppressed must not wipe history.
+		CommandManager manager = new CommandManager();
+		manager.execute(new ToggleCommand());
+		assertEquals(1, manager.undoCount());
+		IllegalStateException failure = assertThrows(IllegalStateException.class,
+			() -> manager.execute(new ThrowingExecuteWithSuppressedCommand()));
+		assertEquals(1, failure.getSuppressed().length);
+		assertFalse(manager.isHistoryCorrupt());
+		assertEquals(1, manager.undoCount());
 	}
 
 	@Test
@@ -379,6 +409,18 @@ class CommandManagerTest {
 		@Override
 		public void execute() {
 			throw new IllegalStateException(message);
+		}
+
+		@Override
+		public void undo() {}
+	}
+
+	private static final class ThrowingExecuteWithSuppressedCommand implements Command {
+		@Override
+		public void execute() {
+			IllegalStateException failure = new IllegalStateException("primary with incidental suppressed");
+			failure.addSuppressed(new IllegalStateException("close failed"));
+			throw failure;
 		}
 
 		@Override

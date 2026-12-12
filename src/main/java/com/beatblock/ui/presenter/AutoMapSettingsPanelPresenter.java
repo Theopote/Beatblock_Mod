@@ -129,7 +129,11 @@ public final class AutoMapSettingsPanelPresenter {
 			}
 			result = command.result();
 		} else {
-			result = SmartAutoMapEngine.generate(analysis.featureTimeline(), settings, timeline);
+			// A-04 / R3 residual: refuse bare generate without CommandManager snapshot protection.
+			return new GenerateOutcome(
+				PresenterResult.failure(BBTexts.get("beatblock.automap.generate_refused")),
+				null
+			);
 		}
 		var editor = ctx.timelineEditor();
 		if (editor != null) {

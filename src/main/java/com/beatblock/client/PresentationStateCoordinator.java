@@ -34,10 +34,16 @@ import java.util.function.Supplier;
  */
 public final class PresentationStateCoordinator {
 
+	private static final long AUDIO_RELEASE_RETRY_BASE_MS = 250L;
+	private static final long AUDIO_RELEASE_RETRY_MAX_MS = 5_000L;
+
 	private final Supplier<BeatBlockContext> contextSource;
 	private final BooleanSupplier exportIsolated;
 	private final GlobalEventExecutor globalEventExecutor;
 	private final PresentationBaseline baseline = new PresentationBaseline();
+	/** R3-06: backoff so OpenAL soft-fail does not rebuild every client tick. */
+	private long nextAudioReleaseRetryAtMs;
+	private int audioReleaseRetryAttempt;
 
 	public PresentationStateCoordinator(
 		Supplier<BeatBlockContext> contextSource,
@@ -70,12 +76,21 @@ public final class PresentationStateCoordinator {
 	 */
 	public void clearAfterIsolationReleased() {
 		clearPresentationSurfaces();
+		// One immediate attempt after Stop; further tick retries use backoff (R3-06).
+		nextAudioReleaseRetryAtMs = 0L;
 		retryPendingAudioReleaseIfNeeded();
 	}
 
-	/** Discard baseline ownership after world / project switch (BB-275). Always drops pending audio. */
+	/**
+	 * Discard baseline ownership after world / project switch (BB-275).
+	 * Best-effort restores logical mixer gains before abandoning so show gains cannot
+	 * become the next project's captured baseline (R3-07).
+	 */
 	public void discardBaseline() {
+		abandonAudioOwnershipRestoringLogicalGains();
 		baseline.reset();
+		audioReleaseRetryAttempt = 0;
+		nextAudioReleaseRetryAtMs = 0L;
 	}
 
 	/**
@@ -83,6 +98,8 @@ public final class PresentationStateCoordinator {
 	 * Safe to call from client tick after Stop when playback no longer drives syncStateful.
 	 */
 	public void retryPendingAudioRelease() {
+		// Explicit callers (tests / Stop recovery) bypass tick backoff.
+		nextAudioReleaseRetryAtMs = 0L;
 		retryPendingAudioReleaseIfNeeded();
 	}
 
@@ -433,9 +450,56 @@ public final class PresentationStateCoordinator {
 	/** Retry a soft-failed AudioMix release after backend becomes ready again (BB-296). */
 	private void retryPendingAudioReleaseIfNeeded() {
 		if (!baseline.pendingAudioRelease) {
+			audioReleaseRetryAttempt = 0;
+			nextAudioReleaseRetryAtMs = 0L;
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (now < nextAudioReleaseRetryAtMs) {
 			return;
 		}
 		releaseOwnedAudioChannels();
+		if (baseline.pendingAudioRelease) {
+			audioReleaseRetryAttempt = Math.min(audioReleaseRetryAttempt + 1, 6);
+			long delay = Math.min(
+				AUDIO_RELEASE_RETRY_MAX_MS,
+				AUDIO_RELEASE_RETRY_BASE_MS << Math.min(4, audioReleaseRetryAttempt - 1));
+			nextAudioReleaseRetryAtMs = now + delay;
+		} else {
+			audioReleaseRetryAttempt = 0;
+			nextAudioReleaseRetryAtMs = 0L;
+		}
+	}
+
+	/** Project-switch abandon: restore logical gains even when OpenAL apply soft-fails. */
+	private void abandonAudioOwnershipRestoringLogicalGains() {
+		if (!baseline.audioCaptured || baseline.stemGains == null) {
+			return;
+		}
+		BeatBlockContext ctx = contextSource.get();
+		var mixer = ctx != null ? ctx.stemMixer() : null;
+		if (mixer == null || !baseline.audioIdentityMatches(mixer)) {
+			return;
+		}
+		if (baseline.ownedAudioChannels.isEmpty()) {
+			return;
+		}
+		float master = mixer.masterGain();
+		Map<String, Float> stems = new LinkedHashMap<>();
+		for (String channel : baseline.ownedAudioChannels) {
+			if ("master".equals(channel)) {
+				float b = lookupGainIgnoreCase(baseline.stemGains, "master");
+				if (Float.isFinite(b)) {
+					master = b;
+				}
+			} else {
+				float b = lookupGainIgnoreCase(baseline.stemGains, channel);
+				if (Float.isFinite(b)) {
+					stems.put(channel, b);
+				}
+			}
+		}
+		mixer.restoreLogicalGainsIgnoringBackend(master, stems);
 	}
 
 	private static float lookupGainIgnoreCase(@Nullable Map<String, Float> gains, String channel) {

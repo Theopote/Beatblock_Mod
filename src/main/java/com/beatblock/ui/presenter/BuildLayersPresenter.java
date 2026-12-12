@@ -115,6 +115,18 @@ public final class BuildLayersPresenter {
 				List.of()
 			);
 		}
+		// R2-02: refuse orphaned coordinates from a previous world/dimension.
+		var client = net.minecraft.client.MinecraftClient.getInstance();
+		if (client != null && client.world != null) {
+			selection.ensureSelectionMatchesWorld(client.world);
+		}
+		if (selection.getSelectionCount() <= 0) {
+			return new CreateOutcome(
+				PresenterResult.failure(BBTexts.get("beatblock.message.create_selection_first")),
+				null,
+				List.of()
+			);
+		}
 		CreateOutcome outcome = createLayerFromSelection(
 			rawName,
 			new ArrayList<>(selection.getSelectedBlocks())

@@ -96,55 +96,66 @@ class BeatmapAnalysisCacheTest {
 	}
 
 	@Test
-	void fingerprintUsesLocaleRootMaterialContract() throws Exception {
-		// BB-302 golden vector: SHA-256(utf8(pathLower|size|mtimeMs))[:16]
-		// Path serialization matches Java Path.toAbsolutePath().normalize().toString()
-		// lowercased with Locale.ROOT — not content hash of file bytes.
-		Path audio = tempDir.resolve("golden").resolve("vector.wav");
+	void hardcodedGoldenVectorLocksSha256Contract() throws Exception {
+		// R3-11: fixed material → fixed digest. Algorithm drift fails CI without self-hashing.
+		// Contract: SHA-256(utf8(pathLower|size|mtimeMs))[:16] — not file-content hash.
+		String material = "c:\\beatblock\\fixture\\song.wav|12345|1700000000000";
+		assertEquals("5cf17f1b18b61de9", sha256Prefix16(material));
+	}
+
+	@Test
+	void fingerprintUsesLocaleRootOnLivePath() throws Exception {
+		Path audio = tempDir.resolve("GoldenCase").resolve("Vector.WAV");
 		Files.createDirectories(audio.getParent());
 		Files.writeString(audio, "golden-pcm");
 		String material = BeatmapAnalysisCache.audioIdentityMaterial(audio);
-		String expected = sha256Prefix16(material);
-		assertEquals(expected, BeatmapAnalysisCache.audioIdentityFingerprint(audio));
-		assertTrue(material.contains("|"), "material is path|size|mtimeMs");
+		assertEquals(sha256Prefix16(material), BeatmapAnalysisCache.audioIdentityFingerprint(audio));
 		String pathPart = material.substring(0, material.indexOf('|'));
-		assertEquals(pathPart, pathPart.toLowerCase(Locale.ROOT));
+		assertEquals(pathPart, pathPart.toLowerCase(Locale.ROOT), "Locale.ROOT path fold");
+		assertTrue(pathPart.contains("goldencase") || pathPart.contains("golden"),
+			"path segment must be lowercased in material");
 	}
 
 	@Test
 	void analyzePyCopiesUseMtimeNsMillisContract() throws Exception {
 		Path configCopy = Path.of("config/beatblock/analyzer/analyze.py");
 		Path resourceCopy = Path.of("src/main/resources/beatblock/analyzer/analyze.py");
-		assumeTrue(Files.isRegularFile(configCopy), "config analyze.py missing");
-		assumeTrue(Files.isRegularFile(resourceCopy), "resource analyze.py missing");
+		assertTrue(Files.isRegularFile(configCopy), "config analyze.py missing");
+		assertTrue(Files.isRegularFile(resourceCopy), "resource analyze.py missing");
 		String configSrc = Files.readString(configCopy);
 		String resourceSrc = Files.readString(resourceCopy);
 		assertTrue(configSrc.contains("st_mtime_ns // 1_000_000"),
 			"config analyze.py must use mtime_ns→ms (BB-302)");
 		assertTrue(resourceSrc.contains("st_mtime_ns // 1_000_000"),
 			"resource analyze.py must use mtime_ns→ms (BB-302)");
+		assertTrue(configSrc.contains("def _audio_identity_fingerprint"),
+			"config analyze.py must define fingerprint helper");
+		assertTrue(resourceSrc.contains("def _audio_identity_fingerprint"),
+			"resource analyze.py must define fingerprint helper");
 	}
 
 	@Test
-	void javaFingerprintMatchesPythonGoldenVector() throws Exception {
-		// Cross-language golden vector (BB-302). Inline contract matches analyze.py
-		// _audio_identity_fingerprint (avoid importing librosa-heavy module).
+	void javaFingerprintMatchesAnalyzePyHelper() throws Exception {
+		// R3-11: exec the real _audio_identity_fingerprint from analyze.py (not an inline twin).
 		Path audio = tempDir.resolve("cross-lang").resolve("stem.wav");
 		Files.createDirectories(audio.getParent());
 		Files.writeString(audio, "cross-lang-bytes");
 		String javaFp = BeatmapAnalysisCache.audioIdentityFingerprint(audio);
 
+		Path script = Path.of("config/beatblock/analyzer/analyze.py").toAbsolutePath().normalize();
+		assertTrue(Files.isRegularFile(script), "analyze.py missing at " + script);
+
 		String py = String.join("\n",
-			"import hashlib, os, sys",
-			"abs_path = os.path.abspath(sys.argv[1])",
-			"normalized = abs_path.lower()",
-			"st = os.stat(abs_path)",
-			"mtime_ms = int(st.st_mtime_ns // 1_000_000)",
-			"material = f\"{normalized}|{int(st.st_size)}|{mtime_ms}\".encode(\"utf-8\")",
-			"print(hashlib.sha256(material).hexdigest()[:16], end=\"\")"
+			"import hashlib, os, pathlib, re, sys",
+			"src = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')",
+			"m = re.search(r'def _audio_identity_fingerprint\\(input_path: str\\) -> str:[\\s\\S]*?(?=\\ndef )', src)",
+			"assert m, 'fingerprint helper not found in analyze.py'",
+			"ns = {'hashlib': hashlib, 'os': os}",
+			"exec(m.group(0), ns)",
+			"print(ns['_audio_identity_fingerprint'](sys.argv[2]), end='')"
 		);
 		ProcessBuilder pb = new ProcessBuilder(
-			"python", "-c", py, audio.toAbsolutePath().normalize().toString());
+			"python", "-c", py, script.toString(), audio.toAbsolutePath().normalize().toString());
 		pb.redirectErrorStream(true);
 		Process process;
 		try {
@@ -155,9 +166,9 @@ class BeatmapAnalysisCacheTest {
 		}
 		boolean finished = process.waitFor(20, TimeUnit.SECONDS);
 		String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
-		assumeTrue(finished && process.exitValue() == 0, "python fingerprint failed: " + output);
+		assumeTrue(finished && process.exitValue() == 0, "analyze.py helper exec failed: " + output);
 		assertEquals(javaFp, output,
-			"Java/Python fingerprint must match for same path|size|mtimeMs (BB-302)");
+			"Java must match analyze.py _audio_identity_fingerprint (BB-302 / R3-11)");
 	}
 
 	private static String sha256Prefix16(String material) throws Exception {

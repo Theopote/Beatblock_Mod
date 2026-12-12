@@ -75,10 +75,10 @@ public final class CommandManager {
 		try {
 			toExecute.execute();
 		} catch (RuntimeException | Error failure) {
-			// Clean rollback (no suppressed): leave history intact — command never entered
-			// the undo stack. Suppressed exceptions mean Composite/batch rollback itself
-			// failed → document may be inconsistent → corrupt (BB-303).
-			if (failure.getSuppressed().length > 0) {
+			// Command never entered the undo stack. Corrupt only on explicit rollback-failed
+			// signal — not arbitrary Throwable suppressed noise (BB-303 / R3-02 / R3-03).
+			if (failure instanceof CommandRollbackFailedException
+				|| failure.getCause() instanceof CommandRollbackFailedException) {
 				markHistoryCorrupt("execute rollback failed: " + failure.getMessage());
 			}
 			throw failure;
