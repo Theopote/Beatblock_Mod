@@ -69,6 +69,13 @@ MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ---
 
+## 5b. CI result
+
+Delivery: `6f921b326b7b907efd3f6e2436244a152a8368cf`  
+Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49131078406 — required jobs green.
+
+---
+
 ## 6. AE.1.3 Readiness Gate
 
 AE.1.2 closes BB-343 + Weighted Drop + Musical Pulse styles. **Stop.** Wait for AE.1.2 acceptance — do not enter AE.1.3.
