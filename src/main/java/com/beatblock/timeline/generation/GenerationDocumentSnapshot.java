@@ -7,8 +7,12 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.ImmutableParameterMaps;
+import com.beatblock.timeline.MarkerEditState;
+import com.beatblock.timeline.MarkerOrigin;
+import com.beatblock.timeline.MarkerType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
+import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.TrackType;
 import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
@@ -25,8 +29,8 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Snapshot of Timeline tracks + choreography metadata + BuildLayer bind state
- * for one Smart AutoMap undo transaction.
+ * Snapshot of Timeline tracks + markers + choreography metadata + BuildLayer bind state
+ * for one document-snapshot undo transaction.
  */
 public final class GenerationDocumentSnapshot {
 
@@ -67,24 +71,60 @@ public final class GenerationDocumentSnapshot {
 		LayerVisibilityState state
 	) {}
 
+	/** BB-331: Timeline markers live outside tracks and must be snapshotted explicitly. */
+	private record MarkerSnapshot(
+		String id,
+		double timeSeconds,
+		String name,
+		MarkerType type,
+		MarkerOrigin origin,
+		MarkerEditState editState
+	) {
+		private MarkerSnapshot {
+			id = id != null ? id : "";
+			name = name != null ? name : "";
+			type = type != null ? type : MarkerType.GENERIC;
+			origin = origin != null ? origin : MarkerOrigin.MANUAL;
+			editState = editState != null ? editState : MarkerEditState.USER_EDITED;
+		}
+
+		private TimelineMarker toMarker() {
+			return new TimelineMarker(id, timeSeconds, name, type, origin, editState);
+		}
+
+		private static MarkerSnapshot from(TimelineMarker marker) {
+			return new MarkerSnapshot(
+				marker.getId(),
+				marker.getTimeSeconds(),
+				marker.getName(),
+				marker.getType(),
+				marker.getOrigin(),
+				marker.getEditState()
+			);
+		}
+	}
+
 	private final Map<String, TrackSnapshot> tracksById;
 	private final @Nullable Object choreographyPlan;
 	private final @Nullable Object autoMapConfig;
 	private final @Nullable Object phraseCompileTraces;
 	private final List<LayerBindSnapshot> layerBinds;
+	private final List<MarkerSnapshot> markers;
 
 	private GenerationDocumentSnapshot(
 		Map<String, TrackSnapshot> tracksById,
 		@Nullable Object choreographyPlan,
 		@Nullable Object autoMapConfig,
 		@Nullable Object phraseCompileTraces,
-		List<LayerBindSnapshot> layerBinds
+		List<LayerBindSnapshot> layerBinds,
+		List<MarkerSnapshot> markers
 	) {
 		this.tracksById = Map.copyOf(tracksById != null ? tracksById : Map.of());
 		this.choreographyPlan = choreographyPlan;
 		this.autoMapConfig = autoMapConfig;
 		this.phraseCompileTraces = phraseCompileTraces;
 		this.layerBinds = List.copyOf(layerBinds != null ? layerBinds : List.of());
+		this.markers = List.copyOf(markers != null ? markers : List.of());
 	}
 
 	public static GenerationDocumentSnapshot capture(
@@ -93,7 +133,7 @@ public final class GenerationDocumentSnapshot {
 	) {
 		Map<String, TrackSnapshot> tracksById = new LinkedHashMap<>();
 		if (timeline == null) {
-			return new GenerationDocumentSnapshot(tracksById, null, null, null, List.of());
+			return new GenerationDocumentSnapshot(tracksById, null, null, null, List.of(), List.of());
 		}
 		for (String trackId : trackedTrackIds(timeline)) {
 			Track track = timeline.getTrack(trackId);
@@ -113,19 +153,26 @@ public final class GenerationDocumentSnapshot {
 				));
 			}
 		}
+		List<MarkerSnapshot> markerSnaps = new ArrayList<>();
+		for (TimelineMarker marker : timeline.getMarkers()) {
+			if (marker != null) {
+				markerSnaps.add(MarkerSnapshot.from(marker));
+			}
+		}
 		return new GenerationDocumentSnapshot(
 			tracksById,
 			timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN),
 			timeline.getMetadata(ChoreographyPlanStore.KEY_CONFIG),
 			timeline.getMetadata(PhraseCompileTraceStore.METADATA_KEY),
-			binds
+			binds,
+			markerSnaps
 		);
 	}
 
 	/**
 	 * Restore snapshot into the live document.
 	 *
-	 * @return {@code false} when a required bind/track restore failed (BB-237)
+	 * @return {@code false} when a required bind/track/marker restore failed (BB-237 / BB-331)
 	 */
 	public boolean restore(@Nullable Timeline timeline, @Nullable BuildLayerManager layerManager) {
 		if (timeline == null) {
@@ -190,6 +237,17 @@ public final class GenerationDocumentSnapshot {
 		timeline.setMetadata(ChoreographyPlanStore.KEY_CONFIG, autoMapConfig);
 		timeline.setMetadata(PhraseCompileTraceStore.METADATA_KEY, phraseCompileTraces);
 
+		List<TimelineMarker> restoredMarkers = new ArrayList<>(markers.size());
+		for (MarkerSnapshot snap : markers) {
+			if (snap == null || snap.id().isBlank()) {
+				return false;
+			}
+			restoredMarkers.add(snap.toMarker());
+		}
+		if (!timeline.restoreMarkersExact(restoredMarkers)) {
+			return false;
+		}
+
 		if (layerManager == null) {
 			return true;
 		}
@@ -227,6 +285,9 @@ public final class GenerationDocumentSnapshot {
 			return false;
 		}
 		if (!Objects.equals(layerBinds, other.layerBinds)) {
+			return false;
+		}
+		if (!Objects.equals(markers, other.markers)) {
 			return false;
 		}
 		if (!Objects.equals(choreographyPlan, other.choreographyPlan)

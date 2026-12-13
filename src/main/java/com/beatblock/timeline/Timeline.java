@@ -166,6 +166,35 @@ public class Timeline {
 		}
 	}
 
+	/**
+	 * Snapshot restore: replace the marker list verbatim without {@link MarkerSectionPolicy}
+	 * collision handling (BB-331). Returns {@code false} if any entry is null/invalid.
+	 */
+	public boolean restoreMarkersExact(@Nullable List<TimelineMarker> exactMarkers) {
+		requireClientThread();
+		List<TimelineMarker> next = new ArrayList<>();
+		if (exactMarkers != null) {
+			for (TimelineMarker marker : exactMarkers) {
+				if (marker == null || marker.getId() == null || marker.getId().isBlank()) {
+					return false;
+				}
+				next.add(new TimelineMarker(
+					marker.getId(),
+					marker.getTimeSeconds(),
+					marker.getName(),
+					marker.getType(),
+					marker.getOrigin(),
+					marker.getEditState()
+				));
+			}
+		}
+		markers.clear();
+		markers.addAll(next);
+		markers.sort(Comparator.comparingDouble(TimelineMarker::getTimeSeconds));
+		markDocumentContentChanged();
+		return true;
+	}
+
 	public int findMarkerIndexById(String markerId) {
 		if (markerId == null || markerId.isBlank()) return -1;
 		for (int i = 0; i < markers.size(); i++) {

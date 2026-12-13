@@ -15,6 +15,7 @@ import com.beatblock.timeline.editor.InteractionMode;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineClock;
 import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
 import org.junit.jupiter.api.Test;
@@ -159,6 +160,28 @@ class TimelineInteractionHandlersTest {
 		assertEquals(4.0, timeline.getMarkers().getFirst().getTimeSeconds(), 1e-6);
 	}
 
+	private static ChoreographyPlan twoSectionPlan() {
+		return new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
+			),
+			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
+			List.of(new ChoreographyPlan.MotionPhrase(
+				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
+			List.of(),
+			List.of(),
+			DensityCurve.uniform(1.0)
+		);
+	}
+
+	private static TimelineMarker requireMarker(Timeline timeline, String id) {
+		return timeline.getMarkers().stream()
+			.filter(m -> id.equals(m.getId()))
+			.findFirst()
+			.orElseThrow(() -> new AssertionError("missing marker " + id));
+	}
+
 	@Test
 	void sectionBoundaryDragCancelRestoresOriginalStartTime() {
 		Timeline timeline = Timeline.createDefault();
@@ -175,6 +198,8 @@ class TimelineInteractionHandlersTest {
 			DensityCurve.uniform(1.0)
 		);
 		ChoreographyPlanStore.save(timeline, plan, null);
+		// BB-331: real SECTION marker at the boundary — preview must not move it
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-drop", 12.0, "Drop", MarkerType.SECTION)));
 
 		InteractionState state = new InteractionState();
 		TimelineViewState view = sampleView();
@@ -190,30 +215,21 @@ class TimelineInteractionHandlersTest {
 		assertNotNull(during);
 		assertEquals(12.0, during.sections().get(1).startSeconds(), 1e-6);
 		assertEquals(16.0, state.getSectionBoundaryPreviewSeconds(), 1e-6);
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
 
-		// Cancel via Esc / focus loss -> Plan unchanged, gesture cleared
+		// Cancel via Esc / focus loss -> Plan + markers unchanged, gesture cleared
 		SectionBoundaryInteraction.update(timeline, null, view, state, layout, 420f, true, false);
 		ChoreographyPlan restored = ChoreographyPlanStore.loadPlan(timeline);
 		assertNotNull(restored);
 		assertEquals(12.0, restored.sections().get(1).startSeconds(), 1e-6);
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
 		assertEquals(InteractionMode.NONE, state.getMode());
 	}
 
 	@Test
 	void sectionBoundaryCompileFailureRestoresPreCompileDocument() {
 		// BB-301 / R3-05 / BB-328: DocumentSnapshotCommand restore via production entry.
-		ChoreographyPlan plan = new ChoreographyPlan(
-			List.of(
-				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
-				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
-			),
-			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
-			List.of(new ChoreographyPlan.MotionPhrase(
-				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
-			List.of(),
-			List.of(),
-			DensityCurve.uniform(1.0)
-		);
+		ChoreographyPlan plan = twoSectionPlan();
 
 		Timeline probe = Timeline.createDefault();
 		probe.setDurationSeconds(32.0);
@@ -226,6 +242,7 @@ class TimelineInteractionHandlersTest {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(32.0);
 		ChoreographyPlanStore.save(timeline, plan, null);
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-drop", 12.0, "Drop", MarkerType.SECTION)));
 		assertTrue(timeline.getAutoAnimationEvents().isEmpty());
 
 		ChoreographyPlanCompiler.armCompileAllFailureAfterAnimationsForTest();
@@ -235,25 +252,17 @@ class TimelineInteractionHandlersTest {
 		assertTrue(timeline.getAutoAnimationEvents().isEmpty(),
 			"snapshot restore must clear partial compile writes");
 		assertEquals(32.0, timeline.getDurationSeconds(), 1e-9);
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
 	}
 
 	@Test
 	void sectionBoundaryCommitIsOneUndoAndRedoRestores() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(32.0);
-		ChoreographyPlan plan = new ChoreographyPlan(
-			List.of(
-				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
-				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
-			),
-			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
-			List.of(new ChoreographyPlan.MotionPhrase(
-				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
-			List.of(),
-			List.of(),
-			DensityCurve.uniform(1.0)
-		);
+		ChoreographyPlan plan = twoSectionPlan();
 		ChoreographyPlanStore.save(timeline, plan, null);
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-drop", 12.0, "Drop", MarkerType.SECTION)));
+		assertTrue(timeline.addMarker(new TimelineMarker("cue-generic", 5.0, "Cue", MarkerType.GENERIC)));
 		ChoreographyPlanCompiler.compileAll(timeline, plan, ChoreographyCompileOptions.smartAutoMap());
 
 		TimelineEditor editor = new TimelineEditor(timeline);
@@ -267,32 +276,29 @@ class TimelineInteractionHandlersTest {
 		ChoreographyPlan after = ChoreographyPlanStore.loadPlan(timeline);
 		assertNotNull(after);
 		assertEquals(16.0, after.sections().get(1).startSeconds(), 1e-6);
+		assertEquals(16.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
+		assertEquals(5.0, requireMarker(timeline, "cue-generic").getTimeSeconds(), 1e-6);
 
 		editor.getCommandManager().undo();
 		assertEquals(beforePlan, timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN));
 		assertEquals(12.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
+		assertEquals(5.0, requireMarker(timeline, "cue-generic").getTimeSeconds(), 1e-6);
 
 		editor.getCommandManager().redo();
 		assertEquals(16.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+		assertEquals(16.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
+		assertEquals(5.0, requireMarker(timeline, "cue-generic").getTimeSeconds(), 1e-6);
 	}
 
 	@Test
 	void sectionBoundaryCommitFailureKeepsUndoHistoryClean() {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(32.0);
-		ChoreographyPlan plan = new ChoreographyPlan(
-			List.of(
-				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
-				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
-			),
-			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
-			List.of(new ChoreographyPlan.MotionPhrase(
-				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
-			List.of(),
-			List.of(),
-			DensityCurve.uniform(1.0)
-		);
+		ChoreographyPlan plan = twoSectionPlan();
 		ChoreographyPlanStore.save(timeline, plan, null);
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-drop", 12.0, "Drop", MarkerType.SECTION)));
+		assertTrue(timeline.addMarker(new TimelineMarker("cue-generic", 5.0, "Cue", MarkerType.GENERIC)));
 		TimelineEditor editor = new TimelineEditor(timeline);
 		int undoBefore = editor.getCommandManager().undoCount();
 
@@ -302,8 +308,59 @@ class TimelineInteractionHandlersTest {
 				timeline, editor, plan, 1, 12.0, 16.0));
 
 		assertEquals(12.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
+		assertEquals(5.0, requireMarker(timeline, "cue-generic").getTimeSeconds(), 1e-6);
 		assertEquals(undoBefore, editor.getCommandManager().undoCount());
 		assertFalse(editor.getCommandManager().isHistoryCorrupt());
+	}
+
+	@Test
+	void sectionBoundaryCommitCollisionUndoRestoresFullMarkerList() {
+		// BB-331: projecting 12→16 replaces the SECTION already at 16; Undo must restore both.
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		ChoreographyPlan plan = twoSectionPlan();
+		ChoreographyPlanStore.save(timeline, plan, null);
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-at-12", 12.0, "Drop", MarkerType.SECTION)));
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-at-16", 16.0, "Later", MarkerType.SECTION)));
+		assertEquals(2, timeline.getMarkers().stream()
+			.filter(m -> m.getType() == MarkerType.SECTION).count());
+		ChoreographyPlanCompiler.compileAll(timeline, plan, ChoreographyCompileOptions.smartAutoMap());
+
+		TimelineEditor editor = new TimelineEditor(timeline);
+		SectionBoundaryInteraction.commitBoundaryRecompile(
+			timeline, editor, plan, 1, 12.0, 16.0);
+
+		assertEquals(16.0, requireMarker(timeline, "sec-at-12").getTimeSeconds(), 1e-6);
+		assertTrue(timeline.getMarkers().stream().noneMatch(m -> "sec-at-16".equals(m.getId())),
+			"collision replace should drop the occupant SECTION at 16s");
+
+		editor.getCommandManager().undo();
+		assertEquals(12.0, requireMarker(timeline, "sec-at-12").getTimeSeconds(), 1e-6);
+		assertEquals(16.0, requireMarker(timeline, "sec-at-16").getTimeSeconds(), 1e-6);
+		assertEquals(2, timeline.getMarkers().stream()
+			.filter(m -> m.getType() == MarkerType.SECTION).count());
+		assertEquals(12.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+	}
+
+	@Test
+	void generationDocumentSnapshotSameContentDetectsMarkerOnlyDiff() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		assertTrue(timeline.addMarker(new TimelineMarker("sec-drop", 12.0, "Drop", MarkerType.SECTION)));
+
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, null);
+		assertTrue(timeline.replaceMarker(
+			requireMarker(timeline, "sec-drop").withTimeSeconds(16.0, true)));
+		GenerationDocumentSnapshot after = GenerationDocumentSnapshot.capture(timeline, null);
+
+		assertTrue(before.sameDocumentContent(before));
+		assertFalse(before.sameDocumentContent(after),
+			"marker-only move must fail sameDocumentContent (BB-331)");
+
+		assertTrue(before.restore(timeline, null));
+		assertEquals(12.0, requireMarker(timeline, "sec-drop").getTimeSeconds(), 1e-6);
+		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, null)));
 	}
 
 	@Test
