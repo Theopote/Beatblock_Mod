@@ -35,6 +35,14 @@ public final class StagePlaybackCoordinator {
 
 		boolean isExportIsolated();
 
+		/**
+		 * Previous ordered export sample time for {@link SeekMode#EXPORT_RECONSTRUCT} (BB-343).
+		 * {@link Double#NaN} when not in an export sample chain.
+		 */
+		default double exportPreviousSampleTimeSeconds() {
+			return Double.NaN;
+		}
+
 		CompilePolicy drivingCompilePolicy();
 
 		void setDrivingCompilePolicy(CompilePolicy policy);
@@ -518,9 +526,11 @@ public final class StagePlaybackCoordinator {
 				event, compiled, false, referenceBeats, bpm, false);
 		if (host.isExportIsolated()) {
 			appliedFormalStageLabels.clear();
+			// BB-343: include TRANSIENT intersecting (previousExport, current].
 			formalEngine.seek(
 				currentTime,
-				SeekMode.RECONSTRUCT_STATE,
+				SeekMode.EXPORT_RECONSTRUCT,
+				host.exportPreviousSampleTimeSeconds(),
 				(compiled, event) -> dispatchStageEvent(
 					event, compiled, false, referenceBeats, bpm, true),
 				host::onCompiledGlobalEvent

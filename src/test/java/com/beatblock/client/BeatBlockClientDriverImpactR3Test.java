@@ -82,9 +82,10 @@ class BeatBlockClientDriverImpactR3Test {
 		editor.getPlaybackSession().seek(0.4);
 		BeatBlockClientDriver.sampleInfluenceForTests(0.4, PlaybackExecutionMode.REALTIME_PLAYBACK);
 		assertEquals(0, engine.getLastInfluenceFrame().getVfxTriggers().size());
-		assertTrue(engine.getAnimationPlayer().hasActiveInstances()
-			|| !engine.getLastInfluenceFrame().getAnimatedBlocks().isEmpty()
-			|| engine.getLastInfluenceFrame().getVfxTriggers().isEmpty());
+		assertTrue(
+			engine.getAnimationPlayer().hasActiveInstances()
+				|| !engine.getLastInfluenceFrame().getAnimatedBlocks().isEmpty(),
+			"SEEK_POSE must restore active pose (instances or animated blocks)");
 	}
 
 	@Test

@@ -288,6 +288,42 @@ class PlaybackEngineTest {
 	}
 
 	@Test
+	void exportReconstructKeepsShortTransientBetweenPreviousAndCurrentSample() {
+		// BB-343: Impact/End before current sample must still schedule under EXPORT_RECONSTRUCT.
+		TimelineAnimationEvent shortTransient = new TimelineAnimationEvent(
+			"short-impact", 0.97, 0.025, "RhythmDrop", "tower", 1f,
+			Map.of("actionMode", "ANIMATE"));
+		TimelineAnimationEvent place = new TimelineAnimationEvent(
+			"place", 0.5, 0.1, "Pulse", "tower", 1f,
+			Map.of("actionMode", "PLACE"));
+		CompiledTimelineSnapshot program = new CompiledTimelineSnapshot(
+			List.of(shortTransient, place),
+			List.of(
+				new CompiledStageEvent(shortTransient, null, null, 0L),
+				new CompiledStageEvent(place, null, null, 1L)
+			),
+			new CompiledCameraTrack(List.of()), List.of(), List.of(), List.of(),
+			CompiledAudioReference.empty(), new double[0], 120.0, 2.0, true, 0, null
+		);
+
+		PlaybackEngine reconstruct = new PlaybackEngine();
+		reconstruct.load(program);
+		List<String> reconstructHits = new ArrayList<>();
+		reconstruct.seek(1.0, SeekMode.RECONSTRUCT_STATE,
+			(compiled, event) -> reconstructHits.add(event.getEventId()), null);
+		assertEquals(List.of("place"), reconstructHits,
+			"RECONSTRUCT_STATE skips TRANSIENT already ended before target");
+
+		PlaybackEngine export = new PlaybackEngine();
+		export.load(program);
+		List<String> exportHits = new ArrayList<>();
+		export.seek(1.0, SeekMode.EXPORT_RECONSTRUCT, 0.9667,
+			(compiled, event) -> exportHits.add(event.getEventId()), null);
+		assertEquals(List.of("short-impact", "place"), exportHits,
+			"EXPORT_RECONSTRUCT keeps TRANSIENT intersecting (previous, current]");
+	}
+
+	@Test
 	void replayAllSeekExplicitlyReplaysTransientAndGlobalEvents() {
 		TimelineAnimationEvent transientEvent = new TimelineAnimationEvent(
 			"transient", 1.0, 1.0, "Pulse", "tower", 1f,

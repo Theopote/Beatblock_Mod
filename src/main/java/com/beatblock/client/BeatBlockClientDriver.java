@@ -118,6 +118,11 @@ public final class BeatBlockClientDriver {
 			}
 
 			@Override
+			public double exportPreviousSampleTimeSeconds() {
+				return exportBridge.lastExportSampleTimeSeconds();
+			}
+
+			@Override
 			public CompilePolicy drivingCompilePolicy() {
 				return drivingCompilePolicy;
 			}

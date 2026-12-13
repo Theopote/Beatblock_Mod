@@ -5,6 +5,7 @@ import com.beatblock.engine.BuildSequencer;
 import com.beatblock.engine.EffectContext;
 import com.beatblock.engine.EngineAnimationInstance;
 import com.beatblock.engine.WorldMutationSink;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.impact.ImpactPhaseMapper;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -221,20 +222,40 @@ public final class BlockInfluenceOrchestrator {
 		lastDocTimeByInstance.put(instanceKey, timelineTimeSeconds);
 
 		float energy = instance.getEnergy();
+		Map<String, Object> params = instance.getExtraParams();
 		EffectContext ctx = new EffectContext(
 			instance.getTarget().getCenter(),
-			instance.getExtraParams(),
+			params,
 			runtimeCameraPosition,
 			runtimeCameraForward
 		);
 		double duration = Math.max(0.01, instance.getEndTimeSeconds() - instance.getStartTimeSeconds());
+		String presetId = preset.getId();
+		boolean musical = ImpactAnchorTiming.usesMusicalImpact(presetId, params);
 		float authoredPhase = ImpactPhaseMapper.remapAuthoredPhase(
-			linearProgress, preset.getId(), instance.getExtraParams(), duration);
+			linearProgress, presetId, params, duration);
+		float uImpact = musical
+			? (float) (ImpactAnchorTiming.normalizedOffsetSeconds(params, duration) / duration)
+			: 0f;
 
 		for (BlockPos pos : instance.getTarget().getBlocks()) {
 			var block = frame.animatedBlockFor(pos);
 			block.resetToOriginal();
-			evaluator.applyPreset(block, preset, authoredPhase, energy, ctx);
+			if (musical && "RhythmDrop".equals(presetId)) {
+				float fallHeight = (float) ctx.paramDouble("meteorHeight", 6.0);
+				WeightedDropMotion.Sample sample = WeightedDropMotion.evaluate(
+					linearProgress, uImpact, energy, fallHeight, params);
+				Vec3d p = block.getPosition();
+				block.setPosition(p.x, p.y + sample.heightAboveBaseline(), p.z);
+				block.setScale(sample.scale());
+			} else if (musical && "Pulse".equals(presetId)) {
+				float peakScale = resolvePulsePeakScale(preset);
+				PulseMotionStyle style = PulseMotionStyle.fromParams(params);
+				block.setScale(PulseMotionStyle.scale(
+					linearProgress, uImpact, energy, peakScale, style));
+			} else {
+				evaluator.applyPreset(block, preset, authoredPhase, energy, ctx);
+			}
 		}
 
 		if (world != null) {
@@ -310,5 +331,19 @@ public final class BlockInfluenceOrchestrator {
 
 	public double lastTickTimelineSeconds() {
 		return lastTickTimelineSeconds;
+	}
+
+	private static float resolvePulsePeakScale(BlockInfluencePreset preset) {
+		if (preset == null) {
+			return 1.3f;
+		}
+		for (ChannelSpec channel : preset.getChannels()) {
+			if (channel != null
+				&& channel.enabled()
+				&& channel.path() == PathKind.SCALE_UNIFORM) {
+				return channel.to() > 1f ? channel.to() : 1.3f;
+			}
+		}
+		return 1.3f;
 	}
 }

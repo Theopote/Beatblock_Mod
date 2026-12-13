@@ -169,12 +169,30 @@ public final class PlaybackEngine {
 		@Nullable StageEventHandler stageHandler,
 		@Nullable GlobalEventHandler globalHandler
 	) {
+		seek(targetTime, mode, Double.NaN, stageHandler, globalHandler);
+	}
+
+	/**
+	 * @param previousSampleTimeSeconds for {@link SeekMode#EXPORT_RECONSTRUCT}: open end of
+	 *        {@code (previous, current]} used to keep short TRANSIENT Impacts that ended
+	 *        before {@code targetTime} (BB-343). Ignored for other modes.
+	 */
+	public void seek(
+		double targetTime,
+		SeekMode mode,
+		double previousSampleTimeSeconds,
+		@Nullable StageEventHandler stageHandler,
+		@Nullable GlobalEventHandler globalHandler
+	) {
 		if (program == null) return;
 		if (!Double.isFinite(targetTime)) {
 			throw new IllegalArgumentException("targetTime must be finite");
 		}
 		SeekMode effectiveMode = mode != null ? mode : SeekMode.JUMP_WITHOUT_REPLAY;
 		double target = Math.max(0, targetTime);
+		double previousSample = Double.isFinite(previousSampleTimeSeconds)
+			? previousSampleTimeSeconds
+			: Double.NEGATIVE_INFINITY;
 		scheduledStageSequences.clear();
 		scheduledGlobalIds.clear();
 		stageCursor = 0;
@@ -188,33 +206,37 @@ public final class PlaybackEngine {
 				stageCursor++;
 				continue;
 			}
-				if (event.getTimeSeconds() > target) break;
-				// RECONSTRUCT_STATE: replay non-TRANSIENT always; also replay TRANSIENT ANIMATE
-				// still active at target so SEEK_POSE / Loop can restore pose (BB-341).
-				// Ended TRANSIENT stays skipped — no historical impulse re-dispatch.
-				boolean activeAtTarget = event.getTimeSeconds() <= target + EVENT_EPSILON
-					&& event.getEndTimeSeconds() > target;
-				boolean replay = effectiveMode == SeekMode.REPLAY_ALL
-					|| (effectiveMode == SeekMode.RECONSTRUCT_STATE
-						&& (compiled.semantics() != PlaybackSemantics.TRANSIENT || activeAtTarget));
-				if (replay) {
-					scheduledStageSequences.add(compiled.stableSequence());
-					if (stageHandler != null) stageHandler.onStageEvent(compiled, event);
-				}
-				stageCursor++;
+			if (event.getTimeSeconds() > target) break;
+			// RECONSTRUCT_STATE: non-TRANSIENT + TRANSIENT still active at target (BB-341 pose).
+			// EXPORT_RECONSTRUCT: also TRANSIENT intersecting (previous, current] (BB-343).
+			boolean activeAtTarget = event.getTimeSeconds() <= target + EVENT_EPSILON
+				&& event.getEndTimeSeconds() > target;
+			boolean intersectsExportSample = event.getTimeSeconds() < target + EVENT_EPSILON
+				&& event.getEndTimeSeconds() > previousSample;
+			boolean nonTransient = compiled.semantics() != PlaybackSemantics.TRANSIENT;
+			boolean replay = effectiveMode == SeekMode.REPLAY_ALL
+				|| (effectiveMode == SeekMode.RECONSTRUCT_STATE && (nonTransient || activeAtTarget))
+				|| (effectiveMode == SeekMode.EXPORT_RECONSTRUCT
+					&& (nonTransient || activeAtTarget || intersectsExportSample));
+			if (replay) {
+				scheduledStageSequences.add(compiled.stableSequence());
+				if (stageHandler != null) stageHandler.onStageEvent(compiled, event);
 			}
+			stageCursor++;
+		}
 
-			List<CompiledGlobalEvent> globals = program.globalEvents();
-			while (globalCursor < globals.size()) {
-				CompiledGlobalEvent event = globals.get(globalCursor);
-				if (event == null) {
-					globalCursor++;
-					continue;
-				}
-				if (event.timeSeconds() > target) break;
+		List<CompiledGlobalEvent> globals = program.globalEvents();
+		while (globalCursor < globals.size()) {
+			CompiledGlobalEvent event = globals.get(globalCursor);
+			if (event == null) {
+				globalCursor++;
+				continue;
+			}
+			if (event.timeSeconds() > target) break;
 			scheduledGlobalIds.add(globalKey(event));
 			boolean replay = effectiveMode == SeekMode.REPLAY_ALL
-				|| (effectiveMode == SeekMode.RECONSTRUCT_STATE
+				|| ((effectiveMode == SeekMode.RECONSTRUCT_STATE
+					|| effectiveMode == SeekMode.EXPORT_RECONSTRUCT)
 					&& com.beatblock.automap.vfx.GlobalEffectActiveWindow.isActiveAt(event, target));
 			if (replay && globalHandler != null) {
 				globalHandler.onGlobalEvent(event);

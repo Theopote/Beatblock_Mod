@@ -478,7 +478,8 @@ public final class ExportPlaybackBridge {
 		lastExportSampleTimeBits.set(Double.doubleToRawLongBits(Double.NaN));
 	}
 
-	private double lastExportSampleTimeSeconds() {
+	/** Previous ordered export sample (BB-339/343); may be NaN before first seed/frame. */
+	public double lastExportSampleTimeSeconds() {
 		return Double.longBitsToDouble(lastExportSampleTimeBits.get());
 	}
 
