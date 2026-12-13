@@ -73,7 +73,8 @@ MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ## 6. CI result
 
-*(filled after push)*
+R1 delivery: `ec888f90681cc842ab87fa95ab17499424a8f638`  
+Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49134474442 — required jobs green.
 
 ---
 
