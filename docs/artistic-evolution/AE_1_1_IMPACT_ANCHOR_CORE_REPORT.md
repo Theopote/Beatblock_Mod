@@ -111,7 +111,8 @@ Covered in `ImpactAnchorCoreTest` (+ existing `ImpactVfxTrackerTest` / orchestra
 
 ## 8. CI result
 
-Recorded after push of this delivery (see Actions run for this commit). Required jobs: Build Java 21, NullAway, native smoke ×3. Java 25 remains experimental `continue-on-error`.
+Delivery commit: `20549737cf813457ab7f5a877a415b79d066ae51`  
+Actions: [run 49106839544](https://github.com/Theopote/Beatblock_Mod/actions/runs/49106839544) — **success** (required jobs green; Java 25 experimental / Maven resolve flake retried).
 
 ---
 
