@@ -77,8 +77,8 @@ MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ## 6. CI result
 
-Local: focused Impact + PlaybackSession + StagePlaybackCoordinator tests green; `spotbugsMain` green.  
-Push SHA / Actions: fill after push.
+R2 delivery: `e39677bc33720bfe6cb95ada681453acdfb8c45f`  
+Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49121353438 — required jobs green (Build Java 21, NullAway, native smoke).
 
 ---
 
