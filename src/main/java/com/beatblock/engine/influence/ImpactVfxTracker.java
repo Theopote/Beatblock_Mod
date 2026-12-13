@@ -62,7 +62,13 @@ public final class ImpactVfxTracker {
 			eventProgress = documentProgress;
 		} else {
 			float threshold = (float) ctx.paramDouble("impactThreshold", DEFAULT_THRESHOLD);
-			crossed = documentProgress >= threshold && previousProgress < threshold;
+			// BB-342: after play-round / export rebuild, lastProgress may reset to 0 while
+			// previousDocTime is already past the threshold — derive previous from sample time.
+			float effectivePrevious = previousProgress;
+			if (Double.isFinite(previousDocTime)) {
+				effectivePrevious = instance.getProgress(previousDocTime);
+			}
+			crossed = documentProgress >= threshold && effectivePrevious < threshold;
 			eventProgress = documentProgress;
 		}
 		if (!crossed) {

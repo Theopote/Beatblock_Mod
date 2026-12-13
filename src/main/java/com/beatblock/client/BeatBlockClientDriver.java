@@ -652,6 +652,27 @@ public final class BeatBlockClientDriver {
 		requireInstance().syncPreviewStageForTestsInternal(timeSeconds);
 	}
 
+	/**
+	 * BB-341: sync → gate → consume intent → engine.tick without requiring {@code MinecraftClient.world}.
+	 * Production Seek/Loop latch must be observed through this path (not hand-fed SEEK_POSE).
+	 */
+	static void sampleInfluenceForTests(double timeSeconds, PlaybackExecutionMode mode) {
+		requireInstance().tickBlockAnimationEngine(timeSeconds, mode, null);
+	}
+
+	/** Sync formal/preview stage only — may latch Seek/Loop intent without consuming it. */
+	static void syncStageEventsForTests(double timeSeconds, boolean previewOnly) {
+		requireInstance().syncStageEvents(timeSeconds, previewOnly);
+	}
+
+	static @org.jspecify.annotations.Nullable InfluenceSamplingIntent latchedSamplingIntentForTests() {
+		return requireInstance().latchedSamplingIntent;
+	}
+
+	static void forceWorldRestorePhaseForTests(WorldRestorePhase phase) {
+		requireInstance().worldRestorePhase = phase != null ? phase : WorldRestorePhase.IDLE;
+	}
+
 	private void syncPreviewStageForTestsInternal(double timeSeconds) {
 		ClientThreadGuard.assertClientThread();
 		stagePlayback.syncPreviewForTests(timeSeconds);
@@ -809,8 +830,7 @@ public final class BeatBlockClientDriver {
 		var engine = ctx().blockAnimationEngine();
 		if (engine == null) return;
 		boolean previewOnly = mode.isPreviewOnly();
-		com.beatblock.engine.influence.InfluenceSamplingIntent intent = samplingIntentFor(mode);
-		// Always sync/poll restore first — never let the write gate block restore advancement.
+		// BB-341: sync/reconstruct/latch first — never read sampling intent before Seek settle.
 		syncStageEvents(currentTime, previewOnly);
 		boolean gateAuthoritative =
 			mode.writesAuthoritativeWorld()
@@ -818,7 +838,7 @@ public final class BeatBlockClientDriver {
 				|| worldRestorePhase == WorldRestorePhase.FAILED);
 		if (gateAuthoritative) {
 			// Skip formal authoritative writes while restore is incomplete or failed.
-			// Preview visual path may still run when mode is preview-only.
+			// Preview may tick with a peek of the latch — do not consume one-shot intent.
 			if (previewOnly) {
 				var buildSequencer = engine.getBuildSequencer();
 				if (buildSequencer != null) {
@@ -828,10 +848,11 @@ public final class BeatBlockClientDriver {
 					currentTime,
 					world,
 					WorldMutationSink.visualPreview(engine.getAnimationPlayer()),
-					intent);
+					peekSamplingIntent(mode));
 			}
 			return;
 		}
+		InfluenceSamplingIntent intent = consumeSamplingIntent(mode);
 		var buildSequencer = engine.getBuildSequencer();
 		if (buildSequencer != null) {
 			// 必须在 sync 之后：rewind 路径不得把导出策略打回 realtime
@@ -862,20 +883,28 @@ public final class BeatBlockClientDriver {
 	}
 
 	/**
-	 * BB-332/337: execution mode ≠ sampling intent.
-	 * Consume one-shot latched intent after formal Seek/Loop reconstruct; otherwise map mode.
+	 * BB-332/337/341: execution mode ≠ sampling intent.
+	 * Resolve after sync; consume one-shot latch only on a real ready-path sample.
 	 */
-	private InfluenceSamplingIntent samplingIntentFor(PlaybackExecutionMode mode) {
+	private InfluenceSamplingIntent consumeSamplingIntent(PlaybackExecutionMode mode) {
 		InfluenceSamplingIntent latched = latchedSamplingIntent;
 		if (latched != null) {
-			// Do not drop the latch while restore is incomplete (BB-337).
-			if (worldRestorePhase == WorldRestorePhase.RESTORING
-				|| worldRestorePhase == WorldRestorePhase.FAILED) {
-				return latched;
-			}
 			latchedSamplingIntent = null;
 			return latched;
 		}
+		return modeDefaultSamplingIntent(mode);
+	}
+
+	/** Peek latch without clearing — used while restore still gates authoritative ticks. */
+	private InfluenceSamplingIntent peekSamplingIntent(PlaybackExecutionMode mode) {
+		InfluenceSamplingIntent latched = latchedSamplingIntent;
+		if (latched != null) {
+			return latched;
+		}
+		return modeDefaultSamplingIntent(mode);
+	}
+
+	private static InfluenceSamplingIntent modeDefaultSamplingIntent(PlaybackExecutionMode mode) {
 		if (mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION) {
 			return InfluenceSamplingIntent.EXPORT_FRAME;
 		}

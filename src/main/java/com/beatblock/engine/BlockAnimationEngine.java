@@ -137,6 +137,11 @@ public final class BlockAnimationEngine {
 				playRoundNeedsInitialSample = false;
 				loopRestartPending = false;
 			}
+			// BB-341: successful formal SEEK_POSE settle is not a new play-round open.
+			// Next realtime advance must be CONTINUOUS_PLAY, not INITIAL_PLAY.
+			if (requested == InfluenceSamplingIntent.SEEK_POSE) {
+				playRoundNeedsInitialSample = false;
+			}
 			return requested;
 		}
 

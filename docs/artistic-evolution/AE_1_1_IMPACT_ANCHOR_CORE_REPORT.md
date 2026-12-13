@@ -1,96 +1,80 @@
 # AE.1.1 — Impact Anchor Core Report
 
-**Phase:** AE.1.1 Impact Anchor Core + R1 Playback Contract + **R2 Production Integration Closure**  
-**R2 Baseline SHA:** `0abd81d173506852f12455197378d93283b77a8a`  
+**Phase:** AE.1.1 Impact Anchor Core + R1 + R2 + **R3 Sampling Order Final Closure**  
+**R3 Baseline SHA:** `ebfb9402241434f76428a308e0bf987f3ccdb22e`  
 **Contract:** [AE_1_IMPACT_ANCHOR_PROPOSAL.md](AE_1_IMPACT_ANCHOR_PROPOSAL.md), [TIME_SEMANTICS.md](../TIME_SEMANTICS.md)
 
 ---
 
-## 1. Production call chain (R2)
+## 1. Production call chain (R3)
 
 ```text
-PlaybackSession.seek / seekForLoop
-  → WorldReconstructReason (SEEK | LOOP) + pendingWorldReconstruct
-StagePlaybackCoordinator.syncFormal / finishFormalReconstruct
-  → Host.onWorldReconstructStarting(reason, target)
-BeatBlockClientDriver
-  → resetPlayRound(roundStart) [+ markLoopRestart for LOOP]
-  → latch InfluenceSamplingIntent (SEEK_POSE | LOOP_RESTART | none→INITIAL)
-  → tick(..., samplingIntentFor(mode))  // latch first; mode ≠ intent
+PlaybackSession.seek / seekForLoop → WorldReconstructReason
+StagePlaybackCoordinator.syncFormal → onWorldReconstructStarting(reason, target)
+  → resetPlayRound / markLoopRestart + latch SEEK_POSE | LOOP_RESTART
+BeatBlockClientDriver.tickBlockAnimationEngine (BB-341)
+  1. syncStageEvents          // reconstruct + latch first
+  2. restore / write gate     // peek latch while RESTORING; do not drop
+  3. consumeSamplingIntent    // only on ready-path tick
+  4. engine.tick(..., intent)
 BlockInfluenceOrchestrator
   → INITIAL/LOOP previous = roundStart − ε
-  → CONTINUOUS/EXPORT previous = real previous sample
-  → SEEK_POSE → syncSeek only
-
-Export: VideoExportCoordinator.start
-  → ExportPlaybackBridge.begin + seedExportRangeStart(startTimeSeconds)
-  → prepareFrame → beginExportFrame(start − ε) then ordered prev
+  → Legacy threshold previous derived from previousDocTime (BB-342)
+PlaybackEngine.RECONSTRUCT_STATE
+  → also schedules TRANSIENT ANIMATE still active at target (pose for SEEK_POSE)
 ```
 
-`PlaybackExecutionMode` remains write/budget policy only. Sampling intent is a separate axis.
+---
+
+## 2. BB-341 / BB-342 closure
+
+| ID | Fix |
+|----|-----|
+| BB-341 | `tickBlockAnimationEngine`: sync → gate → consume intent → tick. `SEEK_POSE` clears `playRoundNeedsInitialSample` so next advance is `CONTINUOUS_PLAY`. Latch peeked (not consumed) while restore gates realtime. |
+| BB-341b | `PlaybackEngine` reconstruct replays active-at-target TRANSIENT ANIMATE so Seek/Loop pose has instances after `resetPlayRound`. |
+| BB-342 | Legacy Impact crossing uses `instance.getProgress(previousDocTime)` when previous sample time is finite — no false fire after export/play-round reset with `previousProgress=0`. |
+
+Musical Canonical model / PhaseMapper / art curves unchanged.
 
 ---
 
-## 2. BB-337 … BB-340 matrix
+## 3. Seek / Loop / Export contract (unchanged semantics)
 
-| ID | Closure |
-|----|---------|
-| BB-337 | Formal Seek → one-shot `SEEK_POSE` after reconstruct; Driver consumes latch (held across RESTORING) |
-| BB-338 | Loop → `LOOP_RESTART` + `markLoopRestart`; round-open previous = `roundStart − ε` (not −∞); Pause/Resume no new round; Hot reload = SEEK |
-| BB-339 | Export first frame previous = `VideoExportSettings.startTimeSeconds − ε` via `seedExportRangeStart` |
-| BB-340 | R1 tautologies removed; `ImpactPlaybackIntegrationR2Test` production Seek/Loop/Export paths; report; CI |
-
----
-
-## 3. Seek / Loop / Export first-frame contract
-
-| Intent | Previous boundary |
-|--------|-------------------|
-| `INITIAL_PLAY` / `LOOP_RESTART` | `roundStartSeconds − ε` (impact **at** start fires once; earlier do not) |
-| `CONTINUOUS_PLAY` / `EXPORT_FRAME` | real previous sample time |
-| `SEEK_POSE` | syncSeek only (no historical spawn) |
-
-Export range `[30, 40)`: 29.5 never; 30.0 on first frame once; later frames normal edge; session end wipe → next export clean.
+| Intent | Behavior |
+|--------|----------|
+| `SEEK_POSE` | Pose only; syncSeek arms fired; no spawn |
+| `LOOP_RESTART` / `INITIAL_PLAY` | Cross from `roundStart − ε` |
+| `EXPORT_FRAME` | Seeded `startTimeSeconds − ε`; Legacy respects previousDocTime |
 
 ---
 
-## 4. Canonical fields and remapping
-
-Unchanged from AE.1.1 core / R1: `impactAnchorMode`, `impactOffsetSeconds`; Pulse peak / RhythmDrop contact under `MUSICAL_IMPACT`; Legacy identity remap; illegal offset evaluation collapses to `0` (write still throws).
-
----
-
-## 5. Tests
+## 4. Tests
 
 | Suite | Role |
 |-------|------|
-| `ImpactAnchorCoreTest` | Core A–N |
-| `ImpactPlaybackContractR1Test` | BB-332–336 (tautologies fixed) |
-| `ImpactPlaybackIntegrationR2Test` | BB-337–340 Seek/Loop/Export/compile/undo |
-| `PlaybackSessionTest` | SEEK vs LOOP reconstruct reasons |
-
-Legacy VFX golden: intentional end-boundary change (crossing before `removeEnded`) may shift Legacy timing — not claimed byte-identical.
+| `BeatBlockClientDriverImpactR3Test` | A–H Driver-path Seek/Loop/Legacy/export (no hand-fed SEEK_POSE as sole proof) |
+| `ImpactPlaybackContractR1Test` / `ImpactPlaybackIntegrationR2Test` | Musical + integration regression |
+| Clipboard / DocumentSnapshot undo | Impact fields preserved |
 
 MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ---
 
-## 6. CI result
+## 5. CI result
 
-R2 delivery: `e39677bc33720bfe6cb95ada681453acdfb8c45f`  
-Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49121353438 — required jobs green (Build Java 21, NullAway, native smoke).
-
----
-
-## 7. Known limits
-
-- Full Impact UI / beat-snap → AE.1.3
-- Weighted Drop release motion → AE.1.2
-- MC particle / MP4 artistic: **NOT_EXECUTED**
-- Human artistic scoring: **NOT_EXECUTED**
+Local: R3 Driver + R1/R2 Impact suites green; `spotbugsMain` pending push.  
+Push SHA / Actions: fill after push.
 
 ---
 
-## 8. AE.1.2 Readiness Gate
+## 6. Known limits
 
-R2 closes production Seek/Loop/Export integration (BB-337–340). **Stop.** Wait for AE.1.1 final acceptance — do not enter AE.1.2.
+- Full Impact UI / beat-snap → AE.1.3  
+- Weighted Drop release motion → AE.1.2  
+- MC / MP4 artistic: **NOT_EXECUTED**
+
+---
+
+## 7. AE.1.2 Readiness Gate
+
+R3 closes sampling-order and Legacy boundary blockers (BB-341 / BB-342). **Stop.** Wait for AE.1.1 final acceptance — do not enter AE.1.2.

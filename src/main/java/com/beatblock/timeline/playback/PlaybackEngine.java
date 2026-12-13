@@ -189,9 +189,14 @@ public final class PlaybackEngine {
 				continue;
 			}
 				if (event.getTimeSeconds() > target) break;
+				// RECONSTRUCT_STATE: replay non-TRANSIENT always; also replay TRANSIENT ANIMATE
+				// still active at target so SEEK_POSE / Loop can restore pose (BB-341).
+				// Ended TRANSIENT stays skipped — no historical impulse re-dispatch.
+				boolean activeAtTarget = event.getTimeSeconds() <= target + EVENT_EPSILON
+					&& event.getEndTimeSeconds() > target;
 				boolean replay = effectiveMode == SeekMode.REPLAY_ALL
 					|| (effectiveMode == SeekMode.RECONSTRUCT_STATE
-						&& compiled.semantics() != PlaybackSemantics.TRANSIENT);
+						&& (compiled.semantics() != PlaybackSemantics.TRANSIENT || activeAtTarget));
 				if (replay) {
 					scheduledStageSequences.add(compiled.stableSequence());
 					if (stageHandler != null) stageHandler.onStageEvent(compiled, event);
