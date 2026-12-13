@@ -38,8 +38,8 @@ public final class BlockAnimationEngine {
 	private Vec3d runtimeCameraPosition = Vec3d.ZERO;
 	private Vec3d runtimeCameraForward = new Vec3d(0, 0, 1);
 	/** After {@link #resetPlayRound()}, first CONTINUOUS_PLAY becomes INITIAL/LOOP (BB-332/334). */
-	private boolean playRoundNeedsInitialSample = true;
-	private boolean loopRestartPending = false;
+	private volatile boolean playRoundNeedsInitialSample = true;
+	private volatile boolean loopRestartPending = false;
 
 	/** 同一帧/同一事件内 spatial 排序结果缓存，避免每次调度重复排序。LRU 防止编辑阶段对象变化时泄漏。 */
 	private static final int SPATIAL_SORT_CACHE_LIMIT = 256;

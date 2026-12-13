@@ -35,8 +35,9 @@ import java.util.Map;
  */
 public final class ExportPlaybackBridge {
 
-	/** Prior ordered export sample time for Impact crossing (BB-334). */
-	private double lastExportSampleTimeSeconds = Double.NaN;
+	/** Prior ordered export sample time for Impact crossing (BB-334); bits for atomic 64-bit writes. */
+	private final java.util.concurrent.atomic.AtomicLong lastExportSampleTimeBits =
+		new java.util.concurrent.atomic.AtomicLong(Double.doubleToRawLongBits(Double.NaN));
 
 	/**
 	 * Driver-owned playback hooks the bridge must not own (formal engine, mutation restore, tick).
@@ -453,16 +454,20 @@ public final class ExportPlaybackBridge {
 			host.seekPreviewClock(timeSeconds);
 		}
 		// BB-334: do not treat per-frame schedule rebuild as a new play round.
-		host.resetTimelineAnimationSchedulingForExportFrame(lastExportSampleTimeSeconds);
+		host.resetTimelineAnimationSchedulingForExportFrame(lastExportSampleTimeSeconds());
 	}
 
 	void noteExportSampleCompleted(double timeSeconds) {
-		lastExportSampleTimeSeconds = timeSeconds;
+		lastExportSampleTimeBits.set(Double.doubleToRawLongBits(timeSeconds));
 	}
 
 	/** Reset export sample chain when isolation begins/ends. */
 	void resetExportSampleChain() {
-		lastExportSampleTimeSeconds = Double.NaN;
+		lastExportSampleTimeBits.set(Double.doubleToRawLongBits(Double.NaN));
+	}
+
+	private double lastExportSampleTimeSeconds() {
+		return Double.longBitsToDouble(lastExportSampleTimeBits.get());
 	}
 
 	private void freeze(ExportPresentationSnapshot snapshot) {
