@@ -175,7 +175,7 @@ public final class ChoreographyPlanCompiler {
 			if (instanceId.isBlank()) continue;
 			eventIdsByInstance
 				.computeIfAbsent(instanceId, ignored -> new ArrayList<>())
-				.add(event.getEventId() != null ? event.getEventId() : "");
+				.add(event.getEventId());
 		}
 		List<PhraseCompileTrace> accepted = new ArrayList<>(acceptedInstances.size());
 		for (ChoreographyPhraseInstance instance : acceptedInstances) {
