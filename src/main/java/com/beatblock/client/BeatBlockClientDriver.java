@@ -19,6 +19,8 @@ import com.beatblock.timeline.playback.CompiledStageEvent;
 import com.beatblock.timeline.playback.CompilePolicy;
 import com.beatblock.timeline.playback.PlaybackEngine;
 import com.beatblock.timeline.playback.PlaybackPhase;
+import com.beatblock.timeline.playback.WorldReconstructReason;
+import com.beatblock.engine.influence.InfluenceSamplingIntent;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.world.World;
 
@@ -82,6 +84,11 @@ public final class BeatBlockClientDriver {
 	private volatile TimelineActionExecutionReport lastTimelineActionExecutionReport;
 	private final Map<String, TimelineActionExecutionReport> timelineActionReportByEventId = new ConcurrentHashMap<>();
 	private static final int MAX_ACTION_REPORT_CACHE_SIZE = 4096;
+	/**
+	 * One-shot Influence sampling after formal Seek/Loop reconstruct (BB-337).
+	 * Execution mode (write policy) stays separate. Not consumed while RESTORING.
+	 */
+	private volatile @org.jspecify.annotations.Nullable InfluenceSamplingIntent latchedSamplingIntent;
 
 	private static TimelineWorldMutationJournal newTimelineJournal() {
 		TimelineWorldMutationJournal journal = new TimelineWorldMutationJournal();
@@ -160,8 +167,8 @@ public final class BeatBlockClientDriver {
 			}
 
 			@Override
-			public boolean consumePendingWorldReconstruct() {
-				return BeatBlockClientDriver.this.consumePendingWorldReconstruct();
+			public com.beatblock.timeline.playback.WorldReconstructReason consumePendingWorldReconstructReason() {
+				return BeatBlockClientDriver.this.consumePendingWorldReconstructReason();
 			}
 
 				@Override
@@ -176,7 +183,16 @@ public final class BeatBlockClientDriver {
 
 					@Override
 					public void onWorldReconstructStarting() {
-						BeatBlockClientDriver.this.onWorldReconstructStarting();
+						BeatBlockClientDriver.this.onWorldReconstructStarting(
+							null, 0.0);
+					}
+
+					@Override
+					public void onWorldReconstructStarting(
+						com.beatblock.timeline.playback.@org.jspecify.annotations.Nullable WorldReconstructReason reason,
+						double targetTimeSeconds
+					) {
+						BeatBlockClientDriver.this.onWorldReconstructStarting(reason, targetTimeSeconds);
 					}
 
 						@Override
@@ -845,17 +861,28 @@ public final class BeatBlockClientDriver {
 		}
 	}
 
-	/** BB-332: map execution mode to Impact sampling intent (not Δt heuristics). */
-	private static com.beatblock.engine.influence.InfluenceSamplingIntent samplingIntentFor(
-		PlaybackExecutionMode mode
-	) {
+	/**
+	 * BB-332/337: execution mode ≠ sampling intent.
+	 * Consume one-shot latched intent after formal Seek/Loop reconstruct; otherwise map mode.
+	 */
+	private InfluenceSamplingIntent samplingIntentFor(PlaybackExecutionMode mode) {
+		InfluenceSamplingIntent latched = latchedSamplingIntent;
+		if (latched != null) {
+			// Do not drop the latch while restore is incomplete (BB-337).
+			if (worldRestorePhase == WorldRestorePhase.RESTORING
+				|| worldRestorePhase == WorldRestorePhase.FAILED) {
+				return latched;
+			}
+			latchedSamplingIntent = null;
+			return latched;
+		}
 		if (mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION) {
-			return com.beatblock.engine.influence.InfluenceSamplingIntent.EXPORT_FRAME;
+			return InfluenceSamplingIntent.EXPORT_FRAME;
 		}
 		if (mode == PlaybackExecutionMode.EDITOR_PREVIEW) {
-			return com.beatblock.engine.influence.InfluenceSamplingIntent.SEEK_POSE;
+			return InfluenceSamplingIntent.SEEK_POSE;
 		}
-		return com.beatblock.engine.influence.InfluenceSamplingIntent.CONTINUOUS_PLAY;
+		return InfluenceSamplingIntent.CONTINUOUS_PLAY;
 	}
 
 	private WorldMutationSink wrappingStrictExportSink(WorldMutationSink sink, boolean exportIsolated) {
@@ -1106,11 +1133,46 @@ public final class BeatBlockClientDriver {
 
 	/** After restore CONFIRMED: open a fresh mutation session for reconstruct writes. */
 	void onWorldReconstructStarting() {
+		onWorldReconstructStarting(null, 0.0);
+	}
+
+	/**
+	 * Formal reconstruct: play-round wipe + one-shot sampling latch (BB-337/338).
+	 * {@code reason == null} → Start Play (INITIAL_PLAY via resetPlayRound, no SEEK latch).
+	 * SEEK → SEEK_POSE; LOOP → LOOP_RESTART + markLoopRestart.
+	 */
+	void onWorldReconstructStarting(
+		@org.jspecify.annotations.Nullable WorldReconstructReason reason,
+		double targetTimeSeconds
+	) {
 		long session = BeatBlockAuthoritativeWorldMutator.beginMutationSession();
 		receiptAccumulator.clear();
 		receiptAccumulator.bindMutationSession(session);
 		exportStrictMutationAbort = false;
 		reconstructAwaitingEngineTick = true;
+
+		var engine = ctx().blockAnimationEngine();
+		if (engine == null) {
+			return;
+		}
+		double roundStart = Double.isFinite(targetTimeSeconds) ? Math.max(0.0, targetTimeSeconds) : 0.0;
+		if (reason == WorldReconstructReason.LOOP) {
+			engine.resetPlayRound(roundStart);
+			engine.markLoopRestart();
+			latchedSamplingIntent = InfluenceSamplingIntent.LOOP_RESTART;
+		} else if (reason == WorldReconstructReason.SEEK) {
+			engine.resetPlayRound(roundStart);
+			latchedSamplingIntent = InfluenceSamplingIntent.SEEK_POSE;
+		} else {
+			// Start Play / mid-project start: round open at playhead; CONTINUOUS → INITIAL_PLAY.
+			engine.resetPlayRound(roundStart);
+			latchedSamplingIntent = null;
+		}
+		var buildSequencer = engine.getBuildSequencer();
+		if (buildSequencer != null) {
+			buildSequencer.setMutationBudgetPerTick(
+				com.beatblock.engine.BuildExecutionPolicy.REALTIME_MUTATION_BUDGET_PER_TICK);
+		}
 	}
 
 	private void stopPlaybackInternal() {
@@ -1170,6 +1232,11 @@ public final class BeatBlockClientDriver {
 		return requireInstance().exportBridge.begin();
 	}
 
+	/** BB-339: seed export first-frame previous from {@code VideoExportSettings.startTimeSeconds}. */
+	public static void seedExportRangeStart(double startTimeSeconds) {
+		requireInstance().exportBridge.seedExportRangeStart(startTimeSeconds);
+	}
+
 	/**
 	 * 结束视频导出：恢复世界 mutation、Camera、Weather、Lighting、Overlay、AudioMix 与 seek。
 	 */
@@ -1214,12 +1281,12 @@ public final class BeatBlockClientDriver {
 	}
 
 	/** PlaybackSession Loop wrap / 回退 seek 发出的显式重建请求。 */
-	private boolean consumePendingWorldReconstruct() {
+	private @org.jspecify.annotations.Nullable WorldReconstructReason consumePendingWorldReconstructReason() {
 		var editor = ctx().timelineEditor();
 		if (editor == null) {
-			return false;
+			return null;
 		}
-		return editor.getPlaybackSession().consumePendingWorldReconstruct();
+		return editor.getPlaybackSession().consumePendingWorldReconstructReason();
 	}
 
 	GlobalEventExecutor globalEventExecutorForTests() {
@@ -1440,10 +1507,12 @@ public final class BeatBlockClientDriver {
 		ClientThreadGuard.assertClientThread();
 		restoreTimelineMutationSnapshot();
 		stagePlayback.resetSchedulingState();
+		latchedSamplingIntent = null;
 		var engine = ctx().blockAnimationEngine();
 		if (engine != null) {
 			// BB-334: play-round wipe (stop / seek / start) — not export frame rebuild.
-			engine.resetPlayRound();
+			double roundStart = Math.max(0.0, ctx().playbackTimeSeconds());
+			engine.resetPlayRound(Double.isFinite(roundStart) ? roundStart : 0.0);
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
 				buildSequencer.setMutationBudgetPerTick(Integer.MAX_VALUE);

@@ -13,7 +13,6 @@ import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEventOrigin;
-import com.beatblock.timeline.interaction.TimelineInteractionClipboard;
 import com.beatblock.timeline.payload.StageEventPayloadCodec;
 import com.beatblock.timeline.project.TimelineAnimationPersistence;
 import com.google.gson.JsonArray;
@@ -94,9 +93,8 @@ class ImpactPlaybackContractR1Test {
 		int fires = tickCountVfx(orch, player, InfluenceSamplingIntent.CONTINUOUS_PLAY, 1.01);
 		assertEquals(1, fires);
 		assertTrue(player.getActiveInstances().isEmpty(), "pose lifetime ended");
-		assertTrue(orch.getLastFrame().getAnimatedBlocks().isEmpty()
-			|| orch.getLastFrame().getAnimatedBlocks().values().stream()
-				.allMatch(b -> true));
+		assertTrue(orch.getLastFrame().getAnimatedBlocks().isEmpty(),
+			"pose must be inactive after end cleanup");
 	}
 
 	@Test
@@ -263,11 +261,18 @@ class ImpactPlaybackContractR1Test {
 		var encoded = StageEventPayloadCodec.encode(StageEventPayloadCodec.decode(params));
 		assertEquals(ImpactAnchorMode.MUSICAL_IMPACT.name(), encoded.get(ImpactAnchorTiming.KEY_MODE));
 
-		Map<String, Object> clipboard = new HashMap<>(
-			TimelineInteractionClipboard.captureClipMetadataByPrefix(timeline, "unused"));
 		// round-trip via codec is the production parameter path for paste
 		assertEquals(0.2, ((Number) encoded.get(ImpactAnchorTiming.KEY_OFFSET)).doubleValue(), 1e-9);
-		assertFalse(clipboard.containsKey(ImpactAnchorTiming.KEY_MODE) && false);
+		assertEquals(ImpactAnchorMode.MUSICAL_IMPACT.name(),
+			String.valueOf(encoded.get(ImpactAnchorTiming.KEY_MODE)));
+		assertEquals(TimelineEventOrigin.MANUAL.name(),
+			String.valueOf(encoded.get("eventOrigin")));
+		Map<String, Object> userEdited = new HashMap<>(encoded);
+		userEdited.put("eventOrigin", TimelineEventOrigin.USER_EDITED.name());
+		var lockedRoundTrip = StageEventPayloadCodec.encode(StageEventPayloadCodec.decode(userEdited));
+		assertEquals(0.2, ((Number) lockedRoundTrip.get(ImpactAnchorTiming.KEY_OFFSET)).doubleValue(), 1e-9);
+		assertEquals(TimelineEventOrigin.USER_EDITED.name(),
+			String.valueOf(lockedRoundTrip.get("eventOrigin")));
 	}
 
 	private static Map<String, Object> musical(String type, double duration, double offset) {

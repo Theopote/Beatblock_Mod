@@ -449,8 +449,16 @@ public final class BlockAnimationEngine {
 
 		/** Stop / seek settle / loop / project switch — wipe Impact tracker state (BB-334). */
 		public void resetPlayRound() {
+			resetPlayRound(0.0);
+		}
+
+		/**
+		 * Play-round wipe with round-open boundary at {@code roundStartSeconds} (BB-338).
+		 * Mid-song Start Play / Loop In pass the inclusive open time here.
+		 */
+		public void resetPlayRound(double roundStartSeconds) {
 			clear();
-			influenceOrchestrator.resetPlayRound();
+			influenceOrchestrator.resetPlayRound(roundStartSeconds);
 			playRoundNeedsInitialSample = true;
 			loopRestartPending = false;
 		}

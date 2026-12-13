@@ -57,6 +57,7 @@ public final class PlaybackSession {
 	 * 避免前向跳转把跨越过的瞬态事件当作正常播放重新触发。
 	 */
 	private boolean pendingWorldReconstruct;
+	private @Nullable WorldReconstructReason pendingWorldReconstructReason;
 	private @Nullable String failedAudioRequest;
 	/** Tick jitter tolerance only — never gates explicit Seek / Loop reconstruct. */
 	private static final double TICK_STABILITY_EPSILON = 1e-4;
@@ -258,14 +259,23 @@ public final class PlaybackSession {
 		}
 	}
 
-	/** Explicit user/API/Loop Seek — always requests world reconstruct. */
+	/** Explicit user/API Seek — always requests world reconstruct as {@link WorldReconstructReason#SEEK}. */
 	public void seek(double timeSeconds) {
+		seek(timeSeconds, WorldReconstructReason.SEEK);
+	}
+
+	/** Loop wrap Seek — reconstruct reason {@link WorldReconstructReason#LOOP} (BB-338). */
+	public void seekForLoop(double timeSeconds) {
+		seek(timeSeconds, WorldReconstructReason.LOOP);
+	}
+
+	private void seek(double timeSeconds, WorldReconstructReason reason) {
 		failedAudioRequest = null;
 		double t = clampTime(timeSeconds);
 		// Freeze transport; stay RECONSTRUCTING until completeTransportAfterReconstruct (BB-143).
 		pauseRealAudioOutput();
 		clock.seek(t);
-		requestWorldReconstruct();
+		requestWorldReconstruct(reason);
 		// Update desire / playhead mapping without starting the device.
 		alignAudioQuiet(t);
 		notifyCameraTick();
@@ -434,14 +444,31 @@ public final class PlaybackSession {
 
 	/** Loop wrap 或显式 seek 后，下一帧正式播放应重建舞台世界态。 */
 	public void requestWorldReconstruct() {
+		requestWorldReconstruct(WorldReconstructReason.SEEK);
+	}
+
+	public void requestWorldReconstruct(@Nullable WorldReconstructReason reason) {
 		pendingWorldReconstruct = true;
+		pendingWorldReconstructReason = reason != null ? reason : WorldReconstructReason.SEEK;
 	}
 
 	/** @return 是否有待处理的世界态重建请求（读取即清除） */
 	public boolean consumePendingWorldReconstruct() {
-		boolean pending = pendingWorldReconstruct;
+		return consumePendingWorldReconstructReason() != null;
+	}
+
+	/**
+	 * Consume pending reconstruct and return its reason (BB-337/338).
+	 * {@code null} when none pending.
+	 */
+	public @Nullable WorldReconstructReason consumePendingWorldReconstructReason() {
+		if (!pendingWorldReconstruct) {
+			return null;
+		}
 		pendingWorldReconstruct = false;
-		return pending;
+		WorldReconstructReason reason = pendingWorldReconstructReason;
+		pendingWorldReconstructReason = null;
+		return reason != null ? reason : WorldReconstructReason.SEEK;
 	}
 
 	public boolean hasPendingWorldReconstruct() {
@@ -624,6 +651,7 @@ public final class PlaybackSession {
 		desiredContainmentRoot = null;
 		audioDesireGeneration++;
 		pendingWorldReconstruct = false;
+		pendingWorldReconstructReason = null;
 		IAudioPlayer audio = activeAudio();
 		if (audio != null) {
 			audio.stop();
@@ -707,7 +735,7 @@ public final class PlaybackSession {
 			}
 			double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
 			// BB-154: voiced Loop shares the same Seek / RECONSTRUCTING transaction as silent Loop.
-			seek(loopIn);
+			seekForLoop(loopIn);
 			return true;
 		}
 
@@ -716,8 +744,8 @@ public final class PlaybackSession {
 			return false;
 		}
 		double loopIn = Math.max(0, toolbarState.getLoopInSeconds());
-		// Loop uses the same reconstruct transaction as Seek (BB-142/143).
-		seek(loopIn);
+		// Loop uses the same reconstruct transaction as Seek (BB-142/143) with LOOP reason (BB-338).
+		seekForLoop(loopIn);
 		return true;
 	}
 

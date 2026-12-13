@@ -34,7 +34,11 @@ public final class BlockInfluenceOrchestrator {
 	private final Map<String, Double> lastDocTimeByInstance = new HashMap<>();
 	private final Set<String> endingKeysScratch = new HashSet<>();
 
+	private static final double ROUND_START_EPSILON = 1e-9;
+
 	private double lastTickTimelineSeconds = Double.NaN;
+	/** Inclusive round-open boundary: previous for INITIAL/LOOP = roundStart − ε (BB-338). */
+	private double roundStartSeconds = 0.0;
 
 	private InfluenceFrame lastFrame = EMPTY_FRAME;
 	private @org.jspecify.annotations.Nullable Vec3d runtimeCameraPosition;
@@ -57,6 +61,14 @@ public final class BlockInfluenceOrchestrator {
 
 	/** Stop / project switch / loop restart / formal seek settle — full Impact re-arm. */
 	public void resetPlayRound() {
+		resetPlayRound(0.0);
+	}
+
+	/**
+	 * Play-round wipe with inclusive open boundary at {@code roundStartSeconds} (BB-338).
+	 * Impacts strictly before the boundary do not fire; an impact at the boundary fires once.
+	 */
+	public void resetPlayRound(double roundStartSeconds) {
 		lastTickTimelineSeconds = Double.NaN;
 		lastProgressByInstance.clear();
 		lastDocTimeByInstance.clear();
@@ -64,10 +76,22 @@ public final class BlockInfluenceOrchestrator {
 		impactVfxTracker.clearAll();
 		appearanceTracker.clearAll();
 		lastFrame = EMPTY_FRAME;
+		setRoundStartSeconds(roundStartSeconds);
+	}
+
+	public void setRoundStartSeconds(double roundStartSeconds) {
+		this.roundStartSeconds = Double.isFinite(roundStartSeconds)
+			? Math.max(0.0, roundStartSeconds)
+			: 0.0;
+	}
+
+	public double roundStartSeconds() {
+		return roundStartSeconds;
 	}
 
 	/**
 	 * Export per-frame schedule rebuild: keep fired set, set previous sample time explicitly.
+	 * Prefer a finite previous from {@code startTimeSeconds − ε} (BB-339); NaN falls back to −ε.
 	 */
 	public void beginExportFrame(double previousExportSampleTime) {
 		lastProgressByInstance.clear();
@@ -75,7 +99,7 @@ public final class BlockInfluenceOrchestrator {
 		endingKeysScratch.clear();
 		lastTickTimelineSeconds = Double.isFinite(previousExportSampleTime)
 			? previousExportSampleTime
-			: Double.NaN;
+			: -ROUND_START_EPSILON;
 		lastFrame = EMPTY_FRAME;
 	}
 
@@ -258,13 +282,13 @@ public final class BlockInfluenceOrchestrator {
 				linearProgress,
 				previousProgress,
 				timelineTimeSeconds,
-				Double.NEGATIVE_INFINITY,
+				roundStartSeconds - ROUND_START_EPSILON,
 				ctx
 			);
 			case EXPORT_FRAME, CONTINUOUS_PLAY -> {
 				double prev = Double.isFinite(previousTickTime)
 					? previousTickTime
-					: Double.NEGATIVE_INFINITY;
+					: roundStartSeconds - ROUND_START_EPSILON;
 				impactVfxTracker.contribute(
 					instanceKey,
 					instance,

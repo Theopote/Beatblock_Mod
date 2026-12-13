@@ -106,8 +106,14 @@ class PlaybackSessionTest {
 		assertFalse(session.hasPendingWorldReconstruct());
 		session.syncFromAudio(audio);
 		assertTrue(session.hasPendingWorldReconstruct());
-		assertTrue(session.consumePendingWorldReconstruct());
+		assertEquals(WorldReconstructReason.LOOP, session.consumePendingWorldReconstructReason());
 		assertFalse(session.hasPendingWorldReconstruct());
+	}
+
+	@Test
+	void explicitSeekRequestsSeekReason() {
+		session.seek(4.0);
+		assertEquals(WorldReconstructReason.SEEK, session.consumePendingWorldReconstructReason());
 	}
 
 	@Test

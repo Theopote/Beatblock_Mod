@@ -16,6 +16,7 @@ import com.beatblock.timeline.playback.PlaybackStateDigest;
 import com.beatblock.timeline.playback.SeekMode;
 import com.beatblock.timeline.playback.TimelineCompilationException;
 import com.beatblock.timeline.playback.TimelineCompiler;
+import com.beatblock.timeline.playback.WorldReconstructReason;
 import org.jspecify.annotations.Nullable;
 
 import java.util.LinkedHashMap;
@@ -64,7 +65,17 @@ public final class StagePlaybackCoordinator {
 
 		void onCompiledGlobalEvent(com.beatblock.timeline.playback.CompiledGlobalEvent event);
 
-			boolean consumePendingWorldReconstruct();
+			/**
+			 * Consume pending formal reconstruct reason (BB-337/338).
+			 * {@code null} when none pending.
+			 */
+			@Nullable WorldReconstructReason consumePendingWorldReconstructReason();
+
+			/** @deprecated Prefer {@link #consumePendingWorldReconstructReason()}. */
+			@Deprecated
+			default boolean consumePendingWorldReconstruct() {
+				return consumePendingWorldReconstructReason() != null;
+			}
 
 			void resetTimelineAnimationScheduling();
 
@@ -73,6 +84,18 @@ public final class StagePlaybackCoordinator {
 
 				/** Called after restore CONFIRMED when Seek/Loop reconstruct begins. */
 				default void onWorldReconstructStarting() {}
+
+				/**
+				 * Formal reconstruct begin with reason (BB-337/338).
+				 * {@code reason == null} → Start Play / mid-project start (INITIAL_PLAY path).
+				 * SEEK → latch SEEK_POSE; LOOP → latch LOOP_RESTART.
+				 */
+				default void onWorldReconstructStarting(
+					@Nullable WorldReconstructReason reason,
+					double targetTimeSeconds
+				) {
+					onWorldReconstructStarting();
+				}
 
 				/** Pause transport + real audio before hot-reload restore/switch. */
 				default void pauseTransportForHotReload() {}
@@ -125,6 +148,8 @@ public final class StagePlaybackCoordinator {
 			CompileDependencyStamp.unknown();
 		/** Latest Seek/Loop reconstruct target retained while restore is in progress. */
 		private @Nullable Double pendingReconstructTimeSeconds;
+		/** Reason for {@link #pendingReconstructTimeSeconds} (null ⇒ Start Play / no latch). */
+		private @Nullable WorldReconstructReason pendingReconstructReason;
 		/** Reconstruct finished; waiting for mutation settle before transport resume. */
 		private @Nullable Double pendingTransportResumeTarget;
 		/** Generation of the reconstruct that owns {@link #pendingTransportResumeTarget} (BB-152). */
@@ -248,6 +273,7 @@ public final class StagePlaybackCoordinator {
 						// Do not replace formalProgram until CONFIRMED — latest pending wins.
 						pendingFormalProgram = next;
 						pendingReconstructTimeSeconds = currentTime;
+						pendingReconstructReason = WorldReconstructReason.SEEK;
 						return true;
 					}
 
@@ -255,6 +281,8 @@ public final class StagePlaybackCoordinator {
 				formalProgram = next;
 				formalEngine.load(formalProgram);
 				bindFormalProgram(formalProgram);
+				// Hot reload: pose settle, no historical Impact spam (BB-338).
+				pendingReconstructReason = WorldReconstructReason.SEEK;
 				finishFormalReconstruct(Math.max(0, currentTime));
 				return true;
 			}
@@ -337,10 +365,13 @@ public final class StagePlaybackCoordinator {
 	}
 
 	private void performFormalReconstruct(double currentTime) {
-		host.onWorldReconstructStarting();
+		WorldReconstructReason reason = pendingReconstructReason;
+		pendingReconstructReason = null;
+		double time = Math.max(0, currentTime);
+		// Driver latches SEEK_POSE / LOOP_RESTART and resetPlayRound / markLoopRestart (BB-337/338).
+		host.onWorldReconstructStarting(reason, time);
 		var engine = host.ctx().blockAnimationEngine();
 		if (engine != null) {
-			engine.clear();
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
 				buildSequencer.setMutationBudgetPerTick(
@@ -348,11 +379,10 @@ public final class StagePlaybackCoordinator {
 			}
 		}
 		if (formalProgram == null) {
-			lastStageEventTime = Math.max(0, currentTime);
+			lastStageEventTime = time;
 			host.clearGlobalVfxPresentation();
 			return;
 		}
-		double time = Math.max(0, currentTime);
 		appliedFormalStageLabels.clear();
 		host.clearGlobalVfxPresentation();
 		double[] referenceBeats = formalProgram.referenceBeatTimesSeconds();
@@ -420,6 +450,7 @@ public final class StagePlaybackCoordinator {
 		lastStageEventTime = 0.0;
 		appliedFormalStageLabels.clear();
 		pendingReconstructTimeSeconds = null;
+		pendingReconstructReason = null;
 		clearPendingTransportResume();
 		if (formalEngine.isLoaded()) {
 			formalEngine.load(formalProgram);
@@ -431,12 +462,18 @@ public final class StagePlaybackCoordinator {
 
 	private void syncFormal(double currentTime, Timeline timeline, com.beatblock.engine.BlockAnimationEngine engine) {
 		// BB-152: consume latest Seek/Loop intent before any stale resume callback.
-		boolean loopOrSeekReconstruct = host.consumePendingWorldReconstruct();
+		WorldReconstructReason reconstructReason = host.consumePendingWorldReconstructReason();
+		boolean loopOrSeekReconstruct = reconstructReason != null;
 		boolean rewinding = loopOrSeekReconstruct
 			|| currentTime + TIMELINE_EVENT_EPSILON < lastStageEventTime;
 		if (loopOrSeekReconstruct || rewinding) {
 			// Latch latest reconstruct target; do not clear while RESTORING.
 			pendingReconstructTimeSeconds = currentTime;
+			if (reconstructReason != null) {
+				pendingReconstructReason = reconstructReason;
+			} else if (rewinding && pendingReconstructReason == null) {
+				pendingReconstructReason = WorldReconstructReason.SEEK;
+			}
 			invalidatePendingTransportResumeForNewerIntent();
 		} else {
 			tryCompletePendingTransportResume();

@@ -154,6 +154,18 @@ public final class ExportPlaybackBridge {
 		return snapshot;
 	}
 
+	/**
+	 * Seed first-frame previous sample to {@code startTimeSeconds − ε} (BB-339).
+	 * Call after {@link #begin()} with {@link com.beatblock.video.VideoExportSettings#startTimeSeconds()}.
+	 */
+	public void seedExportRangeStart(double startTimeSeconds) {
+		ClientThreadGuard.assertClientThread();
+		double seeded = Double.isFinite(startTimeSeconds)
+			? Math.max(0.0, startTimeSeconds) - 1e-9
+			: -1e-9;
+		lastExportSampleTimeBits.set(Double.doubleToRawLongBits(seeded));
+	}
+
 	public void end(@Nullable ExportPresentationSnapshot snapshot) {
 		ClientThreadGuard.assertClientThread();
 		// Restore while still isolated so MUST_RESTORE journal cannot hit Persistent discard (BB-056).

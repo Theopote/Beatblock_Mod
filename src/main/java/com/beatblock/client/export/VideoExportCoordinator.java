@@ -297,6 +297,8 @@ public final class VideoExportCoordinator {
 		this.activeRun = run;
 		this.phase = Phase.PREPARING;
 		run.presentationSession = ExportPresentationSession.begin();
+		// BB-339: first export frame previous = startTimeSeconds − ε (not NaN → −∞).
+		BeatBlockClientDriver.seedExportRangeStart(exportSettings.startTimeSeconds());
 		BeatBlockClientDriver.stopPlaybackForExport();
 		// BB-262: freeze camera anchor once for the entire ExportRun — never re-read live player.
 		TimelineCameraController.getInstance().captureFrozenAnchorFromPlayer();

@@ -596,8 +596,8 @@ class StagePlaybackCoordinatorTest {
 		}
 
 		@Override
-		public boolean consumePendingWorldReconstruct() {
-			return true;
+		public com.beatblock.timeline.playback.WorldReconstructReason consumePendingWorldReconstructReason() {
+			return com.beatblock.timeline.playback.WorldReconstructReason.SEEK;
 		}
 	}
 
@@ -655,8 +655,8 @@ class StagePlaybackCoordinatorTest {
 		}
 
 		@Override
-		public boolean consumePendingWorldReconstruct() {
-			return editor.getPlaybackSession().consumePendingWorldReconstruct();
+		public com.beatblock.timeline.playback.WorldReconstructReason consumePendingWorldReconstructReason() {
+			return editor.getPlaybackSession().consumePendingWorldReconstructReason();
 		}
 
 			@Override
@@ -841,8 +841,23 @@ class StagePlaybackCoordinatorTest {
 		public void onCompiledGlobalEvent(CompiledGlobalEvent event) {}
 
 		@Override
-		public boolean consumePendingWorldReconstruct() {
-			return false;
+		public com.beatblock.timeline.playback.WorldReconstructReason consumePendingWorldReconstructReason() {
+			return null;
+		}
+
+		@Override
+		public void onWorldReconstructStarting(
+			com.beatblock.timeline.playback.@org.jspecify.annotations.Nullable WorldReconstructReason reason,
+			double targetTimeSeconds
+		) {
+			var engine = context.blockAnimationEngine();
+			if (engine != null) {
+				double roundStart = Double.isFinite(targetTimeSeconds) ? Math.max(0.0, targetTimeSeconds) : 0.0;
+				engine.resetPlayRound(roundStart);
+				if (reason == com.beatblock.timeline.playback.WorldReconstructReason.LOOP) {
+					engine.markLoopRestart();
+				}
+			}
 		}
 
 		@Override
