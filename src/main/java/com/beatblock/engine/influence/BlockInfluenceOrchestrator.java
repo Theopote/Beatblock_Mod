@@ -5,6 +5,7 @@ import com.beatblock.engine.BuildSequencer;
 import com.beatblock.engine.EffectContext;
 import com.beatblock.engine.EngineAnimationInstance;
 import com.beatblock.engine.WorldMutationSink;
+import com.beatblock.timeline.impact.ImpactPhaseMapper;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
@@ -25,7 +26,13 @@ public final class BlockInfluenceOrchestrator {
 	private final AppearancePulseTracker appearanceTracker = new AppearancePulseTracker();
 	private final ImpactVfxTracker impactVfxTracker = new ImpactVfxTracker();
 	private final Map<String, Float> lastProgressByInstance = new HashMap<>();
+	private final Map<String, Double> lastDocTimeByInstance = new HashMap<>();
 	private final Set<String> endingKeysScratch = new HashSet<>();
+
+	/** Last orchestrator tick time — used for seek / discontinuous playhead detection. */
+	private double lastTickTimelineSeconds = Double.NaN;
+	/** Max forward step treated as continuous play (~< 3 frames @ 30 FPS). */
+	private static final double MAX_CONTINUOUS_FRAME_GAP_SECONDS = 0.1;
 
 	private InfluenceFrame lastFrame = EMPTY_FRAME;
 	private @org.jspecify.annotations.Nullable Vec3d runtimeCameraPosition;
@@ -91,6 +98,7 @@ public final class BlockInfluenceOrchestrator {
 			if (!endingKeysScratch.isEmpty()) {
 				for (String key : endingKeysScratch) {
 					lastProgressByInstance.remove(key);
+					lastDocTimeByInstance.remove(key);
 					appearanceTracker.clearInstance(key);
 					impactVfxTracker.clearInstance(key);
 				}
@@ -98,11 +106,15 @@ public final class BlockInfluenceOrchestrator {
 			}
 		}
 
+		double previousTickTime = lastTickTimelineSeconds;
+		boolean discontinuous = isDiscontinuousPlayhead(previousTickTime, timelineTimeSeconds);
+
 		InfluenceFrame frame = new InfluenceFrame();
 		if (animationPlayer != null && animationPlayer.hasActiveInstances()) {
 			for (EngineAnimationInstance instance : animationPlayer.activeInstancesView()) {
 				if (!instance.isActiveAt(timelineTimeSeconds)) continue;
-				contributeAnimation(frame, instance, timelineTimeSeconds, world);
+				contributeAnimation(
+					frame, instance, timelineTimeSeconds, previousTickTime, discontinuous, world);
 			}
 		}
 		if (hasBuilds) {
@@ -111,22 +123,37 @@ public final class BlockInfluenceOrchestrator {
 
 		applyFrame(frame, animationPlayer, sink);
 		lastFrame = frame.isEmpty() ? EMPTY_FRAME : frame;
+		lastTickTimelineSeconds = timelineTimeSeconds;
 		return frame.getWorldMutations().size();
+	}
+
+	private static boolean isDiscontinuousPlayhead(double previousTickTime, double currentTickTime) {
+		if (!Double.isFinite(previousTickTime)) {
+			return true;
+		}
+		if (currentTickTime + 1e-9 < previousTickTime) {
+			return true;
+		}
+		return currentTickTime - previousTickTime > MAX_CONTINUOUS_FRAME_GAP_SECONDS;
 	}
 
 	private void contributeAnimation(
 		InfluenceFrame frame,
 		EngineAnimationInstance instance,
 		double timelineTimeSeconds,
+		double previousTickTime,
+		boolean discontinuousPlayhead,
 		World world
 	) {
 		if (instance.getTarget() == null || instance.getDefinition() == null) return;
 		BlockInfluencePreset preset = instance.getDefinition().getPreset();
 
-        String instanceKey = InfluenceInstanceKeys.key(instance);
-		float t = instance.getProgress(timelineTimeSeconds);
-		float previousT = lastProgressByInstance.getOrDefault(instanceKey, 0f);
-		lastProgressByInstance.put(instanceKey, t);
+		String instanceKey = InfluenceInstanceKeys.key(instance);
+		float linearProgress = instance.getProgress(timelineTimeSeconds);
+		float previousProgress = lastProgressByInstance.getOrDefault(instanceKey, 0f);
+
+		lastProgressByInstance.put(instanceKey, linearProgress);
+		lastDocTimeByInstance.put(instanceKey, timelineTimeSeconds);
 
 		float energy = instance.getEnergy();
 		EffectContext ctx = new EffectContext(
@@ -136,15 +163,60 @@ public final class BlockInfluenceOrchestrator {
 			runtimeCameraForward
 		);
 
+		double duration = Math.max(0.01, instance.getEndTimeSeconds() - instance.getStartTimeSeconds());
+		String animationType = preset.getId();
+		float authoredPhase = ImpactPhaseMapper.remapAuthoredPhase(
+			linearProgress, animationType, instance.getExtraParams(), duration);
+
 		for (BlockPos pos : instance.getTarget().getBlocks()) {
 			var block = frame.animatedBlockFor(pos);
 			block.resetToOriginal();
-			evaluator.applyPreset(block, preset, t, energy, ctx);
+			evaluator.applyPreset(block, preset, authoredPhase, energy, ctx);
 		}
 
 		if (world != null) {
-			appearanceTracker.contribute(instanceKey, instance, preset, frame, world, t, previousT, ctx);
+			appearanceTracker.contribute(
+				instanceKey, instance, preset, frame, world, linearProgress, previousProgress, ctx);
 		}
-		impactVfxTracker.contribute(instanceKey, instance, preset, frame, t, previousT, ctx);
+
+		// Seek / scrub / mid-timeline cold start: pose only — arm without spawning.
+		// Exception: first play from project t≈0 uses -∞ previous so Zero Anticipation can fire.
+		if (discontinuousPlayhead) {
+			boolean firstPlayFromZero = !Double.isFinite(previousTickTime)
+				&& timelineTimeSeconds <= 1e-6;
+			if (firstPlayFromZero) {
+				impactVfxTracker.contribute(
+					instanceKey,
+					instance,
+					preset,
+					frame,
+					linearProgress,
+					previousProgress,
+					timelineTimeSeconds,
+					Double.NEGATIVE_INFINITY,
+					ctx
+				);
+			} else {
+				impactVfxTracker.syncSeek(instanceKey, instance, preset, timelineTimeSeconds, ctx);
+			}
+			return;
+		}
+
+		impactVfxTracker.contribute(
+			instanceKey,
+			instance,
+			preset,
+			frame,
+			linearProgress,
+			previousProgress,
+			timelineTimeSeconds,
+			previousTickTime,
+			ctx
+		);
+	}
+
+	/** Test / diagnostics access to Impact VFX tracker. */
+	ImpactVfxTracker impactVfxTracker() {
+		return impactVfxTracker;
 	}
 }

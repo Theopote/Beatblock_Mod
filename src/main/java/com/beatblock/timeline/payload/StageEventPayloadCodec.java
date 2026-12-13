@@ -3,6 +3,7 @@ package com.beatblock.timeline.payload;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEventOrigin;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
@@ -22,21 +23,23 @@ public final class StageEventPayloadCodec {
 	 * 已被强类型建模的键；解码时不会落入 extensions。
 	 * 含 actionMode/mode 等核心键与各变体字段。
 	 */
-	public static final Set<String> KNOWN_KEYS = Set.of(
-		// core
-		"actionMode", "mode", "animationType", "targetObject", "energy", "durationSeconds", "eventOrigin",
-		"energyThreshold",
-		// animate
-		"dispatchModel", "inheritGroupSpatial", "spatialMode", "sequentialDelaySeconds",
-		"pacingMode", "distancePaceSecondsPerBlock", "distancePaceMinGapSeconds", "blocksPerBeat",
-		"stepStartMode", "stepCompletionMode", "cameraAdaptiveStep", "cameraFrustumGating", "cameraEdgePriority",
-		"usePhaseAnimation", "entryDurationPercent", "idleDurationPercent", "exitDurationPercent",
-		"cameraNearDistance", "cameraFarDistance", "cameraNearScale", "cameraFarScale",
-		"vfxEnabled", "flashBlock", "flashBlockId",
-		"singleBlockX", "singleBlockY", "singleBlockZ",
-		// build / place
-		"buildMode", "buildDissolve", "layerId", "placeBlock", "placeBlockId"
-	);
+		public static final Set<String> KNOWN_KEYS = Set.of(
+			// core
+			"actionMode", "mode", "animationType", "targetObject", "energy", "durationSeconds", "eventOrigin",
+			"energyThreshold",
+			// AE.1.1 Impact Anchor (stored on Animate extensions for runtime)
+			ImpactAnchorTiming.KEY_MODE, ImpactAnchorTiming.KEY_OFFSET,
+			// animate
+			"dispatchModel", "inheritGroupSpatial", "spatialMode", "sequentialDelaySeconds",
+			"pacingMode", "distancePaceSecondsPerBlock", "distancePaceMinGapSeconds", "blocksPerBeat",
+			"stepStartMode", "stepCompletionMode", "cameraAdaptiveStep", "cameraFrustumGating", "cameraEdgePriority",
+			"usePhaseAnimation", "entryDurationPercent", "idleDurationPercent", "exitDurationPercent",
+			"cameraNearDistance", "cameraFarDistance", "cameraNearScale", "cameraFarScale",
+			"vfxEnabled", "flashBlock", "flashBlockId",
+			"singleBlockX", "singleBlockY", "singleBlockZ",
+			// build / place
+			"buildMode", "buildDissolve", "layerId", "placeBlock", "placeBlockId"
+		);
 
 	private StageEventPayloadCodec() {}
 
@@ -62,68 +65,68 @@ public final class StageEventPayloadCodec {
 		double duration = ParamValues.number(source, "durationSeconds", 0.01);
 		TimelineEventOrigin origin = TimelineEventOrigin.fromValue(source.get("eventOrigin"));
 		float energyThreshold = ParamValues.floatValue(source, "energyThreshold", 0f);
-		Map<String, Object> extensions = extractExtensions(source);
+			Map<String, Object> extensions = withImpactAnchorExtensions(source, extractExtensions(source));
 
-		return switch (mode) {
-			case BUILD -> new StageEventPayload.Build(
-				animationType,
-				targetObject,
-				energy,
-				duration,
-				origin,
-				energyThreshold,
-				ParamValues.string(source, "buildMode", "wall"),
-				ParamValues.bool(source, "buildDissolve", false),
-				firstNonBlank(
-					ParamValues.string(source, "placeBlock", ""),
-					ParamValues.string(source, "placeBlockId", "")
-				),
-				emptyToNull(ParamValues.string(source, "layerId", "")),
-				extensions
-			);
-			case PLACE -> new StageEventPayload.Place(
-				animationType,
-				targetObject,
-				energy,
-				duration,
-				origin,
-				energyThreshold,
-				firstNonBlank(
-					ParamValues.string(source, "placeBlock", ""),
-					ParamValues.string(source, "placeBlockId", ""),
-					"minecraft:diamond_block"
-				),
-				extensions
-			);
-			case CLEAR -> new StageEventPayload.Clear(
-				animationType,
-				targetObject,
-				energy,
-				duration,
-				origin,
-				energyThreshold,
-				extensions
-			);
-			case ANIMATE -> new StageEventPayload.Animate(
-				animationType,
-				targetObject,
-				energy,
-				duration,
-				origin,
-				energyThreshold,
-				DispatchModel.fromValue(source.get("dispatchModel")),
-				SpatialParams.fromMap(source),
-				StepParams.fromMap(source),
-				emptyToNull(firstNonBlank(
-					ParamValues.string(source, "flashBlock", ""),
-					ParamValues.string(source, "flashBlockId", "")
-				)),
-				ParamValues.bool(source, "vfxEnabled", true),
-				SingleBlockRef.fromMap(source).orElse(null),
-				extensions
-			);
-		};
-	}
+			return switch (mode) {
+				case BUILD -> new StageEventPayload.Build(
+					animationType,
+					targetObject,
+					energy,
+					duration,
+					origin,
+					energyThreshold,
+					ParamValues.string(source, "buildMode", "wall"),
+					ParamValues.bool(source, "buildDissolve", false),
+					firstNonBlank(
+						ParamValues.string(source, "placeBlock", ""),
+						ParamValues.string(source, "placeBlockId", "")
+					),
+					emptyToNull(ParamValues.string(source, "layerId", "")),
+					extensions
+				);
+				case PLACE -> new StageEventPayload.Place(
+					animationType,
+					targetObject,
+					energy,
+					duration,
+					origin,
+					energyThreshold,
+					firstNonBlank(
+						ParamValues.string(source, "placeBlock", ""),
+						ParamValues.string(source, "placeBlockId", ""),
+						"minecraft:diamond_block"
+					),
+					extensions
+				);
+				case CLEAR -> new StageEventPayload.Clear(
+					animationType,
+					targetObject,
+					energy,
+					duration,
+					origin,
+					energyThreshold,
+					extensions
+				);
+				case ANIMATE -> new StageEventPayload.Animate(
+					animationType,
+					targetObject,
+					energy,
+					duration,
+					origin,
+					energyThreshold,
+					DispatchModel.fromValue(source.get("dispatchModel")),
+					SpatialParams.fromMap(source),
+					StepParams.fromMap(source),
+					emptyToNull(firstNonBlank(
+						ParamValues.string(source, "flashBlock", ""),
+						ParamValues.string(source, "flashBlockId", "")
+					)),
+					ParamValues.bool(source, "vfxEnabled", true),
+					SingleBlockRef.fromMap(source).orElse(null),
+					extensions
+				);
+			};
+		}
 
 	public static @NonNull Map<String, Object> encode(@NonNull StageEventPayload payload) {
 		Map<String, Object> map = new HashMap<>();
@@ -165,18 +168,53 @@ public final class StageEventPayloadCodec {
 		return map;
 	}
 
-	private static void writeCore(Map<String, Object> map, StageEventPayload payload) {
-		String mode = payload.actionMode().name();
-		map.put("actionMode", mode);
-		map.put("mode", mode);
-		map.put("animationType", payload.animationType());
-		map.put("targetObject", payload.targetObject());
-		map.put("energy", payload.energy());
-		map.put("durationSeconds", payload.durationSeconds());
-		map.put("eventOrigin", payload.eventOrigin().name());
-		// 始终写出，便于属性面板与 .osc 往返（缺省 0 表示无门槛）
-		map.put("energyThreshold", payload.energyThreshold());
-	}
+		private static void writeCore(Map<String, Object> map, StageEventPayload payload) {
+			String mode = payload.actionMode().name();
+			map.put("actionMode", mode);
+			map.put("mode", mode);
+			map.put("animationType", payload.animationType());
+			map.put("targetObject", payload.targetObject());
+			map.put("energy", payload.energy());
+			map.put("durationSeconds", payload.durationSeconds());
+			map.put("eventOrigin", payload.eventOrigin().name());
+			// 始终写出，便于属性面板与 .osc 往返（缺省 0 表示无门槛）
+			map.put("energyThreshold", payload.energyThreshold());
+			writeImpactAnchor(map, payload.extensions());
+		}
+
+		/** Re-attach Impact Anchor keys into extensions (KNOWN_KEYS otherwise strip them). */
+		private static Map<String, Object> withImpactAnchorExtensions(
+			Map<String, Object> source,
+			Map<String, Object> extensions
+		) {
+			Object mode = source.get(ImpactAnchorTiming.KEY_MODE);
+			Object offset = source.get(ImpactAnchorTiming.KEY_OFFSET);
+			if (mode == null && offset == null) {
+				return extensions;
+			}
+			Map<String, Object> merged = new HashMap<>(extensions);
+			if (mode != null) {
+				merged.put(ImpactAnchorTiming.KEY_MODE, mode);
+			}
+			if (offset != null) {
+				merged.put(ImpactAnchorTiming.KEY_OFFSET, offset);
+			}
+			return Map.copyOf(merged);
+		}
+
+		private static void writeImpactAnchor(Map<String, Object> map, Map<String, Object> extensions) {
+			if (extensions == null || extensions.isEmpty()) {
+				return;
+			}
+			Object mode = extensions.get(ImpactAnchorTiming.KEY_MODE);
+			if (mode != null) {
+				map.put(ImpactAnchorTiming.KEY_MODE, mode);
+			}
+			Object offset = extensions.get(ImpactAnchorTiming.KEY_OFFSET);
+			if (offset != null) {
+				map.put(ImpactAnchorTiming.KEY_OFFSET, offset);
+			}
+		}
 
 	private static TimelineAnimationActionMode readActionMode(Map<String, Object> source) {
 		Object modeRaw = source.get("actionMode");
