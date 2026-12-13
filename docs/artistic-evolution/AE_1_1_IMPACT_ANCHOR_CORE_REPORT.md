@@ -121,7 +121,8 @@ Legacy identity remap unchanged. Illegal Musical offsets collapse to `0` at eval
 
 ## 8. CI result
 
-Recorded after R1 push (see Actions for the delivery commit). Required: Build Java 21, NullAway, native smoke ×3. Java 25 experimental.
+R1 delivery: `e126e29b` + SpotBugs/key fix `cb0d4a8f45b129d2971955ef798d62fff31b25b5`  
+Actions: required jobs green (Build Java 21, NullAway, native smoke ×3). Java 25 experimental.
 
 ---
 
