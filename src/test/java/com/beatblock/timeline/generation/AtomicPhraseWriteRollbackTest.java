@@ -1,17 +1,26 @@
 package com.beatblock.timeline.generation;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.audio.analysis.AudioFeatureTimeline;
+import com.beatblock.audio.analysis.DetectedBeat;
+import com.beatblock.audio.analysis.EnergyFrame;
+import com.beatblock.audio.analysis.FrequencyBands;
+import com.beatblock.automap.choreography.AtomicPhraseWriteException;
 import com.beatblock.automap.choreography.ChoreographyCompileOptions;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.automap.choreography.PhraseCompileTraceStore;
+import com.beatblock.automap.engine.AutoMapSettings;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.command.AddTimelineAnimationEventCommand;
+import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.CompositeCommand;
+import com.beatblock.timeline.command.SmartAutoMapGenerateCommand;
 import com.beatblock.timeline.project.golden.Ae0ShowcaseFixtures;
 import com.beatblock.timeline.project.golden.GoldenProjectContext;
 import org.junit.jupiter.api.AfterEach;
@@ -19,15 +28,19 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.fail;
 
 /**
- * BB-314 — atomic / mid-batch write refuse must not leave partial events;
- * compileAll must not continue Camera/VFX/BUILD after atomic write failure.
+ * BB-314 / BB-320 — atomic write failure must restore the outer Before snapshot,
+ * not leave a cleared GENERATED track as a successful After.
  */
 @WithBeatBlockContext
 class AtomicPhraseWriteRollbackTest {
@@ -43,53 +56,142 @@ class AtomicPhraseWriteRollbackTest {
 	}
 
 	@Test
-	void nthRefuseRollsBackPriorAddsViaComposite() {
+	void compileAllThrowsAtomicPhraseWriteExceptionOnNthRefuse() {
 		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
 		registerStages(binary.layers());
 		Timeline timeline = binary.timeline();
-		long manuals = countManual(timeline);
-		assertTrue(manuals >= 1);
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
 
 		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(3);
-		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
-		ChoreographyPlanCompiler.SmartAutoMapCompileResult result =
-			ChoreographyPlanCompiler.compileAll(
-				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), binary.layers());
-
-		assertEquals(
-			ChoreographyPlanCompiler.AnimationCompileStatus.ATOMIC_WRITE_FAILED,
-			result.animationStatus(),
-			"mid-batch refuse must surface ATOMIC_WRITE_FAILED");
-		assertEquals(0, result.cameraEvents(), "must not continue Camera after atomic failure");
-		assertEquals(0, result.vfxEvents(), "must not continue VFX after atomic failure");
-		assertEquals(0, result.buildEvents(), "must not continue BUILD after atomic failure");
-		// ReplaceGenerated clears prior GENERATED, then Composite refuse rolls back the insert batch.
-		assertEquals(0, countGenerated(timeline),
-			"Composite refuse must leave no partial GENERATED events from this insert");
-		assertEquals(manuals, countManual(timeline), "MANUAL events must survive");
+		assertThrows(
+			AtomicPhraseWriteException.class,
+			() -> ChoreographyPlanCompiler.compileAll(
+				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), binary.layers()));
 	}
 
 	@Test
-	void nthThrowRollsBackPriorAdds() {
+	void outerSnapshotRestoresPriorGeneratedOnAtomicRefuse() {
+		// BB-320: mimic runAndCapture's snapshot txn around golden-plan compile
+		// (known to write many events so Nth refuse fires).
 		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
 		registerStages(binary.layers());
 		Timeline timeline = binary.timeline();
-		long manuals = countManual(timeline);
+		BuildLayerManager layers = binary.layers();
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
+
+		ChoreographyPlanCompiler.compileAll(
+			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+		assertTrue(countGenerated(timeline) > 0, "need prior GENERATED before failure");
+
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layers);
+		double beforeDuration = timeline.getDurationSeconds();
+		Set<String> beforeEventIds = allEventIds(timeline);
+		int beforeGenerated = countGenerated(timeline);
+		int beforeTraces = PhraseCompileTraceStore.load(timeline).size();
+
+		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(3);
+		try {
+			TimelineDraftWriter.runWithoutUndo(() -> {
+				ChoreographyPlanCompiler.compileAll(
+					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+				return Boolean.TRUE;
+			});
+			fail("expected AtomicPhraseWriteException");
+		} catch (AtomicPhraseWriteException failure) {
+			assertTrue(failure.getMessage().toLowerCase().contains("atomic"));
+			assertTrue(before.restore(timeline, layers), "outer restore must succeed");
+			timeline.setDurationSeconds(beforeDuration);
+		}
+
+		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)),
+			"BB-320: document after failure+restore must equal Before");
+		assertEquals(beforeEventIds, allEventIds(timeline));
+		assertEquals(beforeGenerated, countGenerated(timeline),
+			"prior GENERATED must be restored — not left at zero");
+		assertEquals(beforeTraces, PhraseCompileTraceStore.load(timeline).size());
+	}
+
+	@Test
+	void outerSnapshotRestoresPriorGeneratedOnNthThrow() {
+		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
+		registerStages(binary.layers());
+		Timeline timeline = binary.timeline();
+		BuildLayerManager layers = binary.layers();
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
+
+		ChoreographyPlanCompiler.compileAll(
+			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layers);
+		double beforeDuration = timeline.getDurationSeconds();
+		Set<String> beforeEventIds = allEventIds(timeline);
 
 		AddTimelineAnimationEventCommand.armThrowNthExecuteForTest(2);
-		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
-		boolean threw = false;
 		try {
-			ChoreographyPlanCompiler.compileAll(
-				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), binary.layers());
-		} catch (RuntimeException ex) {
-			threw = true;
-			assertTrue(ex.getMessage() != null && ex.getMessage().contains("injected"));
+			TimelineDraftWriter.runWithoutUndo(() -> {
+				ChoreographyPlanCompiler.compileAll(
+					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+				return Boolean.TRUE;
+			});
+			fail("expected injected write failure");
+		} catch (RuntimeException failure) {
+			assertTrue(failure.getMessage() != null && failure.getMessage().contains("injected"));
+			assertTrue(before.restore(timeline, layers));
+			timeline.setDurationSeconds(beforeDuration);
 		}
-		assertTrue(threw, "Nth throw must propagate from insert batch");
-		assertEquals(0, countGenerated(timeline),
-			"exception path must reverse-undo prior successful adds after ReplaceGenerated clear");
-		assertEquals(manuals, countManual(timeline), "MANUAL events must survive throw rollback");
+
+		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)));
+		assertEquals(beforeEventIds, allEventIds(timeline));
+	}
+
+	@Test
+	void runAndCaptureRestoresBeforeOnCompileFailure() {
+		// Production entry: any compile throw (incl. AtomicPhraseWriteException) restores Before.
+		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
+		registerStages(binary.layers());
+		Timeline timeline = binary.timeline();
+		BuildLayerManager layers = binary.layers();
+
+		ChoreographyPlanCompiler.compileAll(
+			timeline,
+			ChoreographyPlanStore.loadPlan(timeline),
+			ChoreographyCompileOptions.smartAutoMap(),
+			layers);
+		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layers);
+		Set<String> beforeEventIds = allEventIds(timeline);
+		int beforeGenerated = countGenerated(timeline);
+
+		ChoreographyPlanCompiler.armCompileAllFailureAfterAnimationsForTest();
+		assertThrows(
+			RuntimeException.class,
+			() -> SmartAutoMapGenerateCommand.runAndCapture(
+				sampleFeatures(timeline.getDurationSeconds()), settingsFor(layers), timeline, layers));
+
+		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)));
+		assertEquals(beforeEventIds, allEventIds(timeline));
+		assertEquals(beforeGenerated, countGenerated(timeline));
+	}
+
+	@Test
+	void atomicFailureDoesNotCommitUndoHistory() {
+		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
+		registerStages(binary.layers());
+		Timeline timeline = binary.timeline();
+		BuildLayerManager layers = binary.layers();
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
+		ChoreographyPlanCompiler.compileAll(
+			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+
+		CommandManager commands = new CommandManager();
+		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(3);
+		assertThrows(
+			AtomicPhraseWriteException.class,
+			() -> TimelineDraftWriter.runWithoutUndo(() -> {
+				ChoreographyPlanCompiler.compileAll(
+					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+				return Boolean.TRUE;
+			}));
+		assertEquals(0, commands.undoCount());
+		assertFalse(commands.isHistoryCorrupt());
 	}
 
 	@Test
@@ -109,17 +211,60 @@ class AtomicPhraseWriteRollbackTest {
 		assertEquals(0, timeline.getAutoAnimationEvents().size());
 	}
 
+	private static AutoMapSettings settingsFor(BuildLayerManager layers) {
+		AutoMapSettings settings = new AutoMapSettings();
+		settings.setCameraEnabled(true);
+		settings.setParticlesEnabled(false);
+		if (layers != null) {
+			BuildLayer layer = layers.getAll().stream().findFirst().orElse(null);
+			if (layer != null) {
+				settings.setBuildLayerId(layer.getId());
+				settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
+			}
+		}
+		return settings;
+	}
+
+	private static Set<String> allEventIds(Timeline timeline) {
+		Set<String> ids = new HashSet<>();
+		for (var event : timeline.getAutoAnimationEvents()) {
+			if (event != null && !event.getEventId().isBlank()) {
+				ids.add(event.getEventId());
+			}
+		}
+		return ids;
+	}
+
 	private static int countGenerated(Timeline timeline) {
 		return (int) timeline.getAutoAnimationEvents().stream()
 			.filter(e -> e.getEventOrigin() != null && e.getEventOrigin().isReplaceableByGeneration())
 			.count();
 	}
 
-	private static long countManual(Timeline timeline) {
-		return timeline.getAutoAnimationEvents().stream()
-			.filter(e -> e.getEventOrigin() == com.beatblock.timeline.TimelineEventOrigin.MANUAL
-				|| "MANUAL".equals(String.valueOf(e.getParameters().get("eventOrigin"))))
-			.count();
+	private static AudioFeatureTimeline sampleFeatures(double durationSeconds) {
+		double d = Math.max(8.0, durationSeconds);
+		return new AudioFeatureTimeline(
+			d,
+			List.of(
+				new DetectedBeat(0.5, 1f),
+				new DetectedBeat(1.0, 1f),
+				new DetectedBeat(2.0, 0.8f),
+				new DetectedBeat(4.0, 1f),
+				new DetectedBeat(8.0, 1f)
+			),
+			List.of(
+				new EnergyFrame(0.0, 0.4f),
+				new EnergyFrame(4.0, 0.7f),
+				new EnergyFrame(8.0, 0.9f)
+			),
+			List.of(
+				new FrequencyBands(0.5, 0.4f, 0.3f, 0.2f),
+				new FrequencyBands(1.0, 0.6f, 0.5f, 0.4f)
+			),
+			new com.beatblock.audio.analysis.WaveformExtractor.WaveformFrame[0],
+			120f,
+			null
+		);
 	}
 
 	private static void registerStages(BuildLayerManager layers) {

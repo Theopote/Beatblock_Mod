@@ -153,11 +153,23 @@ Jumping to a target time reconstructs pose only — **never** replays historical
 
 | Case | AE.1 v1 rule |
 |------|----------------|
-| Zero Anticipation (`impactOffsetSeconds = 0`) | Allowed. `t_impact = start` (included). Crossing may fire on the first forward step that leaves `start` if authored that way; seek to `start` reconstructs pre-impact unless policy marks contact-at-start. |
+| **Zero Anticipation** (`impactOffsetSeconds = 0`) | **Start = Impact** uniquely. `t_impact = start` (included). No optional “pre-impact at start” vs “contact at start” fork. |
 | Interior Impact | `0 < impactOffsetSeconds < durationSeconds`. Preferred for Drop/Pulse. |
 | **True Zero Release** (`impactOffsetSeconds == durationSeconds`) | **Out of AE.1 v1** for continuous Drop/Pulse. Require **positive Release** so `t_impact < end` and contact pose stays inside `[start, end)`. |
 
-Rationale: with half-open `[start, end)`, `t_impact == end` collides with “seek to end → inactive” and “seek to impact → contact pose”. AE.1 v1 avoids that contradiction by forbidding Zero Release on motion-heavy Drop/Pulse.
+**Zero Anticipation operations (`impactOffsetSeconds = 0`):**
+
+| Operation | Behavior |
+|-----------|----------|
+| Normal play crossing Start | Fire Impact once (discrete crossing) |
+| First play from project t=0 | Explicitly includes Impact at time zero |
+| Seek to Start / Impact | Reconstruct **contact** pose; do not spawn historical particles |
+| Seek to End | Instance inactive |
+| Backward scrub | Pose only; no particle replay |
+| Loop new round | Re-arm Impact for the new playthrough |
+| Export first frame at t=0 | Same boundary semantics as first play |
+
+Rationale: with half-open `[start, end)`, `t_impact == end` collides with “seek to end → inactive” and “seek to impact → contact pose”. AE.1 v1 avoids that contradiction by forbidding Zero Release on motion-heavy Drop/Pulse. Zero Anticipation collapses Start and Impact so seek/play/export share one contact-at-start rule (BB-323).
 
 If a later phase needs true Zero Release, define a **named future contract** for terminal contact + discrete crossing at `end` — do not reopen conflicting seek rules ad hoc.
 

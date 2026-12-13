@@ -1,16 +1,22 @@
 package com.beatblock.timeline.command;
 
+import com.beatblock.audio.analysis.AudioAnalysisEngine;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.DetectedBeat;
 import com.beatblock.audio.analysis.EnergyFrame;
 import com.beatblock.audio.analysis.FrequencyBands;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.engine.AutoMapSettings;
+import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
+import com.beatblock.runtime.BeatBlockContext;
+import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.ui.presenter.AutoMapSettingsPanelPresenter;
 import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -23,7 +29,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** BB-311 / BB-316 — dual failure enters CommandManager corrupt gate at Presenter boundary. */
+/** BB-311 / BB-316 / BB-322 — dual failure via real Presenter → CommandManager corrupt. */
+@WithBeatBlockContext
 class SmartAutoMapDualFailureTest {
 
 	@BeforeAll
@@ -60,72 +67,68 @@ class SmartAutoMapDualFailureTest {
 	}
 
 	@Test
-	void presenterBoundaryMarksHistoryCorruptWithoutUndoPush() {
-		// BB-316: simulate AutoMapSettingsPanelPresenter catch of runAndCapture dual failure.
+	void presenterGenerateMarksHistoryCorruptWithoutUndoPush() {
+		// BB-322: must call AutoMapSettingsPanelPresenter.generate — not manual reportRollbackFailed.
 		FailingTimeline timeline = new FailingTimeline();
 		timeline.setDurationSeconds(12);
 		timeline.setMetadata(ChoreographyPlanStore.KEY_PLAN, "before-plan");
 
-		StageObjectSystem stages = new StageObjectSystem();
-		BuildLayerManager layers = new BuildLayerManager(stages);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		BuildLayerManager layers = engine.getBuildLayerManager();
 		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(0, 64, 0)));
 		assertTrue(layer != null);
+
+		TimelineEditor editor = new TimelineEditor(timeline);
+		CommandManager commands = editor.getCommandManager();
+		AudioAnalysisEngine analysis = new AudioAnalysisEngine();
+		analysis.bindLastFeatureTimeline(sampleFeatures(16.0));
+
+		BeatBlockContext context = BeatBlockContext.builder()
+			.timeline(timeline)
+			.timelineEditor(editor)
+			.audioAnalysisEngine(analysis)
+			.blockAnimationEngine(engine)
+			.build();
+
+		AutoMapSettingsPanelPresenter presenter = new AutoMapSettingsPanelPresenter(() -> context);
 		AutoMapSettings settings = new AutoMapSettings();
 		settings.setCameraEnabled(false);
 		settings.setParticlesEnabled(false);
 		settings.setBuildLayerId(layer.getId());
 		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
 
-		CommandManager commands = new CommandManager();
-		assertEquals(0, commands.undoCount());
-		assertFalse(commands.isHistoryCorrupt());
-
 		timeline.armPlanSaveFailure();
 		SmartAutoMapGenerateCommand.armRestoreFailureForTest();
 
-		CommandRollbackFailedException dual = assertThrows(
-			CommandRollbackFailedException.class,
-			() -> SmartAutoMapGenerateCommand.runAndCapture(
-				sampleFeatures(16.0), settings, timeline, layers));
-
-		commands.reportRollbackFailed(dual);
-
+		var outcome = presenter.generate(settings);
+		assertFalse(outcome.result().ok(), "Presenter must surface recovery failure");
+		assertTrue(!outcome.result().messageOrEmpty().isBlank());
 		assertTrue(commands.isHistoryCorrupt(), "CommandManager must enter corrupt gate");
-		assertTrue(commands.historyCorruptReason() != null
-			&& !commands.historyCorruptReason().isBlank());
 		assertEquals(0, commands.undoCount(), "must not push unreliable undo history");
 		assertEquals(0, commands.redoCount());
 		assertFalse(commands.execute(new NoOpCommand()), "corrupt gate refuses further edits");
-		assertTrue(dual.getCause() != null, "primary generate failure must be trackable");
-		assertTrue(dual.getSuppressed().length >= 1, "restore failure must be trackable");
 	}
 
 	@Test
 	void executeInstallDualFailureMarksCorruptViaCommandManager() {
 		Timeline timeline = Timeline.createDefault();
-		timeline.setDurationSeconds(8);
+		timeline.setDurationSeconds(16);
 		StageObjectSystem stages = new StageObjectSystem();
 		BuildLayerManager layers = new BuildLayerManager(stages);
 		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(1, 64, 1)));
 		assertTrue(layer != null);
 		AutoMapSettings settings = new AutoMapSettings();
-		settings.setCameraEnabled(false);
+		settings.setCameraEnabled(true);
 		settings.setParticlesEnabled(false);
 		settings.setBuildLayerId(layer.getId());
 		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
 
 		SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
-			sampleFeatures(10.0), settings, timeline, layers);
-		if (!command.documentChanged()) {
-			// Nothing to install — still prove report path works.
-			CommandManager idle = new CommandManager();
-			idle.reportRollbackFailed(new CommandRollbackFailedException("idle", new IllegalStateException("x")));
-			assertTrue(idle.isHistoryCorrupt());
-			return;
-		}
+			sampleFeatures(16.0), settings, timeline, layers);
+		assertTrue(command.documentChanged(),
+			"BB-322: fixture must produce a document change so install path is exercised");
 
 		CommandManager commands = new CommandManager();
-		// Fail install after + compensating before restore → dual failure → corrupt.
 		SmartAutoMapGenerateCommand.armRestoreFailuresForTest(2);
 		CommandRollbackFailedException dual = assertThrows(
 			CommandRollbackFailedException.class,

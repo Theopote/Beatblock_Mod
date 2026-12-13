@@ -42,7 +42,7 @@ public final class PhraseCompileTraceStore {
 		if (newTraces != null) {
 			kept.addAll(newTraces);
 		}
-		write(timeline, pruneOrphanAccepted(timeline, kept));
+		write(timeline, reconcileAccepted(timeline, kept));
 	}
 
 	/**
@@ -67,7 +67,7 @@ public final class PhraseCompileTraceStore {
 		if (newTraces != null) {
 			kept.addAll(newTraces);
 		}
-		write(timeline, pruneOrphanAccepted(timeline, kept));
+		write(timeline, reconcileAccepted(timeline, kept));
 	}
 
 	/**
@@ -90,11 +90,14 @@ public final class PhraseCompileTraceStore {
 		if (newTraces != null) {
 			kept.addAll(newTraces);
 		}
-		write(timeline, pruneOrphanAccepted(timeline, kept));
+		write(timeline, reconcileAccepted(timeline, kept));
 	}
 
-	/** Drop ACCEPTED rows whose event ids no longer exist on the AUTO track. */
-	private static List<PhraseCompileTrace> pruneOrphanAccepted(
+	/**
+	 * BB-321: ACCEPTED whose event set is incomplete becomes {@link PhraseCompileTrace.Status#STALE};
+	 * fully orphaned ACCEPTED rows are dropped. Rejection rows are preserved.
+	 */
+	private static List<PhraseCompileTrace> reconcileAccepted(
 		Timeline timeline,
 		List<PhraseCompileTrace> traces
 	) {
@@ -107,15 +110,35 @@ public final class PhraseCompileTraceStore {
 		List<PhraseCompileTrace> out = new ArrayList<>(traces.size());
 		for (PhraseCompileTrace trace : traces) {
 			if (trace == null) continue;
-			if (trace.status() == PhraseCompileTrace.Status.ACCEPTED) {
-				boolean anyLive = false;
+			if (trace.status() == PhraseCompileTrace.Status.ACCEPTED
+				|| trace.status() == PhraseCompileTrace.Status.STALE) {
+				List<String> live = new ArrayList<>();
 				for (String eventId : trace.acceptedEventIds()) {
 					if (liveIds.contains(eventId)) {
-						anyLive = true;
-						break;
+						live.add(eventId);
 					}
 				}
-				if (!anyLive) continue;
+				if (live.isEmpty()) {
+					continue;
+				}
+				if (live.size() != trace.acceptedEventIds().size()
+					|| trace.status() == PhraseCompileTrace.Status.STALE) {
+					out.add(new PhraseCompileTrace(
+						trace.instanceId(),
+						trace.sourcePhraseId(),
+						trace.motifId(),
+						trace.triggerTimeSeconds(),
+						trace.sectionIndex(),
+						trace.generationId(),
+						trace.generatorId(),
+						trace.candidateTargetCount(),
+						live.size(),
+						PhraseCompileTrace.Status.STALE,
+						"acceptedEventIdsIncomplete",
+						live
+					));
+					continue;
+				}
 			}
 			out.add(trace);
 		}
@@ -158,6 +181,7 @@ public final class PhraseCompileTraceStore {
 		double triggerTimeSeconds,
 		int sectionIndex,
 		String generationId,
+		@Nullable String generatorId,
 		int candidateTargetCount,
 		int acceptedTargetCount,
 		String status,
@@ -172,6 +196,7 @@ public final class PhraseCompileTraceStore {
 				trace.triggerTimeSeconds(),
 				trace.sectionIndex(),
 				trace.generationId(),
+				trace.generatorId(),
 				trace.candidateTargetCount(),
 				trace.acceptedTargetCount(),
 				trace.status().name(),
@@ -203,6 +228,7 @@ public final class PhraseCompileTraceStore {
 				triggerTimeSeconds,
 				sectionIndex,
 				generationId,
+				generatorId != null ? generatorId : "",
 				Math.max(0, candidateTargetCount),
 				accepted,
 				resolved,

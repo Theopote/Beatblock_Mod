@@ -63,7 +63,7 @@ class PhraseCompileTraceIntegrityTest {
 		assertTrue(trace.acceptedEventIds().isEmpty());
 		assertThrows(IllegalArgumentException.class, () ->
 			new PhraseCompileTrace(
-				"id", "WAVE", "WAVE", 1.0, 0, "gen-1", 8, 8,
+				"id", "WAVE", "WAVE", 1.0, 0, "gen-1", "smart-automap", 8, 8,
 				PhraseCompileTrace.Status.ACCEPTED, "", List.of()));
 	}
 

@@ -86,13 +86,13 @@ public final class ChoreographyPlanCompiler {
 	) {
 		if (timeline == null || plan == null || options == null) return 0;
 		GenerationSession session = options.resolveSession(timeline);
-		return compileAnimationEventsDetailed(
+		return requireWriteOk(compileAnimationEventsDetailed(
 			timeline,
 			plan,
 			options.animationMode(),
 			options.minGapSeconds(),
 			session
-		).writtenEvents();
+		)).writtenEvents();
 	}
 
 	public static int compileAnimationEvents(
@@ -115,13 +115,22 @@ public final class ChoreographyPlanCompiler {
 			com.beatblock.timeline.generation.TimelineGeneratorIds.SMART_AUTOMAP,
 			timeline
 		);
-		return compileAnimationEventsDetailed(
+		return requireWriteOk(compileAnimationEventsDetailed(
 			timeline,
 			plan,
 			replaceMode.toPolicy(),
 			minGapSeconds,
 			session
-		).writtenEvents();
+		)).writtenEvents();
+	}
+
+	/** BB-320: int wrappers must not swallow atomic write failure as {@code 0}. */
+	private static AnimationCompileResult requireWriteOk(AnimationCompileResult result) {
+		if (result != null && result.status() == AnimationCompileStatus.ATOMIC_WRITE_FAILED) {
+			throw new AtomicPhraseWriteException(
+				"atomic phrase write failed during animation compile");
+		}
+		return result != null ? result : AnimationCompileResult.skippedLocked();
 	}
 
 	private static AnimationCompileResult compileAnimationEventsDetailed(
@@ -233,6 +242,11 @@ public final class ChoreographyPlanCompiler {
 		traces.replaceAll(t -> t.generationId().isBlank() ? t.withGenerationId(generationId) : t);
 
 		ExpandOutcome expanded = expandInstances(instances, plan, session, traces, generationId);
+		String generatorId = session != null ? session.generatorId() : "";
+		traces.replaceAll(t -> t.generatorId().isBlank() && !generatorId.isBlank()
+			? t.withGeneratorId(generatorId) : t);
+		// BB-321: capture generations to replace BEFORE apply clears events.
+		Set<String> generationsToReplace = captureGenerationsToReplace(timeline, policy, generatorId);
 		ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
 		TimelineDraftWriter.InsertionResult insertion = TimelineDraftWriter.insertGeneratedEventsDetailed(
 			timeline,
@@ -240,7 +254,7 @@ public final class ChoreographyPlanCompiler {
 			expanded.draft()
 		);
 		List<PhraseCompileTrace> committed = committedTracesFromInsertion(
-			timeline, expanded.instances(), insertion, generationId);
+			timeline, expanded.instances(), insertion, generationId, generatorId);
 		// BB-314: atomic WRITE_FAILED with leftover events must not remain on the timeline.
 		List<String> rollbackIds = new ArrayList<>();
 		boolean atomicFailed = false;
@@ -267,6 +281,7 @@ public final class ChoreographyPlanCompiler {
 						trace.triggerTimeSeconds(),
 						trace.sectionIndex(),
 						trace.generationId(),
+						trace.generatorId(),
 						trace.candidateTargetCount(),
 						0,
 						PhraseCompileTrace.Status.WRITE_FAILED,
@@ -282,11 +297,70 @@ public final class ChoreographyPlanCompiler {
 		}
 		traces.addAll(committed);
 
-		persistDocumentTraces(timeline, policy, traces);
+		persistDocumentTraces(timeline, policy, traces, generationsToReplace);
 		AnimationCompileStatus status = atomicFailed
 			? AnimationCompileStatus.ATOMIC_WRITE_FAILED
 			: AnimationCompileStatus.OK;
 		return new AnimationCompileResult(insertion.written(), traces, status);
+	}
+
+	/** BB-321: identity capture before content replace clears matching events. */
+	private static Set<String> captureGenerationsToReplace(
+		Timeline timeline,
+		ContentReplacePolicy policy,
+		String sessionGeneratorId
+	) {
+		if (policy instanceof ContentReplacePolicy.ReplaceGeneration generationPolicy) {
+			String id = generationPolicy.generationId();
+			return id != null && !id.isBlank() ? Set.of(id) : Set.of();
+		}
+		if (policy instanceof ContentReplacePolicy.ReplaceGenerator generatorPolicy) {
+			return collectGenerationIdsForGenerator(
+				timeline, generatorPolicy.generatorId(), generatorPolicy.includeLegacyUntagged());
+		}
+		if (policy instanceof ContentReplacePolicy.ReplaceAll
+			|| policy instanceof ContentReplacePolicy.ReplaceGenerated) {
+			return Set.of();
+		}
+		if (!sessionGeneratorId.isBlank()
+			&& (policy instanceof ContentReplacePolicy.ReplaceGeneratorSection
+			|| policy instanceof ContentReplacePolicy.ReplaceSection)) {
+			// Section policies use replaceSections by index; no generation set needed.
+			return Set.of();
+		}
+		return Set.of();
+	}
+
+	private static Set<String> collectGenerationIdsForGenerator(
+		Timeline timeline,
+		String generatorId,
+		boolean includeLegacyUntagged
+	) {
+		if (timeline == null || generatorId == null || generatorId.isBlank()) {
+			return Set.of();
+		}
+		Set<String> ids = new HashSet<>();
+		String key = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATOR_ID;
+		String genKey = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATION_ID;
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			if (event == null) continue;
+			Object generator = event.getParameters().get(key);
+			String g = generator != null ? String.valueOf(generator) : "";
+			boolean match = generatorId.equals(g)
+				|| (includeLegacyUntagged && g.isBlank());
+			if (!match) continue;
+			Object gen = event.getParameters().get(genKey);
+			if (gen != null && !String.valueOf(gen).isBlank()) {
+				ids.add(String.valueOf(gen));
+			}
+		}
+		for (PhraseCompileTrace existing : PhraseCompileTraceStore.load(timeline)) {
+			if (existing == null || existing.generationId().isBlank()) continue;
+			if (generatorId.equals(existing.generatorId())) {
+				ids.add(existing.generationId());
+			}
+		}
+		return ids;
 	}
 
 	private static String accentIdentity(ChoreographyPlan.MotionPhrase phrase) {
@@ -308,9 +382,10 @@ public final class ChoreographyPlanCompiler {
 	private static void persistDocumentTraces(
 		Timeline timeline,
 		ContentReplacePolicy policy,
-		List<PhraseCompileTrace> traces
+		List<PhraseCompileTrace> traces,
+		Set<String> generationsToReplace
 	) {
-		// BB-315: document traces follow ContentReplacePolicy (CompileResult stays this-run only).
+		// BB-315/321: document traces follow ContentReplacePolicy (CompileResult stays this-run only).
 		if (policy instanceof ContentReplacePolicy.Append) {
 			PhraseCompileTraceStore.append(timeline, traces);
 			return;
@@ -325,56 +400,16 @@ public final class ChoreographyPlanCompiler {
 				timeline, Set.of(sectionPolicy.sectionIndex()), traces);
 			return;
 		}
-		if (policy instanceof ContentReplacePolicy.ReplaceGeneration generationPolicy) {
-			PhraseCompileTraceStore.replaceGenerations(
-				timeline, Set.of(generationPolicy.generationId()), traces);
-			return;
-		}
-		if (policy instanceof ContentReplacePolicy.ReplaceGenerator generatorPolicy) {
+		if (policy instanceof ContentReplacePolicy.ReplaceGeneration
+			|| policy instanceof ContentReplacePolicy.ReplaceGenerator) {
 			PhraseCompileTraceStore.replaceGenerations(
 				timeline,
-				generationIdsForGenerator(timeline, generatorPolicy.generatorId()),
+				generationsToReplace != null ? generationsToReplace : Set.of(),
 				traces);
 			return;
 		}
 		// ReplaceAll / ReplaceGenerated — full document replace.
 		PhraseCompileTraceStore.save(timeline, traces);
-	}
-
-	private static Set<String> generationIdsForGenerator(Timeline timeline, String generatorId) {
-		if (timeline == null || generatorId == null || generatorId.isBlank()) {
-			return Set.of();
-		}
-		Set<String> ids = new HashSet<>();
-		String key = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATOR_ID;
-		String genKey = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATION_ID;
-		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
-			if (event == null) continue;
-			Object generator = event.getParameters().get(key);
-			if (generator == null || !generatorId.equals(String.valueOf(generator))) {
-				continue;
-			}
-			Object gen = event.getParameters().get(genKey);
-			if (gen != null && !String.valueOf(gen).isBlank()) {
-				ids.add(String.valueOf(gen));
-			}
-		}
-		// Also drop prior document traces that still name this generator's generations
-		// even if events were already cleared by applyAnimation.
-		for (PhraseCompileTrace existing : PhraseCompileTraceStore.load(timeline)) {
-			if (existing == null || existing.generationId().isBlank()) continue;
-			// Heuristic: if ACCEPTED event ids are all gone, generation is stale for this generator replace.
-			if (existing.status() == PhraseCompileTrace.Status.ACCEPTED
-				&& existing.acceptedEventIds().stream().noneMatch(id -> {
-					for (TimelineAnimationEvent e : timeline.getAutoAnimationEvents()) {
-						if (e != null && id.equals(e.getEventId())) return true;
-					}
-					return false;
-				})) {
-				ids.add(existing.generationId());
-			}
-		}
-		return ids;
 	}
 
 	/**
@@ -385,7 +420,8 @@ public final class ChoreographyPlanCompiler {
 		Timeline timeline,
 		List<ChoreographyPhraseInstance> instances,
 		TimelineDraftWriter.InsertionResult insertion,
-		String generationId
+		String generationId,
+		String generatorId
 	) {
 		if (instances == null || instances.isEmpty()) return List.of();
 		Map<String, TimelineAnimationEvent> byId = new HashMap<>();
@@ -435,6 +471,7 @@ public final class ChoreographyPlanCompiler {
 				instance.triggerTime(),
 				instance.sectionIndex(),
 				generationId,
+				generatorId,
 				candidates,
 				eventIds,
 				instance.isAtomicSpatial()
@@ -849,17 +886,11 @@ public final class ChoreographyPlanCompiler {
 		if (FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.compareAndSet(true, false)) {
 			throw new IllegalStateException("injected compileAll failure after animations");
 		}
-		// BB-314: do not continue Camera/VFX/BUILD after atomic phrase write failure.
+		// BB-320: hard write failure must abort outer GenerationDocumentSnapshot txn
+		// (do not soft-return so SmartAutoMapEngine can save Plan / capture After).
 		if (animationResult.status() == AnimationCompileStatus.ATOMIC_WRITE_FAILED) {
-			return new SmartAutoMapCompileResult(
-				0,
-				0,
-				0,
-				0,
-				session.generationId(),
-				phraseTraces,
-				AnimationCompileStatus.ATOMIC_WRITE_FAILED
-			);
+			throw new AtomicPhraseWriteException(
+				"atomic phrase write failed; outer snapshot must restore before-state");
 		}
 		int cameras = compileCameraEvents(timeline, plan, compileOptions.cameraMode(), session);
 		int vfx = compileVfxEvents(timeline, plan, compileOptions.vfxMode(), session);
