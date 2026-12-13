@@ -30,10 +30,25 @@ final class ChoreographyBudgetEnforcer {
 		List<ChoreographyPhraseInstance> instances,
 		ChoreographyPlan plan
 	) {
-		if (instances == null || instances.isEmpty()) return List.of();
+		return enforceInstancesWithTrace(instances, plan).accepted();
+	}
+
+	/**
+	 * Same as {@link #enforceInstances} but reports budget / hero-cap rejections
+	 * as {@link PhraseCompileTrace} instead of silent drops.
+	 */
+	static BudgetEnforceResult enforceInstancesWithTrace(
+		List<ChoreographyPhraseInstance> instances,
+		ChoreographyPlan plan
+	) {
+		if (instances == null || instances.isEmpty()) return BudgetEnforceResult.empty();
 		ChoreographyPlan resolvedPlan = plan != null ? plan : ChoreographyPlan.empty();
-		List<ChoreographyPhraseInstance> afterHeroCap = capHeroMomentsOnInstances(instances, resolvedPlan);
-		return capBeatWindowsOnInstances(afterHeroCap, resolvedPlan);
+		List<PhraseCompileTrace> traces = new ArrayList<>();
+		List<ChoreographyPhraseInstance> afterHeroCap =
+			capHeroMomentsOnInstancesWithTrace(instances, resolvedPlan, traces);
+		List<ChoreographyPhraseInstance> accepted =
+			capBeatWindowsOnInstancesWithTrace(afterHeroCap, resolvedPlan, traces);
+		return new BudgetEnforceResult(accepted, traces);
 	}
 
 	/** 过渡期：已展开事件路径；新编译走 {@link #enforceInstances}。 */
@@ -49,9 +64,10 @@ final class ChoreographyBudgetEnforcer {
 		return capBeatWindows(afterHeroCap, resolvedPlan);
 	}
 
-	private static List<ChoreographyPhraseInstance> capHeroMomentsOnInstances(
+	private static List<ChoreographyPhraseInstance> capHeroMomentsOnInstancesWithTrace(
 		List<ChoreographyPhraseInstance> instances,
-		ChoreographyPlan plan
+		ChoreographyPlan plan,
+		List<PhraseCompileTrace> traces
 	) {
 		Map<Integer, List<ChoreographyPhraseInstance>> heroesBySection = new LinkedHashMap<>();
 		for (ChoreographyPhraseInstance instance : instances) {
@@ -70,7 +86,16 @@ final class ChoreographyBudgetEnforcer {
 				.thenComparingDouble(ChoreographyPhraseInstance::triggerTime)
 				.thenComparing(ChoreographyPhraseInstance::instanceId));
 			for (int i = budget.maxHeroMomentsPerSection(); i < heroes.size(); i++) {
-				droppedIds.add(heroes.get(i).instanceId());
+				ChoreographyPhraseInstance dropped = heroes.get(i);
+				droppedIds.add(dropped.instanceId());
+				traces.add(PhraseCompileTrace.budgetRejected(
+					dropped.instanceId(),
+					dropped.sourcePhraseId(),
+					motifIdOf(dropped),
+					dropped.triggerTime(),
+					dropped.targetIds().size(),
+					"maxHeroMomentsPerSection=" + budget.maxHeroMomentsPerSection()
+				));
 			}
 		}
 		if (droppedIds.isEmpty()) return instances;
@@ -81,9 +106,10 @@ final class ChoreographyBudgetEnforcer {
 		return kept;
 	}
 
-	private static List<ChoreographyPhraseInstance> capBeatWindowsOnInstances(
+	private static List<ChoreographyPhraseInstance> capBeatWindowsOnInstancesWithTrace(
 		List<ChoreographyPhraseInstance> instances,
-		ChoreographyPlan plan
+		ChoreographyPlan plan,
+		List<PhraseCompileTrace> traces
 	) {
 		List<BeatSpan> spans = resolveBeatSpans(plan);
 		Map<Integer, List<ChoreographyPhraseInstance>> byBeat = new LinkedHashMap<>();
@@ -102,7 +128,7 @@ final class ChoreographyBudgetEnforcer {
 			BeatSpan span = spanByIndex.get(entry.getKey());
 			double budgetTime = span != null ? span.centerSeconds() : 0.0;
 			ChoreographyBudget budget = plan.densityCurve().budgetAt(budgetTime);
-			kept.addAll(selectInstancesWithinBeat(entry.getValue(), budget));
+			kept.addAll(selectInstancesWithinBeatWithTrace(entry.getValue(), budget, traces));
 		}
 		kept.sort(Comparator
 			.comparingDouble(ChoreographyPhraseInstance::triggerTime)
@@ -111,9 +137,10 @@ final class ChoreographyBudgetEnforcer {
 		return kept;
 	}
 
-	private static List<ChoreographyPhraseInstance> selectInstancesWithinBeat(
+	private static List<ChoreographyPhraseInstance> selectInstancesWithinBeatWithTrace(
 		List<ChoreographyPhraseInstance> instances,
-		ChoreographyBudget budget
+		ChoreographyBudget budget,
+		List<PhraseCompileTrace> traces
 	) {
 		List<ChoreographyPhraseInstance> ranked = new ArrayList<>(instances);
 		ranked.sort(Comparator
@@ -130,6 +157,14 @@ final class ChoreographyBudgetEnforcer {
 			if (instance.countsTowardPhraseLayerBudget()
 				&& !activePhraseInstances.contains(instance.instanceId())
 				&& activePhraseInstances.size() >= budget.maxPhraseLayers()) {
+				traces.add(PhraseCompileTrace.budgetRejected(
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					motifIdOf(instance),
+					instance.triggerTime(),
+					instance.targetIds().size(),
+					"maxPhraseLayers=" + budget.maxPhraseLayers()
+				));
 				continue;
 			}
 
@@ -141,11 +176,31 @@ final class ChoreographyBudgetEnforcer {
 				}
 			}
 			if (acceptedTargets.size() + addedTargets > budget.maxConcurrentStageObjects()) {
+				traces.add(PhraseCompileTrace.budgetRejected(
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					motifIdOf(instance),
+					instance.triggerTime(),
+					instance.targetIds().size(),
+					"maxConcurrentStageObjects=" + budget.maxConcurrentStageObjects()
+						+ "; acceptedTargets=" + acceptedTargets.size()
+						+ "; requested=" + addedTargets
+				));
 				continue;
 			}
 
 			int eventCount = instance.estimatedEventCount();
 			if (acceptedEventCount + eventCount > budget.maxEventsPerBeat()) {
+				traces.add(PhraseCompileTrace.budgetRejected(
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					motifIdOf(instance),
+					instance.triggerTime(),
+					instance.targetIds().size(),
+					"maxEventsPerBeat=" + budget.maxEventsPerBeat()
+						+ "; acceptedEvents=" + acceptedEventCount
+						+ "; requested=" + eventCount
+				));
 				continue;
 			}
 
@@ -159,6 +214,13 @@ final class ChoreographyBudgetEnforcer {
 			acceptedEventCount += eventCount;
 		}
 		return accepted;
+	}
+
+	private static @Nullable String motifIdOf(ChoreographyPhraseInstance instance) {
+		if (instance == null) return null;
+		String source = instance.sourcePhraseId();
+		if (source == null || source.isBlank()) return null;
+		return source;
 	}
 
 	private static List<ExpandedPhraseBatch> groupIntoBatches(List<TimelineAnimationEvent> draft) {

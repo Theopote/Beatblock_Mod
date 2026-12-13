@@ -1,10 +1,13 @@
 package com.beatblock.timeline.project.golden;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.automap.choreography.ChoreographyCompileOptions;
 import com.beatblock.automap.choreography.ChoreographyLayer;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.automap.choreography.PhraseCompileTrace;
+import com.beatblock.automap.choreography.PhraseCompileTraceStore;
 import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.choreography.grammar.ChoreographyPhrase;
 import com.beatblock.automap.engine.SectionType;
@@ -13,16 +16,26 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEventOrigin;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -30,7 +43,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * AE.0 showcase structural regression (not aesthetic scoring).
+ * AE.0 / AE.0.1 Technical Golden structural regression (not aesthetic scoring).
  */
 @WithBeatBlockContext
 class Ae0ShowcaseRegressionTest {
@@ -147,14 +160,179 @@ class Ae0ShowcaseRegressionTest {
 
 		long manualBefore = countManual(timeline);
 		assertTrue(manualBefore >= 1);
+		Set<String> manualFingerprintsBefore = manualContentFingerprints(timeline);
 		int climaxSection = 3;
 		long climaxBefore = countEventsInSectionWindow(timeline, plan, climaxSection);
+		Set<String> climaxFingerprintsBefore = sectionContentFingerprints(timeline, plan, climaxSection);
 
 		ChoreographyPlanCompiler.compileSection(timeline, plan, 1);
 
 		assertEquals(manualBefore, countManual(timeline), "MANUAL events must survive section recompile");
+		assertEquals(manualFingerprintsBefore, manualContentFingerprints(timeline),
+			"MANUAL content fingerprints must be unchanged by section recompile");
 		assertEquals(climaxBefore, countEventsInSectionWindow(timeline, plan, climaxSection),
 			"Climax-section generated events must not be cleared by Development recompile");
+		assertEquals(climaxFingerprintsBefore, sectionContentFingerprints(timeline, plan, climaxSection),
+			"Unmodified section content fingerprints must be unchanged");
+	}
+
+	@Test
+	void binaryAndResonanceHaveCapturedMaterialsAndAudioOnDisk() throws Exception {
+		assertFixtureCapturedNonEmpty(Ae0ShowcaseFixtures.binary());
+		assertFixtureCapturedNonEmpty(Ae0ShowcaseFixtures.resonance());
+		// Also assert committed OSC once resources are regenerated.
+		assertCapturedNonEmpty(tempDir, "ae0-s01-binary.osc");
+		assertCapturedNonEmpty(tempDir, "ae0-s03-resonance.osc");
+
+		assertTrue(Files.isRegularFile(Paths.get("src/test/resources/audio/ae0/s01.wav")));
+		assertTrue(Files.isRegularFile(Paths.get("src/test/resources/audio/ae0/s02.wav")));
+		assertTrue(Files.isRegularFile(Paths.get("src/test/resources/audio/ae0/s03.wav")));
+	}
+
+	@Test
+	void genesisRoadsCenterIsUnique() {
+		GoldenProjectContext genesis = Ae0ShowcaseFixtures.genesis();
+		BuildLayer roads = genesis.layers().getAll().stream()
+			.filter(layer -> layer.getId() != null && layer.getId().contains("roads"))
+			.findFirst()
+			.orElseThrow();
+		List<BlockPos> blocks = roads.getStageObject().getBlocks();
+		Set<BlockPos> unique = new HashSet<>(blocks);
+		assertEquals(unique.size(), blocks.size(), "Roads must not duplicate (0,63,0)");
+		assertTrue(unique.contains(new BlockPos(0, 63, 0)));
+	}
+
+	@Test
+	void emittedTimelineMotifsAndPhraseTraces() {
+		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
+		registerStages(binary.layers());
+		Set<String> binaryEmitted = emittedMotifMarkers(binary.timeline());
+		assertTrue(binaryEmitted.contains("WAVE") || binaryEmitted.contains("CASCADE")
+				|| binaryEmitted.contains("ALTERNATE"),
+			"Binary must emit motif markers on timeline events, got " + binaryEmitted);
+		assertTrue(binaryEmitted.contains("WAVE") || binaryEmitted.contains("CASCADE"),
+			"Binary expected WAVE/CASCADE emitted, got " + binaryEmitted);
+
+		GoldenProjectContext resonance = Ae0ShowcaseFixtures.resonance();
+		registerStages(resonance.layers());
+		ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(resonance.timeline());
+		assertNotNull(plan);
+		ChoreographyPlanCompiler.SmartAutoMapCompileResult result =
+			ChoreographyPlanCompiler.compileAll(
+				resonance.timeline(), plan, ChoreographyCompileOptions.smartAutoMap(), resonance.layers());
+
+		Set<String> resonanceEmitted = emittedMotifMarkers(resonance.timeline());
+		assertTrue(resonanceEmitted.contains("WAVE"), "Resonance must emit WAVE, got " + resonanceEmitted);
+		assertTrue(resonanceEmitted.contains("SWEEP") || resonanceEmitted.contains("CASCADE")
+				|| resonanceEmitted.contains("RIPPLE"),
+			"Resonance must emit at least one WAVE-family spatial motif, got " + resonanceEmitted);
+
+		List<PhraseCompileTrace> traces = result.phraseTraces();
+		if (traces.isEmpty()) {
+			traces = PhraseCompileTraceStore.load(resonance.timeline());
+		}
+		assertFalse(traces.isEmpty(), "compile must produce phrase traces");
+
+		boolean hasAccepted = traces.stream()
+			.anyMatch(t -> t.status() == PhraseCompileTrace.Status.ACCEPTED);
+		assertTrue(hasAccepted, "expected at least one ACCEPTED phrase trace");
+
+		// Plan spatial motifs that never appear in emitted markers must be explained by traces
+		// (BUDGET_REJECTED / CONFLICT_REJECTED / INTENTIONAL_REST) — not silent drops.
+		Set<String> plannedSpatial = plan.spatialMotifPhrases().stream()
+			.map(p -> p.motifId().name())
+			.collect(Collectors.toCollection(LinkedHashSet::new));
+		for (String motif : plannedSpatial) {
+			boolean emitted = resonanceEmitted.contains(motif);
+			boolean tracedReject = traces.stream().anyMatch(t ->
+				motif.equalsIgnoreCase(nullToEmpty(t.motifId()))
+					&& (t.status() == PhraseCompileTrace.Status.BUDGET_REJECTED
+					|| t.status() == PhraseCompileTrace.Status.CONFLICT_REJECTED
+					|| t.status() == PhraseCompileTrace.Status.INTENTIONAL_REST));
+			boolean tracedAccept = traces.stream().anyMatch(t ->
+				motif.equalsIgnoreCase(nullToEmpty(t.motifId()))
+					&& t.status() == PhraseCompileTrace.Status.ACCEPTED);
+			assertTrue(emitted || tracedReject || tracedAccept,
+				"motif " + motif + " missing from timeline without a phrase trace");
+		}
+	}
+
+	private static void assertFixtureCapturedNonEmpty(GoldenProjectContext context) {
+		boolean any = context.layers().getAll().stream()
+			.anyMatch(layer -> layer.getCapturedStates() != null && !layer.getCapturedStates().isEmpty());
+		assertTrue(any, "fixture must populate non-empty capturedStates");
+	}
+
+	private static void assertCapturedNonEmpty(Path tempDir, String oscFile) throws Exception {
+		Path source = GoldenProjectRegressionHarness.copyResourceTo(tempDir, oscFile);
+		GoldenProjectRegressionHarness.LoadedProject loaded =
+			GoldenProjectRegressionHarness.loadProject(source);
+		boolean any = loaded.layers().getAll().stream()
+			.anyMatch(layer -> layer.getCapturedStates() != null && !layer.getCapturedStates().isEmpty());
+		assertTrue(any, oscFile + " must persist non-empty capturedStates");
+	}
+
+	private static Set<String> emittedMotifMarkers(Timeline timeline) {
+		Set<String> motifs = new TreeSet<>();
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			Object raw = event.getParameters().get("spatialMotifId");
+			if (raw != null) {
+				String name = String.valueOf(raw).trim().toUpperCase(Locale.ROOT);
+				if (!name.isEmpty() && !"NULL".equals(name)) motifs.add(name);
+			}
+			Object phraseId = event.getParameters().get("choreographyPhraseId");
+			if (phraseId != null) {
+				String name = String.valueOf(phraseId).trim().toUpperCase(Locale.ROOT);
+				if (!name.isEmpty() && !"NULL".equals(name)) motifs.add(name);
+			}
+		}
+		return motifs;
+	}
+
+	private static Set<String> manualContentFingerprints(Timeline timeline) {
+		Set<String> out = new TreeSet<>();
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			if (event.getEventOrigin() == TimelineEventOrigin.MANUAL
+				|| "MANUAL".equals(String.valueOf(event.getParameters().get("eventOrigin")))) {
+				out.add(contentFingerprint(event));
+			}
+		}
+		return out;
+	}
+
+	private static Set<String> sectionContentFingerprints(
+		Timeline timeline, ChoreographyPlan plan, int sectionIndex
+	) {
+		ChoreographyPlan.SectionPlan section = plan.sections().get(sectionIndex);
+		Set<String> out = new TreeSet<>();
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			if (event.getTimeSeconds() < section.startSeconds()
+				|| event.getTimeSeconds() >= section.endSeconds()) {
+				continue;
+			}
+			out.add(contentFingerprint(event));
+		}
+		return out;
+	}
+
+	private static String contentFingerprint(TimelineAnimationEvent event) {
+		Map<String, Object> params = event.getParameters();
+		return String.join("|",
+			nullToEmpty(event.getEventId()),
+			String.format(Locale.ROOT, "%.6f", event.getTimeSeconds()),
+			String.format(Locale.ROOT, "%.6f", event.getDurationSeconds()),
+			nullToEmpty(event.getTargetObjectId()),
+			String.valueOf(event.getEventOrigin()),
+			String.valueOf(params.getOrDefault("animationType", event.getAnimationTypeId())),
+			String.valueOf(params.getOrDefault("spatialMotifId", "")),
+			String.valueOf(params.getOrDefault("energy", "")),
+			String.valueOf(params.getOrDefault("height", "")),
+			String.valueOf(params.getOrDefault(ChoreographyLayer.PARAM_KEY, ""))
+		);
+	}
+
+	private static String nullToEmpty(String value) {
+		return value != null ? value : "";
 	}
 
 	private static double[] probeTimesFor(String file) {

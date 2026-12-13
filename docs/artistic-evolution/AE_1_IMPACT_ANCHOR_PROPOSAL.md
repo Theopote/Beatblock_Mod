@@ -1,102 +1,124 @@
-# AE.1 Impact Anchor — Technical Proposal (AE.0 deliverable)
+# AE.1 Impact Anchor — Technical Proposal (revised AE.0.1)
 
-**Status:** Proposal only. Do **not** implement during AE.0.  
-**Basis:** Production inspection of `TimelineAnimationEvent`, `StepParams` / PhaseAnimation, `BlockInfluenceEvaluator`, `ImpactVfxTracker`, `VideoExportFrameSampler`, and [TIME_SEMANTICS.md](../TIME_SEMANTICS.md).  
-**Evidence:** S01 Binary authoring (gap G-01 / G-02).
+**Status:** Proposal only. Do **not** implement during AE.0.1.  
+**Basis:** Production inspection of `TimelineAnimationEvent`, influence curves / PhaseAnimation, `ImpactVfxTracker`, `VideoExportFrameSampler`, and [TIME_SEMANTICS.md](../TIME_SEMANTICS.md).  
+**Evidence:** S01 Binary authoring (gap G-01 / G-02); AE.0.1 dual-track closure.
 
 ---
 
-## 1. Current event start semantics
+## 1. Canonical fields (document SoT)
 
-- Authoritative document time is `TimelineAnimationEvent.timeSeconds` (and duration).
-- Instant events are **due** when `eventTime ≤ t` (no early epsilon fire).
-- Compile expands choreography phrases into timeline StageEvents; runtime / export consume the compiled snapshot only.
-- There is **no** separate “musical impact time” field today. Start ≈ when the instance begins evaluating `t∈[0,1]` over `[start, end)`.
+Keep existing authored timing:
 
-## 2. Current motion peak / contact semantics
+| Field | Role |
+|-------|------|
+| `timeSeconds` | Event **start** (anticipation window begins) |
+| `durationSeconds` | Full instance lifetime `[start, start+duration)` |
 
-| Mechanism | What it does | Relation to “impact” |
-|-----------|--------------|----------------------|
-| Influence curves (`CurveLibrary` + channel `t`) | Sample motion over instance lifetime | Peak depends on curve (e.g. sine bump mid-window) |
-| `ImpactVfxTracker` | Fires VFX once when `t` crosses `impactThreshold` (default **0.92**) | Contact near **end**, not onset |
-| PhaseAnimation (`usePhaseAnimation`, entry/idle/exit %) | STEP dispatch only: splits step lifetime into entry/idle/exit | Not musical anticipation; not available as BURST anticipation |
-| IntensityEnvelope | Scales energy across **trigger index** in a phrase | Not per-event anticipation envelope |
+Add **only**:
 
-**Artistic consequence (S01):** placing an event on a kick starts motion *at* the kick; the perceptual “hit” often arrives late (curve peak / end VFX). Creators cannot express Anticipation → Impact → Release without manually offsetting starts earlier than the beat (and then losing the meaning of the beat marker).
+| Field | Type | Meaning |
+|-------|------|---------|
+| `impactAnchorMode` | enum | `LEGACY_START` \| `MUSICAL_IMPACT` |
+| `impactOffsetSeconds` | double ≥ 0 | Offset from start to musical impact |
 
-## 3. Recommended impact anchor representation
-
-Add an optional **impact anchor** on the StageEvent payload (compile-time / document SoT):
+**Derived (never stored as independent clocks):**
 
 ```text
-impactAnchorMode: ONSET | ANCHOR_OFFSET   // default ONSET = today’s behavior
-impactOffsetSeconds: double               // impactTime = startTime + impactOffsetSeconds
-                                          // typically impactOffsetSeconds > 0 ⇒ start before beat
-anticipationSeconds: double               // optional alias: start = impact - anticipation
-releaseSeconds: double                    // optional: end = impact + release (or keep duration)
+t_impact     = timeSeconds + impactOffsetSeconds
+anticipation = impactOffsetSeconds
+release      = durationSeconds - impactOffsetSeconds   // must be ≥ 0
 ```
 
-Semantics:
+No `anticipationSeconds` / `releaseSeconds` payload aliases in AE.1 — derive them in UI from the two canonical fields + duration.
 
-- **Impact time** is the musically meaningful contact (kick / onset).
-- **Start time** may precede impact (anticipation / wind-up).
-- **Release** spans after impact until `end`.
-- Default: `impactOffsetSeconds = 0` ⇒ identical to current start=impact behavior (**backward compatible**).
+Storage: payload keys on existing `TimelineAnimationEvent` / StageEvent map — no second timeline.
 
-Storage: payload extension keys on existing `TimelineAnimationEvent` / `StageEventPayload` map — no second timeline.
+---
 
-Editing-time choreography may emit anchors when compiling from beat-aligned phrases; runtime still only sees frozen events.
+## 2. Modes (mandatory semantics)
+
+### `LEGACY_START` (default / missing keys)
+
+- Exact **current** behavior.
+- `impactOffsetSeconds` ignored (treat as 0 for display only).
+- Start ≈ evaluation onset; **no musical-hit promise**.
+- `ImpactVfxTracker` keeps today’s normalized `t` threshold (~0.92 near end).
+- Old projects and Technical Golden fixtures stay byte-identical in behavior.
+
+### `MUSICAL_IMPACT`
+
+- Musical contact / hit is at `t_impact`.
+- **Mandatory curve remapping** so motion peak / contact and `ImpactVfxTracker` share the **same** impact time:
+  - Map authored lifetime so normalized evaluation places the impact sample at `t_impact`.
+  - Remap is **required**, not optional — storing an offset without remapping is incomplete AE.1.
+- Anticipation = motion/wind-up before impact; release = after impact until end.
+- Beat snap / kick alignment targets `t_impact` when this mode is active.
+
+---
+
+## 3. Current production gap (why remapping is mandatory)
+
+| Mechanism | Today | Problem for music |
+|-----------|-------|-------------------|
+| Influence curves | Sample `t∈[0,1]` over `[start,end)` | Peak often mid-window, not at kick |
+| `ImpactVfxTracker` | Fires near `t≥0.92` | Contact near **end**, not beat |
+| PhaseAnimation entry/idle/exit | STEP lifetime split | Not musical anticipation |
+| IntensityEnvelope | Scales by trigger index | Not per-event anticipation |
+
+Placing an event on a kick today starts motion *at* the kick; the perceptual hit arrives late. AE.1 must make **impact time** the shared authority for curve peak/contact + VFX.
+
+---
 
 ## 4. Backward compatibility
 
-- Missing keys ⇒ treat as `ONSET` / offset 0.
-- Existing projects and golden fixtures unchanged.
-- `ImpactVfxTracker` threshold remains normalized `t` unless remapped (see minimal scope).
+- Missing `impactAnchorMode` ⇒ `LEGACY_START`.
+- Missing / zero offset under `LEGACY_START` ⇒ identical to AE.0.
 - Seek / restore / MANUAL / USER_EDITED / locked content rules unchanged.
+- Export still uses `VideoExportFrameSampler` → `StageStateResolver` only.
 
-## 5. Timeline editing behavior
+---
 
-- Properties panel: show Impact time (primary for music) and Anticipation / Release; keep raw start for power users.
-- Beat snap targets **impact** by default when anchor enabled.
-- Markers / feature tracks remain reference layer; anchors live on StageEvents only.
-- Undo/Redo via existing command transactions on event property edits.
+## 5. Editing & seek
 
-## 6. Seek reconstruction
+- Properties: Impact time (primary under `MUSICAL_IMPACT`), Anticipation / Release as derived displays; raw start for power users.
+- Beat snap targets **impact** when mode is `MUSICAL_IMPACT`.
+- Seek remains half-open `[start, end)` in document seconds; remapping only changes how `t` is evaluated inside that window.
+- Undo/Redo via existing event property commands.
 
-- Instance intervals remain half-open `[start, end)` in timeline seconds.
-- Seek uses existing `StageStateResolver` / playback reconstruct over compiled events.
-- Impact anchor does not introduce a second clock; it only defines how start/end relate to the musical hit when authoring/compiling.
-- Active influence at seek time still derived from compiled start/end + curve `t`.
+---
 
-## 7. Export sampling
+## 6. First AE.1 implementation scope (still not coded in AE.0.1)
 
-- Continue to use `VideoExportFrameSampler` → `StageStateResolver` as the sole export semantic authority.
-- No separate export evaluator.
-- Once start/end are written correctly for anticipation windows, export inherits correct frames automatically.
-- Acceptance window guidance (from AE design research): prefer visual slightly early vs late (ITU-R BT.1359), but AE.1 only needs deterministic anchor math — not a new export pipeline.
+**In scope (first cut):**
 
-## 8. Minimal implementation scope (AE.1 only)
+1. Payload codec + migration default (`LEGACY_START`).
+2. Property editor for mode + offset (derived anticipation/release).
+3. **Mandatory** influence / `ImpactVfxTracker` remapping under `MUSICAL_IMPACT`.
+4. One **Drop** (contact) + one **Pulse** (peak) primitive path proven end-to-end.
+5. Cases:
+   - Zero anticipation / zero release
+   - Start at timeline edge
+   - Drag event (start moves; impact follows offset)
+   - Snap to beat (impact snaps)
+   - Seek across anticipation window
+   - Export sampler parity with preview
+   - MANUAL / locked events preserve mode+offset; section recompile does not clobber them
 
-In scope:
+**Out of scope for AE.1:**
 
-1. Payload fields + codec round-trip + migration default.
-2. Property editor section for Anticipation / Impact / Release.
-3. Optional remap of influence `t` so `t=0` at start, `t=tImpact` at impact, `t=1` at end (or document that creators set curves knowing impact fraction).
-4. Optional: when compiling beat-triggered accents, set `start = beat - anticipation` and store impact at beat.
-5. Unit + golden tests: seek across anticipation window; export frame sampler parity; MANUAL preserved.
-
-Out of scope for AE.1:
-
-- Full Spatial Field
-- Lighting system
-- Morph Engine
+- Spatial Field / architecture growth (AE.3)
+- Lighting / atmosphere (AE.4)
+- Morph Engine (AE.5)
 - Smart AutoMap rewrite
+- Raising `maxConcurrentStageObjects` as a “fix”
 - New SpatialMotif enum values
-- Automatic musical section labeling upgrades (separate AE)
 
-## 9. Suggested acceptance for AE.1
+---
 
-- S01 Binary can place impacts on kicks with visible anticipation without manual blind offsets.
-- Old projects byte-identical in behavior with defaults.
-- Preview seek and export frames agree on anticipation windows.
+## 7. Suggested acceptance for AE.1
+
+- S01 Binary (Technical Golden) can place impacts on kicks with visible anticipation without blind start offsets.
+- `LEGACY_START` projects unchanged.
+- Preview seek and export frames agree on anticipation windows for Drop + Pulse.
 - Stop; wait for owner review before AE.2+.

@@ -3,17 +3,18 @@
 **Phase:** Artistic Baseline & Real Showcase Development  
 **Reference baseline SHA:** `4296c8021b8545065270c976d2b7b3b7b330bb04`  
 **Start SHA (AE.0 begin):** `d674881209586d6100455cdee17b3774d5f36450`  
-**Final SHA:** `d674881209586d6100455cdee17b3774d5f36450` (AE.0 deliverables present in working tree; commit SHA updates when owner commits)  
+**Delivered SHA (AE.0 commit):** `ac299cc31791c0ccc7d75b9e187fb7b61b27b4b5`  
+**AE.0.1 start:** same as delivered SHA above  
 **Date:** 2026-12-13
 
 ## Status summary
 
 | Gate | Status |
 |------|--------|
-| Technical preparation (capabilities, 3 showcases, audio truth, architecture, regressions, gaps, AE.1 proposal) | **PASS** |
+| Technical preparation (capabilities, 3 Technical Golden showcases, audio truth, architecture, regressions, gaps, AE.1 proposal) | **PASS** (conditional — see AE.0.1 closure) |
 | Artistic acceptance (real exported videos + human review) | **PENDING** — rendering `NOT_EXECUTED`, reviews `NOT_EVALUATED` |
 
-Delta since reference baseline at start: ImGui font fix + controller texture tooling only; no artistic/timeline architecture changes. AE.0 adds docs, fixtures, synthetic audio, and regression tests only.
+AE.0 delivered docs, Technical Golden fixtures, synthetic audio, and regression tests. S01–S03 are **Technical Golden**, not Artistic Showcase flagships. Follow-up: [AE.0.1 closure](AE_0_1_CLOSURE_REPORT.md). Roadmap handbook: [BEATBLOCK_ARTISTIC_EVOLUTION_V1.md](../BEATBLOCK_ARTISTIC_EVOLUTION_V1.md).
 
 ---
 

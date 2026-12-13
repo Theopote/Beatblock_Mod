@@ -1,5 +1,7 @@
 # S01 — Binary
 
+**Track:** Technical Golden (not Artistic Showcase)
+
 | Field | Value |
 |-------|-------|
 | Project ID | `ae0-s01-binary` |

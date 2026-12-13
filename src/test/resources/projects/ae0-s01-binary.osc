@@ -55,77 +55,1728 @@
       "name": "Ground",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Ground",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:black_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-matrix",
       "name": "Matrix",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Matrix",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_0",
       "name": "Cube_0",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_0",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_1",
       "name": "Cube_1",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_1",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_2",
       "name": "Cube_2",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_2",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_3",
       "name": "Cube_3",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_3",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_4",
       "name": "Cube_4",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_4",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_5",
       "name": "Cube_5",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_5",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_6",
       "name": "Cube_6",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_6",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-cube_7",
       "name": "Cube_7",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Cube_7",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:white_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-accent",
       "name": "Accent",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Accent",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        }
+      ]
     }
   ],
   "buildLayerGroups": [],
@@ -1077,17 +2728,17 @@
       "trackId": "animation_auto",
       "clips": [
         {
-          "id": "bb8ae978b0b0",
+          "id": "733a0f09891b",
           "startTimeSeconds": 2.0,
           "endTimeSeconds": 2.35,
           "events": [
             {
-              "id": "4b6c7f3268a1",
+              "id": "ca38af3af885",
               "timeSeconds": 2.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -1108,22 +2759,22 @@
           ]
         },
         {
-          "id": "0c971032cf4f",
+          "id": "f594d984ab47",
           "startTimeSeconds": 6.0,
           "endTimeSeconds": 6.5,
           "events": [
             {
-              "id": "d3a2cde951bb",
+              "id": "7d2051f39913",
               "timeSeconds": 6.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1133,8 +2784,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1143,22 +2794,22 @@
           ]
         },
         {
-          "id": "3def83486d4f",
+          "id": "12198fe80578",
           "startTimeSeconds": 6.05,
           "endTimeSeconds": 6.55,
           "events": [
             {
-              "id": "96a6c4694102",
+              "id": "ecd82518b364",
               "timeSeconds": 6.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1168,8 +2819,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1178,22 +2829,22 @@
           ]
         },
         {
-          "id": "a675282c24a2",
+          "id": "d67e200598f2",
           "startTimeSeconds": 6.0,
           "endTimeSeconds": 6.5,
           "events": [
             {
-              "id": "915c2fd53fe2",
+              "id": "f8f2d33ee7f9",
               "timeSeconds": 6.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1203,8 +2854,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1213,22 +2864,22 @@
           ]
         },
         {
-          "id": "d6e61a7e2dcc",
+          "id": "fa367d8857de",
           "startTimeSeconds": 6.05,
           "endTimeSeconds": 6.55,
           "events": [
             {
-              "id": "8491d11cd577",
+              "id": "660097a4ff8b",
               "timeSeconds": 6.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1238,8 +2889,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1248,22 +2899,22 @@
           ]
         },
         {
-          "id": "25d7d6032ca2",
+          "id": "d20305de3418",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.5,
           "events": [
             {
-              "id": "b83bf64f7945",
+              "id": "6fd39ceb17a2",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1273,8 +2924,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1283,22 +2934,22 @@
           ]
         },
         {
-          "id": "cbc0c7ce86b2",
+          "id": "4191d6c595a2",
           "startTimeSeconds": 8.05,
           "endTimeSeconds": 8.55,
           "events": [
             {
-              "id": "796416bdb357",
+              "id": "71ecfe32ea91",
               "timeSeconds": 8.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Cube_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1308,8 +2959,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1318,22 +2969,22 @@
           ]
         },
         {
-          "id": "43f5046ccf08",
+          "id": "f6567f7303ec",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.5,
           "events": [
             {
-              "id": "27ff09125131",
+              "id": "4c1a9db05837",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Cube_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1343,8 +2994,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1353,22 +3004,22 @@
           ]
         },
         {
-          "id": "7f7bed40e109",
+          "id": "aee9a1489ea5",
           "startTimeSeconds": 8.05,
           "endTimeSeconds": 8.55,
           "events": [
             {
-              "id": "6ca63dea95a9",
+              "id": "b218bb797980",
               "timeSeconds": 8.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Cube_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1378,8 +3029,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1388,17 +3039,17 @@
           ]
         },
         {
-          "id": "de874656fb7b",
+          "id": "1b8e19f7c60f",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.35,
           "events": [
             {
-              "id": "b1d9547d34fa",
+              "id": "faff226740be",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "targetObject": "Accent",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -1419,22 +3070,22 @@
           ]
         },
         {
-          "id": "3fb9bfbccc92",
+          "id": "fcfb7b2b9318",
           "startTimeSeconds": 10.0,
           "endTimeSeconds": 10.5,
           "events": [
             {
-              "id": "25ef1c0f942a",
+              "id": "427816998abe",
               "timeSeconds": 10.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1444,8 +3095,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1454,22 +3105,22 @@
           ]
         },
         {
-          "id": "272cada8b0ed",
+          "id": "d189040970c1",
           "startTimeSeconds": 10.05,
           "endTimeSeconds": 10.55,
           "events": [
             {
-              "id": "e288b994cba4",
+              "id": "63678525d0dc",
               "timeSeconds": 10.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Cube_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1479,8 +3130,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1489,22 +3140,22 @@
           ]
         },
         {
-          "id": "46bfd399c6e3",
+          "id": "301d46d50c2b",
           "startTimeSeconds": 10.0,
           "endTimeSeconds": 10.5,
           "events": [
             {
-              "id": "373bd9786f7b",
+              "id": "27f3455d933a",
               "timeSeconds": 10.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Cube_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1514,8 +3165,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1524,22 +3175,22 @@
           ]
         },
         {
-          "id": "6c0d87a8f92c",
+          "id": "7b813f4ed0f6",
           "startTimeSeconds": 10.05,
           "endTimeSeconds": 10.55,
           "events": [
             {
-              "id": "2dba6a5596c7",
+              "id": "4c47380be6fd",
               "timeSeconds": 10.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Cube_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -1549,8 +3200,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.4699999,
                 "energy": 0.36749998
@@ -1559,22 +3210,22 @@
           ]
         },
         {
-          "id": "65522598ba78",
+          "id": "6aa54b29350e",
           "startTimeSeconds": 12.0,
           "endTimeSeconds": 12.4,
           "events": [
             {
-              "id": "d0fbc5ef0ad3",
+              "id": "0c1dc7246aa8",
               "timeSeconds": 12.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Cube_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1584,8 +3235,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.05,
                 "energy": 0.41999996
@@ -1594,22 +3245,22 @@
           ]
         },
         {
-          "id": "1baaa19c1e04",
+          "id": "4e429d1e70a1",
           "startTimeSeconds": 12.04,
           "endTimeSeconds": 12.44,
           "events": [
             {
-              "id": "7189201cb955",
+              "id": "7ce127d57798",
               "timeSeconds": 12.04,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Cube_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1619,8 +3270,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.05,
                 "energy": 0.41999996
@@ -1629,22 +3280,22 @@
           ]
         },
         {
-          "id": "00f651134d59",
+          "id": "7b99d2509da3",
           "startTimeSeconds": 12.08,
           "endTimeSeconds": 12.48,
           "events": [
             {
-              "id": "c96fec5dc6ac",
+              "id": "80307a14f288",
               "timeSeconds": 12.08,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Cube_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1654,8 +3305,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.05,
                 "energy": 0.41999996
@@ -1664,22 +3315,22 @@
           ]
         },
         {
-          "id": "f3d3fdd549e2",
+          "id": "be16b611a519",
           "startTimeSeconds": 12.12,
           "endTimeSeconds": 12.52,
           "events": [
             {
-              "id": "e6c4af829fe3",
+              "id": "4bb07b28fad6",
               "timeSeconds": 12.12,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Cube_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1689,8 +3340,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.05,
                 "energy": 0.41999996
@@ -1699,17 +3350,17 @@
           ]
         },
         {
-          "id": "172f6b88e85c",
+          "id": "76b5786b9f02",
           "startTimeSeconds": 18.0,
           "endTimeSeconds": 18.3,
           "events": [
             {
-              "id": "41bbb090ae07",
+              "id": "226073aff4e0",
               "timeSeconds": 18.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "targetObject": "Accent",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -1730,22 +3381,22 @@
           ]
         },
         {
-          "id": "7dd7d2510089",
+          "id": "e127a819fb33",
           "startTimeSeconds": 22.0,
           "endTimeSeconds": 22.55,
           "events": [
             {
-              "id": "e20d0e8e1db6",
+              "id": "0727b128b2eb",
               "timeSeconds": 22.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1755,8 +3406,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1765,22 +3416,22 @@
           ]
         },
         {
-          "id": "54e28e7b1c22",
+          "id": "018678ad79c8",
           "startTimeSeconds": 22.03,
           "endTimeSeconds": 22.580000000000002,
           "events": [
             {
-              "id": "f0b8114833c7",
+              "id": "ef815d492383",
               "timeSeconds": 22.03,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_1",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1790,8 +3441,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1800,22 +3451,22 @@
           ]
         },
         {
-          "id": "f680aca3062d",
+          "id": "43307adc49c3",
           "startTimeSeconds": 22.06,
           "endTimeSeconds": 22.61,
           "events": [
             {
-              "id": "f793414c4164",
+              "id": "f3a0a83dc5be",
               "timeSeconds": 22.06,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_2",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1825,8 +3476,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1835,22 +3486,22 @@
           ]
         },
         {
-          "id": "ca777e0ae469",
+          "id": "23cc4add7f65",
           "startTimeSeconds": 22.09,
           "endTimeSeconds": 22.64,
           "events": [
             {
-              "id": "162331983519",
+              "id": "4e641ff5ffde",
               "timeSeconds": 22.09,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_3",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1860,8 +3511,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1870,22 +3521,22 @@
           ]
         },
         {
-          "id": "964dcad7162e",
+          "id": "b3d786473d2f",
           "startTimeSeconds": 22.12,
           "endTimeSeconds": 22.67,
           "events": [
             {
-              "id": "fe054bad5b5f",
+              "id": "c717b983ecb1",
               "timeSeconds": 22.12,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_4",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1895,8 +3546,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1905,22 +3556,22 @@
           ]
         },
         {
-          "id": "0d20e82f43b2",
+          "id": "535ccbd4518e",
           "startTimeSeconds": 22.15,
           "endTimeSeconds": 22.7,
           "events": [
             {
-              "id": "1bb3ee72313b",
+              "id": "37d71fa17c81",
               "timeSeconds": 22.15,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_5",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1930,8 +3581,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1940,22 +3591,22 @@
           ]
         },
         {
-          "id": "bf04b61c6ec3",
+          "id": "16283caf2618",
           "startTimeSeconds": 22.18,
           "endTimeSeconds": 22.73,
           "events": [
             {
-              "id": "efd95f1b2248",
+              "id": "d602d52dd38c",
               "timeSeconds": 22.18,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_6",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -1965,8 +3616,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -1975,22 +3626,22 @@
           ]
         },
         {
-          "id": "721990f314d1",
+          "id": "e52c9dac8088",
           "startTimeSeconds": 22.21,
           "endTimeSeconds": 22.76,
           "events": [
             {
-              "id": "905daf744cfb",
+              "id": "9f07880e7d79",
               "timeSeconds": 22.21,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Cube_7",
                 "phraseTargetCount": 8,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.55,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -2000,8 +3651,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s01-binary",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s01-binary",
                 "phraseInstanceId": "grammar:3:t0",
                 "height": 2.7075,
                 "energy": 0.676875
@@ -2010,17 +3661,17 @@
           ]
         },
         {
-          "id": "ce2bfb2cafa8",
+          "id": "0ce7c64d77f5",
           "startTimeSeconds": 24.0,
           "endTimeSeconds": 24.5,
           "events": [
             {
-              "id": "a7f76ae0a4a2",
+              "id": "aeb7a99bacd7",
               "timeSeconds": 24.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "targetObject": "Cube_7",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -2041,7 +3692,7 @@
           ]
         },
         {
-          "id": "cc56f8630add",
+          "id": "7c280a457099",
           "startTimeSeconds": 12.0,
           "endTimeSeconds": 12.5,
           "events": [
@@ -2068,17 +3719,17 @@
       "trackId": "camera",
       "clips": [
         {
-          "id": "a30ac4d8fb9e",
+          "id": "09058e9178f8",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 32.0,
           "events": [
             {
-              "id": "1b3c7aea3a9f",
+              "id": "00681a12bf49",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
                 "bakedTargetY": 65.5,
@@ -2094,7 +3745,7 @@
               }
             },
             {
-              "id": "49a1d79e778a",
+              "id": "3146a8b0cbc3",
               "timeSeconds": 0.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -2102,7 +3753,7 @@
                 "pitchDeg": -12.0,
                 "ease": "SMOOTH",
                 "generatorId": "smart-automap",
-                "generationId": "gen-9e02ce23-8144-4ba6-b356-b121fdcc3fd3",
+                "generationId": "gen-a0051a1b-9879-41db-a289-1b71d0fdb4a5",
                 "sourcePlanId": "ae0-s01-binary",
                 "x": 0.5,
                 "y": 67.27533937002013,

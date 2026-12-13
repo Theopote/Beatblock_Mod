@@ -1,6 +1,9 @@
 package com.beatblock.automap.choreography.grammar;
 
 import com.beatblock.automap.choreography.ChoreographyLayer;
+import com.beatblock.automap.choreography.PhraseCompileTrace;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -22,6 +25,17 @@ public final class ChoreographyConflictResolver {
 	private ChoreographyConflictResolver() {}
 
 	public static List<ChoreographyPhraseInstance> resolve(List<ChoreographyPhraseInstance> instances) {
+		return resolveWithTrace(instances, null);
+	}
+
+	/**
+	 * Same as {@link #resolve} while appending {@link PhraseCompileTrace#CONFLICT_REJECTED}
+	 * entries for suppressed instances when {@code traces} is non-null.
+	 */
+	public static List<ChoreographyPhraseInstance> resolveWithTrace(
+		List<ChoreographyPhraseInstance> instances,
+		@Nullable List<PhraseCompileTrace> traces
+	) {
 		if (instances == null || instances.isEmpty()) return List.of();
 
 		List<ChoreographyPhraseInstance> ranked = new ArrayList<>(instances);
@@ -33,7 +47,20 @@ public final class ChoreographyConflictResolver {
 
 		List<ChoreographyPhraseInstance> accepted = new ArrayList<>(ranked.size());
 		for (ChoreographyPhraseInstance candidate : ranked) {
-			if (isSuppressedBy(candidate, accepted)) continue;
+			ChoreographyPhraseInstance suppressor = suppressorOf(candidate, accepted);
+			if (suppressor != null) {
+				if (traces != null) {
+					traces.add(PhraseCompileTrace.conflictRejected(
+						candidate.instanceId(),
+						candidate.sourcePhraseId(),
+						candidate.sourcePhraseId(),
+						candidate.triggerTime(),
+						candidate.targetIds().size(),
+						"suppressedBy=" + suppressor.instanceId()
+					));
+				}
+				continue;
+			}
 			accepted.add(candidate);
 		}
 
@@ -44,14 +71,14 @@ public final class ChoreographyConflictResolver {
 		return List.copyOf(accepted);
 	}
 
-	private static boolean isSuppressedBy(
+	private static @Nullable ChoreographyPhraseInstance suppressorOf(
 		ChoreographyPhraseInstance candidate,
 		List<ChoreographyPhraseInstance> accepted
 	) {
 		for (ChoreographyPhraseInstance winner : accepted) {
-			if (conflicts(winner, candidate)) return true;
+			if (conflicts(winner, candidate)) return winner;
 		}
-		return false;
+		return null;
 	}
 
 	static boolean conflicts(ChoreographyPhraseInstance a, ChoreographyPhraseInstance b) {

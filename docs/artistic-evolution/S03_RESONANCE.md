@@ -1,5 +1,7 @@
 # S03 — Resonance
 
+**Track:** Technical Golden (not Artistic Showcase)
+
 | Field | Value |
 |-------|-------|
 | Project ID | `ae0-s03-resonance` |
@@ -49,4 +51,5 @@ Observed while authoring with existing motifs only:
 - RIPPLE/RADIAL uses layout centers; without runtime world coords at edit time, synthetic layout order can differ from in-world geometry until compile with registered stages.
 - Visual continuity depends on motif re-triggers; gaps between EveryNBeats windows can “stop” the wave.
 - Motif participant count must stay ≤ ~8 or `ChoreographyBudgetEnforcer` drops the entire phrase (G-13).
+- AE.0.1: budget/conflict drops emit `PhraseCompileTrace` (`BUDGET_REJECTED` / `CONFLICT_REJECTED`) instead of silent omission (G-14). Decay-window spatial RIPPLE (~38s) may rest or reject with a diagnostic — not an undocumented hole.
 - No continuous Spatial Field in AE.0 — wave is a series of discrete StageEvents.

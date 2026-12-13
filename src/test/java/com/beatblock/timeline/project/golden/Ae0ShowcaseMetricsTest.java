@@ -51,11 +51,18 @@ class Ae0ShowcaseMetricsTest {
 
 		int layers = loaded.layers().getAll().size();
 		int stageObjects = 0;
-		int blocks = 0;
+		int rawBlocks = 0;
+		java.util.HashSet<net.minecraft.util.math.BlockPos> uniqueBlocks = new java.util.HashSet<>();
+		int capturedLayers = 0;
 		for (BuildLayer layer : loaded.layers().getAll()) {
+			if (layer.getCapturedStates() != null && !layer.getCapturedStates().isEmpty()) {
+				capturedLayers++;
+			}
 			if (layer.getStageObject() != null) {
 				stageObjects++;
-				blocks += layer.getStageObject().getBlocks().size();
+				var blocks = layer.getStageObject().getBlocks();
+				rawBlocks += blocks.size();
+				uniqueBlocks.addAll(blocks);
 			}
 		}
 		int animEvents = timeline.getStageEvents().size();
@@ -65,10 +72,12 @@ class Ae0ShowcaseMetricsTest {
 		int grammarPhrases = plan.choreographyPhrases().size();
 
 		System.out.printf(
-			"[AE0 Metrics] %s stages=%d blocks=%d layers=%d stageEvents=%d autoEvents=%d cameraPhrases=%d spatial=%d grammar=%d roundTripMs=%d%n",
-			file, stageObjects, blocks, layers, animEvents, autoEvents, cameraPhrases, spatialPhrases, grammarPhrases, ms
+			"[AE0 Metrics] %s stages=%d rawBlocks=%d uniqueBlocks=%d capturedLayers=%d layers=%d stageEvents=%d autoEvents=%d cameraPhrases=%d spatial=%d grammar=%d roundTripMs=%d%n",
+			file, stageObjects, rawBlocks, uniqueBlocks.size(), capturedLayers, layers,
+			animEvents, autoEvents, cameraPhrases, spatialPhrases, grammarPhrases, ms
 		);
 		assertTrue(stageObjects > 0);
 		assertTrue(animEvents > 0);
+		assertTrue(uniqueBlocks.size() > 0);
 	}
 }

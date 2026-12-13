@@ -24,6 +24,7 @@ import com.beatblock.timeline.playback.GlobalEventPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -39,14 +40,18 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * </ol>
  * Accent / Phrase / Hero 可并存，但默认强度权重不同。
  * 流水线：Trigger → {@link com.beatblock.automap.choreography.grammar.ChoreographyPhraseInstance}
- * → {@link ChoreographyBudgetEnforcer#enforceInstances}
- * → {@link com.beatblock.automap.choreography.grammar.ChoreographyConflictResolver}
+ * → {@link ChoreographyBudgetEnforcer#enforceInstancesWithTrace}
+ * → {@link com.beatblock.automap.choreography.grammar.ChoreographyConflictResolver#resolveWithTrace}
  * → Expand → Timeline。
  * 空间 Phrase / Hero 以 Instance 为单位裁剪，不会拆烂放射 / 镜像等完整图形。
+ * Budget / conflict rejections are reported as {@link PhraseCompileTrace}.
  * <p>
  * 编译只读取 Plan（含 {@link ChoreographyPlan#stageRoles()}），不依赖 {@link com.beatblock.automap.AutoMapConfig}。
  */
 public final class ChoreographyPlanCompiler {
+
+	/** Last animation-compile phrase traces (consumed by {@link #compileAll}). */
+	private static final ThreadLocal<List<PhraseCompileTrace>> LAST_PHRASE_TRACES = new ThreadLocal<>();
 
 	private ChoreographyPlanCompiler() {}
 
@@ -138,17 +143,54 @@ public final class ChoreographyPlanCompiler {
 			}
 			instances.addAll(materializeSpatialMotifInstances(plan, snapContext));
 			instances.addAll(materializeGrammarInstances(timeline, plan, snapContext));
-			instances = ChoreographyBudgetEnforcer.enforceInstances(instances, plan);
-			instances = ChoreographyConflictResolver.resolve(instances);
+
+			List<PhraseCompileTrace> traces = new ArrayList<>();
+			BudgetEnforceResult budgeted =
+				ChoreographyBudgetEnforcer.enforceInstancesWithTrace(instances, plan);
+			traces.addAll(budgeted.traces());
+			instances = new ArrayList<>(budgeted.accepted());
+			instances = new ArrayList<>(ChoreographyConflictResolver.resolveWithTrace(instances, traces));
 
 			List<TimelineAnimationEvent> draft = expandInstances(instances, plan, session);
 			ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
-			return TimelineDraftWriter.insertGeneratedEvents(
+			int written = TimelineDraftWriter.insertGeneratedEvents(
 				timeline,
 				Timeline.TRACK_ID_ANIMATION_AUTO,
 				draft
 			);
+			traces.addAll(acceptedTracesFromTimeline(timeline, instances));
+			PhraseCompileTraceStore.save(timeline, traces);
+			LAST_PHRASE_TRACES.set(List.copyOf(traces));
+			return written;
 		}
+
+	private static List<PhraseCompileTrace> acceptedTracesFromTimeline(
+		Timeline timeline,
+		List<ChoreographyPhraseInstance> acceptedInstances
+	) {
+		if (acceptedInstances == null || acceptedInstances.isEmpty()) return List.of();
+		Map<String, List<String>> eventIdsByInstance = new LinkedHashMap<>();
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			String instanceId = ChoreographyPhraseBatchSupport.phraseInstanceIdOf(event);
+			if (instanceId.isBlank()) continue;
+			eventIdsByInstance
+				.computeIfAbsent(instanceId, ignored -> new ArrayList<>())
+				.add(event.getEventId() != null ? event.getEventId() : "");
+		}
+		List<PhraseCompileTrace> accepted = new ArrayList<>(acceptedInstances.size());
+		for (ChoreographyPhraseInstance instance : acceptedInstances) {
+			List<String> eventIds = eventIdsByInstance.getOrDefault(instance.instanceId(), List.of());
+			accepted.add(PhraseCompileTrace.accepted(
+				instance.instanceId(),
+				instance.sourcePhraseId(),
+				instance.sourcePhraseId(),
+				instance.triggerTime(),
+				instance.targetIds().size(),
+				eventIds
+			));
+		}
+		return accepted;
+	}
 
 
 	private static List<ChoreographyPhraseInstance> materializeSpatialMotifInstances(
@@ -437,6 +479,7 @@ public final class ChoreographyPlanCompiler {
 	) {
 		ChoreographyCompileOptions compileOptions = options != null ? options : ChoreographyCompileOptions.smartAutoMap();
 		GenerationSession session = compileOptions.resolveSession(timeline);
+		LAST_PHRASE_TRACES.remove();
 		int animations = compileAnimationEvents(
 			timeline,
 			plan,
@@ -444,6 +487,11 @@ public final class ChoreographyPlanCompiler {
 			compileOptions.minGapSeconds(),
 			session
 		);
+		List<PhraseCompileTrace> phraseTraces = LAST_PHRASE_TRACES.get();
+		LAST_PHRASE_TRACES.remove();
+		if (phraseTraces == null) {
+			phraseTraces = PhraseCompileTraceStore.load(timeline);
+		}
 		if (FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.compareAndSet(true, false)) {
 			throw new IllegalStateException("injected compileAll failure after animations");
 		}
@@ -451,7 +499,8 @@ public final class ChoreographyPlanCompiler {
 		int vfx = compileVfxEvents(timeline, plan, compileOptions.vfxMode(), session);
 		int builds = BuildSequenceCompiler.compile(
 			timeline, plan, layerManager, session, compileOptions.animationMode());
-		return new SmartAutoMapCompileResult(animations, cameras, vfx, builds, session.generationId());
+		return new SmartAutoMapCompileResult(
+			animations, cameras, vfx, builds, session.generationId(), phraseTraces);
 	}
 
 	/**
@@ -463,7 +512,7 @@ public final class ChoreographyPlanCompiler {
 		int sectionIndex
 	) {
 		if (timeline == null || plan == null || sectionIndex < 0) {
-			return new SmartAutoMapCompileResult(0, 0, 0, 0, "");
+			return new SmartAutoMapCompileResult(0, 0, 0, 0, "", List.of());
 		}
 		return compileAll(
 			timeline,
@@ -513,21 +562,34 @@ public final class ChoreographyPlanCompiler {
 		int cameraEvents,
 		int vfxEvents,
 		int buildEvents,
-		String generationId
+		String generationId,
+		List<PhraseCompileTrace> phraseTraces
 	) {
 		public SmartAutoMapCompileResult {
 			generationId = generationId != null ? generationId : "";
 			buildEvents = Math.max(0, buildEvents);
+			phraseTraces = phraseTraces != null ? List.copyOf(phraseTraces) : List.of();
 		}
 
-		/** 兼容旧调用：无 BUILD 计数。 */
+		/** 兼容旧调用：无 BUILD 计数 / 无 phrase traces。 */
 		public SmartAutoMapCompileResult(
 			int animationEvents,
 			int cameraEvents,
 			int vfxEvents,
 			String generationId
 		) {
-			this(animationEvents, cameraEvents, vfxEvents, 0, generationId);
+			this(animationEvents, cameraEvents, vfxEvents, 0, generationId, List.of());
+		}
+
+		/** 兼容旧调用：无 phrase traces。 */
+		public SmartAutoMapCompileResult(
+			int animationEvents,
+			int cameraEvents,
+			int vfxEvents,
+			int buildEvents,
+			String generationId
+		) {
+			this(animationEvents, cameraEvents, vfxEvents, buildEvents, generationId, List.of());
 		}
 	}
 }

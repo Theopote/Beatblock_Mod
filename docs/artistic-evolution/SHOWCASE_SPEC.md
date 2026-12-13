@@ -5,6 +5,16 @@ Reuses Creator Alpha / Golden Project infrastructure (`.osc` under
 `src/test/resources/projects/`, programmatic fixtures, regression harness).
 Do not invent a second showcase framework.
 
+## Dual-track deliverables (AE.0.1)
+
+| Track | Purpose | Current AE.0 assets |
+|-------|---------|---------------------|
+| **Technical Golden** | Small, deterministic, easy to regression-test | S01 Binary, S02 Genesis, S03 Resonance fixtures |
+| **Artistic Showcase** | Real architecture, full music, designed camera/theme; for review & release | **Not shipped in AE.0.1** — music asset DEPENDENCY |
+
+Both tracks share `.osc` format, compiler, and runtime. A Technical Golden must not be treated as a flagship artistic work.
+Client place/load steps: [STAGE_PREP.md](STAGE_PREP.md).
+
 ## Required fields
 
 | Field | Description |

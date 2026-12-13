@@ -47,70 +47,1350 @@
       "name": "Field",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Field",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -6,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_0",
       "name": "Pillar_0",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_0",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_1",
       "name": "Pillar_1",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_1",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -3,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_2",
       "name": "Pillar_2",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_2",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_3",
       "name": "Pillar_3",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_3",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_4",
       "name": "Pillar_4",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_4",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_5",
       "name": "Pillar_5",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_5",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_6",
       "name": "Pillar_6",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_6",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-pillar_7",
       "name": "Pillar_7",
       "state": "FREE_VISIBLE",
       "stageObjectId": "Pillar_7",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:light_gray_concrete"
+          }
+        }
+      ]
     },
     {
       "id": "layer-wavesource",
       "name": "Wave Source",
       "state": "FREE_VISIBLE",
       "stageObjectId": "WaveSource",
-      "capturedStates": []
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -5,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        }
+      ]
     }
   ],
   "buildLayerGroups": [],
@@ -866,17 +2146,17 @@
       "trackId": "animation_auto",
       "clips": [
         {
-          "id": "fef05fe0931f",
+          "id": "15f78b823496",
           "startTimeSeconds": 2.0,
           "endTimeSeconds": 2.4,
           "events": [
             {
-              "id": "30e26357657d",
+              "id": "5eca8d0b5052",
               "timeSeconds": 2.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "targetObject": "WaveSource",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -897,22 +2177,22 @@
           ]
         },
         {
-          "id": "f702aafaf1b4",
+          "id": "b6d241a9cbe6",
           "startTimeSeconds": 8.438,
           "endTimeSeconds": 8.938,
           "events": [
             {
-              "id": "0a5291a6970e",
+              "id": "e40774fe4be8",
               "timeSeconds": 8.438,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -922,8 +2202,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 0.9075,
                 "energy": 0.226875
@@ -932,22 +2212,22 @@
           ]
         },
         {
-          "id": "6000c915b9c2",
+          "id": "f3c2a06fde6d",
           "startTimeSeconds": 8.498000000000001,
           "endTimeSeconds": 8.998000000000001,
           "events": [
             {
-              "id": "20886ad96386",
+              "id": "f0bc5db7d9c0",
               "timeSeconds": 8.498000000000001,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -957,8 +2237,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 0.9075,
                 "energy": 0.226875
@@ -967,22 +2247,22 @@
           ]
         },
         {
-          "id": "68e4c5d349ef",
+          "id": "d4f10fde66ed",
           "startTimeSeconds": 8.558,
           "endTimeSeconds": 9.058,
           "events": [
             {
-              "id": "22db8a499bcf",
+              "id": "dbedad50c394",
               "timeSeconds": 8.558,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -992,8 +2272,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 0.9075,
                 "energy": 0.226875
@@ -1002,22 +2282,22 @@
           ]
         },
         {
-          "id": "e03e5a105d41",
+          "id": "3cbf126b9c0f",
           "startTimeSeconds": 8.618,
           "endTimeSeconds": 9.118,
           "events": [
             {
-              "id": "9270f2d99d0a",
+              "id": "766a1ea41cf1",
               "timeSeconds": 8.618,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1027,8 +2307,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t0",
                 "height": 0.9075,
                 "energy": 0.226875
@@ -1037,22 +2317,22 @@
           ]
         },
         {
-          "id": "e85e12eaae4f",
+          "id": "1f05fc26fad4",
           "startTimeSeconds": 10.313,
           "endTimeSeconds": 10.813,
           "events": [
             {
-              "id": "815fb3ded808",
+              "id": "e3697c97be8e",
               "timeSeconds": 10.313,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1062,8 +2342,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 0.99,
                 "energy": 0.2475
@@ -1072,22 +2352,22 @@
           ]
         },
         {
-          "id": "510bd859292d",
+          "id": "9a329b54b338",
           "startTimeSeconds": 10.373000000000001,
           "endTimeSeconds": 10.873000000000001,
           "events": [
             {
-              "id": "84e4331e3f98",
+              "id": "277b3a578a00",
               "timeSeconds": 10.373000000000001,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1097,8 +2377,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 0.99,
                 "energy": 0.2475
@@ -1107,22 +2387,22 @@
           ]
         },
         {
-          "id": "0c97f2da980a",
+          "id": "bb090f3055ec",
           "startTimeSeconds": 10.433,
           "endTimeSeconds": 10.933,
           "events": [
             {
-              "id": "36efff0c5719",
+              "id": "f543c195d0fb",
               "timeSeconds": 10.433,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1132,8 +2412,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 0.99,
                 "energy": 0.2475
@@ -1142,22 +2422,22 @@
           ]
         },
         {
-          "id": "d4c567815a85",
+          "id": "9e241bbadc3c",
           "startTimeSeconds": 10.493,
           "endTimeSeconds": 10.993,
           "events": [
             {
-              "id": "125a00972026",
+              "id": "87fbfd331165",
               "timeSeconds": 10.493,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1167,8 +2447,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t1",
                 "height": 0.99,
                 "energy": 0.2475
@@ -1177,22 +2457,22 @@
           ]
         },
         {
-          "id": "c12072f9d1e8",
+          "id": "0a757a404a54",
           "startTimeSeconds": 12.188,
           "endTimeSeconds": 12.688,
           "events": [
             {
-              "id": "d3db2e5db90f",
+              "id": "c14bc7c6b795",
               "timeSeconds": 12.188,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1202,8 +2482,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.0725,
                 "energy": 0.268125
@@ -1212,22 +2492,22 @@
           ]
         },
         {
-          "id": "fd336d5637ba",
+          "id": "86244ce520da",
           "startTimeSeconds": 12.248000000000001,
           "endTimeSeconds": 12.748000000000001,
           "events": [
             {
-              "id": "6b116088527b",
+              "id": "7ecfcf512edb",
               "timeSeconds": 12.248000000000001,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1237,8 +2517,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.0725,
                 "energy": 0.268125
@@ -1247,22 +2527,22 @@
           ]
         },
         {
-          "id": "2b7348482e5e",
+          "id": "0cfeb2e64d3d",
           "startTimeSeconds": 12.308,
           "endTimeSeconds": 12.808,
           "events": [
             {
-              "id": "663507e00bc9",
+              "id": "39138948cb4e",
               "timeSeconds": 12.308,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1272,8 +2552,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.0725,
                 "energy": 0.268125
@@ -1282,22 +2562,22 @@
           ]
         },
         {
-          "id": "1d04bbfea1d5",
+          "id": "450151f7c2a9",
           "startTimeSeconds": 12.368,
           "endTimeSeconds": 12.868,
           "events": [
             {
-              "id": "3f86938b1b74",
+              "id": "7aac73c4fb06",
               "timeSeconds": 12.368,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1307,8 +2587,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t2",
                 "height": 1.0725,
                 "energy": 0.268125
@@ -1317,22 +2597,22 @@
           ]
         },
         {
-          "id": "37b5ab72d622",
+          "id": "7ed32ae4351f",
           "startTimeSeconds": 14.063,
           "endTimeSeconds": 14.563,
           "events": [
             {
-              "id": "452d4625c773",
+              "id": "e87737689fd7",
               "timeSeconds": 14.063,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1342,8 +2622,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t3",
                 "height": 1.155,
                 "energy": 0.28875
@@ -1352,22 +2632,22 @@
           ]
         },
         {
-          "id": "79c47822e1d6",
+          "id": "0cf489521399",
           "startTimeSeconds": 14.123000000000001,
           "endTimeSeconds": 14.623000000000001,
           "events": [
             {
-              "id": "c76c27d30ea9",
+              "id": "4108d4b1a0c9",
               "timeSeconds": 14.123000000000001,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1377,8 +2657,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t3",
                 "height": 1.155,
                 "energy": 0.28875
@@ -1387,22 +2667,22 @@
           ]
         },
         {
-          "id": "2d22901fccf6",
+          "id": "d88ade694bd8",
           "startTimeSeconds": 14.183,
           "endTimeSeconds": 14.683,
           "events": [
             {
-              "id": "5024c8e13769",
+              "id": "65c54121cd19",
               "timeSeconds": 14.183,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1412,8 +2692,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t3",
                 "height": 1.155,
                 "energy": 0.28875
@@ -1422,22 +2702,22 @@
           ]
         },
         {
-          "id": "4319434325c2",
+          "id": "e1d7c11da549",
           "startTimeSeconds": 14.243,
           "endTimeSeconds": 14.743,
           "events": [
             {
-              "id": "a4d9cd8eee05",
+              "id": "bed2121aac33",
               "timeSeconds": 14.243,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1447,8 +2727,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t3",
                 "height": 1.155,
                 "energy": 0.28875
@@ -1457,22 +2737,22 @@
           ]
         },
         {
-          "id": "edeb530e3384",
+          "id": "7eb23dffd725",
           "startTimeSeconds": 15.938,
           "endTimeSeconds": 16.438000000000002,
           "events": [
             {
-              "id": "a44611e12af3",
+              "id": "2d6e7b36fd6c",
               "timeSeconds": 15.938,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1482,8 +2762,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t4",
                 "height": 1.2375001,
                 "energy": 0.30937502
@@ -1492,22 +2772,22 @@
           ]
         },
         {
-          "id": "17f2be008e5e",
+          "id": "8e61085145ad",
           "startTimeSeconds": 15.998000000000001,
           "endTimeSeconds": 16.498,
           "events": [
             {
-              "id": "191fbd4929c5",
+              "id": "c0e71c7372ba",
               "timeSeconds": 15.998000000000001,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1517,8 +2797,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t4",
                 "height": 1.2375001,
                 "energy": 0.30937502
@@ -1527,22 +2807,22 @@
           ]
         },
         {
-          "id": "6a34661be8f5",
+          "id": "a5c96661dbc8",
           "startTimeSeconds": 16.058,
           "endTimeSeconds": 16.558,
           "events": [
             {
-              "id": "b78881e6148c",
+              "id": "e52b0a804308",
               "timeSeconds": 16.058,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1552,8 +2832,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t4",
                 "height": 1.2375001,
                 "energy": 0.30937502
@@ -1562,22 +2842,22 @@
           ]
         },
         {
-          "id": "4c99690e6cd9",
+          "id": "0a7a4ea552db",
           "startTimeSeconds": 16.118000000000002,
           "endTimeSeconds": 16.618000000000002,
           "events": [
             {
-              "id": "6cdd4b602bbb",
+              "id": "9f0a863f13c4",
               "timeSeconds": 16.118000000000002,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1587,8 +2867,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t4",
                 "height": 1.2375001,
                 "energy": 0.30937502
@@ -1597,22 +2877,22 @@
           ]
         },
         {
-          "id": "3b1173695628",
+          "id": "63e9a0641ac8",
           "startTimeSeconds": 17.813,
           "endTimeSeconds": 18.313,
           "events": [
             {
-              "id": "ce7185ceb063",
+              "id": "9a872832874f",
               "timeSeconds": 17.813,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1622,8 +2902,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t5",
                 "height": 1.32,
                 "energy": 0.33
@@ -1632,22 +2912,22 @@
           ]
         },
         {
-          "id": "b307049c139a",
+          "id": "a33235bbc533",
           "startTimeSeconds": 17.872999999999998,
           "endTimeSeconds": 18.372999999999998,
           "events": [
             {
-              "id": "ee6aa6aefccc",
+              "id": "5bc278f28140",
               "timeSeconds": 17.872999999999998,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1657,8 +2937,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t5",
                 "height": 1.32,
                 "energy": 0.33
@@ -1667,22 +2947,22 @@
           ]
         },
         {
-          "id": "7dd2e6ef1665",
+          "id": "f0348556c0ad",
           "startTimeSeconds": 17.933,
           "endTimeSeconds": 18.433,
           "events": [
             {
-              "id": "6d823dbc2d3f",
+              "id": "5abe2a862784",
               "timeSeconds": 17.933,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1692,8 +2972,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t5",
                 "height": 1.32,
                 "energy": 0.33
@@ -1702,22 +2982,22 @@
           ]
         },
         {
-          "id": "9cba2195eb98",
+          "id": "9ed25db4659a",
           "startTimeSeconds": 17.993,
           "endTimeSeconds": 18.493,
           "events": [
             {
-              "id": "c620e34f64b1",
+              "id": "a483834888eb",
               "timeSeconds": 17.993,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1727,8 +3007,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t5",
                 "height": 1.32,
                 "energy": 0.33
@@ -1737,22 +3017,22 @@
           ]
         },
         {
-          "id": "8561d843cbe2",
+          "id": "7200f183ee5d",
           "startTimeSeconds": 19.688,
           "endTimeSeconds": 20.188,
           "events": [
             {
-              "id": "52168c12f0ec",
+              "id": "fd7994a529e6",
               "timeSeconds": 19.688,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1762,8 +3042,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t6",
                 "height": 1.4025002,
                 "energy": 0.35062504
@@ -1772,22 +3052,22 @@
           ]
         },
         {
-          "id": "7a159333deb8",
+          "id": "12c275b01fb1",
           "startTimeSeconds": 19.747999999999998,
           "endTimeSeconds": 20.247999999999998,
           "events": [
             {
-              "id": "d77b88d543bc",
+              "id": "8b2b9e8bb53b",
               "timeSeconds": 19.747999999999998,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1797,8 +3077,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t6",
                 "height": 1.4025002,
                 "energy": 0.35062504
@@ -1807,22 +3087,22 @@
           ]
         },
         {
-          "id": "aac6d8b0f9a4",
+          "id": "cd22530ccf4f",
           "startTimeSeconds": 19.808,
           "endTimeSeconds": 20.308,
           "events": [
             {
-              "id": "86ad25b4e886",
+              "id": "92fd124e14aa",
               "timeSeconds": 19.808,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1832,8 +3112,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t6",
                 "height": 1.4025002,
                 "energy": 0.35062504
@@ -1842,22 +3122,22 @@
           ]
         },
         {
-          "id": "fdb4d6444975",
+          "id": "2981d1197c2b",
           "startTimeSeconds": 19.868,
           "endTimeSeconds": 20.368,
           "events": [
             {
-              "id": "6459b9f58120",
+              "id": "9f3e558a779d",
               "timeSeconds": 19.868,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1867,8 +3147,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t6",
                 "height": 1.4025002,
                 "energy": 0.35062504
@@ -1877,22 +3157,22 @@
           ]
         },
         {
-          "id": "733a7d6abbae",
+          "id": "251ba2b5b485",
           "startTimeSeconds": 21.563,
           "endTimeSeconds": 22.063,
           "events": [
             {
-              "id": "833267731128",
+              "id": "5af7b3e2c697",
               "timeSeconds": 21.563,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 7,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1902,8 +3182,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t7",
                 "height": 1.485,
                 "energy": 0.37125
@@ -1912,22 +3192,22 @@
           ]
         },
         {
-          "id": "4cc7afeb8b4b",
+          "id": "f5370874a628",
           "startTimeSeconds": 21.622999999999998,
           "endTimeSeconds": 22.122999999999998,
           "events": [
             {
-              "id": "d0d1c3fe7ee2",
+              "id": "419dccd68ddd",
               "timeSeconds": 21.622999999999998,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 7,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1937,8 +3217,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t7",
                 "height": 1.485,
                 "energy": 0.37125
@@ -1947,22 +3227,22 @@
           ]
         },
         {
-          "id": "92337d56d2c4",
+          "id": "e800cc90a79b",
           "startTimeSeconds": 21.683,
           "endTimeSeconds": 22.183,
           "events": [
             {
-              "id": "d0c041bc5754",
+              "id": "509a638c1e35",
               "timeSeconds": 21.683,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 7,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -1972,8 +3252,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t7",
                 "height": 1.485,
                 "energy": 0.37125
@@ -1982,22 +3262,22 @@
           ]
         },
         {
-          "id": "02f64efec76e",
+          "id": "03b1f1e53050",
           "startTimeSeconds": 21.743,
           "endTimeSeconds": 22.243,
           "events": [
             {
-              "id": "5a8a30dd7ea8",
+              "id": "33d573daec3e",
               "timeSeconds": 21.743,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 7,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -2007,8 +3287,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t7",
                 "height": 1.485,
                 "energy": 0.37125
@@ -2017,22 +3297,22 @@
           ]
         },
         {
-          "id": "ba8540cf0991",
+          "id": "027b48c9ae01",
           "startTimeSeconds": 23.438,
           "endTimeSeconds": 23.938,
           "events": [
             {
-              "id": "4bc1ddbc1113",
+              "id": "3fca27587c51",
               "timeSeconds": 23.438,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 8,
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -2042,8 +3322,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t8",
                 "height": 1.5674999,
                 "energy": 0.39187497
@@ -2052,22 +3332,22 @@
           ]
         },
         {
-          "id": "bc32d3c90cd1",
+          "id": "03c2ae5002fa",
           "startTimeSeconds": 23.497999999999998,
           "endTimeSeconds": 23.997999999999998,
           "events": [
             {
-              "id": "8c6fab6a0184",
+              "id": "64b67689855d",
               "timeSeconds": 23.497999999999998,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 8,
                 "targetObject": "Pillar_1",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -2077,8 +3357,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t8",
                 "height": 1.5674999,
                 "energy": 0.39187497
@@ -2087,22 +3367,22 @@
           ]
         },
         {
-          "id": "504c59cc5606",
+          "id": "f8d1aad3929c",
           "startTimeSeconds": 23.558,
           "endTimeSeconds": 24.058,
           "events": [
             {
-              "id": "ce6645b48f6e",
+              "id": "2976e0b476d4",
               "timeSeconds": 23.558,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 8,
                 "targetObject": "Pillar_2",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -2112,8 +3392,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t8",
                 "height": 1.5674999,
                 "energy": 0.39187497
@@ -2122,22 +3402,22 @@
           ]
         },
         {
-          "id": "c3a329d24192",
+          "id": "c4182ff77003",
           "startTimeSeconds": 23.618,
           "endTimeSeconds": 24.118,
           "events": [
             {
-              "id": "e62fefae36f9",
+              "id": "2aa46f296ebf",
               "timeSeconds": 23.618,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 8,
                 "targetObject": "Pillar_3",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.5,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -2147,8 +3427,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:0:t8",
                 "height": 1.5674999,
                 "energy": 0.39187497
@@ -2157,22 +3437,22 @@
           ]
         },
         {
-          "id": "386200eac00c",
+          "id": "a5c21d18dab1",
           "startTimeSeconds": 24.375,
           "endTimeSeconds": 24.825,
           "events": [
             {
-              "id": "ebdf6c979f5b",
+              "id": "ee47995ed262",
               "timeSeconds": 24.375,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2182,8 +3462,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t0",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2192,22 +3472,22 @@
           ]
         },
         {
-          "id": "788cfbc86833",
+          "id": "5655c7295ea9",
           "startTimeSeconds": 24.425,
           "endTimeSeconds": 24.875,
           "events": [
             {
-              "id": "eb1bbb291870",
+              "id": "9489ef4e2110",
               "timeSeconds": 24.425,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2217,8 +3497,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t0",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2227,22 +3507,22 @@
           ]
         },
         {
-          "id": "bae55ee8b16b",
+          "id": "49fdecade6b1",
           "startTimeSeconds": 24.475,
           "endTimeSeconds": 24.925,
           "events": [
             {
-              "id": "db81fe8d47ff",
+              "id": "a73f8fee678c",
               "timeSeconds": 24.475,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2252,8 +3532,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t0",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2262,22 +3542,22 @@
           ]
         },
         {
-          "id": "eee107dd01fc",
+          "id": "33e8bbf55e4e",
           "startTimeSeconds": 24.525,
           "endTimeSeconds": 24.974999999999998,
           "events": [
             {
-              "id": "f39cab190c49",
+              "id": "8f3120c9ba3b",
               "timeSeconds": 24.525,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 0,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2287,8 +3567,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t0",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2297,22 +3577,22 @@
           ]
         },
         {
-          "id": "6718ab1e64d3",
+          "id": "d2aab91e8c0b",
           "startTimeSeconds": 26.25,
           "endTimeSeconds": 26.7,
           "events": [
             {
-              "id": "b015d9e68e7a",
+              "id": "516179ed3f71",
               "timeSeconds": 26.25,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2322,8 +3602,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t1",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2332,22 +3612,22 @@
           ]
         },
         {
-          "id": "44ecb1e6cee1",
+          "id": "9dcd0d098f9f",
           "startTimeSeconds": 26.3,
           "endTimeSeconds": 26.75,
           "events": [
             {
-              "id": "26156bd81932",
+              "id": "56b0df419afa",
               "timeSeconds": 26.3,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2357,8 +3637,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t1",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2367,22 +3647,22 @@
           ]
         },
         {
-          "id": "d53927c0662c",
+          "id": "228e04f97fbd",
           "startTimeSeconds": 26.35,
           "endTimeSeconds": 26.8,
           "events": [
             {
-              "id": "542f00bdec1b",
+              "id": "2fe9609c9d1f",
               "timeSeconds": 26.35,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2392,8 +3672,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t1",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2402,22 +3682,22 @@
           ]
         },
         {
-          "id": "8da597ee2d1a",
+          "id": "5c05ea818ed1",
           "startTimeSeconds": 26.4,
           "endTimeSeconds": 26.849999999999998,
           "events": [
             {
-              "id": "0fa74a03ca98",
+              "id": "80b446c15f82",
               "timeSeconds": 26.4,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 1,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2427,8 +3707,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t1",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2437,17 +3717,17 @@
           ]
         },
         {
-          "id": "dd74e3ca8060",
+          "id": "b400efae689c",
           "startTimeSeconds": 28.0,
           "endTimeSeconds": 28.5,
           "events": [
             {
-              "id": "5c8c82926ba2",
+              "id": "aa05b14bc925",
               "timeSeconds": 28.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "targetObject": "Pillar_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -2468,22 +3748,22 @@
           ]
         },
         {
-          "id": "2bbb99f07e92",
+          "id": "7f25ddcef914",
           "startTimeSeconds": 28.125,
           "endTimeSeconds": 28.575,
           "events": [
             {
-              "id": "2c5a84188a4f",
+              "id": "349f31e4e594",
               "timeSeconds": 28.125,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2493,8 +3773,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t2",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2503,22 +3783,22 @@
           ]
         },
         {
-          "id": "296aafd293a4",
+          "id": "763872e24b88",
           "startTimeSeconds": 28.175,
           "endTimeSeconds": 28.625,
           "events": [
             {
-              "id": "0394ad9dbb65",
+              "id": "19cd4cbed0d8",
               "timeSeconds": 28.175,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2528,8 +3808,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t2",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2538,22 +3818,22 @@
           ]
         },
         {
-          "id": "3f2f307a5639",
+          "id": "6fe1da716870",
           "startTimeSeconds": 28.225,
           "endTimeSeconds": 28.675,
           "events": [
             {
-              "id": "ef9cd30b7034",
+              "id": "5319975599ed",
               "timeSeconds": 28.225,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2563,8 +3843,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t2",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2573,22 +3853,22 @@
           ]
         },
         {
-          "id": "936a6351c442",
+          "id": "3b30da2ccd23",
           "startTimeSeconds": 28.275,
           "endTimeSeconds": 28.724999999999998,
           "events": [
             {
-              "id": "0597d34c2ccd",
+              "id": "833026061e81",
               "timeSeconds": 28.275,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 2,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2598,8 +3878,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t2",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2608,22 +3888,22 @@
           ]
         },
         {
-          "id": "b0ff0a899000",
+          "id": "3f2cb1f06796",
           "startTimeSeconds": 30.0,
           "endTimeSeconds": 30.45,
           "events": [
             {
-              "id": "a55a9b5a63cd",
+              "id": "e189dd98a315",
               "timeSeconds": 30.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2633,8 +3913,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2643,22 +3923,22 @@
           ]
         },
         {
-          "id": "cb1809838266",
+          "id": "efefd08b18bd",
           "startTimeSeconds": 30.05,
           "endTimeSeconds": 30.5,
           "events": [
             {
-              "id": "cfd9a8ac7210",
+              "id": "d2c6643e964b",
               "timeSeconds": 30.05,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2668,8 +3948,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2678,22 +3958,22 @@
           ]
         },
         {
-          "id": "73fa4e366830",
+          "id": "1b6d094bad9a",
           "startTimeSeconds": 30.1,
           "endTimeSeconds": 30.55,
           "events": [
             {
-              "id": "22ade982fb65",
+              "id": "ba795581a12c",
               "timeSeconds": 30.1,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2703,8 +3983,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2713,22 +3993,22 @@
           ]
         },
         {
-          "id": "d6a82474de4f",
+          "id": "250e36bc50ab",
           "startTimeSeconds": 30.15,
           "endTimeSeconds": 30.599999999999998,
           "events": [
             {
-              "id": "e033ce24dc32",
+              "id": "fca4e41118fd",
               "timeSeconds": 30.15,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 3,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2738,8 +4018,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t3",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2748,22 +4028,22 @@
           ]
         },
         {
-          "id": "339fff8f3456",
+          "id": "ac79d2fb4536",
           "startTimeSeconds": 31.875,
           "endTimeSeconds": 32.325,
           "events": [
             {
-              "id": "ac3ea9fef089",
+              "id": "8ed53e07ab3e",
               "timeSeconds": 31.875,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2773,8 +4053,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t4",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2783,22 +4063,22 @@
           ]
         },
         {
-          "id": "4bfbaad4d109",
+          "id": "58c9e04daaee",
           "startTimeSeconds": 31.925,
           "endTimeSeconds": 32.375,
           "events": [
             {
-              "id": "459e2d8a4c95",
+              "id": "2ae162844a23",
               "timeSeconds": 31.925,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2808,8 +4088,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t4",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2818,22 +4098,22 @@
           ]
         },
         {
-          "id": "272a34d9eac4",
+          "id": "44b4a0bea7ee",
           "startTimeSeconds": 31.975,
           "endTimeSeconds": 32.425000000000004,
           "events": [
             {
-              "id": "684c6a347523",
+              "id": "5422ce7981bb",
               "timeSeconds": 31.975,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2843,8 +4123,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t4",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2853,22 +4133,22 @@
           ]
         },
         {
-          "id": "f0de0ce6fa43",
+          "id": "2de81fdbcef7",
           "startTimeSeconds": 32.025,
           "endTimeSeconds": 32.475,
           "events": [
             {
-              "id": "80b231f8cfaa",
+              "id": "dd3eb8201f05",
               "timeSeconds": 32.025,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 4,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2878,8 +4158,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t4",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2888,22 +4168,22 @@
           ]
         },
         {
-          "id": "6aa6dcff7b03",
+          "id": "ed961d395960",
           "startTimeSeconds": 33.75,
           "endTimeSeconds": 34.2,
           "events": [
             {
-              "id": "a9be99733c7b",
+              "id": "04d9d9579e72",
               "timeSeconds": 33.75,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2913,8 +4193,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t5",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2923,22 +4203,22 @@
           ]
         },
         {
-          "id": "b3b842a9a9e7",
+          "id": "39d89f74f8b3",
           "startTimeSeconds": 33.8,
           "endTimeSeconds": 34.25,
           "events": [
             {
-              "id": "a39d30fac60e",
+              "id": "10dc3f3bd8b9",
               "timeSeconds": 33.8,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2948,8 +4228,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t5",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2958,22 +4238,22 @@
           ]
         },
         {
-          "id": "4265bd82395c",
+          "id": "9297464c830b",
           "startTimeSeconds": 33.85,
           "endTimeSeconds": 34.300000000000004,
           "events": [
             {
-              "id": "5633204ba901",
+              "id": "f355aaba8270",
               "timeSeconds": 33.85,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -2983,8 +4263,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t5",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -2993,22 +4273,22 @@
           ]
         },
         {
-          "id": "52cb62170d48",
+          "id": "a3605d83a662",
           "startTimeSeconds": 33.9,
           "endTimeSeconds": 34.35,
           "events": [
             {
-              "id": "550cb0a60d71",
+              "id": "023fa87a769c",
               "timeSeconds": 33.9,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 5,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -3018,8 +4298,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t5",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -3028,22 +4308,22 @@
           ]
         },
         {
-          "id": "ae81440b8792",
+          "id": "7415288e22f8",
           "startTimeSeconds": 35.625,
           "endTimeSeconds": 36.075,
           "events": [
             {
-              "id": "14e9631371a1",
+              "id": "bc34fbe1e168",
               "timeSeconds": 35.625,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_4",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -3053,8 +4333,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t6",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -3063,22 +4343,22 @@
           ]
         },
         {
-          "id": "4a87649b785f",
+          "id": "cd56837d19f6",
           "startTimeSeconds": 35.675,
           "endTimeSeconds": 36.125,
           "events": [
             {
-              "id": "f4678f2a2b61",
+              "id": "8a6e99a6eb8e",
               "timeSeconds": 35.675,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_5",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -3088,8 +4368,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t6",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -3098,22 +4378,22 @@
           ]
         },
         {
-          "id": "2eb5624f9558",
+          "id": "81d4baaed819",
           "startTimeSeconds": 35.725,
           "endTimeSeconds": 36.175000000000004,
           "events": [
             {
-              "id": "98642492998e",
+              "id": "3873a2ba63c9",
               "timeSeconds": 35.725,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_6",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -3123,8 +4403,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t6",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -3133,22 +4413,22 @@
           ]
         },
         {
-          "id": "fb6f4dedec5e",
+          "id": "68e9c7abb05a",
           "startTimeSeconds": 35.775,
           "endTimeSeconds": 36.225,
           "events": [
             {
-              "id": "a64ea17cfdb3",
+              "id": "4495be69a5cc",
               "timeSeconds": 35.775,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "triggerSequenceIndex": 6,
                 "targetObject": "Pillar_7",
                 "phraseTargetCount": 4,
-                "phraseAtomic": true,
                 "phraseGrammar": true,
+                "phraseAtomic": true,
                 "durationSeconds": 0.45,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "SWEEP",
@@ -3158,8 +4438,8 @@
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae0-s03-resonance",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s03-resonance",
                 "phraseInstanceId": "grammar:1:t6",
                 "height": 1.72125,
                 "energy": 0.57375
@@ -3168,7 +4448,7 @@
           ]
         },
         {
-          "id": "117ce78dad68",
+          "id": "a783408688f2",
           "startTimeSeconds": 20.0,
           "endTimeSeconds": 20.5,
           "events": [
@@ -3195,17 +4475,17 @@
       "trackId": "camera",
       "clips": [
         {
-          "id": "f772628e0421",
+          "id": "c54a08feedfb",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 24.0,
           "events": [
             {
-              "id": "eee2463b29c1",
+              "id": "e3a0f38c45a6",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "ease": "SMOOTH",
                 "bakedTargetX": -4.5,
                 "bakedTargetY": 65.5,
@@ -3221,7 +4501,7 @@
               }
             },
             {
-              "id": "3c1070103660",
+              "id": "b4093c06e35c",
               "timeSeconds": 0.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -3229,7 +4509,7 @@
                 "pitchDeg": -12.0,
                 "ease": "SMOOTH",
                 "generatorId": "smart-automap",
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "sourcePlanId": "ae0-s03-resonance",
                 "x": -4.5,
                 "y": 67.27533937002013,
@@ -3241,17 +4521,17 @@
           ]
         },
         {
-          "id": "9eb2cbedb78d",
+          "id": "0ff69f01b789",
           "startTimeSeconds": 24.0,
           "endTimeSeconds": 48.0,
           "events": [
             {
-              "id": "f9c1dbd3878c",
+              "id": "99c385f363bc",
               "timeSeconds": 24.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-f2b93d94-0758-422e-b261-e71fa66f0432",
+                "generationId": "gen-19c22d84-a998-4a0a-b557-393385576acd",
                 "yawStartDeg": 0.0,
                 "ease": "SMOOTH",
                 "bakedTargetX": -4.5,

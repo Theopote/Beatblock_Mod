@@ -80,7 +80,8 @@ public final class Ae0ShowcaseFixtures {
 		}
 		RuntimeStageObject ground = StageObjectSystem.fromBlocks("Ground", "Ground", groundBlocks);
 		layers.registerRestored(new BuildLayer(
-			"layer-ground", "Ground", ground, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+			"layer-ground", "Ground", ground, LayerVisibilityState.FREE_VISIBLE,
+			captured(groundBlocks, Blocks.BLACK_CONCRETE.getDefaultState()), null));
 
 		// Visual filler matrix as ONE StageObject (not motif-targeted) so the stage still reads 9×9.
 		List<BlockPos> matrixBlocks = new ArrayList<>();
@@ -92,7 +93,8 @@ public final class Ae0ShowcaseFixtures {
 		}
 		RuntimeStageObject matrixVisual = StageObjectSystem.fromBlocks("Matrix", "Matrix", matrixBlocks);
 		layers.registerRestored(new BuildLayer(
-			"layer-matrix", "Matrix", matrixVisual, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+			"layer-matrix", "Matrix", matrixVisual, LayerVisibilityState.FREE_VISIBLE,
+			captured(matrixBlocks, Blocks.WHITE_CONCRETE.getDefaultState()), null));
 
 		// ≤8 motif-addressable cubes on the center row (budget peak maxConcurrentStageObjects = 8).
 		List<String> cubeIds = new ArrayList<>();
@@ -100,14 +102,17 @@ public final class Ae0ShowcaseFixtures {
 			int x = -4 + i;
 			String id = "Cube_" + i;
 			cubeIds.add(id);
-			RuntimeStageObject cube = StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0)));
+			List<BlockPos> cubeBlocks = List.of(new BlockPos(x, 64, 0));
+			RuntimeStageObject cube = StageObjectSystem.fromBlocks(id, id, cubeBlocks);
 			layers.registerRestored(new BuildLayer(
-				"layer-" + id.toLowerCase(), id, cube, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+				"layer-" + id.toLowerCase(), id, cube, LayerVisibilityState.FREE_VISIBLE,
+				captured(cubeBlocks, Blocks.WHITE_CONCRETE.getDefaultState()), null));
 		}
-		RuntimeStageObject accent = StageObjectSystem.fromBlocks(
-			"Accent", "Accent", List.of(new BlockPos(0, 65, 0), new BlockPos(0, 66, 0)));
+		List<BlockPos> accentBlocks = List.of(new BlockPos(0, 65, 0), new BlockPos(0, 66, 0));
+		RuntimeStageObject accent = StageObjectSystem.fromBlocks("Accent", "Accent", accentBlocks);
 		layers.registerRestored(new BuildLayer(
-			"layer-accent", "Accent", accent, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+			"layer-accent", "Accent", accent, LayerVisibilityState.FREE_VISIBLE,
+			captured(accentBlocks, Blocks.YELLOW_CONCRETE.getDefaultState()), null));
 
 		List<ChoreographyPlan.SectionPlan> sections = List.of(
 			new ChoreographyPlan.SectionPlan(0, 6, SectionType.INTRO, "Intro"),
@@ -228,7 +233,10 @@ public final class Ae0ShowcaseFixtures {
 		List<BlockPos> roadBlocks = new ArrayList<>();
 		for (int x = -12; x <= 12; x++) {
 			roadBlocks.add(new BlockPos(x, 63, 0));
-			roadBlocks.add(new BlockPos(0, 63, x));
+		}
+		for (int z = -12; z <= 12; z++) {
+			if (z == 0) continue; // center already added on the X axis
+			roadBlocks.add(new BlockPos(0, 63, z));
 		}
 		RuntimeStageObject roads = StageObjectSystem.fromBlocks("Roads", "Roads", roadBlocks);
 		layers.registerRestored(new BuildLayer(
@@ -406,21 +414,25 @@ public final class Ae0ShowcaseFixtures {
 		}
 		RuntimeStageObject field = StageObjectSystem.fromBlocks("Field", "Field", fieldBlocks);
 		layers.registerRestored(new BuildLayer(
-			"layer-field", "Field", field, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+			"layer-field", "Field", field, LayerVisibilityState.FREE_VISIBLE,
+			captured(fieldBlocks, Blocks.QUARTZ_BLOCK.getDefaultState()), null));
 
 		List<String> pillarIds = new ArrayList<>();
 		for (int i = 0; i < 8; i++) {
 			int x = -4 + i;
 			String id = "Pillar_" + i;
 			pillarIds.add(id);
-			RuntimeStageObject pillar = StageObjectSystem.fromBlocks(id, id, column(x, 64, 0, 4));
+			List<BlockPos> pillarBlocks = column(x, 64, 0, 4);
+			RuntimeStageObject pillar = StageObjectSystem.fromBlocks(id, id, pillarBlocks);
 			layers.registerRestored(new BuildLayer(
-				"layer-" + id.toLowerCase(), id, pillar, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+				"layer-" + id.toLowerCase(), id, pillar, LayerVisibilityState.FREE_VISIBLE,
+				captured(pillarBlocks, Blocks.LIGHT_GRAY_CONCRETE.getDefaultState()), null));
 		}
-		RuntimeStageObject source = StageObjectSystem.fromBlocks(
-			"WaveSource", "Wave Source", List.of(new BlockPos(-5, 65, 0), new BlockPos(-5, 66, 0)));
+		List<BlockPos> sourceBlocks = List.of(new BlockPos(-5, 65, 0), new BlockPos(-5, 66, 0));
+		RuntimeStageObject source = StageObjectSystem.fromBlocks("WaveSource", "Wave Source", sourceBlocks);
 		layers.registerRestored(new BuildLayer(
-			"layer-wavesource", "Wave Source", source, LayerVisibilityState.FREE_VISIBLE, Map.of(), null));
+			"layer-wavesource", "Wave Source", source, LayerVisibilityState.FREE_VISIBLE,
+			captured(sourceBlocks, Blocks.CYAN_CONCRETE.getDefaultState()), null));
 
 		List<ChoreographyPlan.SectionPlan> sections = List.of(
 			new ChoreographyPlan.SectionPlan(0, 8, SectionType.INTRO, "Seed"),

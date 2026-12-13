@@ -21,16 +21,23 @@ SPECS = (
 def write_click_track(path: Path, duration_s: float, bpm: float, sample_rate: int = 22050) -> None:
     n = int(duration_s * sample_rate)
     beat = 60.0 / bpm
-    beat_times = [
-        round(i * beat, 6)
-        for i in range(int(duration_s / beat) + 1)
-        if i * beat <= duration_s + 1e-9
-    ]
+    # Exclude the exact duration boundary: no samples remain after that frame.
+    max_beat_index = int(duration_s / beat + 1e-9)
+    beat_times: list[float] = []
+    for beat_index in range(max_beat_index + 1):
+        t = beat_index * beat
+        if t >= duration_s - 1e-9:
+            break
+        if int(t * sample_rate) >= n:
+            break
+        beat_times.append(round(t, 6))
+
     samples = [0.0] * n
     click_len = int(0.02 * sample_rate)
-    for bt in beat_times:
+    for beat_index, bt in enumerate(beat_times):
         start = int(bt * sample_rate)
-        bar = abs((bt / beat) % 4) < 1e-6
+        # Integer beat index: every 4th beat is a downbeat (bar).
+        bar = beat_index % 4 == 0
         amp = 0.9 if bar else 0.45
         for i in range(click_len):
             idx = start + i
