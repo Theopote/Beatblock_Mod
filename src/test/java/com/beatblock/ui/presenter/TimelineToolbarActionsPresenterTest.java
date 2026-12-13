@@ -66,8 +66,10 @@ class TimelineToolbarActionsPresenterTest {
 	@Test
 	void runAutoMapReturnsOutcomeOnEmptyTimeline() {
 		var outcome = presenter.runAutoMap();
-		assertFalse(outcome.success());
-		assertEquals(BBTexts.get("beatblock.message.auto_map_generated", 0), outcome.message());
+		// BB-325: empty generate is a legitimate no-op — one contract with Smart AutoMap.
+		assertTrue(outcome.success());
+		assertEquals(0, outcome.count());
+		assertEquals(BBTexts.get("beatblock.message.auto_map_no_changes"), outcome.message());
 	}
 
 	@Test

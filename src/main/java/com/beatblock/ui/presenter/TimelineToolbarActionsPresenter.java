@@ -2,9 +2,13 @@ package com.beatblock.ui.presenter;
 
 import com.beatblock.automap.AutoMapConfigFactory;
 import com.beatblock.automap.AutoMapGenerator;
+import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.binding.AnimationBindingEngine;
+import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CommandRollbackFailedException;
+import com.beatblock.timeline.command.DocumentSnapshotCommand;
 import com.beatblock.timeline.generation.StepSequenceBaker;
 import com.beatblock.timeline.rendering.TimelineTrackMeta;
 import com.beatblock.ui.i18n.BBTexts;
@@ -60,8 +64,50 @@ public final class TimelineToolbarActionsPresenter {
 		if (current == null) {
 			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_skipped"), false, -1);
 		}
+		TimelineEditor editor = timelineEditor.get();
+		if (editor == null) {
+			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_refused"), false, -1);
+		}
+		CommandManager commands = editor.getCommandManager();
+		if (commands.isHistoryCorrupt()) {
+			return new ActionOutcome(historyCorruptMessage(commands), false, -1);
+		}
+
+		BuildLayerManager layers = resolveLayerManager();
 		var config = AutoMapConfigFactory.forToolbar();
-		int count = AutoMapGenerator.generate(current, config, true);
+		DocumentSnapshotCommand<Integer> command;
+		try {
+			command = DocumentSnapshotCommand.runAndCapture(
+				current,
+				layers,
+				() -> AutoMapGenerator.generate(current, config, true)
+			);
+		} catch (CommandRollbackFailedException dualFailure) {
+			commands.reportRollbackFailed(dualFailure);
+			return new ActionOutcome(historyCorruptMessage(commands), false, -1);
+		} catch (RuntimeException failure) {
+			return new ActionOutcome(ordinaryFailureMessage(failure), false, -1);
+		}
+
+		boolean committed;
+		try {
+			committed = commands.execute(command);
+		} catch (CommandRollbackFailedException dualFailure) {
+			return new ActionOutcome(historyCorruptMessage(commands), false, -1);
+		} catch (RuntimeException failure) {
+			return new ActionOutcome(ordinaryFailureMessage(failure), false, -1);
+		}
+		if (!committed) {
+			if (!command.documentChanged()) {
+				return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_no_changes"), true, 0);
+			}
+			if (commands.isHistoryCorrupt()) {
+				return new ActionOutcome(historyCorruptMessage(commands), false, -1);
+			}
+			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_refused"), false, -1);
+		}
+
+		int count = command.result() != null ? command.result() : 0;
 		syncClockDuration();
 		return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_generated", count), count > 0, count);
 	}
@@ -126,10 +172,30 @@ public final class TimelineToolbarActionsPresenter {
 		);
 	}
 
+	private BuildLayerManager resolveLayerManager() {
+		var ctx = com.beatblock.BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.buildLayerManager() : null;
+	}
+
 	private void syncClockDuration() {
 		TimelineEditor editor = timelineEditor.get();
 		if (editor != null) {
 			editor.syncClockDuration();
 		}
+	}
+
+	private static String historyCorruptMessage(CommandManager commands) {
+		String reason = commands.historyCorruptReason();
+		return reason != null && !reason.isBlank()
+			? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+			: BBTexts.get("beatblock.edit.history_corrupt");
+	}
+
+	private static String ordinaryFailureMessage(RuntimeException failure) {
+		String detail = failure.getMessage();
+		if (detail == null || detail.isBlank()) {
+			detail = failure.getClass().getSimpleName();
+		}
+		return BBTexts.get("beatblock.message.auto_map_failed", detail);
 	}
 }

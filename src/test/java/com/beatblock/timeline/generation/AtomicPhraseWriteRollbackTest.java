@@ -20,6 +20,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.command.AddTimelineAnimationEventCommand;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.CompositeCommand;
+import com.beatblock.timeline.command.DocumentSnapshotCommand;
 import com.beatblock.timeline.command.SmartAutoMapGenerateCommand;
 import com.beatblock.timeline.project.golden.Ae0ShowcaseFixtures;
 import com.beatblock.timeline.project.golden.GoldenProjectContext;
@@ -36,7 +37,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
 /**
  * BB-314 / BB-320 — atomic write failure must restore the outer Before snapshot,
@@ -71,8 +71,7 @@ class AtomicPhraseWriteRollbackTest {
 
 	@Test
 	void outerSnapshotRestoresPriorGeneratedOnAtomicRefuse() {
-		// BB-320: mimic runAndCapture's snapshot txn around golden-plan compile
-		// (known to write many events so Nth refuse fires).
+		// BB-320 / BB-327: DocumentSnapshotCommand production restore around golden compile.
 		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
 		registerStages(binary.layers());
 		Timeline timeline = binary.timeline();
@@ -84,24 +83,18 @@ class AtomicPhraseWriteRollbackTest {
 		assertTrue(countGenerated(timeline) > 0, "need prior GENERATED before failure");
 
 		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layers);
-		double beforeDuration = timeline.getDurationSeconds();
 		Set<String> beforeEventIds = allEventIds(timeline);
 		int beforeGenerated = countGenerated(timeline);
 		int beforeTraces = PhraseCompileTraceStore.load(timeline).size();
 
 		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(3);
-		try {
-			TimelineDraftWriter.runWithoutUndo(() -> {
+		assertThrows(
+			AtomicPhraseWriteException.class,
+			() -> DocumentSnapshotCommand.runAndCapture(timeline, layers, () -> {
 				ChoreographyPlanCompiler.compileAll(
 					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
 				return Boolean.TRUE;
-			});
-			fail("expected AtomicPhraseWriteException");
-		} catch (AtomicPhraseWriteException failure) {
-			assertTrue(failure.getMessage().toLowerCase().contains("atomic"));
-			assertTrue(before.restore(timeline, layers), "outer restore must succeed");
-			timeline.setDurationSeconds(beforeDuration);
-		}
+			}));
 
 		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)),
 			"BB-320: document after failure+restore must equal Before");
@@ -122,22 +115,16 @@ class AtomicPhraseWriteRollbackTest {
 		ChoreographyPlanCompiler.compileAll(
 			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
 		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layers);
-		double beforeDuration = timeline.getDurationSeconds();
 		Set<String> beforeEventIds = allEventIds(timeline);
 
 		AddTimelineAnimationEventCommand.armThrowNthExecuteForTest(2);
-		try {
-			TimelineDraftWriter.runWithoutUndo(() -> {
+		assertThrows(
+			RuntimeException.class,
+			() -> DocumentSnapshotCommand.runAndCapture(timeline, layers, () -> {
 				ChoreographyPlanCompiler.compileAll(
 					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
 				return Boolean.TRUE;
-			});
-			fail("expected injected write failure");
-		} catch (RuntimeException failure) {
-			assertTrue(failure.getMessage() != null && failure.getMessage().contains("injected"));
-			assertTrue(before.restore(timeline, layers));
-			timeline.setDurationSeconds(beforeDuration);
-		}
+			}));
 
 		assertTrue(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)));
 		assertEquals(beforeEventIds, allEventIds(timeline));
@@ -173,6 +160,7 @@ class AtomicPhraseWriteRollbackTest {
 
 	@Test
 	void atomicFailureDoesNotCommitUndoHistory() {
+		// BB-327: CommandManager that owns the timeline — failure must not push undo.
 		GoldenProjectContext binary = Ae0ShowcaseFixtures.binary();
 		registerStages(binary.layers());
 		Timeline timeline = binary.timeline();
@@ -181,16 +169,18 @@ class AtomicPhraseWriteRollbackTest {
 		ChoreographyPlanCompiler.compileAll(
 			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
 
-		CommandManager commands = new CommandManager();
+		com.beatblock.timeline.TimelineEditor editor = new com.beatblock.timeline.TimelineEditor(timeline);
+		CommandManager commands = editor.getCommandManager();
+		int undoBefore = commands.undoCount();
 		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(3);
 		assertThrows(
 			AtomicPhraseWriteException.class,
-			() -> TimelineDraftWriter.runWithoutUndo(() -> {
+			() -> DocumentSnapshotCommand.runAndCapture(timeline, layers, () -> {
 				ChoreographyPlanCompiler.compileAll(
 					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
 				return Boolean.TRUE;
 			}));
-		assertEquals(0, commands.undoCount());
+		assertEquals(undoBefore, commands.undoCount());
 		assertFalse(commands.isHistoryCorrupt());
 	}
 

@@ -18,8 +18,12 @@ import com.beatblock.automap.choreography.grammar.TimingPatternSpec;
 import com.beatblock.automap.choreography.grammar.TriggerSpec;
 import com.beatblock.automap.choreography.grammar.VariationSpec;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CommandRollbackFailedException;
+import com.beatblock.timeline.command.DocumentSnapshotCommand;
 import com.beatblock.ui.i18n.BBTexts;
 
 import java.util.ArrayList;
@@ -145,6 +149,10 @@ public final class TimelineSectionEditPresenter {
 		}
 		if (!ChoreographyPlanStore.hasPlan(timeline)) {
 			return BBTexts.get("beatblock.section_edit.no_plan");
+		}
+		CommandManager commands = context.get().commandManager();
+		if (commands != null && commands.isHistoryCorrupt()) {
+			return historyCorruptMessage(commands);
 		}
 		return null;
 	}
@@ -458,35 +466,108 @@ public final class TimelineSectionEditPresenter {
 		if (blocked != null) {
 			return new ApplyOutcome(PresenterResult.failure(blocked), 0, 0, 0);
 		}
+		BeatBlockContext ctx = context.get();
 		Timeline timeline = currentTimeline();
 		ChoreographyPlan plan = loadPlan();
 		AutoMapConfig config = loadConfig();
+		CommandManager commands = ctx.commandManager();
 		if (timeline == null || plan == null || config == null) {
 			return new ApplyOutcome(PresenterResult.failure(BBTexts.get("beatblock.section_edit.no_plan")), 0, 0, 0);
 		}
+		if (commands == null) {
+			return new ApplyOutcome(
+				PresenterResult.failure(BBTexts.get("beatblock.section_edit.apply_refused")),
+				0, 0, 0
+			);
+		}
+		if (commands.isHistoryCorrupt()) {
+			return new ApplyOutcome(PresenterResult.failure(historyCorruptMessage(commands)), 0, 0, 0);
+		}
 
-		plan = ChoreographyPlanEditor.updateSection(
+		ChoreographyPlan nextPlan = ChoreographyPlanEditor.updateSection(
 			plan,
 			sectionIndex,
 			sectionType,
 			resolveSectionLabel(plan.sections().get(sectionIndex), sectionType),
 			locked
 		);
-		plan = ChoreographyPlanEditor.withSectionEdit(plan, edit.withSectionIndex(sectionIndex));
-		plan = ChoreographyPlanEditor.bakePhraseOverrides(plan);
-		ChoreographyPlanStore.save(timeline, plan, config);
+		nextPlan = ChoreographyPlanEditor.withSectionEdit(nextPlan, edit.withSectionIndex(sectionIndex));
+		nextPlan = ChoreographyPlanEditor.bakePhraseOverrides(nextPlan);
 
-		var compiled = ChoreographyPlanCompiler.compileSection(timeline, plan, sectionIndex);
-		var editor = context.get().timelineEditor();
+		BuildLayerManager layers = ctx.buildLayerManager();
+		final ChoreographyPlan planToSave = nextPlan;
+		DocumentSnapshotCommand<ChoreographyPlanCompiler.SmartAutoMapCompileResult> command;
+		try {
+			command = DocumentSnapshotCommand.runAndCapture(timeline, layers, () -> {
+				ChoreographyPlanStore.save(timeline, planToSave, config);
+				return ChoreographyPlanCompiler.compileSection(timeline, planToSave, sectionIndex);
+			});
+		} catch (CommandRollbackFailedException dualFailure) {
+			commands.reportRollbackFailed(dualFailure);
+			return new ApplyOutcome(PresenterResult.failure(historyCorruptMessage(commands)), 0, 0, 0);
+		} catch (RuntimeException failure) {
+			return new ApplyOutcome(
+				PresenterResult.failure(ordinaryFailureMessage("beatblock.section_edit.apply_failed", failure)),
+				0, 0, 0
+			);
+		}
+
+		boolean committed;
+		try {
+			committed = commands.execute(command);
+		} catch (CommandRollbackFailedException dualFailure) {
+			return new ApplyOutcome(PresenterResult.failure(historyCorruptMessage(commands)), 0, 0, 0);
+		} catch (RuntimeException failure) {
+			return new ApplyOutcome(
+				PresenterResult.failure(ordinaryFailureMessage("beatblock.section_edit.apply_failed", failure)),
+				0, 0, 0
+			);
+		}
+		if (!committed) {
+			if (!command.documentChanged()) {
+				return new ApplyOutcome(
+					PresenterResult.success(BBTexts.get("beatblock.section_edit.apply_no_changes")),
+					0, 0, 0
+				);
+			}
+			if (commands.isHistoryCorrupt()) {
+				return new ApplyOutcome(PresenterResult.failure(historyCorruptMessage(commands)), 0, 0, 0);
+			}
+			return new ApplyOutcome(
+				PresenterResult.failure(BBTexts.get("beatblock.section_edit.apply_refused")),
+				0, 0, 0
+			);
+		}
+
+		var editor = ctx.timelineEditor();
 		if (editor != null) {
 			editor.syncClockDuration();
 		}
+		ChoreographyPlanCompiler.SmartAutoMapCompileResult compiled = command.result();
+		int anim = compiled != null ? compiled.animationEvents() : 0;
+		int cam = compiled != null ? compiled.cameraEvents() : 0;
+		int vfx = compiled != null ? compiled.vfxEvents() : 0;
 		return new ApplyOutcome(
 			PresenterResult.success(BBTexts.get("beatblock.section_edit.applied")),
-			compiled.animationEvents(),
-			compiled.cameraEvents(),
-			compiled.vfxEvents()
+			anim,
+			cam,
+			vfx
 		);
+	}
+
+	private static String historyCorruptMessage(CommandManager commands) {
+		String reason = commands.historyCorruptReason();
+		return reason != null && !reason.isBlank()
+			? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+			: BBTexts.get("beatblock.edit.history_corrupt");
+	}
+
+	private static String ordinaryFailureMessage(String key, RuntimeException failure) {
+		String detail = failure.getMessage();
+		if (detail == null || detail.isBlank()) {
+			detail = failure.getClass().getSimpleName();
+		}
+		return BBTexts.get(key, detail);
 	}
 
 	private ChoreographyPlan loadPlan() {

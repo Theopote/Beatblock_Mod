@@ -107,34 +107,37 @@ public final class AutoMapSettingsPanelPresenter {
 				);
 			}
 			SmartAutoMapGenerateCommand command;
-			try {
-				command = SmartAutoMapGenerateCommand.runAndCapture(
-					analysis.featureTimeline(), settings, timeline, layers);
-			} catch (CommandRollbackFailedException dualFailure) {
-				// BB-316: dual failure happens before execute — still mark history corrupt.
-				commands.reportRollbackFailed(dualFailure);
-				String reason = commands.historyCorruptReason();
-				return new GenerateOutcome(
-					PresenterResult.failure(
-						reason != null && !reason.isBlank()
-							? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
-							: BBTexts.get("beatblock.edit.history_corrupt")),
-					null
-				);
-			}
-			boolean committed;
-			try {
-				committed = commands.execute(command);
-			} catch (CommandRollbackFailedException dualFailure) {
-				String reason = commands.historyCorruptReason();
-				return new GenerateOutcome(
-					PresenterResult.failure(
-						reason != null && !reason.isBlank()
-							? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
-							: BBTexts.get("beatblock.edit.history_corrupt")),
-					command.result()
-				);
-			}
+				try {
+					command = SmartAutoMapGenerateCommand.runAndCapture(
+						analysis.featureTimeline(), settings, timeline, layers);
+				} catch (CommandRollbackFailedException dualFailure) {
+					// BB-316: dual failure happens before execute — still mark history corrupt.
+					commands.reportRollbackFailed(dualFailure);
+					return new GenerateOutcome(
+						PresenterResult.failure(historyCorruptMessage(commands)),
+						null
+					);
+				} catch (RuntimeException failure) {
+					// BB-326: ordinary fail + successful Before restore — retryable, not corrupt.
+					return new GenerateOutcome(
+						PresenterResult.failure(ordinaryFailureMessage(failure)),
+						null
+					);
+				}
+				boolean committed;
+				try {
+					committed = commands.execute(command);
+				} catch (CommandRollbackFailedException dualFailure) {
+					return new GenerateOutcome(
+						PresenterResult.failure(historyCorruptMessage(commands)),
+						command.result()
+					);
+				} catch (RuntimeException failure) {
+					return new GenerateOutcome(
+						PresenterResult.failure(ordinaryFailureMessage(failure)),
+						command.result()
+					);
+				}
 			if (!committed) {
 				// No-op generate refuses history without corrupting it (BB-227).
 				if (!command.documentChanged()) {
@@ -167,5 +170,20 @@ public final class AutoMapSettingsPanelPresenter {
 			editor.syncClockDuration();
 		}
 		return new GenerateOutcome(PresenterResult.success(""), result);
+	}
+
+	private static String historyCorruptMessage(CommandManager commands) {
+		String reason = commands.historyCorruptReason();
+		return reason != null && !reason.isBlank()
+			? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+			: BBTexts.get("beatblock.edit.history_corrupt");
+	}
+
+	private static String ordinaryFailureMessage(RuntimeException failure) {
+		String detail = failure.getMessage();
+		if (detail == null || detail.isBlank()) {
+			detail = failure.getClass().getSimpleName();
+		}
+		return BBTexts.get("beatblock.automap.generate_failed", detail);
 	}
 }

@@ -7,6 +7,7 @@ import com.beatblock.automap.engine.Complexity;
 import com.beatblock.automap.engine.SmartAutoMapEngine;
 import com.beatblock.timeline.generation.GenerationReapplyGuard;
 import com.beatblock.ui.i18n.BBTexts;
+import com.beatblock.ui.notification.ToastNotificationSystem;
 import com.beatblock.ui.presenter.AutoMapSettingsPanelPresenter;
 import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.presenter.StageTargetOption;
@@ -142,15 +143,20 @@ public final class AutoMapSettingsPanel {
 	}
 
 	private boolean runGenerate(Consumer<SmartAutoMapEngine.AutoMapResult> onResult) {
-		var outcome = presenter.generate(settings);
-		if (!outcome.result().ok()) {
-			return false;
+			var outcome = presenter.generate(settings);
+			if (!outcome.result().ok()) {
+				// BB-326: show failure, keep panel open for retry — do not treat as close signal.
+				String message = outcome.result().messageOrEmpty();
+				if (!message.isBlank()) {
+					ToastNotificationSystem.showError(message);
+				}
+				return false;
+			}
+			if (onResult != null) {
+				onResult.accept(outcome.autoMapResult());
+			}
+			return true;
 		}
-		if (onResult != null) {
-			onResult.accept(outcome.autoMapResult());
-		}
-		return true;
-	}
 
 	private void ensureTargetsInitialized() {
 		if (targetsInitialized) return;
