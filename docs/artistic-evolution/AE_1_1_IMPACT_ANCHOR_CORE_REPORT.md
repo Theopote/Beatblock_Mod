@@ -62,8 +62,8 @@ MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ## 5. CI result
 
-Local: R3 Driver + R1/R2 Impact suites green; `spotbugsMain` pending push.  
-Push SHA / Actions: fill after push.
+R3 delivery: `ea13193596c93d3addeb42e34b2b775a4f290ac4`  
+Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49124397402 — required jobs green.
 
 ---
 
