@@ -72,6 +72,9 @@ public final class TimelineToolbarActionsPresenter {
 		if (commands.isHistoryCorrupt()) {
 			return new ActionOutcome(historyCorruptMessage(commands), false, -1);
 		}
+		if (commands.hasPendingDocumentTransaction()) {
+			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_refused"), false, -1);
+		}
 
 		BuildLayerManager layers = resolveLayerManager();
 		var config = AutoMapConfigFactory.forToolbar();
@@ -107,9 +110,13 @@ public final class TimelineToolbarActionsPresenter {
 			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_refused"), false, -1);
 		}
 
+		// BB-330: success follows commit, not event count.
 		int count = command.result() != null ? command.result() : 0;
 		syncClockDuration();
-		return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_generated", count), count > 0, count);
+		if (count > 0) {
+			return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_generated", count), true, count);
+		}
+		return new ActionOutcome(BBTexts.get("beatblock.message.auto_map_empty_ok"), true, 0);
 	}
 
 	public ActionOutcome runGenerateRhythmDrops() {

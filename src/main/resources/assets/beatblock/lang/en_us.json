@@ -1407,6 +1407,7 @@
   "beatblock.message.auto_map_failed": "Auto Map failed (document restored): %s",
   "beatblock.message.auto_map_refused": "Auto Map could not be committed to edit history.",
   "beatblock.message.auto_map_no_changes": "Timeline already matches this Auto Map — nothing to undo.",
+  "beatblock.message.auto_map_empty_ok": "Auto Map completed with no new animation events (document updated).",
   "beatblock.message.bake_step_skipped": "Bake STEP skipped: timeline unavailable",
   "beatblock.message.bake_step_nothing": "Bake STEP: nothing baked%s",
   "beatblock.message.bake_step_detail_skipped": " (%d STEP events skipped; check StageObject)",

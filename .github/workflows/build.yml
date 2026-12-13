@@ -42,7 +42,33 @@ jobs:
           python3 -c "import numpy" 2>/dev/null || python3 -m pip install --quiet --user --break-system-packages numpy
           python3 -m unittest discover -s src/test/python -v
       - name: build
-        run: ./gradlew build
+        # CI-01: bounded retry for Maven Central 429 / dependency-lock resolve flakes only.
+        # Real compile/test failures are not retried (exit immediately when log has no resolve signal).
+        run: |
+          set -euo pipefail
+          MAX_ATTEMPTS=3
+          LOG="$(mktemp)"
+          for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+            echo "::group::gradle build attempt ${attempt}/${MAX_ATTEMPTS}"
+            set +e
+            ./gradlew build 2>&1 | tee "$LOG"
+            status=${PIPESTATUS[0]}
+            set -e
+            echo "::endgroup::"
+            if [ "$status" -eq 0 ]; then
+              exit 0
+            fi
+            if grep -Eiq '429|Too Many Requests|Did not resolve|Could not resolve all files for configuration' "$LOG"; then
+              if [ "$attempt" -lt "$MAX_ATTEMPTS" ]; then
+                sleep_secs=$((attempt * 20))
+                echo "Dependency resolve flake detected; retrying in ${sleep_secs}s..."
+                sleep "$sleep_secs"
+                continue
+              fi
+            fi
+            exit "$status"
+          done
+          exit 1
         # build → check → test + jacocoTestReport + spotbugsMain + spotbugsCheck + verifyBundledDependencies
       - name: capture build artifacts
         uses: actions/upload-artifact@v4

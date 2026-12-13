@@ -25,6 +25,8 @@ public class InteractionState {
 	/** SECTION_BOUNDARY_DRAG：边界 index（section[i-1] | section[i]）。 */
 	private int sectionBoundaryIndex = -1;
 	private double sectionBoundaryDragStartSeconds;
+	/** Live preview time while dragging; authoritative Plan is not updated until commit. */
+	private double sectionBoundaryPreviewSeconds;
 	private double[] alignmentGuideTimes = new double[0];
 
 	public double[] getAlignmentGuideTimes() {
@@ -89,6 +91,9 @@ public class InteractionState {
 	public double getSectionBoundaryDragStartSeconds() { return sectionBoundaryDragStartSeconds; }
 	public void setSectionBoundaryDragStartSeconds(double seconds) { sectionBoundaryDragStartSeconds = seconds; }
 
+	public double getSectionBoundaryPreviewSeconds() { return sectionBoundaryPreviewSeconds; }
+	public void setSectionBoundaryPreviewSeconds(double seconds) { sectionBoundaryPreviewSeconds = seconds; }
+
 	public void clearActive() {
 		activeEventId = null;
 		activeClipId = null;
@@ -99,6 +104,7 @@ public class InteractionState {
 		markerDragName = "";
 		sectionBoundaryIndex = -1;
 		sectionBoundaryDragStartSeconds = 0;
+		sectionBoundaryPreviewSeconds = 0;
 		clearAlignmentGuideTimes();
 	}
 }

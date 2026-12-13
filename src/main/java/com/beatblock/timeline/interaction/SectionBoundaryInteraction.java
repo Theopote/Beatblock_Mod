@@ -9,12 +9,12 @@ import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CommandRollbackFailedException;
+import com.beatblock.timeline.command.DocumentSnapshotCommand;
 import com.beatblock.timeline.editor.InteractionMode;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
-import com.beatblock.timeline.command.CommandManager;
-import com.beatblock.timeline.command.CommandRollbackFailedException;
-import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.marker.SectionMarkerStructureBridge;
 import com.beatblock.timeline.rendering.ChoreographyMusicalStructureRenderer;
 import com.beatblock.timeline.rendering.ChoreographySectionBandRenderer;
@@ -27,7 +27,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Choreography section band & boundary drag interaction handler.
- * Supports Esc / focus-loss cancellation that cleanly restores the pre-drag boundary time.
+ * <p>
+ * BB-328: drag updates preview only; mouse release commits Plan / markers / compile
+ * through {@link DocumentSnapshotCommand} as one Undo.
  */
 final class SectionBoundaryInteraction {
 
@@ -38,9 +40,11 @@ final class SectionBoundaryInteraction {
 		var plan = ChoreographyPlanStore.loadPlan(timeline);
 		if (plan == null || boundaryIndex >= plan.sections().size()) return;
 		if (!ChoreographyPlanEditor.canMoveBoundary(plan, boundaryIndex)) return;
+		double startSeconds = plan.sections().get(boundaryIndex).startSeconds();
 		interactionState.setMode(InteractionMode.SECTION_BOUNDARY_DRAG);
 		interactionState.setSectionBoundaryIndex(boundaryIndex);
-		interactionState.setSectionBoundaryDragStartSeconds(plan.sections().get(boundaryIndex).startSeconds());
+		interactionState.setSectionBoundaryDragStartSeconds(startSeconds);
+		interactionState.setSectionBoundaryPreviewSeconds(startSeconds);
 	}
 
 	static void handleActiveDrag(
@@ -86,17 +90,18 @@ final class SectionBoundaryInteraction {
 			interactionState.clearActive();
 			return;
 		}
+		// Preview only — never save authoritative Plan while dragging (BB-328).
 		double newTime = viewState.screenToTime(mx - layout.contentLeft);
-		plan = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, newTime);
-		ChoreographyPlanStore.save(timeline, plan, ChoreographyPlanStore.loadConfig(timeline));
+		ChoreographyPlan previewPlan = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, newTime);
+		double previewTime = previewPlan.sections().get(boundaryIndex).startSeconds();
+		interactionState.setSectionBoundaryPreviewSeconds(previewTime);
+
 		if (mouseReleased) {
-			// R3-04: always leave drag mode even when compile throws — otherwise cancel()
-			// can revert plan while leaving projected markers behind.
 			try {
 				double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
-				double finalTime = plan.sections().get(boundaryIndex).startSeconds();
-				if (Math.abs(finalTime - originalTime) > 1e-6) {
-					commitBoundaryRecompile(timeline, plan, boundaryIndex, originalTime, finalTime);
+				if (Math.abs(previewTime - originalTime) > 1e-6) {
+					commitBoundaryRecompile(
+						timeline, timelineEditor, plan, boundaryIndex, originalTime, previewTime);
 					if (timelineEditor != null) {
 						timelineEditor.syncClockDuration();
 					}
@@ -109,187 +114,92 @@ final class SectionBoundaryInteraction {
 	}
 
 	/**
-	 * Commit boundary: snapshot before marker projection, compile, and on failure abort
-	 * plan + markers + tracks together (BB-301 / R3-04).
+	 * Commit boundary via {@link DocumentSnapshotCommand}: Plan save, marker projection,
+	 * and compile as one Undo (BB-328).
 	 */
 	static void commitBoundaryRecompile(
-		Timeline timeline,
-		ChoreographyPlan planAtFinal,
+		@Nullable Timeline timeline,
+		@Nullable TimelineEditor timelineEditor,
+		ChoreographyPlan planAtDragStart,
 		int boundaryIndex,
 		double originalTime,
 		double finalTime
 	) {
+		if (timeline == null || planAtDragStart == null) {
+			return;
+		}
+		CommandManager commands = resolveCommandManager(timelineEditor);
+		if (commands == null
+			|| commands.isHistoryCorrupt()
+			|| commands.hasPendingDocumentTransaction()) {
+			return;
+		}
+
+		ChoreographyPlan planAtFinal = ChoreographyPlanEditor.moveSectionBoundary(
+			planAtDragStart, boundaryIndex, finalTime);
 		BuildLayerManager layerManager = currentLayerManager();
-		// Capture before marker projection so restore brings markers back with tracks.
-		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
-		double beforeDuration = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		boolean markersProjected = false;
+		DocumentSnapshotCommand<Boolean> command;
 		try {
-			markersProjected = SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
-				timeline, originalTime, finalTime);
-			ChoreographyPlanCompiler.compileAll(
-				timeline, planAtFinal, ChoreographyCompileOptions.smartAutoMap(), layerManager);
-		} catch (RuntimeException | Error failure) {
-			abortBoundaryCommit(
-				timeline, layerManager, before, beforeDuration,
-				planAtFinal, boundaryIndex, originalTime, finalTime, markersProjected, failure);
-			throw failure;
+			command = DocumentSnapshotCommand.runAndCapture(timeline, layerManager, () -> {
+				ChoreographyPlanStore.save(
+					timeline, planAtFinal, ChoreographyPlanStore.loadConfig(timeline));
+				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
+					timeline, originalTime, finalTime);
+				ChoreographyPlanCompiler.compileAll(
+					timeline, planAtFinal, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+				return Boolean.TRUE;
+			});
+		} catch (CommandRollbackFailedException dualFailure) {
+			commands.reportRollbackFailed(dualFailure);
+			throw dualFailure;
+		}
+		boolean committed;
+		try {
+			committed = commands.execute(command);
+		} catch (CommandRollbackFailedException dualFailure) {
+			throw dualFailure;
+		}
+		if (!committed && command.documentChanged() && commands.isHistoryCorrupt()) {
+			throw new CommandRollbackFailedException(
+				"section-boundary commit refused with corrupt history");
 		}
 	}
 
 	/**
-	 * Snapshot + compile only (no marker projection). Used by unit tests to prove
-	 * mid-compile restore without exercising marker bridge.
+	 * Test / thin entry: commit a plan recompile through {@link DocumentSnapshotCommand}
+	 * using the live editor CommandManager when available.
 	 */
 	static void recompileWithDocumentSnapshot(Timeline timeline, ChoreographyPlan plan) {
+		TimelineEditor editor = resolveTimelineEditor();
+		CommandManager commands = resolveCommandManager(editor);
 		BuildLayerManager layerManager = currentLayerManager();
-		GenerationDocumentSnapshot before = GenerationDocumentSnapshot.capture(timeline, layerManager);
-		double beforeDuration = timeline != null ? timeline.getDurationSeconds() : 0.0;
-		try {
-			ChoreographyPlanCompiler.compileAll(
-				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
-		} catch (RuntimeException | Error failure) {
-			boolean restoreFailed = false;
-			RuntimeException restoreError = null;
-			try {
-				if (!before.restore(timeline, layerManager) && timeline != null) {
-					restoreFailed = true;
-					restoreError = new IllegalStateException(
-						"section-boundary compile rollback refused required binds");
-					failure.addSuppressed(restoreError);
-				}
-				if (timeline != null) {
-					timeline.setDurationSeconds(beforeDuration);
-				}
-			} catch (RuntimeException | Error rollbackFailure) {
-				restoreFailed = true;
-				restoreError = rollbackFailure instanceof RuntimeException runtime
-					? runtime
-					: new RuntimeException(rollbackFailure);
-				failure.addSuppressed(restoreError);
-			}
-			raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
-			throw failure;
-		}
-	}
-
-	/**
-	 * Stepwise abort (R4-04 / R4-05): each compensating step runs in its own try so one
-	 * failure cannot skip the rest. Reverse marker projection only when forward succeeded.
-	 */
-	private static void abortBoundaryCommit(
-		Timeline timeline,
-		@Nullable BuildLayerManager layerManager,
-		GenerationDocumentSnapshot before,
-		double beforeDuration,
-		ChoreographyPlan planAtFinal,
-		int boundaryIndex,
-		double originalTime,
-		double finalTime,
-		boolean markersProjected,
-		Throwable failure
-	) {
-		boolean restoreFailed = false;
-		RuntimeException restoreError = null;
-		try {
-			if (!before.restore(timeline, layerManager) && timeline != null) {
-				restoreFailed = true;
-				restoreError = new IllegalStateException(
-					"section-boundary compile rollback refused required binds");
-				failure.addSuppressed(restoreError);
-			}
-		} catch (RuntimeException | Error rollbackFailure) {
-			restoreFailed = true;
-			restoreError = rollbackFailure instanceof RuntimeException runtime
-				? runtime
-				: new RuntimeException(rollbackFailure);
-			failure.addSuppressed(restoreError);
-		}
-		if (timeline == null) {
-			raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
+		if (commands == null) {
+			// Fallback for fixtures without editor: still use DocumentSnapshotCommand restore.
+			DocumentSnapshotCommand.runAndCapture(timeline, layerManager, () -> {
+				ChoreographyPlanCompiler.compileAll(
+					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+				return Boolean.TRUE;
+			});
 			return;
 		}
-		try {
-			timeline.setDurationSeconds(beforeDuration);
-		} catch (RuntimeException | Error rollbackFailure) {
-			restoreFailed = true;
-			failure.addSuppressed(rollbackFailure);
-		}
-		try {
-			// Snapshot plan is the live-drag (final) plan — revert to drag-start.
-			ChoreographyPlan current = ChoreographyPlanStore.loadPlan(timeline);
-			ChoreographyPlan source = current != null ? current : planAtFinal;
-			if (source != null && boundaryIndex >= 1 && boundaryIndex < source.sections().size()) {
-				ChoreographyPlan aborted = ChoreographyPlanEditor.moveSectionBoundary(
-					source, boundaryIndex, originalTime);
-				ChoreographyPlanStore.save(
-					timeline, aborted, ChoreographyPlanStore.loadConfig(timeline));
-			}
-		} catch (RuntimeException | Error rollbackFailure) {
-			restoreFailed = true;
-			failure.addSuppressed(rollbackFailure);
-		}
-		if (markersProjected) {
-			try {
-				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
-					timeline, finalTime, originalTime);
-			} catch (RuntimeException | Error rollbackFailure) {
-				restoreFailed = true;
-				failure.addSuppressed(rollbackFailure);
-			}
-		}
-		raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
-	}
-
-	/** BB-316: dual failure on section-boundary abort enters CommandManager corrupt gate. */
-	private static void raiseBoundaryDualFailureIfNeeded(
-		Throwable failure,
-		boolean restoreFailed,
-		@Nullable RuntimeException restoreError
-	) {
-		if (!restoreFailed) {
+		if (commands.isHistoryCorrupt() || commands.hasPendingDocumentTransaction()) {
 			return;
 		}
-		RuntimeException primary = failure instanceof RuntimeException runtime
-			? runtime
-			: new RuntimeException(failure);
-		CommandRollbackFailedException dual = new CommandRollbackFailedException(
-			"section-boundary compile failed and snapshot restore also failed",
-			primary
+		DocumentSnapshotCommand<Boolean> command = DocumentSnapshotCommand.runAndCapture(
+			timeline,
+			layerManager,
+			() -> {
+				ChoreographyPlanCompiler.compileAll(
+					timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+				return Boolean.TRUE;
+			}
 		);
-		if (restoreError != null) {
-			dual.addSuppressed(restoreError);
-		}
-		for (Throwable suppressed : failure.getSuppressed()) {
-			if (suppressed != null && suppressed != restoreError) {
-				dual.addSuppressed(suppressed);
-			}
-		}
-		var ctx = BeatBlock.getContextOrNull();
-		CommandManager commands = ctx != null ? ctx.commandManager() : null;
-		if (commands != null) {
-			commands.reportRollbackFailed(dual);
-		}
-		throw dual;
+		commands.execute(command);
 	}
 
-	private static @Nullable BuildLayerManager currentLayerManager() {
-		var ctx = BeatBlock.getContextOrNull();
-		return ctx != null ? ctx.buildLayerManager() : null;
-	}
-
-	/** Reverts an in-progress section boundary drag back to its original timestamp. */
+	/** Reverts an in-progress section boundary drag; Plan was never mutated during preview. */
 	static void cancel(@Nullable Timeline timeline, @Nullable InteractionState interactionState) {
 		if (interactionState == null) return;
-		if (timeline != null) {
-			int boundaryIndex = interactionState.getSectionBoundaryIndex();
-			ChoreographyPlan plan = ChoreographyPlanStore.loadPlan(timeline);
-			if (plan != null && boundaryIndex >= 1 && boundaryIndex < plan.sections().size()) {
-				double originalTime = interactionState.getSectionBoundaryDragStartSeconds();
-				ChoreographyPlan restored = ChoreographyPlanEditor.moveSectionBoundary(plan, boundaryIndex, originalTime);
-				ChoreographyPlanStore.save(timeline, restored, ChoreographyPlanStore.loadConfig(timeline));
-			}
-		}
 		interactionState.setMode(InteractionMode.NONE);
 		interactionState.clearActive();
 	}
@@ -303,7 +213,17 @@ final class SectionBoundaryInteraction {
 		float mx,
 		float my
 	) {
-		if (interactionState.getMode() != InteractionMode.NONE) return;
+		if (interactionState != null
+			&& interactionState.getMode() == InteractionMode.SECTION_BOUNDARY_DRAG
+			&& viewState != null
+			&& layout != null) {
+			float x = layout.contentLeft
+				+ viewState.timeToScreen(interactionState.getSectionBoundaryPreviewSeconds());
+			float top = layout.rulerTop;
+			float bottom = layout.contentTop + layout.contentHeight;
+			ImGui.getWindowDrawList().addLine(x, top, x, bottom, 0xFF_FF_AA_44, 2f);
+		}
+		if (interactionState != null && interactionState.getMode() != InteractionMode.NONE) return;
 		int hoverFlags = ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup;
 		if (sectionHit.kind() != ChoreographySectionHitTest.HitKind.NONE) {
 			ChoreographyPlan sectionPlan = ChoreographyPlanStore.loadPlan(timeline);
@@ -369,5 +289,23 @@ final class SectionBoundaryInteraction {
 			return true;
 		}
 		return false;
+	}
+
+	private static @Nullable BuildLayerManager currentLayerManager() {
+		var ctx = BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.buildLayerManager() : null;
+	}
+
+	private static @Nullable TimelineEditor resolveTimelineEditor() {
+		var ctx = BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.timelineEditor() : null;
+	}
+
+	private static @Nullable CommandManager resolveCommandManager(@Nullable TimelineEditor editor) {
+		if (editor != null) {
+			return editor.getCommandManager();
+		}
+		var ctx = BeatBlock.getContextOrNull();
+		return ctx != null ? ctx.commandManager() : null;
 	}
 }

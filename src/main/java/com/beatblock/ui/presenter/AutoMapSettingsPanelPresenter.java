@@ -68,6 +68,9 @@ public final class AutoMapSettingsPanelPresenter {
 				? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
 				: BBTexts.get("beatblock.edit.history_corrupt");
 		}
+		if (commands != null && commands.hasPendingDocumentTransaction()) {
+			return BBTexts.get("beatblock.automap.generate_refused");
+		}
 		return null;
 	}
 

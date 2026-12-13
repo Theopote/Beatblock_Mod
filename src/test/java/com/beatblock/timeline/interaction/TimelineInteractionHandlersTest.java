@@ -184,13 +184,14 @@ class TimelineInteractionHandlersTest {
 		assertEquals(InteractionMode.SECTION_BOUNDARY_DRAG, state.getMode());
 		assertTrue(TimelineGestureLifecycle.isLiveDocumentPreview(state.getMode()));
 
-		// Live drag boundary 1 from 12.0s to 16.0s (mx = 100 + 16*20 = 420)
+		// BB-328: drag updates preview only — authoritative Plan stays at 12.0s
 		SectionBoundaryInteraction.update(timeline, null, view, state, layout, 420f, false, false);
 		ChoreographyPlan during = ChoreographyPlanStore.loadPlan(timeline);
 		assertNotNull(during);
-		assertEquals(16.0, during.sections().get(1).startSeconds(), 1e-6);
+		assertEquals(12.0, during.sections().get(1).startSeconds(), 1e-6);
+		assertEquals(16.0, state.getSectionBoundaryPreviewSeconds(), 1e-6);
 
-		// Cancel via Esc / focus loss -> must restore 12.0s and return to NONE
+		// Cancel via Esc / focus loss -> Plan unchanged, gesture cleared
 		SectionBoundaryInteraction.update(timeline, null, view, state, layout, 420f, true, false);
 		ChoreographyPlan restored = ChoreographyPlanStore.loadPlan(timeline);
 		assertNotNull(restored);
@@ -200,8 +201,7 @@ class TimelineInteractionHandlersTest {
 
 	@Test
 	void sectionBoundaryCompileFailureRestoresPreCompileDocument() {
-		// BB-301 / R3-05: fixture must write animations before the inject point so restore
-		// is falsifiable (empty-plan fixture was near-tautological).
+		// BB-301 / R3-05 / BB-328: DocumentSnapshotCommand restore via production entry.
 		ChoreographyPlan plan = new ChoreographyPlan(
 			List.of(
 				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
@@ -235,6 +235,75 @@ class TimelineInteractionHandlersTest {
 		assertTrue(timeline.getAutoAnimationEvents().isEmpty(),
 			"snapshot restore must clear partial compile writes");
 		assertEquals(32.0, timeline.getDurationSeconds(), 1e-9);
+	}
+
+	@Test
+	void sectionBoundaryCommitIsOneUndoAndRedoRestores() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		ChoreographyPlan plan = new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
+			),
+			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
+			List.of(new ChoreographyPlan.MotionPhrase(
+				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
+			List.of(),
+			List.of(),
+			DensityCurve.uniform(1.0)
+		);
+		ChoreographyPlanStore.save(timeline, plan, null);
+		ChoreographyPlanCompiler.compileAll(timeline, plan, ChoreographyCompileOptions.smartAutoMap());
+
+		TimelineEditor editor = new TimelineEditor(timeline);
+		int undoBefore = editor.getCommandManager().undoCount();
+		Object beforePlan = timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN);
+
+		SectionBoundaryInteraction.commitBoundaryRecompile(
+			timeline, editor, plan, 1, 12.0, 16.0);
+
+		assertEquals(undoBefore + 1, editor.getCommandManager().undoCount());
+		ChoreographyPlan after = ChoreographyPlanStore.loadPlan(timeline);
+		assertNotNull(after);
+		assertEquals(16.0, after.sections().get(1).startSeconds(), 1e-6);
+
+		editor.getCommandManager().undo();
+		assertEquals(beforePlan, timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN));
+		assertEquals(12.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+
+		editor.getCommandManager().redo();
+		assertEquals(16.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+	}
+
+	@Test
+	void sectionBoundaryCommitFailureKeepsUndoHistoryClean() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(32.0);
+		ChoreographyPlan plan = new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0.0, 12.0, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(12.0, 32.0, SectionType.DROP, "drop")
+			),
+			List.of(new ChoreographyPlan.StageRoleAssignment("low", "stage-kick")),
+			List.of(new ChoreographyPlan.MotionPhrase(
+				1.0, "kick", "low", 0.6f, "bounce", 0.5, true, 4f, 0)),
+			List.of(),
+			List.of(),
+			DensityCurve.uniform(1.0)
+		);
+		ChoreographyPlanStore.save(timeline, plan, null);
+		TimelineEditor editor = new TimelineEditor(timeline);
+		int undoBefore = editor.getCommandManager().undoCount();
+
+		ChoreographyPlanCompiler.armCompileAllFailureAfterAnimationsForTest();
+		assertThrows(IllegalStateException.class, () ->
+			SectionBoundaryInteraction.commitBoundaryRecompile(
+				timeline, editor, plan, 1, 12.0, 16.0));
+
+		assertEquals(12.0, ChoreographyPlanStore.loadPlan(timeline).sections().get(1).startSeconds(), 1e-6);
+		assertEquals(undoBefore, editor.getCommandManager().undoCount());
+		assertFalse(editor.getCommandManager().isHistoryCorrupt());
 	}
 
 	@Test

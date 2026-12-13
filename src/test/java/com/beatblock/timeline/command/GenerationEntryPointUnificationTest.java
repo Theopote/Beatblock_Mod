@@ -281,6 +281,89 @@ class GenerationEntryPointUnificationTest {
 		assertFalse(before.sameDocumentContent(GenerationDocumentSnapshot.capture(timeline, layers)));
 	}
 
+	@Test
+	void toolbarCommittedEmptyGenerateReportsSuccess() {
+		// BB-330: committed generate with count==0 must not be reported as failure.
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(8);
+		// Feature present so generate runs, but energy below default rule threshold → 0 events.
+		timeline.addFeatureEvent("kick", new com.beatblock.timeline.FeatureEvent(1.0, 0.01f));
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		engine.getStageObjectSystem().register(
+			com.beatblock.engine.StageObjectSystem.fromBlocks(
+				"stage-a", "Stage A", List.of(new BlockPos(0, 64, 0))));
+		TimelineEditor editor = new TimelineEditor(timeline);
+		BeatBlockContext context = BeatBlockContext.builder()
+			.timeline(timeline)
+			.timelineEditor(editor)
+			.blockAnimationEngine(engine)
+			.build();
+		BeatBlock.installContext(context);
+
+		TimelineToolbarActionsPresenter presenter = new TimelineToolbarActionsPresenter(
+			() -> timeline,
+			() -> editor,
+			() -> Vec3d.ZERO
+		);
+		var outcome = presenter.runAutoMap();
+		assertTrue(outcome.success(), "committed empty generate must succeed");
+		assertTrue(outcome.count() >= 0);
+	}
+
+	@Test
+	void sectionEditCompileSectionIncludesBuildWithoutTouchingOtherSection() {
+		// BB-329: compileSection with LayerManager rebuilds section BUILD only.
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(16);
+		BlockAnimationEngine engine = new BlockAnimationEngine();
+		BuildLayerManager layers = engine.getBuildLayerManager();
+		BuildLayer layer0 = layers.createFromSelection("S0", List.of(new BlockPos(0, 64, 0)));
+		BuildLayer layer1 = layers.createFromSelection("S1", List.of(new BlockPos(2, 64, 0)));
+		assertTrue(layer0 != null && layer1 != null);
+
+		var seq0 = new com.beatblock.automap.choreography.BuildSequencePlan(
+			layer0.getId(), layer0.getStageObjectId(),
+			0.0, 4.0,
+			com.beatblock.engine.BuildSequenceMode.WALL,
+			com.beatblock.timeline.generation.PacingMode.FIXED_INTERVAL,
+			false, null, 0);
+		var seq1 = new com.beatblock.automap.choreography.BuildSequencePlan(
+			layer1.getId(), layer1.getStageObjectId(),
+			8.0, 12.0,
+			com.beatblock.engine.BuildSequenceMode.WALL,
+			com.beatblock.timeline.generation.PacingMode.FIXED_INTERVAL,
+			false, null, 1);
+		ChoreographyPlan plan = new ChoreographyPlan(
+			List.of(
+				new ChoreographyPlan.SectionPlan(0, 8, SectionType.INTRO, "intro"),
+				new ChoreographyPlan.SectionPlan(8, 16, SectionType.DROP, "drop")
+			),
+			List.of(),
+			List.of(),
+			List.of(),
+			List.of(),
+			com.beatblock.automap.choreography.DensityCurve.uniform(1.0),
+			List.of(),
+			ChoreographyPlan.MusicalStructure.empty(),
+			List.of(),
+			List.of(),
+			List.of(seq0, seq1)
+		);
+
+		var compiled = ChoreographyPlanCompiler.compileAll(
+			timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layers);
+		assertTrue(compiled.buildEvents() >= 2);
+		String otherClip = layer1.getBoundClipId();
+		assertTrue(otherClip != null && !otherClip.isBlank());
+
+		var result = ChoreographyPlanCompiler.compileSection(timeline, plan, 0, layers);
+		assertTrue(result.buildEvents() >= 1);
+		assertEquals(otherClip, layer1.getBoundClipId(), "other section BUILD bind must survive");
+		assertEquals(
+			com.beatblock.engine.layer.LayerVisibilityState.BOUND_TO_TRACK,
+			layer1.getState());
+	}
+
 	private static void seedKickFeatures(Timeline timeline, int count) {
 		for (int i = 0; i < count; i++) {
 			timeline.addFeatureEvent("kick", new com.beatblock.timeline.FeatureEvent(i * 0.5, 0.9f));

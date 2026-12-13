@@ -483,6 +483,12 @@ public final class TimelineSectionEditPresenter {
 		if (commands.isHistoryCorrupt()) {
 			return new ApplyOutcome(PresenterResult.failure(historyCorruptMessage(commands)), 0, 0, 0);
 		}
+		if (commands.hasPendingDocumentTransaction()) {
+			return new ApplyOutcome(
+				PresenterResult.failure(BBTexts.get("beatblock.section_edit.apply_refused")),
+				0, 0, 0
+			);
+		}
 
 		ChoreographyPlan nextPlan = ChoreographyPlanEditor.updateSection(
 			plan,
@@ -500,7 +506,8 @@ public final class TimelineSectionEditPresenter {
 		try {
 			command = DocumentSnapshotCommand.runAndCapture(timeline, layers, () -> {
 				ChoreographyPlanStore.save(timeline, planToSave, config);
-				return ChoreographyPlanCompiler.compileSection(timeline, planToSave, sectionIndex);
+				return ChoreographyPlanCompiler.compileSection(
+					timeline, planToSave, sectionIndex, layers);
 			});
 		} catch (CommandRollbackFailedException dualFailure) {
 			commands.reportRollbackFailed(dualFailure);

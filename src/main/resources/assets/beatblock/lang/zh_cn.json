@@ -1407,6 +1407,7 @@
   "beatblock.message.auto_map_failed": "自动映射失败（已恢复原工程）：%s",
   "beatblock.message.auto_map_refused": "自动映射结果未能写入编辑历史。",
   "beatblock.message.auto_map_no_changes": "时间线已与本次自动映射一致，无需写入撤销历史。",
+  "beatblock.message.auto_map_empty_ok": "自动映射已完成，未写入新动画事件（文档已更新）。",
   "beatblock.message.bake_step_skipped": "烘焙 STEP 已跳过：时间线不可用",
   "beatblock.message.bake_step_nothing": "烘焙 STEP：无可烘焙内容%s",
   "beatblock.message.bake_step_detail_skipped": "（已跳过 %d 个 STEP 事件，请检查 StageObject）",

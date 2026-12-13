@@ -1,53 +1,38 @@
-# AE.0.1 Final — Compile Trace Integrity & Generation Entry Point Unification
+# AE.0.1 Final — Generation Entry Closure
 
-**Phase:** AE.0.1 Final + R2 + Transaction Closure (BB-320–323) + **Entry Point Unification (BB-324–327)**  
-**Baseline SHA:** `c38400d70c72b6cc5bd208fe02959bb663413b92`  
+**Phase:** AE.0.1 Final + R2 + Transaction Closure + Entry Unification + **Final Entry Closure (CI-01, BB-328–330)**  
+**Baseline SHA:** `be07f1b01f2695d909de1d9f976c488e067302f3`  
 **Hard stop:** No AE.1 production code. **AE.0.1 centralized stabilization ended** after this report.
 
 ---
 
 ## Verdict
 
-All user-facing generation entry points that mutate Timeline / Plan / Trace / Layer Binding now share one document-security contract via `DocumentSnapshotCommand` + `GenerationDocumentSnapshot` + `CommandManager`:
-
-1. Gate `historyCorrupt`
-2. Capture Before
-3. Mutate under `runWithoutUndo`
-4. Success → one Undo (`execute` installs After)
-5. Ordinary fail → restore Before (retryable, not corrupt)
-6. Restore fail → `CommandRollbackFailedException` / `historyCorrupt`
-
-**AE.1 Readiness Gate:** Technical stabilization **PASS (conditional on owner accept)**. Do **not** auto-enter AE.1. MC / MP4 / artistic review remain **`NOT_EXECUTED`**.
-
----
-
-## BB-320 … BB-327 matrix
-
-| ID | Priority | Status | Production entry | Tests |
-|----|----------|--------|------------------|-------|
-| BB-320 | P1 | Fixed | `AtomicPhraseWriteException`; outer snapshot restores Before | `AtomicPhraseWriteRollbackTest` |
-| BB-321 | P2 | Fixed | Trace `generatorId`; `STALE` | Integrity / store reconcile |
-| BB-322 | P2 | Fixed | Real `presenter.generate` dual-fail | `SmartAutoMapDualFailureTest` |
-| BB-323 | P2 | Doc | Impact §7.4 Start=Impact | Doc only |
-| BB-324 | P1 | Fixed | `TimelineSectionEditPresenter.applySectionEdit` via `DocumentSnapshotCommand` | `GenerationEntryPointUnificationTest` |
-| BB-325 | P1 | Fixed | `TimelineToolbarActionsPresenter.runAutoMap` via `DocumentSnapshotCommand` | same |
-| BB-326 | P2 | Fixed | Ordinary fail → message + retry; dual-fail → corrupt | Presenter catch + panel toast |
-| BB-327 | P2 | Fixed | Real Presenter / CommandManager history assertions | Entry unification + rollback tests |
-
-Prior BB-304–319 remain as in R2 / Transaction Closure.
-
----
-
-## Generation entry coverage
+All four choreography generation entries share one document-security contract via `DocumentSnapshotCommand` + `GenerationDocumentSnapshot` + `CommandManager`:
 
 | Entry | Transaction |
 |-------|-------------|
-| Smart AutoMap settings (`SmartAutoMapGenerateCommand`) | Snapshot (delegates to `DocumentSnapshotCommand`) |
-| Section boundary drag | Existing `GenerationDocumentSnapshot` path |
-| Section Edit panel | `DocumentSnapshotCommand` (BB-324) |
-| Toolbar Quick AutoMap | `DocumentSnapshotCommand` (BB-325) |
+| Smart AutoMap settings | `DocumentSnapshotCommand` (via `SmartAutoMapGenerateCommand`) |
+| Section Edit panel | `DocumentSnapshotCommand` + BUILD layer manager (BB-329) |
+| Toolbar Quick AutoMap | `DocumentSnapshotCommand`; success ≠ event count (BB-330) |
+| Section Boundary drag | Preview-only drag; commit via `DocumentSnapshotCommand` (BB-328) |
 
-No second transaction manager. Quick AutoMap keeps toolbar parameters / animation-only scope.
+CI-01: Java 21 Maven Central 429 handled with bounded Gradle retry in workflow (no lock/dep edits).
+
+**AE.1 Readiness Gate:** Technical stabilization **PASS (conditional on owner accept)**. Do **not** auto-enter AE.1. MC / MP4 / artistic remain **`NOT_EXECUTED`**.
+
+---
+
+## BB-320 … BB-330 matrix
+
+| ID | Priority | Status | Notes |
+|----|----------|--------|-------|
+| BB-320–323 | — | Fixed | Transaction Closure |
+| BB-324–327 | — | Fixed | Entry Point Unification |
+| CI-01 | Gate | Mitigated | Workflow retry on resolve/429 flakes |
+| BB-328 | P1 | Fixed | Boundary preview + one Undo commit |
+| BB-329 | P2 | Fixed | `compileSection(..., layerManager)`; section-scoped BUILD cleanup skip |
+| BB-330 | P2 | Fixed | Quick AutoMap success follows commit |
 
 ---
 

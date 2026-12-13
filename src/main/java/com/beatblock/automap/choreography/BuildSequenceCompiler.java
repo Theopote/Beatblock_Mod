@@ -102,6 +102,12 @@ public final class BuildSequenceCompiler {
 			Set<String> requestedLayers,
 			ContentReplacePolicy policy
 		) {
+			// BB-329: section-scoped compile filters the plan to one section — other sections'
+			// layers look "obsolete" but must not be unbound.
+			if (policy instanceof ContentReplacePolicy.ReplaceGeneratorSection
+				|| policy instanceof ContentReplacePolicy.ReplaceSection) {
+				return;
+			}
 			for (BuildLayer layer : layerManager.getAll()) {
 				if (layer != null && layer.getState() == LayerVisibilityState.BOUND_TO_TRACK
 					&& !requestedLayers.contains(layer.getId())) {

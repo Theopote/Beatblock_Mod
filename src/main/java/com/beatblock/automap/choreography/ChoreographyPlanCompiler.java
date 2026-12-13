@@ -909,11 +909,25 @@ public final class ChoreographyPlanCompiler {
 
 	/**
 	 * 仅重编译指定段落：清除该段 smart-automap 归属内容，并只写入该段短语。
+	 * Without {@link BuildLayerManager}, BUILD is skipped — prefer
+	 * {@link #compileSection(Timeline, ChoreographyPlan, int, BuildLayerManager)}.
 	 */
 	public static SmartAutoMapCompileResult compileSection(
 		Timeline timeline,
 		ChoreographyPlan plan,
 		int sectionIndex
+	) {
+		return compileSection(timeline, plan, sectionIndex, null);
+	}
+
+	/**
+	 * Section recompile including BUILD when {@code layerManager} is provided (BB-329).
+	 */
+	public static SmartAutoMapCompileResult compileSection(
+		Timeline timeline,
+		ChoreographyPlan plan,
+		int sectionIndex,
+		@Nullable BuildLayerManager layerManager
 	) {
 		if (timeline == null || plan == null || sectionIndex < 0) {
 			return new SmartAutoMapCompileResult(
@@ -922,7 +936,8 @@ public final class ChoreographyPlanCompiler {
 		return compileAll(
 			timeline,
 			filterPlanToSection(plan, sectionIndex),
-			ChoreographyCompileOptions.forSection(sectionIndex)
+			ChoreographyCompileOptions.forSection(sectionIndex),
+			layerManager
 		);
 	}
 
