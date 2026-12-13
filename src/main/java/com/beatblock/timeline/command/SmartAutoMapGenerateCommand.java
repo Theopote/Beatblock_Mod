@@ -10,7 +10,6 @@ import com.beatblock.timeline.generation.TimelineDraftWriter;
 
 import org.jspecify.annotations.Nullable;
 
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * One Smart AutoMap generate = one Undo/Redo step via before/after document snapshots.
@@ -21,11 +20,17 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 
-	/** Test-only: fail snapshot restore once (BB-311 dual-failure). */
-	private static final AtomicBoolean FORCE_RESTORE_FAIL_FOR_TEST = new AtomicBoolean(false);
+	/** Test-only: fail snapshot restore N times (BB-311 / BB-316 dual-failure). */
+	private static final java.util.concurrent.atomic.AtomicInteger FORCE_RESTORE_FAIL_COUNT =
+		new java.util.concurrent.atomic.AtomicInteger(0);
 
 	public static void armRestoreFailureForTest() {
-		FORCE_RESTORE_FAIL_FOR_TEST.set(true);
+		FORCE_RESTORE_FAIL_COUNT.set(1);
+	}
+
+	/** Fail the next {@code count} restore attempts (for execute install dual-fail). */
+	public static void armRestoreFailuresForTest(int count) {
+		FORCE_RESTORE_FAIL_COUNT.set(Math.max(0, count));
 	}
 
 	private final @Nullable Timeline timeline;
@@ -132,8 +137,26 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		if (applied || !documentChanged) {
 			return;
 		}
-		restore(after, afterDurationSeconds);
-		applied = true;
+		try {
+			restore(after, afterDurationSeconds);
+			applied = true;
+		} catch (RuntimeException | Error failure) {
+			// BB-316: installing after failed — try restore before; dual fail → corrupt signal.
+			try {
+				restore(before, beforeDurationSeconds);
+			} catch (RuntimeException | Error rollbackFailure) {
+				CommandRollbackFailedException dual = new CommandRollbackFailedException(
+					"Smart Auto-Map execute install failed and before-snapshot restore also failed",
+					failure instanceof RuntimeException runtime ? runtime : new RuntimeException(failure)
+				);
+				dual.addSuppressed(rollbackFailure);
+				throw dual;
+			}
+			if (failure instanceof RuntimeException runtime) {
+				throw runtime;
+			}
+			throw new RuntimeException(failure);
+		}
 	}
 
 	@Override
@@ -155,7 +178,8 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		@Nullable BuildLayerManager layerManager,
 		double durationSeconds
 	) {
-		if (FORCE_RESTORE_FAIL_FOR_TEST.compareAndSet(true, false)) {
+		if (FORCE_RESTORE_FAIL_COUNT.get() > 0) {
+			FORCE_RESTORE_FAIL_COUNT.decrementAndGet();
 			throw new IllegalStateException("injected generation snapshot restore failure");
 		}
 		if (!snapshot.restore(timeline, layerManager)) {

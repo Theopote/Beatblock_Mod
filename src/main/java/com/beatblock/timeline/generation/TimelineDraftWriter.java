@@ -196,9 +196,49 @@ public final class TimelineDraftWriter {
 		}
 		List<Command> parts = buildAddCommands(timeline, trackId, events, origin);
 		if (parts.isEmpty()) return InsertionResult.EMPTY;
-		executeCommands(parts, origin != TimelineEventOrigin.GENERATED);
+		boolean applied = executeCommands(parts, origin != TimelineEventOrigin.GENERATED);
+		if (!applied) {
+			return InsertionResult.EMPTY;
+		}
 		timeline.sortAll();
 		return collectInsertionResult(parts);
+	}
+
+	/**
+	 * Remove events (and empty clips) written by a partial atomic phrase failure (BB-314).
+	 */
+	public static void removeEventsByIds(
+		@Nullable Timeline timeline,
+		@Nullable String trackId,
+		@Nullable List<String> eventIds
+	) {
+		if (timeline == null || trackId == null || eventIds == null || eventIds.isEmpty()) {
+			return;
+		}
+		var track = timeline.getTrack(trackId);
+		if (track == null) return;
+		java.util.Set<String> remove = new java.util.HashSet<>();
+		for (String id : eventIds) {
+			if (id != null && !id.isBlank()) remove.add(id);
+		}
+		if (remove.isEmpty()) return;
+		List<String> emptyClips = new ArrayList<>();
+		for (var clip : track.getClips()) {
+			if (clip == null) continue;
+			for (String eventId : List.copyOf(remove)) {
+				if (clip.getEvent(eventId) != null) {
+					clip.removeEvent(eventId);
+					remove.remove(eventId);
+				}
+			}
+			if (clip.getEvents().isEmpty()) {
+				emptyClips.add(clip.getId());
+			}
+		}
+		for (String clipId : emptyClips) {
+			track.removeClip(clipId);
+		}
+		timeline.markAnimationEventsDirty(trackId);
 	}
 
 	private static List<Command> buildAddCommands(
@@ -232,27 +272,27 @@ public final class TimelineDraftWriter {
 		return new InsertionResult(eventIds, clipIds);
 	}
 
-	private static void executeCommands(List<Command> parts, boolean notifyDocument) {
-		if (parts.isEmpty()) return;
+	/** @return {@code true} when the batch mutated the document */
+	private static boolean executeCommands(List<Command> parts, boolean notifyDocument) {
+		if (parts.isEmpty()) return false;
 		Command batch = parts.size() == 1 ? parts.getFirst() : new CompositeCommand(parts);
 		if (Boolean.TRUE.equals(DIRECT_WRITES.get())) {
 			batch.execute();
-			return;
+			return !(batch instanceof com.beatblock.timeline.command.AppliedCommand applied) || applied.wasApplied();
 		}
 		CommandManager commands = commandManagerOrNull();
 		if (commands != null) {
 			if (notifyDocument) {
-				commands.execute(batch);
-			} else {
-				commands.executeWithoutDocumentNotify(batch);
+				return commands.execute(batch);
 			}
-			return;
+			return commands.executeWithoutDocumentNotify(batch);
 		}
 		batch.execute();
-		if (notifyDocument
-			&& (!(batch instanceof com.beatblock.timeline.command.AppliedCommand applied) || applied.wasApplied())) {
+		boolean applied = !(batch instanceof com.beatblock.timeline.command.AppliedCommand ac) || ac.wasApplied();
+		if (notifyDocument && applied) {
 			TimelineDocumentChangeNotifier.notifyDocumentEdited();
 		}
+		return applied;
 	}
 
 	private static @Nullable TimelineAnimationEvent tagForWrite(

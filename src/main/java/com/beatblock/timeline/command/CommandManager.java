@@ -311,6 +311,18 @@ public final class CommandManager {
 		return describeStack(redoStack);
 	}
 
+	/**
+	 * BB-316: dual-failure / rollback-failed that occurs outside {@link #execute}
+	 * (e.g. Presenter {@code runAndCapture}) must still enter the same corrupt gate.
+	 */
+	public void reportRollbackFailed(@Nullable CommandRollbackFailedException failure) {
+		ClientThreadGuard.assertClientThread();
+		String detail = failure != null && failure.getMessage() != null && !failure.getMessage().isBlank()
+			? failure.getMessage()
+			: "command rollback failed";
+		markHistoryCorrupt("execute rollback failed: " + detail);
+	}
+
 	private void markHistoryCorrupt(@Nullable String reason) {
 		historyCorrupt = true;
 		historyCorruptReason = reason != null && !reason.isBlank()

@@ -1,35 +1,44 @@
 # AE.0.1 Final — Compile Trace Integrity & Readiness Gate
 
-**Phase:** AE.0.1 Final (diagnosis authenticity / readiness only)  
-**Baseline SHA:** `fe5439e` (prior AE.0.1 + SpotBugs null-check fix)  
+**Phase:** AE.0.1 Final + **R2 Targeted Closure** (BB-314–319)  
+**Baseline SHA:** `66f4f8e` (AE.0.1 Final) → R2 on top  
 **Hard stop:** No AE.1 production code, Spatial Field, lighting, Morph, Smart AutoMap rewrite, or budget raise-as-fix.
 
 ---
 
 ## Verdict
 
-PhraseCompileTrace is now **InsertionResult- and generation-scoped**, document traces **merge by section**, locked tracks return **`SKIPPED_LOCKED`** without historical impersonation, AudioMix empty-mix no longer bypasses backoff, and dual snapshot failure uses **`CommandRollbackFailedException`**.
+R2 closes the remaining transaction-safety and diagnostics gaps from the second acceptance review:
 
-**AE.1 Readiness Gate:** Technical diagnosis for AE.0.1 Final is **PASS (conditional)**. AE.1 Impact Anchor **design** is refined (incl. Zero Release / half-open boundary). **Do not start AE.1 implementation** until owner accepts this report. MC playback / MP4 / human artistic review remain **`NOT_EXECUTED`**.
+- Atomic phrase mid-batch refuse/throw rolls back via `AppliedCommand` + `CompositeCommand`; leftover partial members are removed; Camera/VFX/BUILD abort on `ATOMIC_WRITE_FAILED`.
+- Dual snapshot failure at Presenter `runAndCapture` enters `CommandManager.reportRollbackFailed` → `historyCorrupt`.
+- Document traces follow `ContentReplacePolicy` (APPEND keeps prior generations).
+- AudioMix re-own clears stale pending release; clock is monotonic.
+- Integrity tests use 1:1 instance matching and strict generation/event identity.
+- Impact §7 is a unique AE.1 v1 contract (three concepts; positive Release for Drop/Pulse).
 
-Technical readiness ≠ artistic completion.
+**AE.1 Readiness Gate:** Technical diagnosis **PASS (conditional on owner accept of this R2 report)**. **Do not start AE.1 implementation** until owner accepts. MC playback / MP4 / human artistic review remain **`NOT_EXECUTED`**.
 
 ---
 
-## BB-304 … BB-313 matrix
+## BB-304 … BB-313 (prior Final)
 
-| ID | Priority | Status | Fix summary |
-|----|----------|--------|-------------|
-| BB-304 | P1 | Fixed | Committed traces from `InsertionResult` event ids + `generationId`; no full-track instanceId scan |
-| BB-305 | P1 | Fixed | `ACCEPTED` requires non-empty ids matching `acceptedTargetCount`; empty → `WRITE_FAILED` |
-| BB-306 | P1 | Fixed | `PhraseCompileTraceStore.replaceSections` for section recompile |
-| BB-307 | P2 | Fixed | `AnimationCompileResult` / `SKIPPED_LOCKED`; ThreadLocal removed; no store fallback on result |
-| BB-308 | P2 | Fixed | DISABLED / DENSITY / GAP / UNBOUND / EXPAND_EMPTY / WRITE_FAILED along existing path |
-| BB-309 | P1 | Fixed | Per-instance spatial trace asserts + integrity suite |
-| BB-310 | P2 | Fixed | Empty AudioMix respects pending backoff; injectable clock |
-| BB-311 | P2 | Fixed | Dual failure → `CommandRollbackFailedException` + test |
-| BB-312 | P2 | Doc | Zero Release / crossing / seek / FPS rules in Impact proposal |
-| BB-313 | P2 | Doc | STAGE_PREP deterministic world/audio/camera checklist |
+| ID | Status after R2 |
+|----|-----------------|
+| BB-304 … BB-313 | Retained; BB-305/306/309/310/311/312 strengthened by R2 |
+
+---
+
+## BB-314 … BB-319 matrix (R2)
+
+| ID | Priority | Status | Production entry | Tests |
+|----|----------|--------|------------------|-------|
+| BB-314 | P1 | Fixed | `AddTimelineAnimationEventCommand` → `AppliedCommand`; empty-clip cleanup; `TimelineDraftWriter` batch refuse; `ChoreographyPlanCompiler` atomic leftover rollback + `ATOMIC_WRITE_FAILED` aborts Camera/VFX/BUILD | `AtomicPhraseWriteRollbackTest` (Nth refuse/throw) |
+| BB-315 | P2 | Fixed | `persistDocumentTraces` maps `ContentReplacePolicy`; `PhraseCompileTraceStore.append` / `replaceGenerations` / orphan ACCEPTED prune | APPEND integrity asserts |
+| BB-316 | P1 | Fixed | `CommandManager.reportRollbackFailed`; Presenter catch around `runAndCapture`; `SmartAutoMapGenerateCommand.execute` dual-fail; section-boundary abort dual-fail | `SmartAutoMapDualFailureTest` (corrupt gate, no undo push) |
+| BB-317 | P2 | Fixed | Re-own clears `pendingAudioRelease` + backoff; `nanoTime` monotonic clock | `Phase166AudioReleaseRegressionTest.reOwnAudioMixCancelsStalePendingRelease` |
+| BB-318 | P2 | Fixed | Strict generation match in `committedTracesFromInsertion`; 1:1 spatial instance asserts; OSC full Trace; snapshot undo/redo | `PhraseCompileTraceIntegrityTest` |
+| BB-319 | P2 | Doc | `AE_1_IMPACT_ANCHOR_PROPOSAL.md` §7 rewritten: Continuous / Crossing / Reconstruction; AE.1 v1 positive Release | Doc only |
 
 ---
 
@@ -45,29 +54,14 @@ Technical readiness ≠ artistic completion.
 
 ---
 
-## Tests (this session)
+## Residual limits
 
-| Suite | Result |
-|-------|--------|
-| `PhraseCompileTraceIntegrityTest` | PASS |
-| `Ae0ShowcaseRegressionTest` | PASS |
-| `Phase166AudioReleaseRegressionTest` | PASS |
-| `SmartAutoMapDualFailureTest` | PASS |
-| `ChoreographyBudgetTest` | PASS |
-| `spotbugsCheck` | PASS (after `applied` → volatile) |
-
-Remote CI: push after owner commit request.
-
----
-
-## Explicit non-claims
-
-- No AE.1 Impact production code.
-- No raised `maxConcurrentStageObjects`.
-- JVM green ≠ MC / artistic acceptance.
+- JVM / Native Smoke green ≠ Minecraft artistic acceptance.
+- True Zero Release for Drop/Pulse deferred past AE.1 v1 (see Impact §7.4).
+- No second Timeline / Compiler / CommandManager introduced.
 
 ---
 
 ## Stop
 
-AE.0.1 Final complete for owner review. **Do not auto-enter AE.1 Rhythm & Motion.**
+AE.0.1 Final **R2** complete for owner review. **Do not auto-enter AE.1 Rhythm & Motion.**

@@ -9,6 +9,7 @@ import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CommandRollbackFailedException;
 import com.beatblock.timeline.command.SmartAutoMapGenerateCommand;
 import com.beatblock.timeline.generation.GenerationReapplyGuard;
 import com.beatblock.ui.i18n.BBTexts;
@@ -105,9 +106,35 @@ public final class AutoMapSettingsPanelPresenter {
 					null
 				);
 			}
-			SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
-				analysis.featureTimeline(), settings, timeline, layers);
-			boolean committed = commands.execute(command);
+			SmartAutoMapGenerateCommand command;
+			try {
+				command = SmartAutoMapGenerateCommand.runAndCapture(
+					analysis.featureTimeline(), settings, timeline, layers);
+			} catch (CommandRollbackFailedException dualFailure) {
+				// BB-316: dual failure happens before execute — still mark history corrupt.
+				commands.reportRollbackFailed(dualFailure);
+				String reason = commands.historyCorruptReason();
+				return new GenerateOutcome(
+					PresenterResult.failure(
+						reason != null && !reason.isBlank()
+							? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+							: BBTexts.get("beatblock.edit.history_corrupt")),
+					null
+				);
+			}
+			boolean committed;
+			try {
+				committed = commands.execute(command);
+			} catch (CommandRollbackFailedException dualFailure) {
+				String reason = commands.historyCorruptReason();
+				return new GenerateOutcome(
+					PresenterResult.failure(
+						reason != null && !reason.isBlank()
+							? BBTexts.get("beatblock.edit.history_corrupt_with_reason", reason)
+							: BBTexts.get("beatblock.edit.history_corrupt")),
+					command.result()
+				);
+			}
 			if (!committed) {
 				// No-op generate refuses history without corrupting it (BB-227).
 				if (!command.documentChanged()) {

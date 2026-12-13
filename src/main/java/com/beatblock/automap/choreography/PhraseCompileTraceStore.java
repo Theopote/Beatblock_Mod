@@ -32,6 +32,44 @@ public final class PhraseCompileTraceStore {
 		write(timeline, traces != null ? traces : List.of());
 	}
 
+	/** BB-315: APPEND — keep prior document traces and add this generation's. */
+	public static void append(
+		@Nullable Timeline timeline,
+		@Nullable List<PhraseCompileTrace> newTraces
+	) {
+		if (timeline == null) return;
+		List<PhraseCompileTrace> kept = new ArrayList<>(load(timeline));
+		if (newTraces != null) {
+			kept.addAll(newTraces);
+		}
+		write(timeline, pruneOrphanAccepted(timeline, kept));
+	}
+
+	/**
+	 * Drop traces whose {@code generationId} is in {@code removedGenerations}, then append
+	 * {@code newTraces} (BB-315 ReplaceGeneration / ReplaceGenerator).
+	 */
+	public static void replaceGenerations(
+		@Nullable Timeline timeline,
+		@Nullable Set<String> removedGenerations,
+		@Nullable List<PhraseCompileTrace> newTraces
+	) {
+		if (timeline == null) return;
+		Set<String> removed = removedGenerations != null ? removedGenerations : Set.of();
+		List<PhraseCompileTrace> kept = new ArrayList<>();
+		for (PhraseCompileTrace existing : load(timeline)) {
+			if (existing == null) continue;
+			if (!existing.generationId().isBlank() && removed.contains(existing.generationId())) {
+				continue;
+			}
+			kept.add(existing);
+		}
+		if (newTraces != null) {
+			kept.addAll(newTraces);
+		}
+		write(timeline, pruneOrphanAccepted(timeline, kept));
+	}
+
 	/**
 	 * Merge: drop prior traces whose {@code sectionIndex} is in {@code affectedSections},
 	 * then append {@code newTraces}. Used by section recompile (BB-306).
@@ -52,7 +90,36 @@ public final class PhraseCompileTraceStore {
 		if (newTraces != null) {
 			kept.addAll(newTraces);
 		}
-		write(timeline, kept);
+		write(timeline, pruneOrphanAccepted(timeline, kept));
+	}
+
+	/** Drop ACCEPTED rows whose event ids no longer exist on the AUTO track. */
+	private static List<PhraseCompileTrace> pruneOrphanAccepted(
+		Timeline timeline,
+		List<PhraseCompileTrace> traces
+	) {
+		Set<String> liveIds = new HashSet<>();
+		for (var event : timeline.getAutoAnimationEvents()) {
+			if (event == null) continue;
+			String id = event.getEventId();
+			if (id != null && !id.isBlank()) liveIds.add(id);
+		}
+		List<PhraseCompileTrace> out = new ArrayList<>(traces.size());
+		for (PhraseCompileTrace trace : traces) {
+			if (trace == null) continue;
+			if (trace.status() == PhraseCompileTrace.Status.ACCEPTED) {
+				boolean anyLive = false;
+				for (String eventId : trace.acceptedEventIds()) {
+					if (liveIds.contains(eventId)) {
+						anyLive = true;
+						break;
+					}
+				}
+				if (!anyLive) continue;
+			}
+			out.add(trace);
+		}
+		return out;
 	}
 
 	public static List<PhraseCompileTrace> load(@Nullable Timeline timeline) {

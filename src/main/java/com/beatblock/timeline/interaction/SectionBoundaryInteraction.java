@@ -12,6 +12,8 @@ import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.editor.InteractionMode;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CommandRollbackFailedException;
 import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.marker.SectionMarkerStructureBridge;
 import com.beatblock.timeline.rendering.ChoreographyMusicalStructureRenderer;
@@ -147,17 +149,26 @@ final class SectionBoundaryInteraction {
 			ChoreographyPlanCompiler.compileAll(
 				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
 		} catch (RuntimeException | Error failure) {
+			boolean restoreFailed = false;
+			RuntimeException restoreError = null;
 			try {
 				if (!before.restore(timeline, layerManager) && timeline != null) {
-					failure.addSuppressed(new IllegalStateException(
-						"section-boundary compile rollback refused required binds"));
+					restoreFailed = true;
+					restoreError = new IllegalStateException(
+						"section-boundary compile rollback refused required binds");
+					failure.addSuppressed(restoreError);
 				}
 				if (timeline != null) {
 					timeline.setDurationSeconds(beforeDuration);
 				}
 			} catch (RuntimeException | Error rollbackFailure) {
-				failure.addSuppressed(rollbackFailure);
+				restoreFailed = true;
+				restoreError = rollbackFailure instanceof RuntimeException runtime
+					? runtime
+					: new RuntimeException(rollbackFailure);
+				failure.addSuppressed(restoreError);
 			}
+			raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
 			throw failure;
 		}
 	}
@@ -178,20 +189,30 @@ final class SectionBoundaryInteraction {
 		boolean markersProjected,
 		Throwable failure
 	) {
+		boolean restoreFailed = false;
+		RuntimeException restoreError = null;
 		try {
 			if (!before.restore(timeline, layerManager) && timeline != null) {
-				failure.addSuppressed(new IllegalStateException(
-					"section-boundary compile rollback refused required binds"));
+				restoreFailed = true;
+				restoreError = new IllegalStateException(
+					"section-boundary compile rollback refused required binds");
+				failure.addSuppressed(restoreError);
 			}
 		} catch (RuntimeException | Error rollbackFailure) {
-			failure.addSuppressed(rollbackFailure);
+			restoreFailed = true;
+			restoreError = rollbackFailure instanceof RuntimeException runtime
+				? runtime
+				: new RuntimeException(rollbackFailure);
+			failure.addSuppressed(restoreError);
 		}
 		if (timeline == null) {
+			raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
 			return;
 		}
 		try {
 			timeline.setDurationSeconds(beforeDuration);
 		} catch (RuntimeException | Error rollbackFailure) {
+			restoreFailed = true;
 			failure.addSuppressed(rollbackFailure);
 		}
 		try {
@@ -205,17 +226,51 @@ final class SectionBoundaryInteraction {
 					timeline, aborted, ChoreographyPlanStore.loadConfig(timeline));
 			}
 		} catch (RuntimeException | Error rollbackFailure) {
+			restoreFailed = true;
 			failure.addSuppressed(rollbackFailure);
 		}
-		if (!markersProjected) {
+		if (markersProjected) {
+			try {
+				SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
+					timeline, finalTime, originalTime);
+			} catch (RuntimeException | Error rollbackFailure) {
+				restoreFailed = true;
+				failure.addSuppressed(rollbackFailure);
+			}
+		}
+		raiseBoundaryDualFailureIfNeeded(failure, restoreFailed, restoreError);
+	}
+
+	/** BB-316: dual failure on section-boundary abort enters CommandManager corrupt gate. */
+	private static void raiseBoundaryDualFailureIfNeeded(
+		Throwable failure,
+		boolean restoreFailed,
+		@Nullable RuntimeException restoreError
+	) {
+		if (!restoreFailed) {
 			return;
 		}
-		try {
-			SectionMarkerStructureBridge.projectPlanBoundaryOntoMarkers(
-				timeline, finalTime, originalTime);
-		} catch (RuntimeException | Error rollbackFailure) {
-			failure.addSuppressed(rollbackFailure);
+		RuntimeException primary = failure instanceof RuntimeException runtime
+			? runtime
+			: new RuntimeException(failure);
+		CommandRollbackFailedException dual = new CommandRollbackFailedException(
+			"section-boundary compile failed and snapshot restore also failed",
+			primary
+		);
+		if (restoreError != null) {
+			dual.addSuppressed(restoreError);
 		}
+		for (Throwable suppressed : failure.getSuppressed()) {
+			if (suppressed != null && suppressed != restoreError) {
+				dual.addSuppressed(suppressed);
+			}
+		}
+		var ctx = BeatBlock.getContextOrNull();
+		CommandManager commands = ctx != null ? ctx.commandManager() : null;
+		if (commands != null) {
+			commands.reportRollbackFailed(dual);
+		}
+		throw dual;
 	}
 
 	private static @Nullable BuildLayerManager currentLayerManager() {

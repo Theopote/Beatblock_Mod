@@ -177,6 +177,45 @@ class Phase166AudioReleaseRegressionTest {
 	}
 
 	@Test
+	void reOwnAudioMixCancelsStalePendingRelease() {
+		// BB-317: pending release for Mix A must not fire after Mix B re-owns the channel.
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.8f, Map.of()));
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		long[] now = {1_000L};
+		presentation.setClockMsForTest(() -> now[0]);
+
+		CompiledGlobalEvent mixA = new CompiledGlobalEvent(
+			"a", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.3f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(mixA), 2.0), 2.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.3f, mixer.masterGain(), 1e-6);
+
+		mixer.setForceApplyGainsFailureForTest(true);
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 3.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertTrue(presentation.hasPendingAudioReleaseForTest());
+		assertEquals(0.3f, mixer.masterGain(), 1e-6);
+
+		mixer.setForceApplyGainsFailureForTest(false);
+		CompiledGlobalEvent mixB = new CompiledGlobalEvent(
+			"b", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.5f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(mixB), 4.0), 4.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertEquals(0.5f, mixer.masterGain(), 1e-6);
+		assertFalse(presentation.hasPendingAudioReleaseForTest(),
+			"successful re-own must cancel stale pending release");
+
+		now[0] = 1_000L + 60_000L;
+		presentation.retryPendingAudioReleaseOnTick();
+		assertEquals(0.5f, mixer.masterGain(), 1e-6,
+			"expired stale retry must not restore Mix A baseline over Mix B");
+	}
+
+	@Test
 	void resourceGenerationChangeDiscardsStaleBaselineWithoutWritingOldGains() {
 		StemMixer mixer = new StemMixer();
 		assertTrue(mixer.applyResolvedGains(0.9f, Map.of()));

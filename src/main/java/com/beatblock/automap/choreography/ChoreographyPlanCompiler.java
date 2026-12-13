@@ -55,7 +55,9 @@ public final class ChoreographyPlanCompiler {
 
 	public enum AnimationCompileStatus {
 		OK,
-		SKIPPED_LOCKED
+		SKIPPED_LOCKED,
+		/** Atomic phrase write incomplete after rollback of partial members (BB-314). */
+		ATOMIC_WRITE_FAILED
 	}
 
 	/** Structured animation-compile outcome (BB-307): no ThreadLocal. */
@@ -237,11 +239,54 @@ public final class ChoreographyPlanCompiler {
 			Timeline.TRACK_ID_ANIMATION_AUTO,
 			expanded.draft()
 		);
-		traces.addAll(committedTracesFromInsertion(
-			timeline, expanded.instances(), insertion, generationId));
+		List<PhraseCompileTrace> committed = committedTracesFromInsertion(
+			timeline, expanded.instances(), insertion, generationId);
+		// BB-314: atomic WRITE_FAILED with leftover events must not remain on the timeline.
+		List<String> rollbackIds = new ArrayList<>();
+		boolean atomicFailed = false;
+		for (PhraseCompileTrace trace : committed) {
+			if (trace.status() == PhraseCompileTrace.Status.WRITE_FAILED
+				&& !trace.acceptedEventIds().isEmpty()) {
+				atomicFailed = true;
+				rollbackIds.addAll(trace.acceptedEventIds());
+			} else if (trace.status() == PhraseCompileTrace.Status.WRITE_FAILED) {
+				atomicFailed = true;
+			}
+		}
+		if (!rollbackIds.isEmpty()) {
+			TimelineDraftWriter.removeEventsByIds(
+				timeline, Timeline.TRACK_ID_ANIMATION_AUTO, rollbackIds);
+			List<PhraseCompileTrace> cleaned = new ArrayList<>(committed.size());
+			for (PhraseCompileTrace trace : committed) {
+				if (trace.status() == PhraseCompileTrace.Status.WRITE_FAILED
+					&& !trace.acceptedEventIds().isEmpty()) {
+					cleaned.add(new PhraseCompileTrace(
+						trace.instanceId(),
+						trace.sourcePhraseId(),
+						trace.motifId(),
+						trace.triggerTimeSeconds(),
+						trace.sectionIndex(),
+						trace.generationId(),
+						trace.candidateTargetCount(),
+						0,
+						PhraseCompileTrace.Status.WRITE_FAILED,
+						trace.reason(),
+						List.of()
+					));
+				} else {
+					cleaned.add(trace);
+				}
+			}
+			committed = cleaned;
+			insertion = TimelineDraftWriter.InsertionResult.EMPTY;
+		}
+		traces.addAll(committed);
 
 		persistDocumentTraces(timeline, policy, traces);
-		return new AnimationCompileResult(insertion.written(), traces, AnimationCompileStatus.OK);
+		AnimationCompileStatus status = atomicFailed
+			? AnimationCompileStatus.ATOMIC_WRITE_FAILED
+			: AnimationCompileStatus.OK;
+		return new AnimationCompileResult(insertion.written(), traces, status);
 	}
 
 	private static String accentIdentity(ChoreographyPlan.MotionPhrase phrase) {
@@ -265,6 +310,11 @@ public final class ChoreographyPlanCompiler {
 		ContentReplacePolicy policy,
 		List<PhraseCompileTrace> traces
 	) {
+		// BB-315: document traces follow ContentReplacePolicy (CompileResult stays this-run only).
+		if (policy instanceof ContentReplacePolicy.Append) {
+			PhraseCompileTraceStore.append(timeline, traces);
+			return;
+		}
 		if (policy instanceof ContentReplacePolicy.ReplaceGeneratorSection sectionPolicy) {
 			PhraseCompileTraceStore.replaceSections(
 				timeline, Set.of(sectionPolicy.sectionIndex()), traces);
@@ -275,7 +325,56 @@ public final class ChoreographyPlanCompiler {
 				timeline, Set.of(sectionPolicy.sectionIndex()), traces);
 			return;
 		}
+		if (policy instanceof ContentReplacePolicy.ReplaceGeneration generationPolicy) {
+			PhraseCompileTraceStore.replaceGenerations(
+				timeline, Set.of(generationPolicy.generationId()), traces);
+			return;
+		}
+		if (policy instanceof ContentReplacePolicy.ReplaceGenerator generatorPolicy) {
+			PhraseCompileTraceStore.replaceGenerations(
+				timeline,
+				generationIdsForGenerator(timeline, generatorPolicy.generatorId()),
+				traces);
+			return;
+		}
+		// ReplaceAll / ReplaceGenerated — full document replace.
 		PhraseCompileTraceStore.save(timeline, traces);
+	}
+
+	private static Set<String> generationIdsForGenerator(Timeline timeline, String generatorId) {
+		if (timeline == null || generatorId == null || generatorId.isBlank()) {
+			return Set.of();
+		}
+		Set<String> ids = new HashSet<>();
+		String key = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATOR_ID;
+		String genKey = com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATION_ID;
+		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			if (event == null) continue;
+			Object generator = event.getParameters().get(key);
+			if (generator == null || !generatorId.equals(String.valueOf(generator))) {
+				continue;
+			}
+			Object gen = event.getParameters().get(genKey);
+			if (gen != null && !String.valueOf(gen).isBlank()) {
+				ids.add(String.valueOf(gen));
+			}
+		}
+		// Also drop prior document traces that still name this generator's generations
+		// even if events were already cleared by applyAnimation.
+		for (PhraseCompileTrace existing : PhraseCompileTraceStore.load(timeline)) {
+			if (existing == null || existing.generationId().isBlank()) continue;
+			// Heuristic: if ACCEPTED event ids are all gone, generation is stale for this generator replace.
+			if (existing.status() == PhraseCompileTrace.Status.ACCEPTED
+				&& existing.acceptedEventIds().stream().noneMatch(id -> {
+					for (TimelineAnimationEvent e : timeline.getAutoAnimationEvents()) {
+						if (e != null && id.equals(e.getEventId())) return true;
+					}
+					return false;
+				})) {
+				ids.add(existing.generationId());
+			}
+		}
+		return ids;
 	}
 
 	/**
@@ -301,8 +400,8 @@ public final class ChoreographyPlanCompiler {
 			if (event == null) continue;
 			Object gen = event.getParameters().get(
 				com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATION_ID);
-			if (gen != null && !generationId.isBlank()
-				&& !generationId.equals(String.valueOf(gen))) {
+			// BB-318: require strict non-null generation match; never accept untagged events.
+			if (generationId.isBlank() || gen == null || !generationId.equals(String.valueOf(gen))) {
 				continue;
 			}
 			String instanceId = ChoreographyPhraseBatchSupport.phraseInstanceIdOf(event);
@@ -749,6 +848,18 @@ public final class ChoreographyPlanCompiler {
 		List<PhraseCompileTrace> phraseTraces = animationResult.traces();
 		if (FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.compareAndSet(true, false)) {
 			throw new IllegalStateException("injected compileAll failure after animations");
+		}
+		// BB-314: do not continue Camera/VFX/BUILD after atomic phrase write failure.
+		if (animationResult.status() == AnimationCompileStatus.ATOMIC_WRITE_FAILED) {
+			return new SmartAutoMapCompileResult(
+				0,
+				0,
+				0,
+				0,
+				session.generationId(),
+				phraseTraces,
+				AnimationCompileStatus.ATOMIC_WRITE_FAILED
+			);
 		}
 		int cameras = compileCameraEvents(timeline, plan, compileOptions.cameraMode(), session);
 		int vfx = compileVfxEvents(timeline, plan, compileOptions.vfxMode(), session);

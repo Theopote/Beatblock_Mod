@@ -17,11 +17,13 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-/** BB-311 — generate failure + snapshot restore failure → CommandRollbackFailedException. */
+/** BB-311 / BB-316 — dual failure enters CommandManager corrupt gate at Presenter boundary. */
 class SmartAutoMapDualFailureTest {
 
 	@BeforeAll
@@ -57,6 +59,83 @@ class SmartAutoMapDualFailureTest {
 		assertTrue(dual.getSuppressed().length >= 1);
 	}
 
+	@Test
+	void presenterBoundaryMarksHistoryCorruptWithoutUndoPush() {
+		// BB-316: simulate AutoMapSettingsPanelPresenter catch of runAndCapture dual failure.
+		FailingTimeline timeline = new FailingTimeline();
+		timeline.setDurationSeconds(12);
+		timeline.setMetadata(ChoreographyPlanStore.KEY_PLAN, "before-plan");
+
+		StageObjectSystem stages = new StageObjectSystem();
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(0, 64, 0)));
+		assertTrue(layer != null);
+		AutoMapSettings settings = new AutoMapSettings();
+		settings.setCameraEnabled(false);
+		settings.setParticlesEnabled(false);
+		settings.setBuildLayerId(layer.getId());
+		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
+
+		CommandManager commands = new CommandManager();
+		assertEquals(0, commands.undoCount());
+		assertFalse(commands.isHistoryCorrupt());
+
+		timeline.armPlanSaveFailure();
+		SmartAutoMapGenerateCommand.armRestoreFailureForTest();
+
+		CommandRollbackFailedException dual = assertThrows(
+			CommandRollbackFailedException.class,
+			() -> SmartAutoMapGenerateCommand.runAndCapture(
+				sampleFeatures(16.0), settings, timeline, layers));
+
+		commands.reportRollbackFailed(dual);
+
+		assertTrue(commands.isHistoryCorrupt(), "CommandManager must enter corrupt gate");
+		assertTrue(commands.historyCorruptReason() != null
+			&& !commands.historyCorruptReason().isBlank());
+		assertEquals(0, commands.undoCount(), "must not push unreliable undo history");
+		assertEquals(0, commands.redoCount());
+		assertFalse(commands.execute(new NoOpCommand()), "corrupt gate refuses further edits");
+		assertTrue(dual.getCause() != null, "primary generate failure must be trackable");
+		assertTrue(dual.getSuppressed().length >= 1, "restore failure must be trackable");
+	}
+
+	@Test
+	void executeInstallDualFailureMarksCorruptViaCommandManager() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(8);
+		StageObjectSystem stages = new StageObjectSystem();
+		BuildLayerManager layers = new BuildLayerManager(stages);
+		BuildLayer layer = layers.createFromSelection("Reveal", List.of(new BlockPos(1, 64, 1)));
+		assertTrue(layer != null);
+		AutoMapSettings settings = new AutoMapSettings();
+		settings.setCameraEnabled(false);
+		settings.setParticlesEnabled(false);
+		settings.setBuildLayerId(layer.getId());
+		settings.setTargetObjectIds(List.of(layer.getStageObjectId()));
+
+		SmartAutoMapGenerateCommand command = SmartAutoMapGenerateCommand.runAndCapture(
+			sampleFeatures(10.0), settings, timeline, layers);
+		if (!command.documentChanged()) {
+			// Nothing to install — still prove report path works.
+			CommandManager idle = new CommandManager();
+			idle.reportRollbackFailed(new CommandRollbackFailedException("idle", new IllegalStateException("x")));
+			assertTrue(idle.isHistoryCorrupt());
+			return;
+		}
+
+		CommandManager commands = new CommandManager();
+		// Fail install after + compensating before restore → dual failure → corrupt.
+		SmartAutoMapGenerateCommand.armRestoreFailuresForTest(2);
+		CommandRollbackFailedException dual = assertThrows(
+			CommandRollbackFailedException.class,
+			() -> commands.execute(command));
+		assertTrue(commands.isHistoryCorrupt());
+		assertEquals(0, commands.undoCount());
+		assertTrue(dual.getMessage().toLowerCase().contains("restore")
+			|| dual.getMessage().toLowerCase().contains("install"));
+	}
+
 	private static AudioFeatureTimeline sampleFeatures(double durationSeconds) {
 		return new AudioFeatureTimeline(
 			durationSeconds,
@@ -80,6 +159,14 @@ class SmartAutoMapDualFailureTest {
 			120f,
 			null
 		);
+	}
+
+	private static final class NoOpCommand implements Command {
+		@Override
+		public void execute() {}
+
+		@Override
+		public void undo() {}
 	}
 
 	private static final class FailingTimeline extends Timeline {

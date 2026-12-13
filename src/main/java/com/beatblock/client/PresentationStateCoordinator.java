@@ -45,8 +45,12 @@ public final class PresentationStateCoordinator {
 	/** R3-06: backoff so OpenAL soft-fail does not rebuild every client tick. */
 	private long nextAudioReleaseRetryAtMs;
 	private int audioReleaseRetryAttempt;
-	/** BB-310: injectable monotonic clock for backoff tests (defaults to wall clock). */
-	private LongSupplier clockMs = System::currentTimeMillis;
+	/** BB-310/317: injectable monotonic elapsed-ms clock (defaults to nanoTime-based). */
+	private LongSupplier clockMs = MONOTONIC_ELAPSED_MS;
+
+	private static final long MONOTONIC_EPOCH_NANOS = System.nanoTime();
+	private static final LongSupplier MONOTONIC_ELAPSED_MS = () ->
+		(System.nanoTime() - MONOTONIC_EPOCH_NANOS) / 1_000_000L;
 
 	public PresentationStateCoordinator(
 		Supplier<BeatBlockContext> contextSource,
@@ -59,7 +63,7 @@ public final class PresentationStateCoordinator {
 
 	/** Package-visible test hook for AudioMix backoff (BB-310). */
 	void setClockMsForTest(LongSupplier clockMs) {
-		this.clockMs = clockMs != null ? clockMs : System::currentTimeMillis;
+		this.clockMs = clockMs != null ? clockMs : MONOTONIC_ELAPSED_MS;
 	}
 
 	public GlobalEventExecutor globalEventExecutor() {
@@ -369,6 +373,10 @@ public final class PresentationStateCoordinator {
 		if (mixer.applyResolvedGains(master, stemUpdates)) {
 			baseline.ownedAudioChannels.clear();
 			baseline.ownedAudioChannels.addAll(nextOwned);
+			// BB-317: re-owning AudioMix cancels stale pending release retries.
+			baseline.pendingAudioRelease = false;
+			audioReleaseRetryAttempt = 0;
+			nextAudioReleaseRetryAtMs = 0L;
 		}
 	}
 

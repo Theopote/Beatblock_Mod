@@ -116,28 +116,56 @@ Placing an event on a kick today starts motion *at* the kick; the perceptual hit
 
 ---
 
-## 7. Zero Anticipation / Zero Release vs half-open `[start, end)` (BB-312)
+## 7. Impact time contract (BB-312 / BB-319)
 
 Document lifetime remains half-open: active while `start ≤ t < end` where `end = start + durationSeconds`.
 
-| Case | Constraint | Impact placement |
-|------|------------|------------------|
-| Zero anticipation | `impactOffsetSeconds = 0` | `t_impact = start` (included) |
-| Zero release | `impactOffsetSeconds = durationSeconds` | `t_impact = end` which is **excluded** from `[start,end)` |
-| Interior | `0 < offset < duration` | Impact strictly inside the active interval |
+AE.1 separates three non-overlapping responsibilities. Do not merge them into one “hit the peak frame” rule.
 
-**Required AE.1 contract for Zero Release (`offset == duration`):**
+### 7.1 Continuous Motion Sampling
 
-1. **Clamp for continuous sampling:** remapped curve peak / contact must occur at the last *included* sample of the active interval — i.e. evaluate impact at `end - ε` for continuous `t∈[0,1)` remapping, **or** treat Zero Release as `offset = duration - ε_min` at authoring time. Do not leave Drop contact / Pulse peak solely at the exclusive `end`.
-2. **Impact crossing (discrete fire):** `ImpactVfxTracker` (and Drop contact) use an independent **crossing** test: fire once when playback/export time crosses `t_impact` from below, even if `t_impact == end`. Crossing is edge-triggered; it must not re-fire on seek that lands exactly on `t_impact` after the instance has already completed (no legacy particle replay).
-3. **Seek / Scrub:**
-   - Seek to `t` inside `[start, t_impact)` → anticipation pose only; Impact not yet fired.
-   - Seek to `t == t_impact` (including Zero Release at `end`) → reconstruct as **post-impact** contact pose; do not spawn one-shot VFX again.
-   - Seek to `t ≥ end` → instance inactive; no Impact fire.
-4. **Continuous play vs export frames (30 / 60 / 120 FPS):**
-   - Play and scrub share the same crossing semantics.
-   - Export sampler must not miss Impact: if a frame interval `(t0, t1]` contains `t_impact`, the first frame with `t ≥ t_impact` owns the Impact sample (or an explicit mid-interval Impact sample is emitted). Higher FPS must not double-fire; lower FPS must not skip.
-5. **Validation:** reject or auto-clamp authored `impactOffsetSeconds > durationSeconds`; allow `== duration` only with the Zero Release crossing rules above.
+Pose at document time `t` is a pure function of the authored curve over `[start, end)`.
+
+- Deterministic for any `t` (play, scrub, seek, export sample).
+- Peak / contact for continuous motion is an interior sample of the active interval when Release > 0.
+- **FPS may change which continuous samples are drawn.** Identical peak frames across 30/60/120 are **not** promised.
+
+### 7.2 Discrete Impact Crossing
+
+One-shot effects (Impact VFX, Drop contact pulse, etc.) fire via **edge crossing**, not “frame lands on `t_impact`”.
+
+- While playing forward or exporting in time order: fire once when the sampled interval crosses `t_impact` from below (e.g. frame span `(t0, t1]` contains `t_impact`).
+- Higher FPS must not double-fire; lower FPS must not skip the crossing.
+- Crossing is independent of whether a continuous sample visually sits on the curve peak.
+
+### 7.3 State Reconstruction (Seek / Scrub / Rewind)
+
+Jumping to a target time reconstructs pose only — **never** replays historical one-shot Impact particles.
+
+| Seek target | Continuous pose | Discrete Impact |
+|-------------|-----------------|-----------------|
+| `t` in `[start, t_impact)` | Anticipation | Not fired |
+| `t` in `[t_impact, end)` | Post-impact / release | Already considered fired; no spawn |
+| `t ≥ end` | Instance inactive | No fire |
+| Backward seek / scrub | Pose at `t` | No replay |
+
+### 7.4 Zero Anticipation / Zero Release (AE.1 v1)
+
+| Case | AE.1 v1 rule |
+|------|----------------|
+| Zero Anticipation (`impactOffsetSeconds = 0`) | Allowed. `t_impact = start` (included). Crossing may fire on the first forward step that leaves `start` if authored that way; seek to `start` reconstructs pre-impact unless policy marks contact-at-start. |
+| Interior Impact | `0 < impactOffsetSeconds < durationSeconds`. Preferred for Drop/Pulse. |
+| **True Zero Release** (`impactOffsetSeconds == durationSeconds`) | **Out of AE.1 v1** for continuous Drop/Pulse. Require **positive Release** so `t_impact < end` and contact pose stays inside `[start, end)`. |
+
+Rationale: with half-open `[start, end)`, `t_impact == end` collides with “seek to end → inactive” and “seek to impact → contact pose”. AE.1 v1 avoids that contradiction by forbidding Zero Release on motion-heavy Drop/Pulse.
+
+If a later phase needs true Zero Release, define a **named future contract** for terminal contact + discrete crossing at `end` — do not reopen conflicting seek rules ad hoc.
+
+### 7.5 Validation
+
+- Reject or clamp `impactOffsetSeconds > durationSeconds`.
+- For Drop/Pulse continuous motion in AE.1 v1: require `0 ≤ impactOffsetSeconds < durationSeconds` (positive Release).
+- Export/play share crossing semantics (§7.2); continuous sampling follows §7.1.
 
 No production Impact code in AE.0.1 Final — this section locks the design before AE.1 implementation.
 
