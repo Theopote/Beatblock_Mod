@@ -513,6 +513,18 @@ public final class GoldenProjectFixtures {
 				"playbackSemantics", "TRANSIENT"));
 	}
 
+	public static GoldenProjectContext ae0Binary() {
+		return Ae0ShowcaseFixtures.binary();
+	}
+
+	public static GoldenProjectContext ae0Genesis() {
+		return Ae0ShowcaseFixtures.genesis();
+	}
+
+	public static GoldenProjectContext ae0Resonance() {
+		return Ae0ShowcaseFixtures.resonance();
+	}
+
 	public static List<Map.Entry<String, GoldenProjectContext>> all() {
 		List<Map.Entry<String, GoldenProjectContext>> projects = new ArrayList<>();
 		projects.add(Map.entry("minimal.osc", minimal()));
@@ -521,6 +533,9 @@ public final class GoldenProjectFixtures {
 		projects.add(Map.entry("camera-vfx.osc", cameraVfx()));
 		projects.add(Map.entry("manual-plus-automap.osc", manualPlusAutomap()));
 		projects.add(Map.entry("creator-alpha-showcase.osc", creatorAlphaShowcase()));
+		projects.add(Map.entry("ae0-s01-binary.osc", ae0Binary()));
+		projects.add(Map.entry("ae0-s02-genesis.osc", ae0Genesis()));
+		projects.add(Map.entry("ae0-s03-resonance.osc", ae0Resonance()));
 		projects.add(Map.entry("stress-10k.osc", stress10k()));
 		return List.copyOf(projects);
 	}

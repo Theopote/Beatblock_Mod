@@ -1,0 +1,16 @@
+BeatBlock AE.0 Synthetic Audio Fixtures
+========================================
+
+Status: SYNTHETIC
+License: Original material created for BeatBlock testing; distributed under the
+same MIT license as the BeatBlock repository.
+
+These WAV files are deterministic click/rhythm beds generated programmatically.
+They are NOT commercial music recordings. Do not relabel them as licensed songs.
+
+Files:
+  s01.wav — AE0-S01 Binary (32s @ 120 BPM)
+  s02.wav — AE0-S02 Genesis (64s @ 110 BPM)
+  s03.wav — AE0-S03 Resonance (48s @ 128 BPM)
+
+Companion beat grids: *.beats.txt (authoritative beat times for each fixture).

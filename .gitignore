@@ -49,3 +49,6 @@ __pycache__/
 *.py[cod]
 /logs/latest.log
 /logs/
+
+# AE.0 local export artifacts (do not commit large videos)
+artifacts/ae0/

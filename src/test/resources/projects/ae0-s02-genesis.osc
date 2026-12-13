@@ -1,0 +1,5961 @@
+{
+  "format": "beatblock.osc",
+  "schemaVersion": 5,
+  "projectId": "ae0-s02-genesis",
+  "projectPath": "F:\\development\\beatblock\\src\\test\\resources\\projects\\ae0-s02-genesis.osc",
+  "timelineName": "AE0 S02 Genesis",
+  "audioPath": "synthetic://ae0/s02.wav",
+  "durationSeconds": 64.0,
+  "bpm": 110.0,
+  "markers": [
+    {
+      "id": "sec-awakening",
+      "timeSeconds": 0.0,
+      "name": "Awakening",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "sec-foundation",
+      "timeSeconds": 12.0,
+      "name": "Foundation",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "sec-ascension",
+      "timeSeconds": 28.0,
+      "name": "Ascension",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "sec-genesis",
+      "timeSeconds": 48.0,
+      "name": "Genesis",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    }
+  ],
+  "buildLayers": [
+    {
+      "id": "layer-roads",
+      "name": "Roads / Ground",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-roads",
+      "stageObjectId": "Roads",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -12,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -12
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -11,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -11
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -10,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -9,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -7,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 11
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 12,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 12
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-hero-structure",
+      "name": "Hero Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-hero-struct",
+      "stageObjectId": "Hero_Structure",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 71,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-hero-facade",
+      "name": "Hero Facade",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-hero-facade",
+      "stageObjectId": "Hero_Facade",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -1,
+            "y": 68,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 68,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 68,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 68,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 72,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:quartz_block"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_a",
+      "name": "Support_A Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_a",
+      "stageObjectId": "Support_A",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -8,
+            "y": 64,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 65,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 66,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 67,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 68,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_b",
+      "name": "Support_B Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_b",
+      "stageObjectId": "Support_B",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -8,
+            "y": 64,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 65,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 66,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 67,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -8,
+            "y": 68,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_c",
+      "name": "Support_C Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_c",
+      "stageObjectId": "Support_C",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 68,
+            "z": -8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_d",
+      "name": "Support_D Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_d",
+      "stageObjectId": "Support_D",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 68,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_e",
+      "name": "Support_E Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_e",
+      "stageObjectId": "Support_E",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -10,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -10,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -10,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -10,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": -10,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-support_f",
+      "name": "Support_F Structure",
+      "state": "BOUND_TO_TRACK",
+      "boundClipId": "clip-support_f",
+      "stageObjectId": "Support_F",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 10,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:smooth_stone"
+          }
+        }
+      ]
+    }
+  ],
+  "buildLayerGroups": [],
+  "stageObjects": [
+    {
+      "id": "Roads",
+      "name": "Roads",
+      "blocks": [
+        {
+          "x": -12,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -12
+        },
+        {
+          "x": -11,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -11
+        },
+        {
+          "x": -10,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -10
+        },
+        {
+          "x": -9,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -9
+        },
+        {
+          "x": -8,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -8
+        },
+        {
+          "x": -7,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -7
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 11,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 11
+        },
+        {
+          "x": 12,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 12
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Hero_Structure",
+      "name": "Hero Structure",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 65,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 66,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 67,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 68,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 69,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 70,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 71,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Hero_Facade",
+      "name": "Hero Facade",
+      "blocks": [
+        {
+          "x": -1,
+          "y": 68,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 68,
+          "z": -1
+        },
+        {
+          "x": -1,
+          "y": 68,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 68,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 72,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_A",
+      "name": "Support_A",
+      "blocks": [
+        {
+          "x": -8,
+          "y": 64,
+          "z": -8
+        },
+        {
+          "x": -8,
+          "y": 65,
+          "z": -8
+        },
+        {
+          "x": -8,
+          "y": 66,
+          "z": -8
+        },
+        {
+          "x": -8,
+          "y": 67,
+          "z": -8
+        },
+        {
+          "x": -8,
+          "y": 68,
+          "z": -8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_B",
+      "name": "Support_B",
+      "blocks": [
+        {
+          "x": -8,
+          "y": 64,
+          "z": 8
+        },
+        {
+          "x": -8,
+          "y": 65,
+          "z": 8
+        },
+        {
+          "x": -8,
+          "y": 66,
+          "z": 8
+        },
+        {
+          "x": -8,
+          "y": 67,
+          "z": 8
+        },
+        {
+          "x": -8,
+          "y": 68,
+          "z": 8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_C",
+      "name": "Support_C",
+      "blocks": [
+        {
+          "x": 8,
+          "y": 64,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 65,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 66,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 67,
+          "z": -8
+        },
+        {
+          "x": 8,
+          "y": 68,
+          "z": -8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_D",
+      "name": "Support_D",
+      "blocks": [
+        {
+          "x": 8,
+          "y": 64,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 65,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 66,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 67,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 68,
+          "z": 8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_E",
+      "name": "Support_E",
+      "blocks": [
+        {
+          "x": -10,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "x": -10,
+          "y": 65,
+          "z": 0
+        },
+        {
+          "x": -10,
+          "y": 66,
+          "z": 0
+        },
+        {
+          "x": -10,
+          "y": 67,
+          "z": 0
+        },
+        {
+          "x": -10,
+          "y": 68,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Support_F",
+      "name": "Support_F",
+      "blocks": [
+        {
+          "x": 10,
+          "y": 64,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 65,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 66,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 67,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 68,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    }
+  ],
+  "animationTracks": [
+    {
+      "trackId": "animation_auto",
+      "clips": [
+        {
+          "id": "109dc28ca35a",
+          "startTimeSeconds": 8.0,
+          "endTimeSeconds": 8.4,
+          "events": [
+            {
+              "id": "54475c23e1a6",
+              "timeSeconds": 8.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "targetObject": "Roads",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "phraseInstanceId": "accent:0",
+                "height": 0.2,
+                "energy": 0.1
+              }
+            }
+          ]
+        },
+        {
+          "id": "e0df56e9cd54",
+          "startTimeSeconds": 20.0,
+          "endTimeSeconds": 20.4,
+          "events": [
+            {
+              "id": "c0222bd0459f",
+              "timeSeconds": 20.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "targetObject": "Support_A",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "phraseInstanceId": "accent:1",
+                "height": 0.34375,
+                "energy": 0.1375
+              }
+            }
+          ]
+        },
+        {
+          "id": "e2f993f08c47",
+          "startTimeSeconds": 25.091,
+          "endTimeSeconds": 25.591,
+          "events": [
+            {
+              "id": "313f4078b198",
+              "timeSeconds": 25.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "5afcbcb73ce7",
+          "startTimeSeconds": 25.171,
+          "endTimeSeconds": 25.671,
+          "events": [
+            {
+              "id": "ea00d7a683a0",
+              "timeSeconds": 25.171,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "75ad1355e4f7",
+          "startTimeSeconds": 25.251,
+          "endTimeSeconds": 25.751,
+          "events": [
+            {
+              "id": "cc88ffecb2ff",
+              "timeSeconds": 25.251,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "2c2aebb8accb",
+          "startTimeSeconds": 25.331,
+          "endTimeSeconds": 25.831,
+          "events": [
+            {
+              "id": "fc0a3fcd4422",
+              "timeSeconds": 25.331,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "4462f7b6efc2",
+          "startTimeSeconds": 25.411,
+          "endTimeSeconds": 25.911,
+          "events": [
+            {
+              "id": "28b35b12745e",
+              "timeSeconds": 25.411,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "3aca66cd0bba",
+          "startTimeSeconds": 25.491,
+          "endTimeSeconds": 25.991,
+          "events": [
+            {
+              "id": "051cd5773d43",
+              "timeSeconds": 25.491,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t6",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "6bcf43ccf917",
+          "startTimeSeconds": 27.273,
+          "endTimeSeconds": 27.773,
+          "events": [
+            {
+              "id": "bfe9ea437f8e",
+              "timeSeconds": 27.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "f671f76990fb",
+          "startTimeSeconds": 27.352999999999998,
+          "endTimeSeconds": 27.852999999999998,
+          "events": [
+            {
+              "id": "7d630ac0328e",
+              "timeSeconds": 27.352999999999998,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "a6f80860e03d",
+          "startTimeSeconds": 27.433,
+          "endTimeSeconds": 27.933,
+          "events": [
+            {
+              "id": "b303b0ffb6fd",
+              "timeSeconds": 27.433,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "7aea55c2e6e8",
+          "startTimeSeconds": 27.512999999999998,
+          "endTimeSeconds": 28.012999999999998,
+          "events": [
+            {
+              "id": "9cbcac0c8030",
+              "timeSeconds": 27.512999999999998,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "20833bca316e",
+          "startTimeSeconds": 27.593,
+          "endTimeSeconds": 28.093,
+          "events": [
+            {
+              "id": "1931f65888c4",
+              "timeSeconds": 27.593,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "2502671ae07c",
+          "startTimeSeconds": 27.673,
+          "endTimeSeconds": 28.173,
+          "events": [
+            {
+              "id": "df8b1f68da42",
+              "timeSeconds": 27.673,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:0:t7",
+                "height": 1.0725,
+                "energy": 0.268125
+              }
+            }
+          ]
+        },
+        {
+          "id": "f3de893cb2bb",
+          "startTimeSeconds": 28.364,
+          "endTimeSeconds": 28.814,
+          "events": [
+            {
+              "id": "92543dcc33d4",
+              "timeSeconds": 28.364,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "bc48a143b043",
+          "startTimeSeconds": 28.424,
+          "endTimeSeconds": 28.874,
+          "events": [
+            {
+              "id": "52e7af0003d0",
+              "timeSeconds": 28.424,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "33859fbd1a1d",
+          "startTimeSeconds": 28.484,
+          "endTimeSeconds": 28.934,
+          "events": [
+            {
+              "id": "ae0d2c64a2a7",
+              "timeSeconds": 28.484,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "22f6819e7dab",
+          "startTimeSeconds": 28.544,
+          "endTimeSeconds": 28.994,
+          "events": [
+            {
+              "id": "9f5b95492587",
+              "timeSeconds": 28.544,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "d2bef1038c46",
+          "startTimeSeconds": 28.604,
+          "endTimeSeconds": 29.054,
+          "events": [
+            {
+              "id": "359aff804c89",
+              "timeSeconds": 28.604,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "43085cb07c39",
+          "startTimeSeconds": 28.664,
+          "endTimeSeconds": 29.114,
+          "events": [
+            {
+              "id": "4bd1bbdcbdc3",
+              "timeSeconds": 28.664,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t0",
+                "height": 0.84375,
+                "energy": 0.28125
+              }
+            }
+          ]
+        },
+        {
+          "id": "b06449cee569",
+          "startTimeSeconds": 30.545,
+          "endTimeSeconds": 30.995,
+          "events": [
+            {
+              "id": "e57f9eb75cb1",
+              "timeSeconds": 30.545,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "3157e0332cd4",
+          "startTimeSeconds": 30.605,
+          "endTimeSeconds": 31.055,
+          "events": [
+            {
+              "id": "eac76d07ab40",
+              "timeSeconds": 30.605,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "25435d80a9b8",
+          "startTimeSeconds": 30.665000000000003,
+          "endTimeSeconds": 31.115000000000002,
+          "events": [
+            {
+              "id": "17b0690d404d",
+              "timeSeconds": 30.665000000000003,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "f04ff9de7d22",
+          "startTimeSeconds": 30.725,
+          "endTimeSeconds": 31.175,
+          "events": [
+            {
+              "id": "1ff5c3fff138",
+              "timeSeconds": 30.725,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "7878a68feb95",
+          "startTimeSeconds": 30.785,
+          "endTimeSeconds": 31.235,
+          "events": [
+            {
+              "id": "adcb8d085705",
+              "timeSeconds": 30.785,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "77136e3e1943",
+          "startTimeSeconds": 30.845000000000002,
+          "endTimeSeconds": 31.295,
+          "events": [
+            {
+              "id": "c0992a8f68e3",
+              "timeSeconds": 30.845000000000002,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t1",
+                "height": 0.928125,
+                "energy": 0.30937502
+              }
+            }
+          ]
+        },
+        {
+          "id": "dca119eac929",
+          "startTimeSeconds": 32.727,
+          "endTimeSeconds": 33.177,
+          "events": [
+            {
+              "id": "5de1cecd8f87",
+              "timeSeconds": 32.727,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "0c0317af6a55",
+          "startTimeSeconds": 32.787,
+          "endTimeSeconds": 33.237,
+          "events": [
+            {
+              "id": "7a02a1c34296",
+              "timeSeconds": 32.787,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "188673226950",
+          "startTimeSeconds": 32.846999999999994,
+          "endTimeSeconds": 33.297,
+          "events": [
+            {
+              "id": "450a0ce374e3",
+              "timeSeconds": 32.846999999999994,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "a41338110e55",
+          "startTimeSeconds": 32.907,
+          "endTimeSeconds": 33.357,
+          "events": [
+            {
+              "id": "ae2f5a3c5907",
+              "timeSeconds": 32.907,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "40690b15565c",
+          "startTimeSeconds": 32.967,
+          "endTimeSeconds": 33.417,
+          "events": [
+            {
+              "id": "ab467ede7a59",
+              "timeSeconds": 32.967,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "3d3c7aeb56b1",
+          "startTimeSeconds": 33.026999999999994,
+          "endTimeSeconds": 33.477,
+          "events": [
+            {
+              "id": "315d51f080fa",
+              "timeSeconds": 33.026999999999994,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t2",
+                "height": 1.0125,
+                "energy": 0.3375
+              }
+            }
+          ]
+        },
+        {
+          "id": "345496ae10d4",
+          "startTimeSeconds": 34.909,
+          "endTimeSeconds": 35.359,
+          "events": [
+            {
+              "id": "2336d1717ae4",
+              "timeSeconds": 34.909,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "bf05ed5188dc",
+          "startTimeSeconds": 34.969,
+          "endTimeSeconds": 35.419000000000004,
+          "events": [
+            {
+              "id": "943179802a88",
+              "timeSeconds": 34.969,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "7be6521baa2b",
+          "startTimeSeconds": 35.028999999999996,
+          "endTimeSeconds": 35.479,
+          "events": [
+            {
+              "id": "f0a0915f4fa0",
+              "timeSeconds": 35.028999999999996,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "06600550542c",
+          "startTimeSeconds": 35.089,
+          "endTimeSeconds": 35.539,
+          "events": [
+            {
+              "id": "ce8494e9383d",
+              "timeSeconds": 35.089,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "08b2de7006d3",
+          "startTimeSeconds": 35.149,
+          "endTimeSeconds": 35.599000000000004,
+          "events": [
+            {
+              "id": "83c255206b85",
+              "timeSeconds": 35.149,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "87da2e7e4e98",
+          "startTimeSeconds": 35.208999999999996,
+          "endTimeSeconds": 35.659,
+          "events": [
+            {
+              "id": "f42365d99666",
+              "timeSeconds": 35.208999999999996,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t3",
+                "height": 1.096875,
+                "energy": 0.365625
+              }
+            }
+          ]
+        },
+        {
+          "id": "e67bc8d60e13",
+          "startTimeSeconds": 37.091,
+          "endTimeSeconds": 37.541000000000004,
+          "events": [
+            {
+              "id": "3f09e38999de",
+              "timeSeconds": 37.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "51680b4e7ca1",
+          "startTimeSeconds": 37.151,
+          "endTimeSeconds": 37.601000000000006,
+          "events": [
+            {
+              "id": "f9b7b7c81924",
+              "timeSeconds": 37.151,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "701f43c90c63",
+          "startTimeSeconds": 37.211,
+          "endTimeSeconds": 37.661,
+          "events": [
+            {
+              "id": "1565bff2759f",
+              "timeSeconds": 37.211,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "f2a2be2ac264",
+          "startTimeSeconds": 37.271,
+          "endTimeSeconds": 37.721000000000004,
+          "events": [
+            {
+              "id": "0c6956b71661",
+              "timeSeconds": 37.271,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "87a0533f0156",
+          "startTimeSeconds": 37.331,
+          "endTimeSeconds": 37.781000000000006,
+          "events": [
+            {
+              "id": "436314f4b5cc",
+              "timeSeconds": 37.331,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "659c9cb3e138",
+          "startTimeSeconds": 37.391,
+          "endTimeSeconds": 37.841,
+          "events": [
+            {
+              "id": "c1e1eafdd9c2",
+              "timeSeconds": 37.391,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t4",
+                "height": 1.18125,
+                "energy": 0.39374998
+              }
+            }
+          ]
+        },
+        {
+          "id": "ce6da228d151",
+          "startTimeSeconds": 39.273,
+          "endTimeSeconds": 39.723000000000006,
+          "events": [
+            {
+              "id": "efeec491397f",
+              "timeSeconds": 39.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "e6a40092b199",
+          "startTimeSeconds": 39.333000000000006,
+          "endTimeSeconds": 39.78300000000001,
+          "events": [
+            {
+              "id": "5b2b78d10a0a",
+              "timeSeconds": 39.333000000000006,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "729e5e373ebc",
+          "startTimeSeconds": 39.393,
+          "endTimeSeconds": 39.843,
+          "events": [
+            {
+              "id": "032ab2109ff2",
+              "timeSeconds": 39.393,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "2b29c23b195f",
+          "startTimeSeconds": 39.453,
+          "endTimeSeconds": 39.903000000000006,
+          "events": [
+            {
+              "id": "41a7c05b7e53",
+              "timeSeconds": 39.453,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "2cf7ed32fad2",
+          "startTimeSeconds": 39.513000000000005,
+          "endTimeSeconds": 39.96300000000001,
+          "events": [
+            {
+              "id": "5d70881cc9c8",
+              "timeSeconds": 39.513000000000005,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "6a140e8ca2a9",
+          "startTimeSeconds": 39.573,
+          "endTimeSeconds": 40.023,
+          "events": [
+            {
+              "id": "0486e43757d9",
+              "timeSeconds": 39.573,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t5",
+                "height": 1.265625,
+                "energy": 0.421875
+              }
+            }
+          ]
+        },
+        {
+          "id": "2e08f19c3d5d",
+          "startTimeSeconds": 40.0,
+          "endTimeSeconds": 40.5,
+          "events": [
+            {
+              "id": "0da9769fbd50",
+              "timeSeconds": 40.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "high",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "phraseInstanceId": "accent:2",
+                "height": 0.525,
+                "energy": 0.175
+              }
+            }
+          ]
+        },
+        {
+          "id": "b1c32efc1637",
+          "startTimeSeconds": 41.455,
+          "endTimeSeconds": 41.905,
+          "events": [
+            {
+              "id": "7dc37bf0445a",
+              "timeSeconds": 41.455,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "dbaa66c9d810",
+          "startTimeSeconds": 41.515,
+          "endTimeSeconds": 41.965,
+          "events": [
+            {
+              "id": "6fe8a4d695b9",
+              "timeSeconds": 41.515,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "88c0649d7baf",
+          "startTimeSeconds": 41.574999999999996,
+          "endTimeSeconds": 42.025,
+          "events": [
+            {
+              "id": "ff448e262e6e",
+              "timeSeconds": 41.574999999999996,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "74968159afd2",
+          "startTimeSeconds": 41.635,
+          "endTimeSeconds": 42.085,
+          "events": [
+            {
+              "id": "0821032694b6",
+              "timeSeconds": 41.635,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "d3aa306ed555",
+          "startTimeSeconds": 41.695,
+          "endTimeSeconds": 42.145,
+          "events": [
+            {
+              "id": "9f15c8126718",
+              "timeSeconds": 41.695,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "ad5fabad7327",
+          "startTimeSeconds": 41.754999999999995,
+          "endTimeSeconds": 42.205,
+          "events": [
+            {
+              "id": "7a4047a0dbb2",
+              "timeSeconds": 41.754999999999995,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t6",
+                "height": 1.3499999,
+                "energy": 0.45
+              }
+            }
+          ]
+        },
+        {
+          "id": "13145c9b7676",
+          "startTimeSeconds": 43.636,
+          "endTimeSeconds": 44.086000000000006,
+          "events": [
+            {
+              "id": "bfbc3a73399f",
+              "timeSeconds": 43.636,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "3c0bcc9dd5bb",
+          "startTimeSeconds": 43.696000000000005,
+          "endTimeSeconds": 44.14600000000001,
+          "events": [
+            {
+              "id": "5f3a3c9b0297",
+              "timeSeconds": 43.696000000000005,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "ca0ecf00f45a",
+          "startTimeSeconds": 43.756,
+          "endTimeSeconds": 44.206,
+          "events": [
+            {
+              "id": "7898518bc13e",
+              "timeSeconds": 43.756,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "c65b425e178b",
+          "startTimeSeconds": 43.816,
+          "endTimeSeconds": 44.266000000000005,
+          "events": [
+            {
+              "id": "8845e6f5034f",
+              "timeSeconds": 43.816,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "4202768020ed",
+          "startTimeSeconds": 43.876000000000005,
+          "endTimeSeconds": 44.32600000000001,
+          "events": [
+            {
+              "id": "e00f9a6800ff",
+              "timeSeconds": 43.876000000000005,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "39979df3778f",
+          "startTimeSeconds": 43.936,
+          "endTimeSeconds": 44.386,
+          "events": [
+            {
+              "id": "42e04be5e3cf",
+              "timeSeconds": 43.936,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t7",
+                "height": 1.4343749,
+                "energy": 0.47812498
+              }
+            }
+          ]
+        },
+        {
+          "id": "6c4584a61139",
+          "startTimeSeconds": 45.818,
+          "endTimeSeconds": 46.268,
+          "events": [
+            {
+              "id": "c48ce1bccd5f",
+              "timeSeconds": 45.818,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_A",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "53ea666ece30",
+          "startTimeSeconds": 45.878,
+          "endTimeSeconds": 46.328,
+          "events": [
+            {
+              "id": "4cb491c4f079",
+              "timeSeconds": 45.878,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_C",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "b874c09b43e6",
+          "startTimeSeconds": 45.937999999999995,
+          "endTimeSeconds": 46.388,
+          "events": [
+            {
+              "id": "9c08c7e3e638",
+              "timeSeconds": 45.937999999999995,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_E",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 2,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "6d355e825ec6",
+          "startTimeSeconds": 45.998,
+          "endTimeSeconds": 46.448,
+          "events": [
+            {
+              "id": "b8e76f808747",
+              "timeSeconds": 45.998,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_F",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 3,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "31d8a9cd5af5",
+          "startTimeSeconds": 46.058,
+          "endTimeSeconds": 46.508,
+          "events": [
+            {
+              "id": "e872e032a7de",
+              "timeSeconds": 46.058,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_B",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 4,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "5e51e942cd56",
+          "startTimeSeconds": 46.117999999999995,
+          "endTimeSeconds": 46.568,
+          "events": [
+            {
+              "id": "49630e3e64e8",
+              "timeSeconds": 46.117999999999995,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Support_D",
+                "phraseTargetCount": 6,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "WAVE",
+                "spatialMotifIndex": 5,
+                "choreographyPhraseId": "WAVE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:1:t8",
+                "height": 1.51875,
+                "energy": 0.50624996
+              }
+            }
+          ]
+        },
+        {
+          "id": "36636f1176be",
+          "startTimeSeconds": 48.0,
+          "endTimeSeconds": 48.55,
+          "events": [
+            {
+              "id": "e2c3728c01f7",
+              "timeSeconds": 48.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t0",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "a6f8481ef15a",
+          "startTimeSeconds": 48.0,
+          "endTimeSeconds": 48.55,
+          "events": [
+            {
+              "id": "a70e115a030b",
+              "timeSeconds": 48.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 0,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t0",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "f4a6747b7bfe",
+          "startTimeSeconds": 49.091,
+          "endTimeSeconds": 49.641,
+          "events": [
+            {
+              "id": "523c15f28f19",
+              "timeSeconds": 49.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t1",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "d70fe948cca4",
+          "startTimeSeconds": 49.091,
+          "endTimeSeconds": 49.641,
+          "events": [
+            {
+              "id": "dcaef6b2df7c",
+              "timeSeconds": 49.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 1,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t1",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "d4b41f8ef3ed",
+          "startTimeSeconds": 50.182,
+          "endTimeSeconds": 50.732,
+          "events": [
+            {
+              "id": "0d94b9062820",
+              "timeSeconds": 50.182,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t2",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "b49e0f450a53",
+          "startTimeSeconds": 50.182,
+          "endTimeSeconds": 50.732,
+          "events": [
+            {
+              "id": "86b7a33db21e",
+              "timeSeconds": 50.182,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 2,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t2",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "a3f94a16e2b3",
+          "startTimeSeconds": 51.273,
+          "endTimeSeconds": 51.823,
+          "events": [
+            {
+              "id": "20f7dea5c2e7",
+              "timeSeconds": 51.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t3",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "46408fdf86c5",
+          "startTimeSeconds": 51.273,
+          "endTimeSeconds": 51.823,
+          "events": [
+            {
+              "id": "6fc94fb226c1",
+              "timeSeconds": 51.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 3,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t3",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "c13fef7755bf",
+          "startTimeSeconds": 52.364,
+          "endTimeSeconds": 52.913999999999994,
+          "events": [
+            {
+              "id": "687bfe88c763",
+              "timeSeconds": 52.364,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t4",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "00d67b15797f",
+          "startTimeSeconds": 52.364,
+          "endTimeSeconds": 52.913999999999994,
+          "events": [
+            {
+              "id": "6357477501d6",
+              "timeSeconds": 52.364,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 4,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t4",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "3ebe9cfa9c56",
+          "startTimeSeconds": 53.455,
+          "endTimeSeconds": 54.004999999999995,
+          "events": [
+            {
+              "id": "144d1ee6ebcf",
+              "timeSeconds": 53.455,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t5",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "aa5bfbbe72d4",
+          "startTimeSeconds": 53.455,
+          "endTimeSeconds": 54.004999999999995,
+          "events": [
+            {
+              "id": "4532e79900cf",
+              "timeSeconds": 53.455,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 5,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t5",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "e8bc89e50b5b",
+          "startTimeSeconds": 54.545,
+          "endTimeSeconds": 55.095,
+          "events": [
+            {
+              "id": "b0379a2c7af9",
+              "timeSeconds": 54.545,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t6",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "c54d9644d3a4",
+          "startTimeSeconds": 54.545,
+          "endTimeSeconds": 55.095,
+          "events": [
+            {
+              "id": "7988f20c6680",
+              "timeSeconds": 54.545,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 6,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t6",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "ed0af9ff3d1c",
+          "startTimeSeconds": 55.636,
+          "endTimeSeconds": 56.186,
+          "events": [
+            {
+              "id": "5a5b8617d56f",
+              "timeSeconds": 55.636,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t7",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "a993e246c84c",
+          "startTimeSeconds": 55.636,
+          "endTimeSeconds": 56.186,
+          "events": [
+            {
+              "id": "ddc6e2ae2d71",
+              "timeSeconds": 55.636,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 7,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t7",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "29cf62a93dc3",
+          "startTimeSeconds": 56.727,
+          "endTimeSeconds": 57.276999999999994,
+          "events": [
+            {
+              "id": "2137f8138833",
+              "timeSeconds": 56.727,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t8",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "dda0ddf865b2",
+          "startTimeSeconds": 56.727,
+          "endTimeSeconds": 57.276999999999994,
+          "events": [
+            {
+              "id": "eb77cffda148",
+              "timeSeconds": 56.727,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 8,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t8",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "46609bb5f4e9",
+          "startTimeSeconds": 57.818,
+          "endTimeSeconds": 58.367999999999995,
+          "events": [
+            {
+              "id": "683748f35689",
+              "timeSeconds": 57.818,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 9,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t9",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "df7342435456",
+          "startTimeSeconds": 57.818,
+          "endTimeSeconds": 58.367999999999995,
+          "events": [
+            {
+              "id": "b8d887705e4d",
+              "timeSeconds": 57.818,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 9,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t9",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "49fad43de654",
+          "startTimeSeconds": 58.909,
+          "endTimeSeconds": 59.458999999999996,
+          "events": [
+            {
+              "id": "cc06b3d3dc92",
+              "timeSeconds": 58.909,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 10,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t10",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "515a88c4c147",
+          "startTimeSeconds": 58.909,
+          "endTimeSeconds": 59.458999999999996,
+          "events": [
+            {
+              "id": "1f613048e9f0",
+              "timeSeconds": 58.909,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 10,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t10",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "da0df3306f90",
+          "startTimeSeconds": 60.0,
+          "endTimeSeconds": 60.55,
+          "events": [
+            {
+              "id": "c8a628d31c87",
+              "timeSeconds": 60.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 11,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t11",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "402dfcac1b22",
+          "startTimeSeconds": 60.0,
+          "endTimeSeconds": 60.55,
+          "events": [
+            {
+              "id": "0b19b5f15d79",
+              "timeSeconds": 60.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 11,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t11",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "6a9097edc1db",
+          "startTimeSeconds": 61.091,
+          "endTimeSeconds": 61.641,
+          "events": [
+            {
+              "id": "36f2e6d100b4",
+              "timeSeconds": 61.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 12,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t12",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "1a0afe127b91",
+          "startTimeSeconds": 61.091,
+          "endTimeSeconds": 61.641,
+          "events": [
+            {
+              "id": "1c808854560c",
+              "timeSeconds": 61.091,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 12,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t12",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "cfa56751ebe2",
+          "startTimeSeconds": 62.182,
+          "endTimeSeconds": 62.732,
+          "events": [
+            {
+              "id": "d5865c06d8f2",
+              "timeSeconds": 62.182,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 13,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t13",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "9948d4f18ea3",
+          "startTimeSeconds": 62.182,
+          "endTimeSeconds": 62.732,
+          "events": [
+            {
+              "id": "0c2539daf338",
+              "timeSeconds": 62.182,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 13,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t13",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "5b906197f9ba",
+          "startTimeSeconds": 63.273,
+          "endTimeSeconds": 63.823,
+          "events": [
+            {
+              "id": "0758922d4bb6",
+              "timeSeconds": 63.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 14,
+                "targetObject": "Hero_Structure",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 0,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t14",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "0db1b4bc94f1",
+          "startTimeSeconds": 63.273,
+          "endTimeSeconds": 63.823,
+          "events": [
+            {
+              "id": "84082e864f28",
+              "timeSeconds": 63.273,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "triggerSequenceIndex": 14,
+                "targetObject": "Hero_Facade",
+                "phraseTargetCount": 2,
+                "phraseAtomic": true,
+                "phraseGrammar": true,
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "spatialMotifId": "CASCADE",
+                "spatialMotifIndex": 1,
+                "choreographyPhraseId": "CASCADE",
+                "choreographyLayer": "PHRASE",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae0-s02-genesis",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "grammar:2:t14",
+                "height": 2.5649998,
+                "energy": 0.64124995
+              }
+            }
+          ]
+        },
+        {
+          "id": "fc600c2eb3f5",
+          "startTimeSeconds": 30.0,
+          "endTimeSeconds": 30.5,
+          "events": [
+            {
+              "id": "manual-s02-hero",
+              "timeSeconds": 30.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Hero_Structure",
+                "playbackSemantics": "TRANSIENT",
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "animationType": "Pulse",
+                "energy": 0.55,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "camera",
+      "clips": [
+        {
+          "id": "f2b0744ee490",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 12.0,
+          "events": [
+            {
+              "id": "aa18a9118f86",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 67.5,
+                "kind": "PATH",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "STAGE_OBJECT",
+                "transition": "CUT",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "followSubjectRef": "Hero_Structure",
+                "collisionPolicy": "AVOID_BLOCKS"
+              }
+            },
+            {
+              "id": "4e1e801f803c",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_KEYFRAME",
+              "parameters": {
+                "sectionIndex": 0,
+                "pitchDeg": -12.0,
+                "ease": "SMOOTH",
+                "generatorId": "smart-automap",
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "sourcePlanId": "ae0-s02-genesis",
+                "x": 0.5,
+                "y": 71.87885071499277,
+                "z": 18.74855786392702,
+                "yawDeg": 180.0,
+                "eventOrigin": "GENERATED"
+              }
+            }
+          ]
+        },
+        {
+          "id": "470370bd2820",
+          "startTimeSeconds": 12.0,
+          "endTimeSeconds": 28.0,
+          "events": [
+            {
+              "id": "310404058603",
+              "timeSeconds": 12.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "yawStartDeg": 0.0,
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 67.5,
+                "kind": "ORBIT",
+                "targetZ": 0.5,
+                "bakedTargetZ": 0.5,
+                "targetY": 68.0,
+                "targetX": 0.5,
+                "followSubjectKind": "STAGE_OBJECT",
+                "transition": "DISSOLVE",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "yawEndDeg": 120.0,
+                "followSubjectRef": "Hero_Structure",
+                "collisionPolicy": "AVOID_BLOCKS",
+                "radius": 13.039612235471482,
+                "height": 2.299235455089844
+              }
+            }
+          ]
+        },
+        {
+          "id": "83a503e1f961",
+          "startTimeSeconds": 28.0,
+          "endTimeSeconds": 48.0,
+          "events": [
+            {
+              "id": "6508445e7a69",
+              "timeSeconds": 28.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 2,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "ease": "EASE_OUT",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 67.5,
+                "kind": "PATH",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "STAGE_OBJECT",
+                "transition": "SMOOTH_MOVE",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "followSubjectRef": "Hero_Structure",
+                "collisionPolicy": "AVOID_BLOCKS"
+              }
+            },
+            {
+              "id": "a1c767b215dc",
+              "timeSeconds": 28.0,
+              "type": "CAMERA_KEYFRAME",
+              "parameters": {
+                "sectionIndex": 2,
+                "pitchDeg": -8.0,
+                "ease": "EASE_OUT",
+                "generatorId": "smart-automap",
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "sourcePlanId": "ae0-s02-genesis",
+                "x": 0.5,
+                "y": 69.18066537027114,
+                "z": 8.900870627894792,
+                "yawDeg": 180.0,
+                "eventOrigin": "GENERATED"
+              }
+            }
+          ]
+        },
+        {
+          "id": "84b2e497ede4",
+          "startTimeSeconds": 48.0,
+          "endTimeSeconds": 64.0,
+          "events": [
+            {
+              "id": "50cf780b91b1",
+              "timeSeconds": 48.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "yawStartDeg": 0.0,
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 67.5,
+                "kind": "ORBIT",
+                "targetZ": 0.5,
+                "bakedTargetZ": 0.5,
+                "targetY": 68.0,
+                "targetX": 0.5,
+                "followSubjectKind": "STAGE_OBJECT",
+                "transition": "DISSOLVE",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "yawEndDeg": 120.0,
+                "followSubjectRef": "Hero_Structure",
+                "collisionPolicy": "AVOID_BLOCKS",
+                "radius": 18.24855786392702,
+                "height": 3.8788507149927707
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "global",
+      "clips": [
+        {
+          "id": "fc5f2d565114",
+          "startTimeSeconds": 48.5,
+          "endTimeSeconds": 48.6,
+          "events": [
+            {
+              "id": "5e287a2df7f8",
+              "timeSeconds": 48.5,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.25,
+                "sectionIndex": 3,
+                "generatorId": "smart-automap",
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "sourcePlanId": "ae0-s02-genesis",
+                "b": 1.0,
+                "r": 0.55,
+                "durationSeconds": 6.0,
+                "g": 0.7,
+                "name": "Genesis Tint",
+                "type": "SCREEN_TINT",
+                "eventOrigin": "GENERATED"
+              }
+            }
+          ]
+        },
+        {
+          "id": "df8e25eabe3a",
+          "startTimeSeconds": 50.0,
+          "endTimeSeconds": 50.1,
+          "events": [
+            {
+              "id": "f96ac7122f1e",
+              "timeSeconds": 50.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "sectionIndex": 3,
+                "generationId": "gen-9b3923cc-fc41-4e8f-a812-21e3fe4cd21a",
+                "count": 20,
+                "type": "PARTICLE_BURST",
+                "speed": 0.05,
+                "spread": 0.7,
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae0-s02-genesis",
+                "name": "Genesis Spark",
+                "x": 0.5,
+                "y": 68.8,
+                "z": 0.5,
+                "particleType": "minecraft:firework"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "build_layer_1",
+      "trackName": "beatblock.track.default.build_layer_numbered",
+      "clips": [
+        {
+          "id": "clip-roads",
+          "startTimeSeconds": 2.0,
+          "endTimeSeconds": 12.0,
+          "events": [
+            {
+              "id": "evt-roads",
+              "timeSeconds": 2.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Roads",
+                "layerId": "layer-roads",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-hero-struct",
+          "startTimeSeconds": 12.0,
+          "endTimeSeconds": 28.0,
+          "events": [
+            {
+              "id": "evt-hero-struct",
+              "timeSeconds": 12.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Hero_Structure",
+                "layerId": "layer-hero-structure",
+                "durationSeconds": 16.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_a",
+          "startTimeSeconds": 14.0,
+          "endTimeSeconds": 24.0,
+          "events": [
+            {
+              "id": "evt-support_a",
+              "timeSeconds": 14.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_A",
+                "layerId": "layer-support_a",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_b",
+          "startTimeSeconds": 16.0,
+          "endTimeSeconds": 26.0,
+          "events": [
+            {
+              "id": "evt-support_b",
+              "timeSeconds": 16.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_B",
+                "layerId": "layer-support_b",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_c",
+          "startTimeSeconds": 18.0,
+          "endTimeSeconds": 28.0,
+          "events": [
+            {
+              "id": "evt-support_c",
+              "timeSeconds": 18.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_C",
+                "layerId": "layer-support_c",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_d",
+          "startTimeSeconds": 20.0,
+          "endTimeSeconds": 30.0,
+          "events": [
+            {
+              "id": "evt-support_d",
+              "timeSeconds": 20.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_D",
+                "layerId": "layer-support_d",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_e",
+          "startTimeSeconds": 22.0,
+          "endTimeSeconds": 32.0,
+          "events": [
+            {
+              "id": "evt-support_e",
+              "timeSeconds": 22.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_E",
+                "layerId": "layer-support_e",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-support_f",
+          "startTimeSeconds": 24.0,
+          "endTimeSeconds": 34.0,
+          "events": [
+            {
+              "id": "evt-support_f",
+              "timeSeconds": 24.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Support_F",
+                "layerId": "layer-support_f",
+                "durationSeconds": 10.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        },
+        {
+          "id": "clip-hero-facade",
+          "startTimeSeconds": 36.0,
+          "endTimeSeconds": 52.0,
+          "events": [
+            {
+              "id": "evt-hero-facade",
+              "timeSeconds": 36.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "layerBound": "true",
+                "targetObject": "Hero_Facade",
+                "layerId": "layer-hero-facade",
+                "durationSeconds": 16.0,
+                "actionMode": "BUILD",
+                "buildMode": "WALL",
+                "buildDissolve": "false",
+                "energy": 1.0,
+                "eventOrigin": "MANUAL",
+                "animationType": "Pulse"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "choreography": {
+    "plan": {
+      "structureVersion": 2,
+      "sections": [
+        {
+          "startSeconds": 0.0,
+          "endSeconds": 12.0,
+          "sectionType": "INTRO",
+          "label": "Awakening",
+          "confidence": 1.0,
+          "source": "ANALYZED"
+        },
+        {
+          "startSeconds": 12.0,
+          "endSeconds": 28.0,
+          "sectionType": "VERSE",
+          "label": "Foundation",
+          "confidence": 1.0,
+          "source": "ANALYZED"
+        },
+        {
+          "startSeconds": 28.0,
+          "endSeconds": 48.0,
+          "sectionType": "BUILD",
+          "label": "Ascension",
+          "confidence": 1.0,
+          "source": "ANALYZED"
+        },
+        {
+          "startSeconds": 48.0,
+          "endSeconds": 64.0,
+          "sectionType": "DROP",
+          "label": "Genesis",
+          "confidence": 1.0,
+          "source": "ANALYZED"
+        }
+      ],
+      "stageRoles": [
+        {
+          "normalizedFeatureKey": "low",
+          "targetObjectId": "Roads"
+        },
+        {
+          "normalizedFeatureKey": "mid",
+          "targetObjectId": "Support_A"
+        },
+        {
+          "normalizedFeatureKey": "high",
+          "targetObjectId": "Hero_Structure"
+        }
+      ],
+      "motionPhrases": [
+        {
+          "timeSeconds": 8.0,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.4,
+          "animationTypeId": "pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.0,
+          "minGapSeconds": 0.3,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 20.0,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "mid",
+          "energy": 0.55,
+          "animationTypeId": "pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.5,
+          "minGapSeconds": 0.25,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 40.0,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "high",
+          "energy": 0.7,
+          "animationTypeId": "bounce",
+          "durationSeconds": 0.5,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.2,
+          "sectionIndex": 2
+        },
+        {
+          "timeSeconds": 52.0,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "high",
+          "energy": 0.95,
+          "animationTypeId": "bounce",
+          "durationSeconds": 0.6,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.0,
+          "minGapSeconds": 0.15,
+          "sectionIndex": 3
+        }
+      ],
+      "spatialMotifPhrases": [],
+      "choreographyPhrases": [
+        {
+          "trigger": {
+            "type": "every_n_beats",
+            "beats": 4,
+            "phaseOffset": 0
+          },
+          "targets": [
+            "Support_A",
+            "Support_B",
+            "Support_C",
+            "Support_D",
+            "Support_E",
+            "Support_F"
+          ],
+          "spatial": {
+            "pattern": "CASCADE",
+            "axis": "X"
+          },
+          "motionPreset": "bounce",
+          "motionDurationSeconds": 0.5,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.0,
+          "staggerSeconds": 0.08,
+          "intensityStart": 0.65,
+          "intensityEnd": 0.65,
+          "intensityCurve": "FLAT",
+          "variationKind": "NONE",
+          "variationAmount": 0.0,
+          "sectionIndex": 1
+        },
+        {
+          "trigger": {
+            "type": "every_n_beats",
+            "beats": 4,
+            "phaseOffset": 0
+          },
+          "targets": [
+            "Support_A",
+            "Support_B",
+            "Support_C",
+            "Support_D",
+            "Support_E",
+            "Support_F"
+          ],
+          "spatial": {
+            "pattern": "WAVE",
+            "axis": "Z"
+          },
+          "motionPreset": "pulse",
+          "motionDurationSeconds": 0.45,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "staggerSeconds": 0.06,
+          "intensityStart": 0.5,
+          "intensityEnd": 0.9,
+          "intensityCurve": "CRESCENDO",
+          "variationKind": "NONE",
+          "variationAmount": 0.0,
+          "sectionIndex": 2
+        },
+        {
+          "trigger": {
+            "type": "every_n_beats",
+            "beats": 2,
+            "phaseOffset": 0
+          },
+          "targets": [
+            "Hero_Structure",
+            "Hero_Facade"
+          ],
+          "spatial": {
+            "pattern": "CASCADE",
+            "axis": "X"
+          },
+          "motionPreset": "bounce",
+          "motionDurationSeconds": 0.55,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.0,
+          "intensityStart": 0.9,
+          "intensityEnd": 0.9,
+          "intensityCurve": "FLAT",
+          "variationKind": "NONE",
+          "variationAmount": 0.0,
+          "sectionIndex": 3
+        }
+      ],
+      "cameraPhrases": [
+        {
+          "timeSeconds": 0.0,
+          "action": "WIDE",
+          "sectionIndex": 0,
+          "subjectKind": "STAGE_OBJECT",
+          "subjectRef": "Hero_Structure",
+          "durationSeconds": 12.0,
+          "framing": "WIDE",
+          "movement": "STATIC",
+          "easing": "SMOOTH",
+          "beatAligned": true
+        },
+        {
+          "timeSeconds": 12.0,
+          "action": "ORBIT",
+          "sectionIndex": 1,
+          "subjectKind": "STAGE_OBJECT",
+          "subjectRef": "Hero_Structure",
+          "durationSeconds": 16.0,
+          "framing": "MEDIUM",
+          "movement": "ORBIT",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "transition": "SMOOTH_MOVE"
+        },
+        {
+          "timeSeconds": 28.0,
+          "action": "PUSH",
+          "sectionIndex": 2,
+          "subjectKind": "STAGE_OBJECT",
+          "subjectRef": "Hero_Structure",
+          "durationSeconds": 20.0,
+          "framing": "CLOSE",
+          "movement": "DOLLY_IN",
+          "easing": "EASE_OUT",
+          "beatAligned": true,
+          "timingSnap": "BEAT"
+        },
+        {
+          "timeSeconds": 48.0,
+          "action": "HERO",
+          "sectionIndex": 3,
+          "subjectKind": "STAGE_OBJECT",
+          "subjectRef": "Hero_Structure",
+          "durationSeconds": 16.0,
+          "framing": "WIDE",
+          "movement": "ORBIT",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "transition": "DISSOLVE"
+        }
+      ],
+      "vfxPhrases": [
+        {
+          "timeSeconds": 48.5,
+          "sectionIndex": 3,
+          "kind": "SCREEN_TINT",
+          "name": "Genesis Tint",
+          "intensity": 0.25,
+          "r": 0.55,
+          "g": 0.7,
+          "b": 1.0,
+          "durationSeconds": 6.0
+        },
+        {
+          "timeSeconds": 50.0,
+          "sectionIndex": 3,
+          "kind": "PARTICLE_BURST",
+          "name": "Genesis Spark",
+          "particleType": "minecraft:firework",
+          "subjectKind": "STAGE_OBJECT",
+          "subjectRef": "Hero_Facade",
+          "count": 20,
+          "spread": 0.7,
+          "speed": 0.05
+        }
+      ],
+      "densityCurve": [
+        {
+          "timeSeconds": 0.0,
+          "density": 0.15
+        },
+        {
+          "timeSeconds": 12.0,
+          "density": 0.4
+        },
+        {
+          "timeSeconds": 28.0,
+          "density": 0.7
+        },
+        {
+          "timeSeconds": 48.0,
+          "density": 1.0
+        },
+        {
+          "timeSeconds": 64.0,
+          "density": 0.55
+        }
+      ],
+      "sectionEdits": [],
+      "musicalStructure": {
+        "bars": [],
+        "phrases": [],
+        "repeats": [],
+        "beatTimes": [
+          0.0,
+          0.545,
+          1.091,
+          1.636,
+          2.182,
+          2.727,
+          3.273,
+          3.818,
+          4.364,
+          4.909,
+          5.455,
+          6.0,
+          6.545,
+          7.091,
+          7.636,
+          8.182,
+          8.727,
+          9.273,
+          9.818,
+          10.364,
+          10.909,
+          11.455,
+          12.0,
+          12.545,
+          13.091,
+          13.636,
+          14.182,
+          14.727,
+          15.273,
+          15.818,
+          16.364,
+          16.909,
+          17.455,
+          18.0,
+          18.545,
+          19.091,
+          19.636,
+          20.182,
+          20.727,
+          21.273,
+          21.818,
+          22.364,
+          22.909,
+          23.455,
+          24.0,
+          24.545,
+          25.091,
+          25.636,
+          26.182,
+          26.727,
+          27.273,
+          27.818,
+          28.364,
+          28.909,
+          29.455,
+          30.0,
+          30.545,
+          31.091,
+          31.636,
+          32.182,
+          32.727,
+          33.273,
+          33.818,
+          34.364,
+          34.909,
+          35.455,
+          36.0,
+          36.545,
+          37.091,
+          37.636,
+          38.182,
+          38.727,
+          39.273,
+          39.818,
+          40.364,
+          40.909,
+          41.455,
+          42.0,
+          42.545,
+          43.091,
+          43.636,
+          44.182,
+          44.727,
+          45.273,
+          45.818,
+          46.364,
+          46.909,
+          47.455,
+          48.0,
+          48.545,
+          49.091,
+          49.636,
+          50.182,
+          50.727,
+          51.273,
+          51.818,
+          52.364,
+          52.909,
+          53.455,
+          54.0,
+          54.545,
+          55.091,
+          55.636,
+          56.182,
+          56.727,
+          57.273,
+          57.818,
+          58.364,
+          58.909,
+          59.455,
+          60.0,
+          60.545,
+          61.091,
+          61.636,
+          62.182,
+          62.727,
+          63.273,
+          63.818
+        ]
+      }
+    }
+  }
+}
