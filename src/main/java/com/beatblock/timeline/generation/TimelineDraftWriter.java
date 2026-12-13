@@ -117,7 +117,16 @@ public final class TimelineDraftWriter {
 		@Nullable String trackId,
 		@Nullable List<TimelineAnimationEvent> events
 	) {
-		return insertEvents(timeline, trackId, events, TimelineEventOrigin.GENERATED).written();
+		return insertGeneratedEventsDetailed(timeline, trackId, events).written();
+	}
+
+	/** Same as {@link #insertGeneratedEvents} but returns created event/clip ids (BB-304). */
+	public static InsertionResult insertGeneratedEventsDetailed(
+		@Nullable Timeline timeline,
+		@Nullable String trackId,
+		@Nullable List<TimelineAnimationEvent> events
+	) {
+		return insertEvents(timeline, trackId, events, TimelineEventOrigin.GENERATED);
 	}
 
 	/**

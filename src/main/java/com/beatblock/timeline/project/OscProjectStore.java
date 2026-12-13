@@ -132,6 +132,15 @@ public final class OscProjectStore {
 		}
 		JsonObject choreography = ChoreographyPlanPersistence.toJson(timeline);
 		if (choreography != null) root.add("choreography", choreography);
+		Object phraseTraces = timeline.getMetadata(
+			com.beatblock.automap.choreography.PhraseCompileTraceStore.METADATA_KEY);
+		if (phraseTraces != null) {
+			String json = String.valueOf(phraseTraces).trim();
+			if (!json.isEmpty() && !"null".equals(json)) {
+				root.addProperty(
+					com.beatblock.automap.choreography.PhraseCompileTraceStore.METADATA_KEY, json);
+			}
+		}
 		return root;
 	}
 
@@ -219,6 +228,12 @@ public final class OscProjectStore {
 			// ProjectSessionController rebuilds bindings after the owning project root is known.
 			TimelineAudioBindingSupport.rebuildRuntimeBindings(timeline, null);
 			ChoreographyPlanPersistence.loadInto(timeline, root.get("choreography"));
+			String tracesKey = com.beatblock.automap.choreography.PhraseCompileTraceStore.METADATA_KEY;
+			if (root.has(tracesKey) && root.get(tracesKey).isJsonPrimitive()) {
+				timeline.setMetadata(tracesKey, root.get(tracesKey).getAsString());
+			} else {
+				timeline.setMetadata(tracesKey, null);
+			}
 			if (layerManager != null) {
 				BuildLayerBindingSupport.reconcileBindings(layerManager, timeline, true, bindingIssues);
 			}

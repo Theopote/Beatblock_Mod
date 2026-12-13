@@ -7,7 +7,6 @@ import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.choreography.PhraseCompileTrace;
-import com.beatblock.automap.choreography.PhraseCompileTraceStore;
 import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.choreography.grammar.ChoreographyPhrase;
 import com.beatblock.automap.engine.SectionType;
@@ -29,13 +28,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
-import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -228,32 +225,27 @@ class Ae0ShowcaseRegressionTest {
 			"Resonance must emit at least one WAVE-family spatial motif, got " + resonanceEmitted);
 
 		List<PhraseCompileTrace> traces = result.phraseTraces();
-		if (traces.isEmpty()) {
-			traces = PhraseCompileTraceStore.load(resonance.timeline());
-		}
 		assertFalse(traces.isEmpty(), "compile must produce phrase traces");
 
 		boolean hasAccepted = traces.stream()
-			.anyMatch(t -> t.status() == PhraseCompileTrace.Status.ACCEPTED);
-		assertTrue(hasAccepted, "expected at least one ACCEPTED phrase trace");
+			.anyMatch(t -> t.status() == PhraseCompileTrace.Status.ACCEPTED
+				&& !t.acceptedEventIds().isEmpty());
+		assertTrue(hasAccepted, "expected at least one ACCEPTED phrase with real event ids");
 
-		// Plan spatial motifs that never appear in emitted markers must be explained by traces
-		// (BUDGET_REJECTED / CONFLICT_REJECTED / INTENTIONAL_REST) — not silent drops.
-		Set<String> plannedSpatial = plan.spatialMotifPhrases().stream()
-			.map(p -> p.motifId().name())
-			.collect(Collectors.toCollection(LinkedHashSet::new));
-		for (String motif : plannedSpatial) {
-			boolean emitted = resonanceEmitted.contains(motif);
-			boolean tracedReject = traces.stream().anyMatch(t ->
+		// BB-309: per Phrase Instance (time+motif), not motif-type OR.
+		for (var phrase : plan.spatialMotifPhrases()) {
+			String motif = phrase.motifId().name();
+			boolean explained = traces.stream().anyMatch(t ->
 				motif.equalsIgnoreCase(nullToEmpty(t.motifId()))
-					&& (t.status() == PhraseCompileTrace.Status.BUDGET_REJECTED
-					|| t.status() == PhraseCompileTrace.Status.CONFLICT_REJECTED
-					|| t.status() == PhraseCompileTrace.Status.INTENTIONAL_REST));
-			boolean tracedAccept = traces.stream().anyMatch(t ->
-				motif.equalsIgnoreCase(nullToEmpty(t.motifId()))
-					&& t.status() == PhraseCompileTrace.Status.ACCEPTED);
-			assertTrue(emitted || tracedReject || tracedAccept,
-				"motif " + motif + " missing from timeline without a phrase trace");
+					&& Math.abs(t.triggerTimeSeconds() - phrase.timeSeconds()) < 0.25);
+			assertTrue(explained,
+				"spatial instance " + motif + "@" + phrase.timeSeconds() + " needs a trace");
+		}
+		for (PhraseCompileTrace trace : traces) {
+			if (trace.status() == PhraseCompileTrace.Status.ACCEPTED) {
+				assertFalse(trace.acceptedEventIds().isEmpty(),
+					"ACCEPTED without event ids: " + trace.instanceId());
+			}
 		}
 	}
 

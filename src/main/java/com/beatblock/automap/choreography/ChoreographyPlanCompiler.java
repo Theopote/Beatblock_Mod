@@ -24,9 +24,12 @@ import com.beatblock.timeline.playback.GlobalEventPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -50,8 +53,27 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class ChoreographyPlanCompiler {
 
-	/** Last animation-compile phrase traces (consumed by {@link #compileAll}). */
-	private static final ThreadLocal<List<PhraseCompileTrace>> LAST_PHRASE_TRACES = new ThreadLocal<>();
+	public enum AnimationCompileStatus {
+		OK,
+		SKIPPED_LOCKED
+	}
+
+	/** Structured animation-compile outcome (BB-307): no ThreadLocal. */
+	public record AnimationCompileResult(
+		int writtenEvents,
+		List<PhraseCompileTrace> traces,
+		AnimationCompileStatus status
+	) {
+		public AnimationCompileResult {
+			writtenEvents = Math.max(0, writtenEvents);
+			traces = traces != null ? List.copyOf(traces) : List.of();
+			status = status != null ? status : AnimationCompileStatus.OK;
+		}
+
+		public static AnimationCompileResult skippedLocked() {
+			return new AnimationCompileResult(0, List.of(), AnimationCompileStatus.SKIPPED_LOCKED);
+		}
+	}
 
 	private ChoreographyPlanCompiler() {}
 
@@ -62,13 +84,13 @@ public final class ChoreographyPlanCompiler {
 	) {
 		if (timeline == null || plan == null || options == null) return 0;
 		GenerationSession session = options.resolveSession(timeline);
-		return compileAnimationEvents(
+		return compileAnimationEventsDetailed(
 			timeline,
 			plan,
 			options.animationMode(),
 			options.minGapSeconds(),
 			session
-		);
+		).writtenEvents();
 	}
 
 	public static int compileAnimationEvents(
@@ -91,123 +113,289 @@ public final class ChoreographyPlanCompiler {
 			com.beatblock.timeline.generation.TimelineGeneratorIds.SMART_AUTOMAP,
 			timeline
 		);
-		return compileAnimationEvents(
+		return compileAnimationEventsDetailed(
 			timeline,
 			plan,
 			replaceMode.toPolicy(),
 			minGapSeconds,
 			session
-		);
+		).writtenEvents();
 	}
 
-			private static int compileAnimationEvents(
-				Timeline timeline,
-				ChoreographyPlan plan,
-				ContentReplacePolicy policy,
-				double minGapSeconds,
-				GenerationSession session
-			) {
-				var trackListState = resolveTrackListState();
-				if (ChoreographyCompileApplicator.isTrackLocked(
-					timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
-					return 0;
-				}
-
-			// Build the full draft in memory first. Only then delete/replace + insert,
-			// so a mid-materialize failure leaves the previous timeline intact.
-			String fallbackTarget = AutoMapGenerator.resolveTargetObjectId();
-			List<ChoreographyPlan.MotionPhrase> candidates = new ArrayList<>();
-			for (ChoreographyPlan.MotionPhrase phrase : plan.motionPhrases()) {
-				if (!ChoreographyPlanEditor.isMotionEnabled(plan, phrase)) continue;
-
-				double density = plan.densityCurve().sampleAt(phrase.timeSeconds());
-				double densityThreshold = ChoreographyPlanEditor.resolveDensityThreshold(plan, phrase, 0.15);
-				if (density < densityThreshold) continue;
-
-				candidates.add(phrase);
-			}
-
-			List<ChoreographyPlan.MotionPhrase> resolved = ChoreographyMotionGapResolver.resolve(
-				candidates,
-				minGapSeconds > 0 ? minGapSeconds : ChoreographyCompileOptions.DEFAULT_MIN_GAP_SECONDS
-			);
-			TimingSnapResolver.SnapContext snapContext = TimingSnapResolver.SnapContext.from(plan);
-
-			List<ChoreographyPhraseInstance> instances = new ArrayList<>();
-			int accentOrdinal = 0;
-			for (ChoreographyPlan.MotionPhrase phrase : resolved) {
-				String targetId = plan.resolveTargetObjectId(phrase.normalizedFeatureKey(), fallbackTarget);
-				instances.add(ChoreographyPhraseInstanceMaterializer.fromAccent(
-					phrase, targetId, accentOrdinal++, plan, snapContext
-				));
-			}
-			instances.addAll(materializeSpatialMotifInstances(plan, snapContext));
-			instances.addAll(materializeGrammarInstances(timeline, plan, snapContext));
-
-			List<PhraseCompileTrace> traces = new ArrayList<>();
-			BudgetEnforceResult budgeted =
-				ChoreographyBudgetEnforcer.enforceInstancesWithTrace(instances, plan);
-			traces.addAll(budgeted.traces());
-			instances = new ArrayList<>(budgeted.accepted());
-			instances = new ArrayList<>(ChoreographyConflictResolver.resolveWithTrace(instances, traces));
-
-			List<TimelineAnimationEvent> draft = expandInstances(instances, plan, session);
-			ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
-			int written = TimelineDraftWriter.insertGeneratedEvents(
-				timeline,
-				Timeline.TRACK_ID_ANIMATION_AUTO,
-				draft
-			);
-			traces.addAll(acceptedTracesFromTimeline(timeline, instances));
-			PhraseCompileTraceStore.save(timeline, traces);
-			LAST_PHRASE_TRACES.set(List.copyOf(traces));
-			return written;
+	private static AnimationCompileResult compileAnimationEventsDetailed(
+		Timeline timeline,
+		ChoreographyPlan plan,
+		ContentReplacePolicy policy,
+		double minGapSeconds,
+		GenerationSession session
+	) {
+		var trackListState = resolveTrackListState();
+		if (ChoreographyCompileApplicator.isTrackLocked(
+			timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
+			return AnimationCompileResult.skippedLocked();
 		}
 
-	private static List<PhraseCompileTrace> acceptedTracesFromTimeline(
-		Timeline timeline,
-		List<ChoreographyPhraseInstance> acceptedInstances
+		String generationId = session != null ? session.generationId() : "";
+		List<PhraseCompileTrace> traces = new ArrayList<>();
+
+		String fallbackTarget = AutoMapGenerator.resolveTargetObjectId();
+		List<ChoreographyPlan.MotionPhrase> candidates = new ArrayList<>();
+		int accentSkip = 0;
+		for (ChoreographyPlan.MotionPhrase phrase : plan.motionPhrases()) {
+			if (!ChoreographyPlanEditor.isMotionEnabled(plan, phrase)) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.DISABLED,
+					"accent:disabled:" + accentSkip++,
+					phrase.normalizedFeatureKey(),
+					null,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					0,
+					"motionDisabled"
+				));
+				continue;
+			}
+			double density = plan.densityCurve().sampleAt(phrase.timeSeconds());
+			double densityThreshold = ChoreographyPlanEditor.resolveDensityThreshold(plan, phrase, 0.15);
+			if (density < densityThreshold) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.DENSITY_FILTERED,
+					"accent:density:" + accentSkip++,
+					phrase.normalizedFeatureKey(),
+					null,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					0,
+					"density=" + density + " threshold=" + densityThreshold
+				));
+				continue;
+			}
+			candidates.add(phrase);
+		}
+
+		double gapSeconds = minGapSeconds > 0 ? minGapSeconds : ChoreographyCompileOptions.DEFAULT_MIN_GAP_SECONDS;
+		List<ChoreographyPlan.MotionPhrase> resolved =
+			ChoreographyMotionGapResolver.resolve(candidates, gapSeconds);
+		Set<String> resolvedKeys = new HashSet<>();
+		for (ChoreographyPlan.MotionPhrase phrase : resolved) {
+			resolvedKeys.add(accentIdentity(phrase));
+		}
+		for (ChoreographyPlan.MotionPhrase phrase : candidates) {
+			if (resolvedKeys.contains(accentIdentity(phrase))) continue;
+			traces.add(PhraseCompileTrace.rejected(
+				PhraseCompileTrace.Status.GAP_FILTERED,
+				"accent:gap:" + phrase.timeSeconds(),
+				phrase.normalizedFeatureKey(),
+				null,
+				phrase.timeSeconds(),
+				phrase.sectionIndex(),
+				generationId,
+				0,
+				"minGapSeconds=" + gapSeconds
+			));
+		}
+
+		TimingSnapResolver.SnapContext snapContext = TimingSnapResolver.SnapContext.from(plan);
+		List<ChoreographyPhraseInstance> instances = new ArrayList<>();
+		int accentOrdinal = 0;
+		for (ChoreographyPlan.MotionPhrase phrase : resolved) {
+			String targetId = plan.resolveTargetObjectId(phrase.normalizedFeatureKey(), fallbackTarget);
+			if (targetId == null || targetId.isBlank()) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					"accent:unbound:" + accentOrdinal++,
+					phrase.normalizedFeatureKey(),
+					null,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					0,
+					"emptyTargetBind"
+				));
+				continue;
+			}
+			instances.add(ChoreographyPhraseInstanceMaterializer.fromAccent(
+				phrase, targetId, accentOrdinal++, plan, snapContext
+			));
+		}
+		instances.addAll(materializeSpatialMotifInstances(plan, snapContext, traces, generationId));
+		instances.addAll(materializeGrammarInstances(timeline, plan, snapContext, traces, generationId));
+
+		BudgetEnforceResult budgeted =
+			ChoreographyBudgetEnforcer.enforceInstancesWithTrace(instances, plan);
+		traces.addAll(stampGeneration(budgeted.traces(), generationId));
+		instances = new ArrayList<>(budgeted.accepted());
+		instances = new ArrayList<>(ChoreographyConflictResolver.resolveWithTrace(instances, traces));
+		traces.replaceAll(t -> t.generationId().isBlank() ? t.withGenerationId(generationId) : t);
+
+		ExpandOutcome expanded = expandInstances(instances, plan, session, traces, generationId);
+		ChoreographyCompileApplicator.applyAnimation(timeline, policy, trackListState);
+		TimelineDraftWriter.InsertionResult insertion = TimelineDraftWriter.insertGeneratedEventsDetailed(
+			timeline,
+			Timeline.TRACK_ID_ANIMATION_AUTO,
+			expanded.draft()
+		);
+		traces.addAll(committedTracesFromInsertion(
+			timeline, expanded.instances(), insertion, generationId));
+
+		persistDocumentTraces(timeline, policy, traces);
+		return new AnimationCompileResult(insertion.written(), traces, AnimationCompileStatus.OK);
+	}
+
+	private static String accentIdentity(ChoreographyPlan.MotionPhrase phrase) {
+		return phrase.normalizedFeatureKey() + "|" + phrase.timeSeconds() + "|" + phrase.sectionIndex();
+	}
+
+	private static List<PhraseCompileTrace> stampGeneration(
+		List<PhraseCompileTrace> traces,
+		String generationId
 	) {
-		if (acceptedInstances == null || acceptedInstances.isEmpty()) return List.of();
-		Map<String, List<String>> eventIdsByInstance = new LinkedHashMap<>();
+		if (traces == null || traces.isEmpty()) return List.of();
+		List<PhraseCompileTrace> out = new ArrayList<>(traces.size());
+		for (PhraseCompileTrace trace : traces) {
+			out.add(trace.generationId().isBlank() ? trace.withGenerationId(generationId) : trace);
+		}
+		return out;
+	}
+
+	private static void persistDocumentTraces(
+		Timeline timeline,
+		ContentReplacePolicy policy,
+		List<PhraseCompileTrace> traces
+	) {
+		if (policy instanceof ContentReplacePolicy.ReplaceGeneratorSection sectionPolicy) {
+			PhraseCompileTraceStore.replaceSections(
+				timeline, Set.of(sectionPolicy.sectionIndex()), traces);
+			return;
+		}
+		if (policy instanceof ContentReplacePolicy.ReplaceSection sectionPolicy) {
+			PhraseCompileTraceStore.replaceSections(
+				timeline, Set.of(sectionPolicy.sectionIndex()), traces);
+			return;
+		}
+		PhraseCompileTraceStore.save(timeline, traces);
+	}
+
+	/**
+	 * Build ACCEPTED/WRITE_FAILED traces from InsertionResult only (BB-304/305).
+	 * Never scan the whole AUTO track by phraseInstanceId alone.
+	 */
+	private static List<PhraseCompileTrace> committedTracesFromInsertion(
+		Timeline timeline,
+		List<ChoreographyPhraseInstance> instances,
+		TimelineDraftWriter.InsertionResult insertion,
+		String generationId
+	) {
+		if (instances == null || instances.isEmpty()) return List.of();
+		Map<String, TimelineAnimationEvent> byId = new HashMap<>();
 		for (TimelineAnimationEvent event : timeline.getAutoAnimationEvents()) {
+			if (event == null) continue;
+			String id = event.getEventId();
+			if (!id.isBlank()) byId.put(id, event);
+		}
+		Map<String, List<String>> writtenByInstance = new LinkedHashMap<>();
+		for (String eventId : insertion.eventIds()) {
+			TimelineAnimationEvent event = byId.get(eventId);
+			if (event == null) continue;
+			Object gen = event.getParameters().get(
+				com.beatblock.timeline.generation.TimelineGenerationMetadataSupport.PARAM_GENERATION_ID);
+			if (gen != null && !generationId.isBlank()
+				&& !generationId.equals(String.valueOf(gen))) {
+				continue;
+			}
 			String instanceId = ChoreographyPhraseBatchSupport.phraseInstanceIdOf(event);
 			if (instanceId.isBlank()) continue;
-			eventIdsByInstance
-				.computeIfAbsent(instanceId, ignored -> new ArrayList<>())
-				.add(event.getEventId());
+			writtenByInstance.computeIfAbsent(instanceId, ignored -> new ArrayList<>()).add(eventId);
 		}
-		List<PhraseCompileTrace> accepted = new ArrayList<>(acceptedInstances.size());
-		for (ChoreographyPhraseInstance instance : acceptedInstances) {
-			List<String> eventIds = eventIdsByInstance.getOrDefault(instance.instanceId(), List.of());
-			accepted.add(PhraseCompileTrace.accepted(
+		List<PhraseCompileTrace> out = new ArrayList<>(instances.size());
+		for (ChoreographyPhraseInstance instance : instances) {
+			List<String> eventIds = writtenByInstance.getOrDefault(instance.instanceId(), List.of());
+			int candidates = Math.max(0, instance.targetIds().size());
+			boolean unboundTargets = instance.targetIds().isEmpty()
+				|| instance.targetIds().stream().allMatch(t -> t == null || t.isBlank());
+			if (unboundTargets && eventIds.isEmpty()) {
+				out.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					instance.sourcePhraseId(),
+					instance.triggerTime(),
+					instance.sectionIndex(),
+					generationId,
+					0,
+					"noBoundTargets"
+				));
+				continue;
+			}
+			out.add(PhraseCompileTrace.committed(
 				instance.instanceId(),
 				instance.sourcePhraseId(),
 				instance.sourcePhraseId(),
 				instance.triggerTime(),
-				instance.targetIds().size(),
-				eventIds
+				instance.sectionIndex(),
+				generationId,
+				candidates,
+				eventIds,
+				instance.isAtomicSpatial()
 			));
 		}
-		return accepted;
+		return out;
 	}
-
 
 	private static List<ChoreographyPhraseInstance> materializeSpatialMotifInstances(
 		ChoreographyPlan plan,
-		TimingSnapResolver.SnapContext snapContext
+		TimingSnapResolver.SnapContext snapContext,
+		List<PhraseCompileTrace> traces,
+		String generationId
 	) {
 		if (plan.spatialMotifPhrases().isEmpty()) return List.of();
 		List<ChoreographyPhraseInstance> out = new ArrayList<>();
 		int spatialOrdinal = 0;
 		for (SpatialMotifPhrase phrase : plan.spatialMotifPhrases()) {
+			String motif = phrase.motifId() != null ? phrase.motifId().name() : "spatial";
 			if (!ChoreographyPlanEditor.isSpatialMotifEnabled(plan, phrase)) {
-				spatialOrdinal++;
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.DISABLED,
+					"spatial:disabled:" + spatialOrdinal++,
+					motif,
+					motif,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					phrase.participantIds().size(),
+					"spatialMotifDisabled"
+				));
 				continue;
 			}
 			double density = plan.densityCurve().sampleAt(phrase.timeSeconds());
 			if (density < 0.15) {
-				spatialOrdinal++;
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.DENSITY_FILTERED,
+					"spatial:density:" + spatialOrdinal++,
+					motif,
+					motif,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					phrase.participantIds().size(),
+					"density=" + density
+				));
+				continue;
+			}
+			if (phrase.participantIds().isEmpty()) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					"spatial:unbound:" + spatialOrdinal++,
+					motif,
+					motif,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					0,
+					"emptyParticipants"
+				));
 				continue;
 			}
 			out.add(ChoreographyPhraseInstanceMaterializer.fromSpatialMotif(
@@ -221,7 +409,9 @@ public final class ChoreographyPlanCompiler {
 	private static List<ChoreographyPhraseInstance> materializeGrammarInstances(
 		Timeline timeline,
 		ChoreographyPlan plan,
-		TimingSnapResolver.SnapContext snapContext
+		TimingSnapResolver.SnapContext snapContext,
+		List<PhraseCompileTrace> traces,
+		String generationId
 	) {
 		if (timeline == null || plan == null || plan.choreographyPhrases().isEmpty()) {
 			return List.of();
@@ -233,28 +423,82 @@ public final class ChoreographyPlanCompiler {
 		List<ChoreographyPhraseInstance> out = new ArrayList<>();
 		int grammarOrdinal = 0;
 		for (ChoreographyPhrase phrase : plan.choreographyPhrases()) {
+			String motif = phrase.spatial() != null
+				? phrase.spatial().resolvedPattern().name()
+				: "grammar";
 			if (!ChoreographyPlanEditor.isGrammarPhraseEnabled(plan, phrase)) {
-				grammarOrdinal++;
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.DISABLED,
+					"grammar:disabled:" + grammarOrdinal++,
+					motif,
+					motif,
+					0.0,
+					phrase.sectionIndex(),
+					generationId,
+					phrase.targets() != null ? phrase.targets().objectIds().size() : 0,
+					"grammarDisabled"
+				));
 				continue;
 			}
 			var phraseContext = resolveGrammarPhraseTriggerContext(globalContext, plan, phrase);
-			out.addAll(ChoreographyPhraseInstanceMaterializer.fromGrammarPhrase(
-				phrase, phraseContext, grammarOrdinal, plan, snapContext
-			));
+			List<ChoreographyPhraseInstance> materialized =
+				ChoreographyPhraseInstanceMaterializer.fromGrammarPhrase(
+					phrase, phraseContext, grammarOrdinal, plan, snapContext
+				);
+			if (materialized.isEmpty()) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					"grammar:unbound:" + grammarOrdinal,
+					motif,
+					motif,
+					0.0,
+					phrase.sectionIndex(),
+					generationId,
+					phrase.targets() != null ? phrase.targets().objectIds().size() : 0,
+					"noTriggersOrTargets"
+				));
+			}
+			out.addAll(materialized);
 			grammarOrdinal++;
 		}
 		return out;
 	}
 
-	private static List<TimelineAnimationEvent> expandInstances(
+	private record ExpandOutcome(
+		List<TimelineAnimationEvent> draft,
+		List<ChoreographyPhraseInstance> instances
+	) {}
+
+	private static ExpandOutcome expandInstances(
 		List<ChoreographyPhraseInstance> instances,
 		ChoreographyPlan plan,
-		GenerationSession session
+		GenerationSession session,
+		List<PhraseCompileTrace> traces,
+		String generationId
 	) {
-		if (instances.isEmpty()) return List.of();
+		if (instances.isEmpty()) {
+			return new ExpandOutcome(List.of(), List.of());
+		}
 		BlockAnimationEngine animationEngine = SpatialMotifLayoutResolver.currentAnimationEngine();
 		List<TimelineAnimationEvent> draft = new ArrayList<>();
+		List<ChoreographyPhraseInstance> expandable = new ArrayList<>();
 		for (ChoreographyPhraseInstance instance : instances) {
+			boolean unbound = instance.targetIds().isEmpty()
+				|| instance.targetIds().stream().allMatch(t -> t == null || t.isBlank());
+			if (unbound) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					instance.sourcePhraseId(),
+					instance.triggerTime(),
+					instance.sectionIndex(),
+					generationId,
+					0,
+					"expandUnbound"
+				));
+				continue;
+			}
 			SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolve(
 				instance.targetIds(),
 				instance.spatial().resolvedAxis(),
@@ -262,6 +506,21 @@ public final class ChoreographyPlanCompiler {
 			);
 			List<PhraseGrammarExpander.ExpandedPhraseEvent> expanded =
 				PhraseGrammarExpander.expand(instance, layout);
+			if (expanded.isEmpty()) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.EXPAND_EMPTY,
+					instance.instanceId(),
+					instance.sourcePhraseId(),
+					instance.sourcePhraseId(),
+					instance.triggerTime(),
+					instance.sectionIndex(),
+					generationId,
+					instance.targetIds().size(),
+					"expandProducedZeroEvents"
+				));
+				continue;
+			}
+			expandable.add(instance);
 			int targetCount = Math.max(1, expanded.size());
 			for (PhraseGrammarExpander.ExpandedPhraseEvent event : expanded) {
 				TimelineGenerationMetadata metadata = session.forPhrase(
@@ -288,7 +547,7 @@ public final class ChoreographyPlanCompiler {
 				draft.add(withLayerMetadata(timelineEvent, metadata, instance.layer()));
 			}
 		}
-		return draft;
+		return new ExpandOutcome(draft, expandable);
 	}
 
 	private static TimelineAnimationEvent withLayerMetadata(
@@ -479,19 +738,15 @@ public final class ChoreographyPlanCompiler {
 	) {
 		ChoreographyCompileOptions compileOptions = options != null ? options : ChoreographyCompileOptions.smartAutoMap();
 		GenerationSession session = compileOptions.resolveSession(timeline);
-		LAST_PHRASE_TRACES.remove();
-		int animations = compileAnimationEvents(
+		AnimationCompileResult animationResult = compileAnimationEventsDetailed(
 			timeline,
 			plan,
 			compileOptions.animationMode(),
 			compileOptions.minGapSeconds(),
 			session
 		);
-		List<PhraseCompileTrace> phraseTraces = LAST_PHRASE_TRACES.get();
-		LAST_PHRASE_TRACES.remove();
-		if (phraseTraces == null) {
-			phraseTraces = PhraseCompileTraceStore.load(timeline);
-		}
+		// BB-307: locked track returns empty this-compile traces — never load historical store.
+		List<PhraseCompileTrace> phraseTraces = animationResult.traces();
 		if (FORCE_FAIL_AFTER_ANIMATIONS_FOR_TEST.compareAndSet(true, false)) {
 			throw new IllegalStateException("injected compileAll failure after animations");
 		}
@@ -500,7 +755,14 @@ public final class ChoreographyPlanCompiler {
 		int builds = BuildSequenceCompiler.compile(
 			timeline, plan, layerManager, session, compileOptions.animationMode());
 		return new SmartAutoMapCompileResult(
-			animations, cameras, vfx, builds, session.generationId(), phraseTraces);
+			animationResult.writtenEvents(),
+			cameras,
+			vfx,
+			builds,
+			session.generationId(),
+			phraseTraces,
+			animationResult.status()
+		);
 	}
 
 	/**
@@ -512,7 +774,8 @@ public final class ChoreographyPlanCompiler {
 		int sectionIndex
 	) {
 		if (timeline == null || plan == null || sectionIndex < 0) {
-			return new SmartAutoMapCompileResult(0, 0, 0, 0, "", List.of());
+			return new SmartAutoMapCompileResult(
+				0, 0, 0, 0, "", List.of(), AnimationCompileStatus.OK);
 		}
 		return compileAll(
 			timeline,
@@ -563,12 +826,14 @@ public final class ChoreographyPlanCompiler {
 		int vfxEvents,
 		int buildEvents,
 		String generationId,
-		List<PhraseCompileTrace> phraseTraces
+		List<PhraseCompileTrace> phraseTraces,
+		AnimationCompileStatus animationStatus
 	) {
 		public SmartAutoMapCompileResult {
 			generationId = generationId != null ? generationId : "";
 			buildEvents = Math.max(0, buildEvents);
 			phraseTraces = phraseTraces != null ? List.copyOf(phraseTraces) : List.of();
+			animationStatus = animationStatus != null ? animationStatus : AnimationCompileStatus.OK;
 		}
 
 		/** 兼容旧调用：无 BUILD 计数 / 无 phrase traces。 */
@@ -578,10 +843,10 @@ public final class ChoreographyPlanCompiler {
 			int vfxEvents,
 			String generationId
 		) {
-			this(animationEvents, cameraEvents, vfxEvents, 0, generationId, List.of());
+			this(animationEvents, cameraEvents, vfxEvents, 0, generationId, List.of(), AnimationCompileStatus.OK);
 		}
 
-		/** 兼容旧调用：无 phrase traces。 */
+		/** 兼容旧调用：无 phrase traces / status。 */
 		public SmartAutoMapCompileResult(
 			int animationEvents,
 			int cameraEvents,
@@ -589,7 +854,19 @@ public final class ChoreographyPlanCompiler {
 			int buildEvents,
 			String generationId
 		) {
-			this(animationEvents, cameraEvents, vfxEvents, buildEvents, generationId, List.of());
+			this(animationEvents, cameraEvents, vfxEvents, buildEvents, generationId, List.of(), AnimationCompileStatus.OK);
+		}
+
+		/** 兼容旧调用：无 animationStatus。 */
+		public SmartAutoMapCompileResult(
+			int animationEvents,
+			int cameraEvents,
+			int vfxEvents,
+			int buildEvents,
+			String generationId,
+			List<PhraseCompileTrace> phraseTraces
+		) {
+			this(animationEvents, cameraEvents, vfxEvents, buildEvents, generationId, phraseTraces, AnimationCompileStatus.OK);
 		}
 	}
 }

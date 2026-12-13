@@ -34,6 +34,8 @@ class Phase166AudioReleaseRegressionTest {
 			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
 			() -> false
 		);
+		long[] now = {1_000L};
+		presentation.setClockMsForTest(() -> now[0]);
 		CompiledGlobalEvent master = new CompiledGlobalEvent(
 			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.2f, 0));
 		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(master), 2.0), 2.0,
@@ -49,6 +51,7 @@ class Phase166AudioReleaseRegressionTest {
 		assertEquals(0.2f, mixer.masterGain(), 1e-6, "failed release must not discard show gains yet");
 
 		mixer.setForceApplyGainsFailureForTest(false);
+		now[0] = 1_000L + 10_000L; // past backoff so empty-mix path may retry via gate
 		presentation.applyResolved(ActiveGlobalEffectState.empty(), 4.0,
 			PresentationStateCoordinator.ApplyScope.FULL);
 		assertFalse(presentation.hasPendingAudioReleaseForTest());
@@ -134,6 +137,43 @@ class Phase166AudioReleaseRegressionTest {
 		assertFalse(presentation.hasAudioBaselineForTest());
 		assertEquals(0.7f, mixer.masterGain(), 1e-6,
 			"discardBaseline restores logical session gains before abandon (R3-07)");
+	}
+
+	@Test
+	void emptyMixDuringBackoffDoesNotBypassPendingReleaseGate() {
+		// BB-310: empty AudioMix frames must not call releaseOwnedAudioChannels while pending+backoff.
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.8f, Map.of()));
+		PresentationStateCoordinator presentation = new PresentationStateCoordinator(
+			() -> BeatBlockContext.builder().stemMixer(mixer).build(),
+			() -> false
+		);
+		long[] now = {1_000L};
+		presentation.setClockMsForTest(() -> now[0]);
+
+		CompiledGlobalEvent master = new CompiledGlobalEvent(
+			"m", 1.0, new GlobalEventPayload.AudioMix("Master", "master", 0.3f, 0));
+		presentation.applyResolved(ActiveGlobalEffectState.resolve(List.of(master), 2.0), 2.0,
+			PresentationStateCoordinator.ApplyScope.FULL);
+
+		mixer.setForceApplyGainsFailureForTest(true);
+		// Stop path fails release then arms backoff via immediate retry attempt.
+		presentation.clearAfterIsolationReleased();
+		assertTrue(presentation.hasPendingAudioReleaseForTest());
+		assertEquals(0.3f, mixer.masterGain(), 1e-6);
+
+		mixer.setForceApplyGainsFailureForTest(false);
+		// Still inside backoff window — empty mix must not force another release attempt.
+		presentation.applyResolved(ActiveGlobalEffectState.empty(), 3.5,
+			PresentationStateCoordinator.ApplyScope.FULL);
+		assertTrue(presentation.hasPendingAudioReleaseForTest(),
+			"empty mix during backoff must leave pending release intact");
+		assertEquals(0.3f, mixer.masterGain(), 1e-6);
+
+		now[0] = 1_000L + 10_000L;
+		presentation.retryPendingAudioReleaseOnTick();
+		assertFalse(presentation.hasPendingAudioReleaseForTest());
+		assertEquals(0.8f, mixer.masterGain(), 1e-6);
 	}
 
 	@Test

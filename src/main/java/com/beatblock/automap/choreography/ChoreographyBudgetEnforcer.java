@@ -93,6 +93,7 @@ final class ChoreographyBudgetEnforcer {
 					dropped.sourcePhraseId(),
 					motifIdOf(dropped),
 					dropped.triggerTime(),
+					dropped.sectionIndex(),
 					dropped.targetIds().size(),
 					"maxHeroMomentsPerSection=" + budget.maxHeroMomentsPerSection()
 				));
@@ -162,6 +163,7 @@ final class ChoreographyBudgetEnforcer {
 					instance.sourcePhraseId(),
 					motifIdOf(instance),
 					instance.triggerTime(),
+					instance.sectionIndex(),
 					instance.targetIds().size(),
 					"maxPhraseLayers=" + budget.maxPhraseLayers()
 				));
@@ -181,6 +183,7 @@ final class ChoreographyBudgetEnforcer {
 					instance.sourcePhraseId(),
 					motifIdOf(instance),
 					instance.triggerTime(),
+					instance.sectionIndex(),
 					instance.targetIds().size(),
 					"maxConcurrentStageObjects=" + budget.maxConcurrentStageObjects()
 						+ "; acceptedTargets=" + acceptedTargets.size()
@@ -196,6 +199,7 @@ final class ChoreographyBudgetEnforcer {
 					instance.sourcePhraseId(),
 					motifIdOf(instance),
 					instance.triggerTime(),
+					instance.sectionIndex(),
 					instance.targetIds().size(),
 					"maxEventsPerBeat=" + budget.maxEventsPerBeat()
 						+ "; acceptedEvents=" + acceptedEventCount

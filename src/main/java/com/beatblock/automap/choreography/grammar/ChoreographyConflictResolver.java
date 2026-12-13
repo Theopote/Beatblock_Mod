@@ -55,6 +55,7 @@ public final class ChoreographyConflictResolver {
 						candidate.sourcePhraseId(),
 						candidate.sourcePhraseId(),
 						candidate.triggerTime(),
+						candidate.sectionIndex(),
 						candidate.targetIds().size(),
 						"suppressedBy=" + suppressor.instanceId()
 					));

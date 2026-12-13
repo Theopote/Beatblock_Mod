@@ -10,6 +10,8 @@ import com.beatblock.timeline.generation.TimelineDraftWriter;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.concurrent.atomic.AtomicBoolean;
+
 /**
  * One Smart AutoMap generate = one Undo/Redo step via before/after document snapshots.
  * <p>
@@ -19,6 +21,13 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 
+	/** Test-only: fail snapshot restore once (BB-311 dual-failure). */
+	private static final AtomicBoolean FORCE_RESTORE_FAIL_FOR_TEST = new AtomicBoolean(false);
+
+	public static void armRestoreFailureForTest() {
+		FORCE_RESTORE_FAIL_FOR_TEST.set(true);
+	}
+
 	private final @Nullable Timeline timeline;
 	private final @Nullable BuildLayerManager layerManager;
 	private final GenerationDocumentSnapshot before;
@@ -27,7 +36,7 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 	private final double afterDurationSeconds;
 	private final SmartAutoMapEngine.AutoMapResult result;
 	private final boolean documentChanged;
-	private boolean applied;
+	private volatile boolean applied;
 
 	private SmartAutoMapGenerateCommand(
 		@Nullable Timeline timeline,
@@ -92,7 +101,13 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 			try {
 				restore(before, timeline, layerManager, beforeDurationSeconds);
 			} catch (RuntimeException | Error rollbackFailure) {
-				failure.addSuppressed(rollbackFailure);
+				// BB-311: dual failure uses the same unreliable-document contract as CompositeCommand.
+				CommandRollbackFailedException rollbackFailed = new CommandRollbackFailedException(
+					"Smart Auto-Map generate failed and snapshot restore also failed",
+					failure
+				);
+				rollbackFailed.addSuppressed(rollbackFailure);
+				throw rollbackFailed;
 			}
 			throw failure;
 		}
@@ -140,6 +155,9 @@ public final class SmartAutoMapGenerateCommand implements AppliedCommand {
 		@Nullable BuildLayerManager layerManager,
 		double durationSeconds
 	) {
+		if (FORCE_RESTORE_FAIL_FOR_TEST.compareAndSet(true, false)) {
+			throw new IllegalStateException("injected generation snapshot restore failure");
+		}
 		if (!snapshot.restore(timeline, layerManager)) {
 			throw new IllegalStateException("generation snapshot restore refused required binds");
 		}

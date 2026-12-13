@@ -23,6 +23,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BooleanSupplier;
+import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 /**
@@ -44,6 +45,8 @@ public final class PresentationStateCoordinator {
 	/** R3-06: backoff so OpenAL soft-fail does not rebuild every client tick. */
 	private long nextAudioReleaseRetryAtMs;
 	private int audioReleaseRetryAttempt;
+	/** BB-310: injectable monotonic clock for backoff tests (defaults to wall clock). */
+	private LongSupplier clockMs = System::currentTimeMillis;
 
 	public PresentationStateCoordinator(
 		Supplier<BeatBlockContext> contextSource,
@@ -52,6 +55,11 @@ public final class PresentationStateCoordinator {
 		this.contextSource = contextSource != null ? contextSource : () -> null;
 		this.exportIsolated = exportIsolated != null ? exportIsolated : () -> false;
 		this.globalEventExecutor = createGlobalEventExecutor();
+	}
+
+	/** Package-visible test hook for AudioMix backoff (BB-310). */
+	void setClockMsForTest(LongSupplier clockMs) {
+		this.clockMs = clockMs != null ? clockMs : System::currentTimeMillis;
 	}
 
 	public GlobalEventExecutor globalEventExecutor() {
@@ -285,8 +293,13 @@ public final class PresentationStateCoordinator {
 			return;
 		}
 		retryPendingAudioReleaseIfNeeded();
+		// BB-310: while pending release is still in backoff, do not bypass the gate
+		// with a second releaseOwnedAudioChannels() on empty AudioMix frames.
 		if (active.isEmpty()) {
-			if (!baseline.ownedAudioChannels.isEmpty() || baseline.pendingAudioRelease) {
+			if (baseline.pendingAudioRelease) {
+				return;
+			}
+			if (!baseline.ownedAudioChannels.isEmpty()) {
 				releaseOwnedAudioChannels();
 			}
 			return;
@@ -460,7 +473,7 @@ public final class PresentationStateCoordinator {
 			nextAudioReleaseRetryAtMs = 0L;
 			return;
 		}
-		long now = System.currentTimeMillis();
+		long now = clockMs.getAsLong();
 		if (now < nextAudioReleaseRetryAtMs) {
 			return;
 		}

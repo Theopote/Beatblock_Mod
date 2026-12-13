@@ -9,11 +9,13 @@ import org.jspecify.annotations.Nullable;
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Persists {@link PhraseCompileTrace} diagnostics on timeline metadata
- * (readable by AE.0 regressions; not a second compiler).
+ * Persists document-level {@link PhraseCompileTrace} diagnostics on timeline metadata.
+ * CompileResult traces are returned separately from {@link ChoreographyPlanCompiler}.
  */
 public final class PhraseCompileTraceStore {
 
@@ -24,15 +26,33 @@ public final class PhraseCompileTraceStore {
 
 	private PhraseCompileTraceStore() {}
 
+	/** Replace the entire document trace set (full compile). */
 	public static void save(@Nullable Timeline timeline, @Nullable List<PhraseCompileTrace> traces) {
 		if (timeline == null) return;
-		List<PhraseCompileTrace> resolved = traces != null ? traces : List.of();
-		List<PhraseCompileTraceDto> dto = new ArrayList<>(resolved.size());
-		for (PhraseCompileTrace trace : resolved) {
-			if (trace == null) continue;
-			dto.add(PhraseCompileTraceDto.from(trace));
+		write(timeline, traces != null ? traces : List.of());
+	}
+
+	/**
+	 * Merge: drop prior traces whose {@code sectionIndex} is in {@code affectedSections},
+	 * then append {@code newTraces}. Used by section recompile (BB-306).
+	 */
+	public static void replaceSections(
+		@Nullable Timeline timeline,
+		@Nullable Set<Integer> affectedSections,
+		@Nullable List<PhraseCompileTrace> newTraces
+	) {
+		if (timeline == null) return;
+		Set<Integer> affected = affectedSections != null ? affectedSections : Set.of();
+		List<PhraseCompileTrace> kept = new ArrayList<>();
+		for (PhraseCompileTrace existing : load(timeline)) {
+			if (existing == null) continue;
+			if (affected.contains(existing.sectionIndex())) continue;
+			kept.add(existing);
 		}
-		timeline.setMetadata(METADATA_KEY, GSON.toJson(dto));
+		if (newTraces != null) {
+			kept.addAll(newTraces);
+		}
+		write(timeline, kept);
 	}
 
 	public static List<PhraseCompileTrace> load(@Nullable Timeline timeline) {
@@ -55,11 +75,22 @@ public final class PhraseCompileTraceStore {
 		}
 	}
 
+	private static void write(Timeline timeline, List<PhraseCompileTrace> traces) {
+		List<PhraseCompileTraceDto> dto = new ArrayList<>(traces.size());
+		for (PhraseCompileTrace trace : traces) {
+			if (trace == null) continue;
+			dto.add(PhraseCompileTraceDto.from(trace));
+		}
+		timeline.setMetadata(METADATA_KEY, GSON.toJson(dto));
+	}
+
 	private record PhraseCompileTraceDto(
 		String instanceId,
 		String sourcePhraseId,
 		@Nullable String motifId,
 		double triggerTimeSeconds,
+		int sectionIndex,
+		String generationId,
 		int candidateTargetCount,
 		int acceptedTargetCount,
 		String status,
@@ -72,6 +103,8 @@ public final class PhraseCompileTraceStore {
 				trace.sourcePhraseId(),
 				trace.motifId(),
 				trace.triggerTimeSeconds(),
+				trace.sectionIndex(),
+				trace.generationId(),
 				trace.candidateTargetCount(),
 				trace.acceptedTargetCount(),
 				trace.status().name(),
@@ -83,21 +116,31 @@ public final class PhraseCompileTraceStore {
 		PhraseCompileTrace toTrace() {
 			PhraseCompileTrace.Status resolved;
 			try {
-				String raw = status != null ? status : PhraseCompileTrace.Status.ACCEPTED.name();
+				String raw = status != null ? status : "";
 				resolved = PhraseCompileTrace.Status.valueOf(raw);
-			} catch (IllegalArgumentException ex) {
-				resolved = PhraseCompileTrace.Status.ACCEPTED;
+			} catch (RuntimeException ex) {
+				// Unknown/corrupt must not become ACCEPTED (BB-308).
+				resolved = PhraseCompileTrace.Status.EXPAND_EMPTY;
+			}
+			List<String> ids = acceptedEventIds != null ? acceptedEventIds : List.of();
+			int accepted = Math.max(0, acceptedTargetCount);
+			if (resolved == PhraseCompileTrace.Status.ACCEPTED
+				&& (ids.isEmpty() || accepted != ids.size())) {
+				resolved = PhraseCompileTrace.Status.WRITE_FAILED;
+				accepted = ids.size();
 			}
 			return new PhraseCompileTrace(
 				instanceId,
 				sourcePhraseId,
 				motifId,
 				triggerTimeSeconds,
-				candidateTargetCount,
-				acceptedTargetCount,
+				sectionIndex,
+				generationId,
+				Math.max(0, candidateTargetCount),
+				accepted,
 				resolved,
-				reason,
-				acceptedEventIds
+				reason != null ? reason : "corruptOrUnknownStatus",
+				ids
 			);
 		}
 	}

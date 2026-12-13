@@ -1,6 +1,7 @@
 package com.beatblock.timeline.generation;
 
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
+import com.beatblock.automap.choreography.PhraseCompileTraceStore;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
@@ -69,17 +70,20 @@ public final class GenerationDocumentSnapshot {
 	private final Map<String, TrackSnapshot> tracksById;
 	private final @Nullable Object choreographyPlan;
 	private final @Nullable Object autoMapConfig;
+	private final @Nullable Object phraseCompileTraces;
 	private final List<LayerBindSnapshot> layerBinds;
 
 	private GenerationDocumentSnapshot(
 		Map<String, TrackSnapshot> tracksById,
 		@Nullable Object choreographyPlan,
 		@Nullable Object autoMapConfig,
+		@Nullable Object phraseCompileTraces,
 		List<LayerBindSnapshot> layerBinds
 	) {
 		this.tracksById = Map.copyOf(tracksById != null ? tracksById : Map.of());
 		this.choreographyPlan = choreographyPlan;
 		this.autoMapConfig = autoMapConfig;
+		this.phraseCompileTraces = phraseCompileTraces;
 		this.layerBinds = List.copyOf(layerBinds != null ? layerBinds : List.of());
 	}
 
@@ -89,7 +93,7 @@ public final class GenerationDocumentSnapshot {
 	) {
 		Map<String, TrackSnapshot> tracksById = new LinkedHashMap<>();
 		if (timeline == null) {
-			return new GenerationDocumentSnapshot(tracksById, null, null, List.of());
+			return new GenerationDocumentSnapshot(tracksById, null, null, null, List.of());
 		}
 		for (String trackId : trackedTrackIds(timeline)) {
 			Track track = timeline.getTrack(trackId);
@@ -113,6 +117,7 @@ public final class GenerationDocumentSnapshot {
 			tracksById,
 			timeline.getMetadata(ChoreographyPlanStore.KEY_PLAN),
 			timeline.getMetadata(ChoreographyPlanStore.KEY_CONFIG),
+			timeline.getMetadata(PhraseCompileTraceStore.METADATA_KEY),
 			binds
 		);
 	}
@@ -183,6 +188,7 @@ public final class GenerationDocumentSnapshot {
 
 		timeline.setMetadata(ChoreographyPlanStore.KEY_PLAN, choreographyPlan);
 		timeline.setMetadata(ChoreographyPlanStore.KEY_CONFIG, autoMapConfig);
+		timeline.setMetadata(PhraseCompileTraceStore.METADATA_KEY, phraseCompileTraces);
 
 		if (layerManager == null) {
 			return true;
@@ -224,7 +230,8 @@ public final class GenerationDocumentSnapshot {
 			return false;
 		}
 		if (!Objects.equals(choreographyPlan, other.choreographyPlan)
-			|| !Objects.equals(autoMapConfig, other.autoMapConfig)) {
+			|| !Objects.equals(autoMapConfig, other.autoMapConfig)
+			|| !Objects.equals(phraseCompileTraces, other.phraseCompileTraces)) {
 			return false;
 		}
 		if (!tracksById.keySet().equals(other.tracksById.keySet())) {
