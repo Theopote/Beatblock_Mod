@@ -151,6 +151,11 @@ public final class ImpactVfxTracker {
 		fired.remove(instanceKey);
 	}
 
+	/** Full play-round reset (BB-334). */
+	public void clearAll() {
+		fired.clear();
+	}
+
 	public boolean hasFired(String instanceKey) {
 		return instanceKey != null && fired.contains(instanceKey);
 	}

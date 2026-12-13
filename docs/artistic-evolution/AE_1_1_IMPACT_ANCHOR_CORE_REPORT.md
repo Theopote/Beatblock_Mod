@@ -1,7 +1,7 @@
 # AE.1.1 — Impact Anchor Core Report
 
-**Phase:** AE.1.1 Impact Anchor Core  
-**Baseline SHA:** `4f9f01ea51ba8eb6df6cdbbab9d2db602eeb23fb`  
+**Phase:** AE.1.1 Impact Anchor Core + **R1 Impact Playback Contract Closure**  
+**R1 Baseline SHA:** `69a7c9baa3ed5b090f8ca299544874c4775df019`  
 **Contract:** [AE_1_IMPACT_ANCHOR_PROPOSAL.md](AE_1_IMPACT_ANCHOR_PROPOSAL.md), [TIME_SEMANTICS.md](../TIME_SEMANTICS.md)
 
 ---
@@ -9,16 +9,19 @@
 ## 1. Production call chain
 
 ```text
-TimelineEvent.parameters (impactAnchorMode / impactOffsetSeconds)
-  → OscProjectStore / TimelineAnimationPersistence (blind map round-trip)
-  → BlockAnimationEngine.schedule → EngineAnimationInstance(extraParams)
-  → BlockInfluenceOrchestrator.contributeAnimation
-       ├─ getProgress (linear document u) 
-       ├─ ImpactPhaseMapper.remapAuthoredPhase → BlockInfluenceEvaluator (continuous)
-       └─ ImpactVfxTracker document-time edge / Legacy threshold (discrete)
+BeatBlockClientDriver (PlaybackExecutionMode → InfluenceSamplingIntent)
+  → BlockAnimationEngine.tick(..., intent)
+  → BlockInfluenceOrchestrator.tick(..., intent)
+       ├─ discrete Impact crossing for instances intersecting (prev, curr]
+       ├─ continuous pose only while half-open active
+       └─ removeEnded after crossing (BB-333)
+
+Export: ExportPlaybackBridge.prepareFrameCommon
+  → resetTimelineAnimationSchedulingForExportFrame(prevSample)
+  → schedule + tick(EXPORT_FRAME)
 ```
 
-`StageStateResolver` / `VideoExportFrameSampler` remain the logical stage authority for BUILD/PLACE/CLEAR/global VFX. Drop/Pulse continuous motion proof uses the shared influence evaluation path (same mapper as runtime tick). Influence VFX is not part of `ExportVfxState` globals.
+`StageStateResolver` / `VideoExportFrameSampler` remain logical stage authority for BUILD/PLACE/CLEAR/global VFX. Drop/Pulse motion + Impact VFX use the shared influence path.
 
 ---
 
@@ -33,27 +36,15 @@ TimelineEvent.parameters (impactAnchorMode / impactOffsetSeconds)
 
 Derived only: `impactTime = start + offset`, `release = duration - offset`.
 
-- Missing mode ⇒ `LEGACY_START` (identical AE.0 behavior).
-- No auto-migration of old projects to `MUSICAL_IMPACT`.
-- True Zero Release (`offset >= duration`) rejected for Pulse / RhythmDrop in AE.1 v1.
-- Unsupported presets ignore musical remap even if keys are present.
-
-Keys registered in `StageEventPayloadCodec.KNOWN_KEYS` and carried on Animate extensions for runtime.
+- Missing mode ⇒ `LEGACY_START`.
+- Write validation rejects True Zero Release; runtime no longer `nextDown`-fakes illegal offsets (BB-336).
+- Unsupported presets ignore musical remap.
 
 ---
 
 ## 3. Time remapping rules
 
-Under `MUSICAL_IMPACT` for supported presets:
-
-- Document-linear `u = (t - start) / duration`
-- `uImpact = offset / duration`
-- Authored impact phase: Pulse `0.5` (`SINE_BUMP` peak), RhythmDrop `1.0` (contact)
-- Piecewise map so `u == uImpact` samples the curve at authored impact phase
-- Zero Anticipation (`offset = 0`): start pose = contact/peak; release maps forward
-- `LEGACY_START`: identity (`authoredT = u`)
-
-Continuous remap feeds **only** the evaluator. Discrete Impact uses absolute document-time crossing (or Legacy ~0.92 threshold).
+Unchanged from AE.1.1 core: Pulse authored peak `0.5`, RhythmDrop contact `1.0`, piecewise map under `MUSICAL_IMPACT`. Continuous remap feeds evaluator only.
 
 ---
 
@@ -61,74 +52,88 @@ Continuous remap feeds **only** the evaluator. Discrete Impact uses absolute doc
 
 | Path | Preset | Continuous | Discrete |
 |------|--------|------------|----------|
-| Pulse | `Pulse` | Peak aligned to `t_impact` | No VFX channel (pose proof) |
-| Drop | `RhythmDrop` | Contact at `t_impact` | VFX fires on doc-time crossing |
-
-Helpers: `ImpactAnchorConfig.withMusicalImpact` / `withLegacyStart` (minimal config; full UI deferred to AE.1.3).
+| Pulse | `Pulse` | Peak at `t_impact` | No VFX channel |
+| Drop | `RhythmDrop` | Contact at `t_impact` | Doc-time crossing |
 
 ---
 
-## 5. Discrete crossing and Seek
+## 5. R1 playback contract (BB-332 … BB-336)
 
-- Musical: fire once when `previousDocTime < impactTime <= currentDocTime`
-- Legacy: normalized progress edge at `impactThreshold` (default 0.92)
-- Discontinuous playhead (seek / rewind / mid-timeline cold start): `syncSeek` arms fired state without spawning
-- First play from project `t≈0`: allows Zero Anticipation fire on the opening sample
-- Loop / re-schedule clears instance key → re-arms
+### BB-332 — Explicit sampling intent
+
+`InfluenceSamplingIntent`: `CONTINUOUS_PLAY`, `SEEK_POSE`, `INITIAL_PLAY`, `LOOP_RESTART`, `EXPORT_FRAME`.
+
+Mapped from `PlaybackExecutionMode` in the driver (realtime → continuous, editor → seek pose, export → export frame). **Δt > 0.1s is not Seek authority.** Empty ticks still advance `lastTickTimelineSeconds`. Playhead rewind under continuous/export is treated as pose sync only.
+
+### BB-333 — Crossing before end cleanup
+
+Orchestrator snapshots instances, runs Impact contribute for lifetimes intersecting `(prev, curr]` (including past `end`), evaluates pose only while active, then `removeEnded`. Late Impact at 0.99 with sample to 1.01 still fires once.
+
+### BB-334 — Lifecycle + identity
+
+| API | Role |
+|-----|------|
+| `resetPlayRound()` | Stop / seek settle / loop / project — wipe fired + lastTick |
+| `beginExportFrame(prev)` | Per-frame schedule rebuild — keep fired; set previous export sample |
+| `EngineAnimationInstance.eventId` | Included in `InfluenceInstanceKeys` |
+
+Export must not call play-round wipe between ordered frames.
+
+### BB-335 — Preview / Export path
+
+`ImpactPlaybackContractR1Test` drives shared `BlockAnimationEngine` with `CONTINUOUS_PLAY` vs ordered `EXPORT_FRAME` rebuilds (clear + beginExportFrame + reschedule). Asserts same-doc-time Pulse scale and single Impact across export frames.
+
+Minecraft particles / MP4: **NOT_EXECUTED**.
+
+### BB-336 — Legacy / validation
+
+Legacy identity remap unchanged. Illegal Musical offsets collapse to `0` at evaluation (no near-end fake release); write path still throws. Save/load + codec preserve fields.
 
 ---
 
 ## 6. Preview / Export consistency
 
-- Continuous Drop/Pulse samples at the same document time are deterministic across independent orchestrator ticks (same mapper).
-- Discrete crossing verified at 30 / 60 / 120 FPS (one fire each).
-- No second export evaluator introduced.
+- Same document-time continuous pose via shared influence evaluation.
+- Ordered export Impact crossing once; no re-arm spam after frame rebuild.
+- Influence VFX not part of `ExportVfxState` globals.
 
 ---
 
-## 7. Test checklist (A–N)
+## 7. Test checklist
 
-Covered in `ImpactAnchorCoreTest` (+ existing `ImpactVfxTrackerTest` / orchestrator tests):
-
-| Case | Coverage |
+| Area | Coverage |
 |------|----------|
-| A Legacy missing fields | yes |
-| B Musical save/load + codec | yes |
-| C Interior remap | yes |
-| D Zero Anticipation pose | yes |
-| E True Zero Release rejected | yes |
-| F Drop contact at impact | yes (RhythmDrop phase) |
-| G Pulse peak at impact | yes |
-| H 30/60/120 FPS once | yes |
-| I First play t=0 | yes |
-| J Seek no historical spawn | yes |
-| K Loop re-arm | yes |
-| L Same-time continuous parity | yes |
-| M Manual / USER_EDITED preserve | yes |
-| N Golden Legacy no musical auto-convert | existing Golden fixtures unchanged; unsupported/missing = Legacy |
+| Blank gap → Zero Anticipation | R1 #1 |
+| Stutter > 0.1s continuous | R1 #2 |
+| Seek 0.03s no spawn | R1 #3 |
+| Impact before end, sample past end | R1 #4 |
+| Short event between samples | R1 #5 |
+| 30/60/120 off-grid | R1 #6 |
+| Stop → replay re-arm | R1 #7 |
+| Loop t=0 Zero Anticipation | R1 #8 |
+| Distinct eventIds | R1 #9 |
+| Export frame rebuild | R1 #10 |
+| Preview vs export pose | R1 #11 |
+| Legacy + illegal offset | R1 #12 |
+| Core A–N (prior) | `ImpactAnchorCoreTest` |
 
 ---
 
 ## 8. CI result
 
-Delivery commit: `20549737cf813457ab7f5a877a415b79d066ae51`  
-Actions: [run 49106839544](https://github.com/Theopote/Beatblock_Mod/actions/runs/49106839544) — **success** (required jobs green; Java 25 experimental / Maven resolve flake retried).
+Recorded after R1 push (see Actions for the delivery commit). Required: Build Java 21, NullAway, native smoke ×3. Java 25 experimental.
 
 ---
 
 ## 9. Known limits
 
-- Full Impact property panel / timeline markers / beat-snap-to-impact → AE.1.3
-- Motion quality (weight, anticipation polish) → AE.1.2
-- Influence VFX not mirrored into `ExportVfxState` globals
-- Minecraft in-game artistic review: **NOT_EXECUTED**
-- MP4 export artistic review: **NOT_EXECUTED**
+- Full Impact UI / beat-snap → AE.1.3
+- Weighted Drop release motion → AE.1.2
+- MC particle / MP4 artistic: **NOT_EXECUTED**
 - Human artistic scoring: **NOT_EXECUTED**
 
 ---
 
 ## 10. AE.1.2 Readiness Gate
 
-AE.1.1 mechanism proven for Pulse + RhythmDrop with Legacy compatibility.
-
-**Stop.** Do not auto-enter AE.1.2 (Drop & Pulse Motion Quality) until owner acceptance of this report.
+R1 closes playback lifecycle blockers BB-332–336. **Stop.** Do not enter AE.1.2 until owner accepts this report.

@@ -1,5 +1,7 @@
 package com.beatblock.engine;
 
+import org.jspecify.annotations.Nullable;
+
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -16,15 +18,29 @@ public final class EngineAnimationInstance {
 	private final double endTimeSeconds;
 	private final float energy;
 	private final Map<String, Object> extraParams;
+	/** Timeline event id for Impact dedupe (BB-334); blank when scheduled without an event. */
+	private final String eventId;
 
 	public EngineAnimationInstance(AnimationDefinition definition, RuntimeStageObject target,
 	                               double startTimeSeconds, double endTimeSeconds, float energy) {
-		this(definition, target, startTimeSeconds, endTimeSeconds, energy, Collections.emptyMap());
+		this(definition, target, startTimeSeconds, endTimeSeconds, energy, Collections.emptyMap(), null);
 	}
 
 	public EngineAnimationInstance(AnimationDefinition definition, RuntimeStageObject target,
 	                               double startTimeSeconds, double endTimeSeconds, float energy,
 	                               Map<String, Object> extraParams) {
+		this(definition, target, startTimeSeconds, endTimeSeconds, energy, extraParams, null);
+	}
+
+	public EngineAnimationInstance(
+		AnimationDefinition definition,
+		RuntimeStageObject target,
+		double startTimeSeconds,
+		double endTimeSeconds,
+		float energy,
+		@Nullable Map<String, Object> extraParams,
+		@Nullable String eventId
+	) {
 		this.definition = definition;
 		this.target = target;
 		this.startTimeSeconds = startTimeSeconds;
@@ -33,6 +49,7 @@ public final class EngineAnimationInstance {
 		this.extraParams = extraParams != null
 			? Collections.unmodifiableMap(new LinkedHashMap<>(extraParams))
 			: Collections.emptyMap();
+		this.eventId = eventId != null ? eventId : "";
 	}
 
 	public AnimationDefinition getDefinition() {
@@ -59,10 +76,28 @@ public final class EngineAnimationInstance {
 		return Collections.unmodifiableMap(new LinkedHashMap<>(extraParams));
 	}
 
-		public boolean isActiveAt(double timelineTimeSeconds) {
-			return com.beatblock.timeline.util.TimeUtils.containsHalfOpen(
-				startTimeSeconds, endTimeSeconds, timelineTimeSeconds);
+	public String getEventId() {
+		return eventId;
+	}
+
+	public boolean isActiveAt(double timelineTimeSeconds) {
+		return com.beatblock.timeline.util.TimeUtils.containsHalfOpen(
+			startTimeSeconds, endTimeSeconds, timelineTimeSeconds);
+	}
+
+	/**
+	 * Whether this instance's lifetime intersects the half-open sample interval
+	 * {@code (previousTime, currentTime]} for discrete Impact crossing (BB-333).
+	 */
+	public boolean intersectsSampleInterval(double previousTime, double currentTime) {
+		double prev = Double.isFinite(previousTime) ? previousTime : Double.NEGATIVE_INFINITY;
+		if (!Double.isFinite(currentTime)) {
+			return false;
 		}
+		// Lifetime [start, end) overlaps (prev, current] if start < current && end > prev
+		// (using end exclusive: still include impact when current crosses past end).
+		return startTimeSeconds < currentTime + 1e-12 && endTimeSeconds > prev;
+	}
 
 	/** 当前进度 0～1 */
 	public float getProgress(double timelineTimeSeconds) {

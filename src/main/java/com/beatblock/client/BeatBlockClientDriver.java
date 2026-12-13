@@ -236,6 +236,12 @@ public final class BeatBlockClientDriver {
 			}
 
 			@Override
+			public void resetTimelineAnimationSchedulingForExportFrame(double previousExportSampleTime) {
+				BeatBlockClientDriver.this.resetTimelineAnimationSchedulingForExportFrame(
+					previousExportSampleTime);
+			}
+
+			@Override
 			public void clearGlobalVfxPresentation() {
 				BeatBlockClientDriver.this.clearGlobalVfxPresentation();
 			}
@@ -787,6 +793,7 @@ public final class BeatBlockClientDriver {
 		var engine = ctx().blockAnimationEngine();
 		if (engine == null) return;
 		boolean previewOnly = mode.isPreviewOnly();
+		com.beatblock.engine.influence.InfluenceSamplingIntent intent = samplingIntentFor(mode);
 		// Always sync/poll restore first — never let the write gate block restore advancement.
 		syncStageEvents(currentTime, previewOnly);
 		boolean gateAuthoritative =
@@ -801,7 +808,11 @@ public final class BeatBlockClientDriver {
 				if (buildSequencer != null) {
 					buildSequencer.setExecutionPolicy(mode.buildPolicy());
 				}
-				engine.tick(currentTime, world, WorldMutationSink.visualPreview(engine.getAnimationPlayer()));
+				engine.tick(
+					currentTime,
+					world,
+					WorldMutationSink.visualPreview(engine.getAnimationPlayer()),
+					intent);
 			}
 			return;
 		}
@@ -816,7 +827,7 @@ public final class BeatBlockClientDriver {
 				worldMutationSink(world, mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION),
 				mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION);
 		try {
-			engine.tick(currentTime, world, sink);
+			engine.tick(currentTime, world, sink, intent);
 		} catch (StrictMutationFailedException ex) {
 			exportStrictMutationAbort = true;
 			// requireStrict already published the receipt once — do not double-record.
@@ -832,6 +843,19 @@ public final class BeatBlockClientDriver {
 		if (mode.writesAuthoritativeWorld() && world != null) {
 			VfxEmitter.emit(MinecraftClient.getInstance(), engine.getLastInfluenceFrame());
 		}
+	}
+
+	/** BB-332: map execution mode to Impact sampling intent (not Δt heuristics). */
+	private static com.beatblock.engine.influence.InfluenceSamplingIntent samplingIntentFor(
+		PlaybackExecutionMode mode
+	) {
+		if (mode == PlaybackExecutionMode.EXPORT_RECONSTRUCTION) {
+			return com.beatblock.engine.influence.InfluenceSamplingIntent.EXPORT_FRAME;
+		}
+		if (mode == PlaybackExecutionMode.EDITOR_PREVIEW) {
+			return com.beatblock.engine.influence.InfluenceSamplingIntent.SEEK_POSE;
+		}
+		return com.beatblock.engine.influence.InfluenceSamplingIntent.CONTINUOUS_PLAY;
 	}
 
 	private WorldMutationSink wrappingStrictExportSink(WorldMutationSink sink, boolean exportIsolated) {
@@ -1418,7 +1442,27 @@ public final class BeatBlockClientDriver {
 		stagePlayback.resetSchedulingState();
 		var engine = ctx().blockAnimationEngine();
 		if (engine != null) {
+			// BB-334: play-round wipe (stop / seek / start) — not export frame rebuild.
+			engine.resetPlayRound();
+			var buildSequencer = engine.getBuildSequencer();
+			if (buildSequencer != null) {
+				buildSequencer.setMutationBudgetPerTick(Integer.MAX_VALUE);
+			}
+		}
+	}
+
+	/**
+	 * Export per-frame schedule rebuild: clear instances without wiping Impact fired set,
+	 * then arm previous export sample time (BB-334).
+	 */
+	void resetTimelineAnimationSchedulingForExportFrame(double previousExportSampleTime) {
+		ClientThreadGuard.assertClientThread();
+		restoreTimelineMutationSnapshot();
+		stagePlayback.resetSchedulingState();
+		var engine = ctx().blockAnimationEngine();
+		if (engine != null) {
 			engine.clear();
+			engine.beginExportFrame(previousExportSampleTime);
 			var buildSequencer = engine.getBuildSequencer();
 			if (buildSequencer != null) {
 				buildSequencer.setMutationBudgetPerTick(Integer.MAX_VALUE);

@@ -35,6 +35,9 @@ import java.util.Map;
  */
 public final class ExportPlaybackBridge {
 
+	/** Prior ordered export sample time for Impact crossing (BB-334). */
+	private double lastExportSampleTimeSeconds = Double.NaN;
+
 	/**
 	 * Driver-owned playback hooks the bridge must not own (formal engine, mutation restore, tick).
 	 */
@@ -51,6 +54,9 @@ public final class ExportPlaybackBridge {
 		void stopOrdinaryPlayback();
 
 		void resetTimelineAnimationScheduling();
+
+		/** Export frame rebuild: clear schedule, keep Impact fired, set previous sample time (BB-334). */
+		void resetTimelineAnimationSchedulingForExportFrame(double previousExportSampleTime);
 
 		void clearGlobalVfxPresentation();
 
@@ -141,6 +147,7 @@ public final class ExportPlaybackBridge {
 		);
 		isolated = true;
 		activeSnapshot = snapshot;
+		resetExportSampleChain();
 		TimelineCameraController.getInstance().captureFrozenAnchorFromPlayer();
 		freeze(snapshot);
 		return snapshot;
@@ -158,6 +165,7 @@ public final class ExportPlaybackBridge {
 		isolated = false;
 		activeSnapshot = null;
 		lastApplyVerification = null;
+		resetExportSampleChain();
 		// Presentation teardown only — resetTimelineAnimationScheduling must not discard MUST_RESTORE.
 		if (snapshot == null) {
 			if (restorePhase == WorldRestorePhase.CONFIRMED || restorePhase == WorldRestorePhase.IDLE) {
@@ -234,6 +242,7 @@ public final class ExportPlaybackBridge {
 				LOGGER.warn("Export frame aborted: mutation receipt gate failed");
 				return FramePreparationStatus.FAILED;
 			}
+			noteExportSampleCompleted(timeSeconds);
 			return FramePreparationStatus.READY;
 		}
 		// No world yet: advance formal stage for isolation tests / preview, but do not capture.
@@ -324,6 +333,7 @@ public final class ExportPlaybackBridge {
 					LOGGER.warn("Export frame {} aborted: mutation receipt gate failed", frameState.frameIndex());
 					return FramePreparationStatus.FAILED;
 				}
+				noteExportSampleCompleted(timeSeconds);
 			} else {
 				// Digest-only path when no world (unit tests / export bootstrap); never READY for capture.
 				host.syncStageEventsFormal(timeSeconds);
@@ -334,7 +344,12 @@ public final class ExportPlaybackBridge {
 						buildSequencer.setExecutionPolicy(
 							PlaybackExecutionMode.EXPORT_RECONSTRUCTION.buildPolicy());
 					}
-					engine.tick(timeSeconds, null, WorldMutationSink.NO_OP);
+					engine.tick(
+						timeSeconds,
+						null,
+						WorldMutationSink.NO_OP,
+						com.beatblock.engine.influence.InfluenceSamplingIntent.EXPORT_FRAME);
+					noteExportSampleCompleted(timeSeconds);
 				}
 			}
 			com.beatblock.client.MutationReceipt receipt = authoritativeWorld
@@ -437,7 +452,17 @@ public final class ExportPlaybackBridge {
 			host.stopOrdinaryPlayback();
 			host.seekPreviewClock(timeSeconds);
 		}
-		host.resetTimelineAnimationScheduling();
+		// BB-334: do not treat per-frame schedule rebuild as a new play round.
+		host.resetTimelineAnimationSchedulingForExportFrame(lastExportSampleTimeSeconds);
+	}
+
+	void noteExportSampleCompleted(double timeSeconds) {
+		lastExportSampleTimeSeconds = timeSeconds;
+	}
+
+	/** Reset export sample chain when isolation begins/ends. */
+	void resetExportSampleChain() {
+		lastExportSampleTimeSeconds = Double.NaN;
 	}
 
 	private void freeze(ExportPresentationSnapshot snapshot) {

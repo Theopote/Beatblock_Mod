@@ -80,10 +80,10 @@ public final class ImpactAnchorTiming {
 		if (!Double.isFinite(offset) || offset < 0.0) {
 			return 0.0;
 		}
-		// True Zero Release out of AE.1 v1: keep impact strictly before end.
-		double maxExclusive = Math.nextDown(duration);
+		// BB-336: do not invent near-end "fake release" via nextDown — illegal offsets
+		// collapse to Zero Anticipation at evaluation; write paths still reject True Zero Release.
 		if (offset >= duration) {
-			return Math.max(0.0, maxExclusive);
+			return 0.0;
 		}
 		return offset;
 	}

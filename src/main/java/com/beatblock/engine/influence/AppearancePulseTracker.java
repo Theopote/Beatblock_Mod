@@ -80,6 +80,10 @@ public final class AppearancePulseTracker {
 		flashing.remove(instanceKey);
 	}
 
+	public void clearAll() {
+		flashing.clear();
+	}
+
 	private static boolean presetHasAppearance(BlockInfluencePreset preset) {
 		return !preset.channelsFor(InfluenceDimension.APPEARANCE).isEmpty();
 	}

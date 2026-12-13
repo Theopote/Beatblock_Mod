@@ -1,5 +1,6 @@
 package com.beatblock.engine;
 
+import com.beatblock.engine.influence.InfluenceSamplingIntent;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
@@ -36,6 +37,9 @@ public final class BlockAnimationEngine {
 		new com.beatblock.engine.influence.BlockInfluenceOrchestrator();
 	private Vec3d runtimeCameraPosition = Vec3d.ZERO;
 	private Vec3d runtimeCameraForward = new Vec3d(0, 0, 1);
+	/** After {@link #resetPlayRound()}, first CONTINUOUS_PLAY becomes INITIAL/LOOP (BB-332/334). */
+	private boolean playRoundNeedsInitialSample = true;
+	private boolean loopRestartPending = false;
 
 	/** 同一帧/同一事件内 spatial 排序结果缓存，避免每次调度重复排序。LRU 防止编辑阶段对象变化时泄漏。 */
 	private static final int SPATIAL_SORT_CACHE_LIMIT = 256;
@@ -92,19 +96,49 @@ public final class BlockAnimationEngine {
 	/**
 	 * 每帧调用：根据时间线时间更新动画，移除已结束实例（不执行世界写入）。
 	 */
-	public void tick(double timelineTimeSeconds) {
-		tick(timelineTimeSeconds, null, WorldMutationSink.NO_OP);
-	}
+		public void tick(double timelineTimeSeconds) {
+			tick(timelineTimeSeconds, null, WorldMutationSink.NO_OP, InfluenceSamplingIntent.CONTINUOUS_PLAY);
+		}
 
-	/**
-	 * 统一影响帧 tick：渲染层 preset 求值 + 可选世界层 BUILD mutation。
-	 * world 仅用于读取当前方块状态（isChunkLoaded/getBlockState 等）；真正的写入通过 sink 完成，
-	 * 由调用方决定写到哪个权威世界、在哪个线程写。
-	 */
-	public void tick(double timelineTimeSeconds, @Nullable World world, WorldMutationSink sink) {
-		influenceOrchestrator.setRuntimeCamera(runtimeCameraPosition, runtimeCameraForward);
-		influenceOrchestrator.tick(timelineTimeSeconds, animationPlayer, buildSequencer, world, sink);
-	}
+		/**
+		 * 统一影响帧 tick：渲染层 preset 求值 + 可选世界层 BUILD mutation。
+		 * world 仅用于读取当前方块状态（isChunkLoaded/getBlockState 等）；真正的写入通过 sink 完成，
+		 * 由调用方决定写到哪个权威世界、在哪个线程写。
+		 */
+		public void tick(double timelineTimeSeconds, @Nullable World world, WorldMutationSink sink) {
+			tick(timelineTimeSeconds, world, sink, InfluenceSamplingIntent.CONTINUOUS_PLAY);
+		}
+
+		public void tick(
+			double timelineTimeSeconds,
+			@Nullable World world,
+			WorldMutationSink sink,
+			InfluenceSamplingIntent intent
+		) {
+			InfluenceSamplingIntent sampling = resolvePlayRoundIntent(intent);
+			influenceOrchestrator.setRuntimeCamera(runtimeCameraPosition, runtimeCameraForward);
+			influenceOrchestrator.tick(
+				timelineTimeSeconds, animationPlayer, buildSequencer, world, sink, sampling);
+		}
+
+		private InfluenceSamplingIntent resolvePlayRoundIntent(InfluenceSamplingIntent intent) {
+			InfluenceSamplingIntent requested =
+				intent != null ? intent : InfluenceSamplingIntent.CONTINUOUS_PLAY;
+			if (requested == InfluenceSamplingIntent.CONTINUOUS_PLAY && playRoundNeedsInitialSample) {
+				InfluenceSamplingIntent first = loopRestartPending
+					? InfluenceSamplingIntent.LOOP_RESTART
+					: InfluenceSamplingIntent.INITIAL_PLAY;
+				playRoundNeedsInitialSample = false;
+				loopRestartPending = false;
+				return first;
+			}
+			if (requested == InfluenceSamplingIntent.INITIAL_PLAY
+				|| requested == InfluenceSamplingIntent.LOOP_RESTART) {
+				playRoundNeedsInitialSample = false;
+				loopRestartPending = false;
+			}
+			return requested;
+		}
 
 	public com.beatblock.engine.influence.InfluenceFrame getLastInfluenceFrame() {
 		return influenceOrchestrator.getLastFrame();
@@ -212,7 +246,8 @@ public final class BlockAnimationEngine {
 					new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
 				);
 				animationPlayer.addInstance(new EngineAnimationInstance(
-					def, allBlocksTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams));
+					def, allBlocksTarget, event.getTimeSeconds(), endTime, event.getEnergy(),
+					influenceParams, event.getEventId()));
 				return 1;
 			}
 
@@ -234,7 +269,8 @@ public final class BlockAnimationEngine {
 					new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
 				);
 				animationPlayer.addInstance(new EngineAnimationInstance(
-					def, perBlockTarget, start, end, energy, influenceParams));
+					def, perBlockTarget, start, end, energy, influenceParams,
+					event.getEventId() + "#" + i));
 				created++;
 			}
 			return created;
@@ -255,7 +291,8 @@ public final class BlockAnimationEngine {
 			);
 			double endTime = event.getTimeSeconds() + Math.max(0.01, event.getDurationSeconds());
 			animationPlayer.addInstance(new EngineAnimationInstance(
-				def, perBlockTarget, event.getTimeSeconds(), endTime, event.getEnergy(), influenceParams(event)));
+				def, perBlockTarget, event.getTimeSeconds(), endTime, event.getEnergy(),
+				influenceParams(event), event.getEventId()));
 		}
 
 	/**
@@ -404,8 +441,34 @@ public final class BlockAnimationEngine {
 		return animationPlayer.getCurrentFrameBlocks();
 	}
 
-	public void clear() {
-		animationPlayer.clear();
-		buildSequencer.clear();
+		/** Clear scheduled instances/builds only (export frame rebuild may follow with beginExportFrame). */
+		public void clear() {
+			animationPlayer.clear();
+			buildSequencer.clear();
+		}
+
+		/** Stop / seek settle / loop / project switch — wipe Impact tracker state (BB-334). */
+		public void resetPlayRound() {
+			clear();
+			influenceOrchestrator.resetPlayRound();
+			playRoundNeedsInitialSample = true;
+			loopRestartPending = false;
+		}
+
+		/** Mark next CONTINUOUS_PLAY sample as {@link InfluenceSamplingIntent#LOOP_RESTART}. */
+		public void markLoopRestart() {
+			loopRestartPending = true;
+			playRoundNeedsInitialSample = true;
+		}
+
+		/** Export ordered frame after schedule rebuild (BB-334). */
+		public void beginExportFrame(double previousExportSampleTime) {
+			influenceOrchestrator.beginExportFrame(previousExportSampleTime);
+			playRoundNeedsInitialSample = false;
+			loopRestartPending = false;
+		}
+
+		com.beatblock.engine.influence.BlockInfluenceOrchestrator influenceOrchestrator() {
+			return influenceOrchestrator;
+		}
 	}
-}
