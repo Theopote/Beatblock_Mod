@@ -6,14 +6,14 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Internal Musical Pulse art styles (AE.1.2). Peak stays at Musical Impact; Energy scales amplitude only.
+ * Internal Musical Pulse art styles (AE.1.2 R1). Peak stays at Musical Impact; Energy scales amplitude only.
  */
 public enum PulseMotionStyle {
 	/** Gentle attack/release — melody / atmosphere. */
 	SOFT,
 	/** Fast attack, slower release — drums / downbeats. */
 	PUNCH,
-	/** Post-peak light oscillation, settled by End — high-energy. */
+	/** Controlled secondary rebound after Impact, settled by End — high-energy. */
 	ELASTIC;
 
 	public static final String KEY = "pulseMotionStyle";
@@ -46,71 +46,111 @@ public enum PulseMotionStyle {
 		float peakScale,
 		PulseMotionStyle style
 	) {
-		float u = clamp01(documentProgress);
-		float ui = clamp01(uImpact);
-		float e = Math.max(0f, Math.min(1.5f, energy));
-		float peak = Math.max(1f, Math.min(2.2f, peakScale));
-		float amp = (peak - 1f) * e;
+		double u = clamp01(documentProgress);
+		double ui = clamp01(uImpact);
+		double e = sanitizeEnergy(energy);
+		double peak = sanitizePeak(peakScale);
+		double amp = (peak - 1.0) * e;
 		PulseMotionStyle resolved = style != null ? style : PUNCH;
 
-		float envelope = switch (resolved) {
+		double envelope = switch (resolved) {
 			case SOFT -> softEnvelope(u, ui);
 			case PUNCH -> punchEnvelope(u, ui);
 			case ELASTIC -> elasticEnvelope(u, ui);
 		};
-		float scale = 1f + amp * envelope;
+		float scale = (float) (1.0 + amp * envelope);
+		if (!Float.isFinite(scale)) scale = 1f;
 		if (scale < 0.85f) scale = 0.85f;
 		if (scale > 2.4f) scale = 2.4f;
 		return scale;
 	}
 
 	/** Smooth attack to peak, smooth release to 1. */
-	private static float softEnvelope(float u, float ui) {
-		if (ui <= 1e-7f) {
-			return (float) Math.cos(u * Math.PI * 0.5); // start at peak, ease to 0
+	private static double softEnvelope(double u, double ui) {
+		if (ui == 0.0) {
+			return Math.cos(u * Math.PI * 0.5);
 		}
 		if (u <= ui) {
-			float a = u / ui;
-			return smooth01(a);
+			return smooth01(u / ui);
 		}
-		float r = (u - ui) / Math.max(1e-7f, 1f - ui);
-		return 1f - smooth01(r);
+		double releaseSpan = 1.0 - ui;
+		double r = releaseSpan <= 0.0 ? 1.0 : (u - ui) / releaseSpan;
+		return 1.0 - smooth01(r);
 	}
 
 	/** Fast attack, slower release. */
-	private static float punchEnvelope(float u, float ui) {
-		if (ui <= 1e-7f) {
-			float r = u;
-			return (float) Math.pow(1f - r, 1.6);
+	private static double punchEnvelope(double u, double ui) {
+		if (ui == 0.0) {
+			return Math.pow(1.0 - u, 1.6);
 		}
 		if (u <= ui) {
-			float a = u / ui;
-			return (float) Math.pow(a, 0.45);
+			return Math.pow(u / ui, 0.45);
 		}
-		float r = (u - ui) / Math.max(1e-7f, 1f - ui);
-		return (float) Math.pow(1f - r, 1.7);
+		double releaseSpan = 1.0 - ui;
+		double r = releaseSpan <= 0.0 ? 1.0 : (u - ui) / releaseSpan;
+		return Math.pow(1.0 - r, 1.7);
 	}
 
-	/** Punch plus one damped post-peak ripple, zero at End. */
-	private static float elasticEnvelope(float u, float ui) {
-		float base = punchEnvelope(u, ui);
-		if (u <= ui || ui >= 1f - 1e-7f) {
-			return base;
+	/**
+	 * Punch-like attack; release has a damped secondary rebound below the Impact peak (BB-346).
+	 */
+	private static double elasticEnvelope(double u, double ui) {
+		if (ui == 0.0) {
+			return elasticRelease(u);
 		}
-		float r = (u - ui) / (1f - ui);
-		float ripple = (float) (0.22 * Math.exp(-4.5 * r) * Math.sin(2.0 * Math.PI * r));
-		float env = base + ripple * (1f - r);
-		return env < 0f ? 0f : env;
+		if (u <= ui) {
+			return Math.pow(u / ui, 0.45);
+		}
+		double releaseSpan = 1.0 - ui;
+		double r = releaseSpan <= 0.0 ? 1.0 : (u - ui) / releaseSpan;
+		return elasticRelease(r);
 	}
 
-	private static float smooth01(float t) {
+	/**
+	 * Release envelope: 1 at Impact, at least one secondary local max &lt; 1, 0 at End.
+	 */
+	private static double elasticRelease(double r) {
+		r = clamp01(r);
+		if (r <= 0.0) {
+			return 1.0;
+		}
+		if (r >= 1.0) {
+			return 0.0;
+		}
+		// Fast primary decay + explicit secondary bump that creates a local max below 1.
+		double primary = Math.pow(1.0 - r, 3.2);
+		double bumpCenter = 0.34;
+		double bumpWidth = 0.12;
+		double x = (r - bumpCenter) / bumpWidth;
+		double bump = 0.48 * Math.exp(-x * x) * (1.0 - r);
+		double env = primary + bump;
+		if (env < 0.0) env = 0.0;
+		if (env > 1.0) env = 1.0;
+		return env;
+	}
+
+	private static double smooth01(double t) {
 		t = clamp01(t);
-		return t * t * (3f - 2f * t);
+		return t * t * (3.0 - 2.0 * t);
 	}
 
-	private static float clamp01(float v) {
-		if (v <= 0f) return 0f;
-		if (v >= 1f) return 1f;
+	private static double sanitizeEnergy(float energy) {
+		if (!Float.isFinite(energy) || energy < 0f) {
+			return 0.0;
+		}
+		return Math.min(1.5, energy);
+	}
+
+	private static double sanitizePeak(float peakScale) {
+		if (!Float.isFinite(peakScale)) {
+			return 1.3;
+		}
+		return Math.max(1.0, Math.min(2.2, peakScale));
+	}
+
+	private static double clamp01(double v) {
+		if (!(v > 0.0)) return 0.0;
+		if (v >= 1.0) return 1.0;
 		return v;
 	}
 }

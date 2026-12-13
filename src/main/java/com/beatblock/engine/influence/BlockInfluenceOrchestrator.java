@@ -238,21 +238,33 @@ public final class BlockInfluenceOrchestrator {
 			? (float) (ImpactAnchorTiming.normalizedOffsetSeconds(params, duration) / duration)
 			: 0f;
 
+		// BB-348: shared curve sample once per instance, then apply per block.
+		WeightedDropMotion.Sample dropSample = null;
+		Float pulseScale = null;
+		if (musical && "RhythmDrop".equals(presetId)) {
+			float fallHeight = (float) ctx.paramDouble("meteorHeight", 6.0);
+			dropSample = WeightedDropMotion.evaluate(
+				linearProgress, uImpact, energy, fallHeight, params);
+		} else if (musical && "Pulse".equals(presetId)) {
+			pulseScale = PulseMotionStyle.scale(
+				linearProgress,
+				uImpact,
+				energy,
+				resolvePulsePeakScale(preset),
+				PulseMotionStyle.fromParams(params));
+		}
+
 		for (BlockPos pos : instance.getTarget().getBlocks()) {
 			var block = frame.animatedBlockFor(pos);
 			block.resetToOriginal();
-			if (musical && "RhythmDrop".equals(presetId)) {
-				float fallHeight = (float) ctx.paramDouble("meteorHeight", 6.0);
-				WeightedDropMotion.Sample sample = WeightedDropMotion.evaluate(
-					linearProgress, uImpact, energy, fallHeight, params);
+			if (dropSample != null) {
 				Vec3d p = block.getPosition();
-				block.setPosition(p.x, p.y + sample.heightAboveBaseline(), p.z);
-				block.setScale(sample.scale());
-			} else if (musical && "Pulse".equals(presetId)) {
-				float peakScale = resolvePulsePeakScale(preset);
-				PulseMotionStyle style = PulseMotionStyle.fromParams(params);
-				block.setScale(PulseMotionStyle.scale(
-					linearProgress, uImpact, energy, peakScale, style));
+				// BB-344: bottom-anchor compensation for center-point renderer scale.
+				double y = p.y + dropSample.heightAboveBaseline() + dropSample.bottomAnchorYOffset();
+				block.setPosition(p.x, y, p.z);
+				block.setScale(dropSample.scale());
+			} else if (pulseScale != null) {
+				block.setScale(pulseScale);
 			} else {
 				evaluator.applyPreset(block, preset, authoredPhase, energy, ctx);
 			}

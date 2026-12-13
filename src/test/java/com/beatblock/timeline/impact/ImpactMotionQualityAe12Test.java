@@ -32,8 +32,9 @@ class ImpactMotionQualityAe12Test {
 		AnimationPlayer player = dropPlayer(0.0, 1.0, params, 1f);
 
 		orch.tick(0.4, player, null, null, WorldMutationSink.NO_OP, InfluenceSamplingIntent.CONTINUOUS_PLAY);
-		double yImpact = orch.getLastFrame().getAnimatedBlocks().values().iterator().next().getPosition().y;
-		assertEquals(64.0, yImpact, 1e-4);
+		var atImpact = orch.getLastFrame().getAnimatedBlocks().values().iterator().next();
+		assertEquals(64.0, atImpact.getPosition().y, 1e-4);
+		assertEquals(1f, atImpact.getScale(), 1e-4f);
 
 		for (double t = 0.0; t < 1.0 - 1e-9; t += 1.0 / 60) {
 			orch.tick(t, player, null, null, WorldMutationSink.NO_OP, InfluenceSamplingIntent.CONTINUOUS_PLAY);
@@ -41,13 +42,16 @@ class ImpactMotionQualityAe12Test {
 			if (blocks.isEmpty()) {
 				continue;
 			}
-			double y = blocks.values().iterator().next().getPosition().y;
-			assertTrue(y >= 64.0 - 1e-5, "no penetrate at t=" + t);
+			var block = blocks.values().iterator().next();
+			// Rendered bottom = position.y + 0.5*(1-scale) under center-scale + bottom-anchor.
+			double renderedBottom = block.getPosition().y + 0.5 * (1.0 - block.getScale());
+			assertTrue(renderedBottom >= 64.0 - 1e-4, "no penetrate at t=" + t);
 		}
 
 		orch.tick(0.999, player, null, null, WorldMutationSink.NO_OP, InfluenceSamplingIntent.CONTINUOUS_PLAY);
-		double yEnd = orch.getLastFrame().getAnimatedBlocks().values().iterator().next().getPosition().y;
-		assertEquals(64.0, yEnd, 1e-3);
+		var atEnd = orch.getLastFrame().getAnimatedBlocks().values().iterator().next();
+		assertEquals(64.0, atEnd.getPosition().y, 1e-3);
+		assertEquals(1f, atEnd.getScale(), 2e-2f);
 	}
 
 	@Test
@@ -56,8 +60,9 @@ class ImpactMotionQualityAe12Test {
 		BlockInfluenceOrchestrator orch = new BlockInfluenceOrchestrator();
 		AnimationPlayer player = dropPlayer(0.0, 1.0, params, 1f);
 		orch.tick(0.0, player, null, null, WorldMutationSink.NO_OP, InfluenceSamplingIntent.CONTINUOUS_PLAY);
-		double y = orch.getLastFrame().getAnimatedBlocks().values().iterator().next().getPosition().y;
-		assertEquals(64.0, y, 1e-4);
+		var block = orch.getLastFrame().getAnimatedBlocks().values().iterator().next();
+		assertEquals(64.0, block.getPosition().y, 1e-4);
+		assertEquals(1f, block.getScale(), 1e-4f);
 	}
 
 	@Test

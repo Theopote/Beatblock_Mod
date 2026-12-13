@@ -1,81 +1,90 @@
 # AE.1.2 — Drop & Pulse Motion Quality Report
 
-**Phase:** AE.1.2 Drop & Pulse Motion Quality (A → B → C)  
-**Baseline SHA:** `a69f9a80a7e90fe45e55eeee9fd96f73f0525921`  
+**Phase:** AE.1.2 + **R1 Motion Quality Refinement** (BB-343 … BB-348)  
+**R1 Baseline SHA:** `d9bb3620fa9cb9206e9b94ad2785672b288e6b5c`  
 **Contract:** [AE_1_IMPACT_ANCHOR_PROPOSAL.md](AE_1_IMPACT_ANCHOR_PROPOSAL.md), AE.1.1 Impact SoT unchanged
 
 ---
 
-## 1. Phase A — BB-343 export cross-frame Impact
+## 1. Phase A / BB-343 — export cross-frame Impact
 
 ```text
-ExportPlaybackBridge.lastExportSampleTimeSeconds
-  → StagePlaybackCoordinator (export isolated)
-  → PlaybackEngine.seek(EXPORT_RECONSTRUCT, previousSample)
-  → schedule TRANSIENT intersecting (previous, current]
-  → beginExportFrame(previous) → Influence EXPORT_FRAME crossing
+VideoExportFrameSampler
+  → prepareExportFrameFromState
+  → ExportPlaybackBridge (previous sample)
+  → StagePlaybackCoordinator EXPORT_RECONSTRUCT
+  → PlaybackEngine + BlockAnimationEngine EXPORT_FRAME
+  → InfluenceFrame VFX once
 ```
 
 | Mode | TRANSIENT rule |
 |------|----------------|
-| `RECONSTRUCT_STATE` | Non-TRANSIENT + still active at target (pose) |
+| `RECONSTRUCT_STATE` | Non-TRANSIENT + still active at target |
 | `EXPORT_RECONSTRUCT` | Above + lifetime intersects `(previousSample, current]` |
 
-Evidence: `PlaybackEngineTest.exportReconstructKeepsShortTransient…`, `ImpactExportReconstructAe12Test`, `ExportPlaybackBridgeBb343Test`.
+R1 evidence: `BeatBlockClientDriverExportBb343Test` (sampler → prepareExportFrameFromState → Influence; Seek does not reissue).
 
 ---
 
-## 2. Phase B — Weighted Drop
+## 2. Weighted Drop (BB-344 / BB-345)
 
 `WeightedDropMotion` for `RhythmDrop` + `MUSICAL_IMPACT` only:
 
-- Fall: height ∝ `(1 − p²)` until `uImpact` (contact Y = baseline)
-- Release: damped bounce, **no penetration**, settle by End
-- Params: `dropBounceAmount` / `dropDamping` / `dropContactCompression`
-- Energy scales amplitude only; Impact time unchanged
-- `LEGACY_START` keeps `GRAVITY_REMAINING` trajectory
+| Contract | Behavior |
+|----------|----------|
+| Contact at Impact | `height=0`, `scale=1` (Zero Anticipation unified) |
+| Compression | Forms after contact via `4τ(1−τ)³`, continuous, recovers by End |
+| `dropBounceAmount` | Peak bounce / Energy-scaled fall height (normalized envelope) |
+| Energy floor | `ENERGY_FLOOR = 0.15` on fall, bounce, and compression amplitude |
+| Bottom anchor | Pose Y includes `-0.5(1−scale)` so center-scale render keeps contact |
+| Legacy | Unchanged `GRAVITY_REMAINING` |
 
 ---
 
-## 3. Phase C — Musical Pulse styles
+## 3. Musical Pulse (BB-346)
 
-`PulseMotionStyle` (`SOFT` / `PUNCH` / `ELASTIC`, default `PUNCH`) via `pulseMotionStyle`:
-
-- Peak locked at Musical Impact (`uImpact`)
-- Energy scales amplitude only
-- Endpoints ≈ baseline scale `1`
-- Legacy Pulse remains mid-window `SINE_BUMP`
+| Style | Behavior |
+|-------|----------|
+| SOFT | Smoothstep attack/release |
+| PUNCH | Power attack / slower release |
+| ELASTIC | Punch-like attack; release has **local secondary peak** below Impact; End → scale `1` |
 
 ---
 
-## 4. Tests
+## 4. BB-347 / BB-348
+
+- Phase ratios in **double**; True Zero Anticipation = offset `0` only; NaN/Inf/negative art params → defaults; finite pose outputs.
+- Shared Drop/Pulse curve evaluated **once per instance** before the block loop.
+
+---
+
+## 5. Tests
 
 | Suite | Role |
 |-------|------|
-| `WeightedDropMotionTest` / `PulseMotionStyleTest` | Curve contracts |
-| `ImpactMotionQualityAe12Test` | Forced matrix (contact, settle, styles, Energy, 30/60/120, Seek/Preview/Export pose, Legacy) |
-| `ImpactExportReconstructAe12Test` / `ExportPlaybackBridgeBb343Test` / `PlaybackEngineTest` | BB-343 |
-| R1 / R2 / R3 Impact suites | Regression green |
+| `BeatBlockClientDriverExportBb343Test` | BB-343 real export E2E |
+| `WeightedDropMotionTest` / `PulseMotionStyleTest` | Contact, bounce fraction, Energy, Elastic local max, NaN |
+| `ImpactMotionQualityAe12Test` | Orchestrator matrix + bottom-anchor render bottom |
+| AE.1.1 R1 / R2 / R3 | Regression green |
 
 MC particle / MP4 artistic: **NOT_EXECUTED**.
 
 ---
 
-## 5. Known limits
+## 6. CI result
+
+*(filled after push)*
+
+---
+
+## 7. Known limits
 
 - Full Impact UI / beat-snap → AE.1.3  
-- No second runtime / Impact Anchor model rewrite  
-- Soft/Punch/Elastic are internal params (no full authoring UI)
+- Default bounce/compression amplitude still subject to stage viewing (NOT_EXECUTED)  
+- Soft/Punch/Elastic remain internal params
 
 ---
 
-## 5b. CI result
+## 8. AE.1.3 Readiness Gate
 
-Delivery: `6f921b326b7b907efd3f6e2436244a152a8368cf`  
-Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49131078406 — required jobs green.
-
----
-
-## 6. AE.1.3 Readiness Gate
-
-AE.1.2 closes BB-343 + Weighted Drop + Musical Pulse styles. **Stop.** Wait for AE.1.2 acceptance — do not enter AE.1.3.
+AE.1.2 R1 closes BB-343–348 motion refinement. **Stop.** Wait for AE.1.2 final acceptance — do not enter AE.1.3.
