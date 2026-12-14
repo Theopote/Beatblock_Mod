@@ -129,7 +129,8 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 
 		if (ImGui.isMouseReleased(0)) {
 			contentInteraction.finishOnMouseRelease(
-				timeline, timelineEditor, viewState, interactionState, selectionState, selectionBox, layout, mx, my
+				timeline, timelineEditor, viewState, interactionState, selectionState, selectionBox, layout,
+				trackListState, mx, my
 			);
 			return;
 		}

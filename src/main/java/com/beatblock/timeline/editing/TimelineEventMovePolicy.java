@@ -10,7 +10,9 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * Default for ordinary events: clamp into the parent clip range (do not auto-expand the clip).
  * Single-event owned animation clips (production {@code addAnimationEvent} path) may translate
- * freely with the clip (BB-357). {@link EventType#CAMERA_SEGMENT} heads are pinned.
+ * freely with the clip (BB-357). This free-move contract applies to <em>all</em> single
+ * {@link EventType#ANIMATION} clips (Musical and Legacy) — intentional product behavior.
+ * {@link EventType#CAMERA_SEGMENT} heads are pinned.
  */
 public final class TimelineEventMovePolicy {
 

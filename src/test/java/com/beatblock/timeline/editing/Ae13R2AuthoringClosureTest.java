@@ -219,7 +219,7 @@ class Ae13R2AuthoringClosureTest {
 	}
 
 	@Test
-	void narrowBarStillHitsBodyOrMarkerNotEmpty() {
+	void narrowBarPrefersBodyMove() {
 		Timeline timeline = Timeline.createDefault();
 		Map<String, Object> params = musicalPulseParams(0.05, 0.02);
 		timeline.addAnimationEvent(
@@ -229,17 +229,12 @@ class Ae13R2AuthoringClosureTest {
 		TimelineEvent event = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_BLOCK)
 			.getClips().getFirst().getEvents().getFirst();
 		TimelineViewState view = new TimelineViewState();
-		view.setZoom(100f);
+		view.setZoom(100f); // 0.05s → 5px bar (< 16px body priority)
 		float midX = view.timeToScreen(1.025);
 		HitResult hit = AnimationEventBarHitTest.hit(
 			timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, midX, view);
-		assertNotEquals(HitType.EMPTY, hit.getHitType());
+		assertEquals(HitType.EVENT, hit.getHitType());
 		assertEquals(event.getId(), hit.getEventId());
-		// Narrow bar: trim edges disabled when budget collapses; body/marker remain.
-		assertTrue(
-			hit.getHitType() == HitType.EVENT || hit.getHitType() == HitType.IMPACT_MARKER,
-			"expected body or marker, got " + hit.getHitType()
-		);
 	}
 
 	@Test

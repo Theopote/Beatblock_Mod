@@ -7,9 +7,13 @@ import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.CompositeCommand;
 import com.beatblock.timeline.command.MoveEventCommand;
 import com.beatblock.timeline.command.UpdateAnimationEventCommand;
+import com.beatblock.timeline.editing.AnimationEventSnapshot;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editing.TimelineEventEditActions;
 import com.beatblock.timeline.editor.InteractionState;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
+
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,22 +25,51 @@ public final class TimelineDragCommitSupport {
 
 	private TimelineDragCommitSupport() {}
 
-	public static void commitEventDrag(
+	/**
+	 * BB-363: capture live candidate → restore document → execute command.
+	 * Pending/corrupt refuse leaves the restored pre-drag document (no residue).
+	 */
+	public static boolean commitEventDrag(
 		Timeline timeline,
 		TimelineEditor editor,
-		TimelineEventDragSession session
+		TimelineEventDragSession session,
+		@Nullable TimelineTrackListState trackListState
 	) {
-		if (editor == null || session == null || timeline == null) return;
+		if (editor == null || session == null || timeline == null) return false;
 		CommandManager commandManager = editor.getCommandManager();
 
+		// Capture after from live candidate before restoring.
+		List<TimelineEventDragSession.SingleOwnedMove> singleOwned =
+			session.collectSingleOwnedMoves(timeline);
+		List<EventMoveSnapshot> moves = session.collectMoveSnapshots(timeline);
+
 		List<Command> commands = new ArrayList<>();
-		for (TimelineEventDragSession.SingleOwnedMove move : session.collectSingleOwnedMoves(timeline)) {
+		for (TimelineEventDragSession.SingleOwnedMove move : singleOwned) {
+			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, move.trackId())) {
+				session.restoreInitialTimes(timeline);
+				return false;
+			}
+			TimelineEventRef ref = TimelineEventRefs.find(timeline, move.eventId());
+			if (ref == null || ref.event() == null || ref.clip() == null) {
+				session.restoreInitialTimes(timeline);
+				return false;
+			}
+			AnimationEventSnapshot after = withFinalTimelineDuration(move.before(), move.after());
 			commands.add(new UpdateAnimationEventCommand(
-				timeline, move.trackId(), move.clipId(), move.eventId(), move.before(), move.after()));
+				timeline, move.trackId(), move.clipId(), move.eventId(), move.before(), after));
 		}
-		for (EventMoveSnapshot move : session.collectMoveSnapshots(timeline)) {
+		for (EventMoveSnapshot move : moves) {
 			if (Math.abs(move.oldTimeSeconds() - move.newTimeSeconds()) < 1e-9) {
 				continue;
+			}
+			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, move.trackId())) {
+				session.restoreInitialTimes(timeline);
+				return false;
+			}
+			TimelineEventRef ref = TimelineEventRefs.find(timeline, move.eventId());
+			if (ref == null || ref.event() == null) {
+				session.restoreInitialTimes(timeline);
+				return false;
 			}
 			commands.add(new MoveEventCommand(
 				timeline,
@@ -47,14 +80,33 @@ public final class TimelineDragCommitSupport {
 				move.newTimeSeconds()
 			));
 		}
+
+		// Always restore before command apply (trim pattern).
+		session.restoreInitialTimes(timeline);
+
 		if (commands.isEmpty()) {
-			return;
+			return false;
 		}
+		boolean applied;
 		if (commands.size() == 1) {
-			commandManager.execute(commands.getFirst());
+			applied = commandManager.execute(commands.getFirst());
 		} else {
-			commandManager.execute(new CompositeCommand(commands));
+			applied = commandManager.execute(new CompositeCommand(commands));
 		}
+		if (!applied) {
+			// Document already restored; leave clean.
+			session.restoreInitialTimes(timeline);
+		}
+		return applied;
+	}
+
+	/** Backward-compatible overload without lock state. */
+	public static boolean commitEventDrag(
+		Timeline timeline,
+		TimelineEditor editor,
+		TimelineEventDragSession session
+	) {
+		return commitEventDrag(timeline, editor, session, null);
 	}
 
 	public static void commitEventDrag(
@@ -122,5 +174,37 @@ public final class TimelineDragCommitSupport {
 			commitClipDrag(timeline, editor, resizeClipBeforeSnapshot);
 		}
 		if (clearSnapshot != null) clearSnapshot.run();
+	}
+
+	/**
+	 * BB-366: final timeline duration from gesture-start duration and final content end —
+	 * never keep intermediate drag maxima.
+	 */
+	static AnimationEventSnapshot withFinalTimelineDuration(
+		AnimationEventSnapshot before,
+		AnimationEventSnapshot after
+	) {
+		if (before == null || after == null) {
+			return after;
+		}
+		double gestureStart = Math.max(0.0, before.timelineDurationSeconds());
+		double contentEnd = Math.max(after.clipEndSeconds(), after.timeSeconds());
+		Object durObj = after.parameters().get("durationSeconds");
+		if (durObj instanceof Number number) {
+			contentEnd = Math.max(contentEnd, after.timeSeconds() + Math.max(0.0, number.doubleValue()));
+		}
+		double finalDur = Math.max(gestureStart, contentEnd);
+		if (Math.abs(after.timelineDurationSeconds() - finalDur) < 1e-9) {
+			return after;
+		}
+		return new AnimationEventSnapshot(
+			after.timeSeconds(),
+			after.parameters(),
+			after.clipStartSeconds(),
+			after.clipEndSeconds(),
+			after.clipEventTimesById(),
+			after.timelineMetadata(),
+			finalDur
+		);
 	}
 }

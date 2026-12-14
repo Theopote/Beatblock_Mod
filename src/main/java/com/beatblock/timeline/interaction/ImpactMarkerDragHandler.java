@@ -116,6 +116,7 @@ public final class ImpactMarkerDragHandler {
 		TimelineEditor editor,
 		ImpactMarkerDragSession session,
 		InteractionState interactionState,
+		TimelineTrackListState trackListState,
 		float mx,
 		float my
 	) {
@@ -127,7 +128,11 @@ public final class ImpactMarkerDragHandler {
 			float dy = my - interactionState.getMouseStartY();
 			boolean belowThreshold = dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX;
 			AnimationEventSnapshot before = session.before();
-			if (belowThreshold || !session.previewValid() || editor == null) {
+			if (belowThreshold || !session.previewValid() || editor == null || before == null) {
+				return;
+			}
+			// BB-364: refuse lock / stale target on commit.
+			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, session.trackId())) {
 				return;
 			}
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, session.eventId());
@@ -168,6 +173,18 @@ public final class ImpactMarkerDragHandler {
 		} finally {
 			interactionState.clearImpactMarkerPreview();
 		}
+	}
+
+	/** Escape / tests without track list. */
+	public static void finishOnMouseRelease(
+		Timeline timeline,
+		TimelineEditor editor,
+		ImpactMarkerDragSession session,
+		InteractionState interactionState,
+		float mx,
+		float my
+	) {
+		finishOnMouseRelease(timeline, editor, session, interactionState, null, mx, my);
 	}
 
 	/** Escape / refuse: document was never mutated during drag. */

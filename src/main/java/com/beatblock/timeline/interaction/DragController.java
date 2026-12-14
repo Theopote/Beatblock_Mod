@@ -155,7 +155,7 @@ public final class DragController {
 		double duration = Math.max(0.01, params.durationSeconds());
 		clip.setStartTimeSeconds(start);
 		clip.setEndTimeSeconds(start + duration);
-		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), start + duration));
+		// BB-366: do not ratchet timeline duration during live preview; commit finalizes it.
 	}
 
 	/**

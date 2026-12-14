@@ -192,8 +192,10 @@ public final class MusicalAnimationBarTrimHandler {
 			revert(timeline, session);
 			return;
 		}
-		AnimationEventSnapshot after = AnimationEventSnapshot.capture(
-			ref.event(), ref.clip(), timeline, ref.clip().getId());
+		AnimationEventSnapshot after = TimelineDragCommitSupport.withFinalTimelineDuration(
+			session.before(),
+			AnimationEventSnapshot.capture(ref.event(), ref.clip(), timeline, ref.clip().getId())
+		);
 		revert(timeline, session);
 		boolean applied = TimelineEventEditActions.execute(
 			timeline,
@@ -243,17 +245,11 @@ public final class MusicalAnimationBarTrimHandler {
 		double duration
 	) {
 		double end = start + duration;
-		if (session.singleOwned()) {
-			// Exact bounds from candidate — never accumulate max expansion (BB-358).
-			clip.setStartTimeSeconds(start);
-			clip.setEndTimeSeconds(end);
-		} else {
-			clip.setStartTimeSeconds(Math.min(clip.getStartTimeSeconds(), start));
-			clip.setEndTimeSeconds(Math.max(clip.getEndTimeSeconds(), end));
-		}
-		if (timeline != null) {
-			timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), end));
-		}
+		// Exact candidate bounds for single-owned and multi-event (siblings already validated).
+		// Never accumulate min/max expansion (BB-358 / BB-366).
+		clip.setStartTimeSeconds(start);
+		clip.setEndTimeSeconds(end);
+		// BB-366: do not ratchet timeline duration during live preview; commit finalizes it.
 	}
 
 	private static boolean clipBoundsSafeForSiblings(

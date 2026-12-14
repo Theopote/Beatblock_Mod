@@ -101,6 +101,8 @@ Minecraft UI / full Copy-Paste-Duplicate matrix: **NOT_EXECUTED** (structural Im
 
 Residual defects BB-357–362 closed by R2. No Drop/Pulse curve or engine rewrite.
 
+Post-R2 residuals BB-363–366 (move transaction, locked UI path, narrow-bar body, duration ratchet) closed in **AE.1.4 Phase A Hotfix** — see [`AE_1_4_ARTISTIC_VALIDATION_REPORT.md`](AE_1_4_ARTISTIC_VALIDATION_REPORT.md). No AE.1.3 R3.
+
 Minecraft in-game UI screenshots: **NOT_EXECUTED**.
 
 ---
@@ -112,3 +114,4 @@ Minecraft in-game UI screenshots: **NOT_EXECUTED**.
 - SpotBugs (`spotbugsCheck`): PASS (0 new findings).
 - R2 delivery SHA: `0dcf65e3` (feature `6573d67d` + NullAway/SpotBugs/cage-test fix).
 - Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49318399388 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
+- Docs SHA after R2 CI record: `d8c53dfe` (Actions [#49319275026](https://github.com/Theopote/Beatblock_Mod/actions/runs/49319275026) — 6/6 after flake rerun).

@@ -15,12 +15,15 @@ import com.beatblock.timeline.rendering.EventRenderer;
 /**
  * Hit-testing animation duration bars (not just the start dot).
  * BB-359: adaptive edge budget — short bars keep body/marker reachable.
+ * BB-365: below {@link #NARROW_BAR_BODY_PRIORITY_PX}, prefer whole-bar move (EVENT).
  */
 public final class AnimationEventBarHitTest {
 
 	static final float EDGE_HIT_MAX_PX = 6f;
 	static final float EDGE_HIT_MIN_PX = 2f;
 	static final float MIN_CENTER_RESERVE_PX = 4f;
+	/** Narrow bars: selection + whole move only; Marker/Trim via zoom or properties. */
+	static final float NARROW_BAR_BODY_PRIORITY_PX = 16f;
 
 	private AnimationEventBarHitTest() {
 	}
@@ -67,6 +70,15 @@ public final class AnimationEventBarHitTest {
 				boolean musical = ImpactAnchorTiming.usesMusicalImpact(
 					params.animationType(), event.getParameters());
 				if (!musical) {
+					if (bodyScore < bestScore) {
+						bestScore = bodyScore;
+						best = body;
+					}
+					continue;
+				}
+
+				// BB-365: extremely narrow bars — keep body move reachable.
+				if (barWidth < NARROW_BAR_BODY_PRIORITY_PX) {
 					if (bodyScore < bestScore) {
 						bestScore = bodyScore;
 						best = body;

@@ -90,6 +90,7 @@ public final class TimelineEventDragHandler {
 		TimelineEventDragSession session,
 		InteractionState interactionState,
 		SelectionState selectionState,
+		TimelineTrackListState trackListState,
 		float mx,
 		float my
 	) {
@@ -101,8 +102,21 @@ public final class TimelineEventDragHandler {
 		if (belowThreshold) {
 			TimelineDragCommitSupport.revertEventDrag(timeline, session);
 		} else {
-			TimelineDragCommitSupport.commitEventDrag(timeline, editor, session);
+			TimelineDragCommitSupport.commitEventDrag(timeline, editor, session, trackListState);
 		}
 		session.clear();
+	}
+
+	/** Escape / tests without track list. */
+	public static void finishOnMouseRelease(
+		Timeline timeline,
+		TimelineEditor editor,
+		TimelineEventDragSession session,
+		InteractionState interactionState,
+		SelectionState selectionState,
+		float mx,
+		float my
+	) {
+		finishOnMouseRelease(timeline, editor, session, interactionState, selectionState, null, mx, my);
 	}
 }

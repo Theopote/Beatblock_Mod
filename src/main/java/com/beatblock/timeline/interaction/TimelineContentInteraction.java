@@ -78,6 +78,7 @@ final class TimelineContentInteraction {
 		SelectionState selectionState,
 		@Nullable SelectionBox selectionBox,
 		TimelineLayout layout,
+		@Nullable TimelineTrackListState trackListState,
 		float mx,
 		float my
 	) {
@@ -100,20 +101,21 @@ final class TimelineContentInteraction {
 		}
 		if (interactionState.getMode() == InteractionMode.DRAG_EVENT && interactionState.getActiveEventId() != null) {
 			TimelineEventDragHandler.finishOnMouseRelease(
-				timeline, timelineEditor, eventDragSession, interactionState, selectionState, mx, my
+				timeline, timelineEditor, eventDragSession, interactionState, selectionState, trackListState, mx, my
 			);
 			eventDragSession = null;
 		}
 		if (interactionState.getMode() == InteractionMode.DRAG_IMPACT_MARKER
 			&& interactionState.getActiveEventId() != null) {
 			ImpactMarkerDragHandler.finishOnMouseRelease(
-				timeline, timelineEditor, impactMarkerDragSession, interactionState, mx, my);
+				timeline, timelineEditor, impactMarkerDragSession, interactionState, trackListState, mx, my);
 			impactMarkerDragSession = null;
 		}
 		if (interactionState.getMode() == InteractionMode.RESIZE_ANIMATION_EVENT
 			&& interactionState.getActiveEventId() != null) {
+			// BB-364: pass real track list so Locked re-check is not a no-op.
 			MusicalAnimationBarTrimHandler.finishOnMouseRelease(
-				timeline, timelineEditor, animationTrimSession, interactionState, mx, my);
+				timeline, timelineEditor, animationTrimSession, interactionState, trackListState, mx, my);
 			animationTrimSession = null;
 		}
 		if (interactionState.getMode() == InteractionMode.BOX_SELECT
