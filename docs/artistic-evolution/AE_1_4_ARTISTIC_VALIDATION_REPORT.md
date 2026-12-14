@@ -90,9 +90,10 @@ Scores (1–5) only after real viewing — do not invent.
 
 ## 7. CI
 
-- SpotBugs (`spotbugsCheck`): PASS (0 new findings) — filled after local gate.
-- Delivery SHA: _(filled after push)_
-- Actions: _(filled after CI)_
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
+- Delivery SHA: `76822008`
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49342496563 — **6/6 PASS**  
+  (ubuntu native-smoke initially flaked on Maven Central HTTP 429; rerun green)
 
 ---
 
