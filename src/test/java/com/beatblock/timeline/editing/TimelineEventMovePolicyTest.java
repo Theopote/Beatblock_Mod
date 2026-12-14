@@ -46,7 +46,9 @@ class TimelineEventMovePolicyTest {
 		Timeline timeline = Timeline.createDefault();
 		timeline.setDurationSeconds(60.0);
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 10.0, 20.0);
+		// Multi-event parent keeps cage bounds (single-owned free-move is BB-357 / Ae13R2).
 		TimelineEvent event = TimelineOperations.addEvent(clip, 15.0, EventType.ANIMATION, Map.of());
+		TimelineOperations.addEvent(clip, 16.0, EventType.ANIMATION, Map.of());
 
 		DragController.dragEvent(
 			timeline, Timeline.TRACK_ID_ANIMATION_AUTO, clip.getId(), event.getId(),

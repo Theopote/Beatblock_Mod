@@ -60,7 +60,7 @@ public final class ImpactAnchorEventParamsEditor {
 			String releaseRaw,
 			EditIntent intent
 		) {
-			this(modeRaw, impactTimeRaw, anticipationRaw, releaseRaw, intent, null);
+			this(modeRaw, impactTimeRaw, anticipationRaw, releaseRaw, intent, java.util.List.of());
 		}
 
 		public FormInput {

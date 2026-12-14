@@ -27,7 +27,9 @@ class DragControllerTest {
 	void dragEventClampsTimeToParentClipRange() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 2.0, 5.0);
+		// Multi-event parent keeps cage bounds (single-owned free-move is BB-357 / Ae13R2).
 		TimelineEvent event = TimelineOperations.addEvent(clip, 3.0, EventType.ANIMATION, Map.of());
+		TimelineOperations.addEvent(clip, 3.5, EventType.ANIMATION, Map.of());
 
 		DragController.dragEvent(
 			timeline, Timeline.TRACK_ID_ANIMATION_AUTO, clip.getId(), event.getId(),

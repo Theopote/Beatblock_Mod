@@ -1,6 +1,8 @@
 package com.beatblock.timeline.interaction;
 
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.editing.AnimationEventSnapshot;
 import com.beatblock.timeline.editing.TimelineEventMovePolicy;
 import com.beatblock.timeline.editor.HitResult;
@@ -181,19 +183,28 @@ public final class TimelineEventDragSession {
 			return moves;
 		}
 		for (Member member : members.values()) {
-			if (!member.singleAnimationOwned() || member.before() == null) {
+			AnimationEventSnapshot before = member.before();
+			if (!member.singleAnimationOwned() || before == null) {
 				continue;
 			}
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
-			if (ref == null || ref.event() == null || ref.clip() == null) {
+			if (ref == null) {
 				continue;
 			}
-			AnimationEventSnapshot after = AnimationEventSnapshot.capture(
-				ref.event(), ref.clip(), timeline, ref.clip().getId());
-			if (member.before().equals(after)) {
+			TimelineEvent event = ref.event();
+			Clip clip = ref.clip();
+			if (event == null || clip == null) {
 				continue;
 			}
-			moves.add(new SingleOwnedMove(member.trackId(), member.clipId(), member.eventId(), member.before(), after));
+			String clipId = clip.getId();
+			if (clipId == null || clipId.isBlank()) {
+				continue;
+			}
+			AnimationEventSnapshot after = AnimationEventSnapshot.capture(event, clip, timeline, clipId);
+			if (before.equals(after)) {
+				continue;
+			}
+			moves.add(new SingleOwnedMove(member.trackId(), member.clipId(), member.eventId(), before, after));
 		}
 		return moves;
 	}

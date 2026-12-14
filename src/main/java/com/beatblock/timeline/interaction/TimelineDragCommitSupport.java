@@ -28,7 +28,6 @@ public final class TimelineDragCommitSupport {
 	) {
 		if (editor == null || session == null || timeline == null) return;
 		CommandManager commandManager = editor.getCommandManager();
-		if (commandManager == null) return;
 
 		List<Command> commands = new ArrayList<>();
 		for (TimelineEventDragSession.SingleOwnedMove move : session.collectSingleOwnedMoves(timeline)) {
@@ -36,7 +35,7 @@ public final class TimelineDragCommitSupport {
 				timeline, move.trackId(), move.clipId(), move.eventId(), move.before(), move.after()));
 		}
 		for (EventMoveSnapshot move : session.collectMoveSnapshots(timeline)) {
-			if (move == null || Math.abs(move.oldTimeSeconds() - move.newTimeSeconds()) < 1e-9) {
+			if (Math.abs(move.oldTimeSeconds() - move.newTimeSeconds()) < 1e-9) {
 				continue;
 			}
 			commands.add(new MoveEventCommand(
