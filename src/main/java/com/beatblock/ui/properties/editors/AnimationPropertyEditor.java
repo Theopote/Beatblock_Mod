@@ -677,7 +677,7 @@ public final class AnimationPropertyEditor {
 		String impactRaw = valueOf(impactTimeBuffer);
 		String anticipationRaw = valueOf(impactAnticipationBuffer);
 		String releaseRaw = valueOf(impactReleaseBuffer);
-		ImpactAnchorEventParamsEditor.EditIntent intent = ImpactAnchorEventParamsEditor.detectIntent(
+		var intents = ImpactAnchorEventParamsEditor.detectIntents(
 			boundImpactMode,
 			boundImpactTime,
 			boundAnticipation,
@@ -692,7 +692,10 @@ public final class AnimationPropertyEditor {
 			impactRaw,
 			anticipationRaw,
 			releaseRaw,
-			intent
+			intents.isEmpty()
+				? ImpactAnchorEventParamsEditor.EditIntent.NONE
+				: intents.getFirst(),
+			intents
 		);
 	}
 

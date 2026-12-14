@@ -13,6 +13,9 @@ import java.util.Map;
  */
 public final class MusicalAnimationBarTrim {
 
+	/** Total duration floor (distinct from positive Release). */
+	public static final double MIN_TOTAL_DURATION_SECONDS = 0.01;
+
 	private MusicalAnimationBarTrim() {
 	}
 
@@ -62,8 +65,8 @@ public final class MusicalAnimationBarTrim {
 		}
 		double newOffset = impact - newStart;
 		double newDuration = end - newStart;
-		if (newDuration <= 0) {
-			return new Result.Err("时长必须大于 0。");
+		if (newDuration < 0.01) {
+			return new Result.Err("时长必须至少 0.01 秒。");
 		}
 		if (newOffset >= newDuration) {
 			return new Result.Err("不允许 True Zero Release。");
@@ -105,6 +108,9 @@ public final class MusicalAnimationBarTrim {
 			return new Result.Err("不允许 True Zero Release。");
 		}
 		double newDuration = newEnd - start;
+		if (newDuration < 0.01) {
+			return new Result.Err("时长必须至少 0.01 秒。");
+		}
 		if (newDuration <= offset) {
 			return new Result.Err("不允许 True Zero Release。");
 		}

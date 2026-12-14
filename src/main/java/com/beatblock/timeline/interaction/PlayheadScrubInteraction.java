@@ -332,7 +332,6 @@ final class PlayheadScrubInteraction {
 		double t = DragController.computeMarkerDragTime(
 			rawT,
 			markerId,
-			duration,
 			timeline,
 			toolbarState,
 			viewState,

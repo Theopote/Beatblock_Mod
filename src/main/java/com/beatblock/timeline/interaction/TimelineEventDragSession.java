@@ -1,12 +1,14 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.editing.AnimationEventSnapshot;
 import com.beatblock.timeline.editing.TimelineEventMovePolicy;
 import com.beatblock.timeline.editor.HitResult;
 import com.beatblock.timeline.editor.InteractionMode;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,7 +20,18 @@ import java.util.Set;
 /** 事件拖动开始时的 timeSeconds 快照；支持多选组拖。 */
 public final class TimelineEventDragSession {
 
-	public record Member(String trackId, String clipId, String eventId, double initialTimeSeconds) {}
+	public record Member(
+		String trackId,
+		String clipId,
+		String eventId,
+		double initialTimeSeconds,
+		boolean singleAnimationOwned,
+		@Nullable AnimationEventSnapshot before
+	) {
+		public Member(String trackId, String clipId, String eventId, double initialTimeSeconds) {
+			this(trackId, clipId, eventId, initialTimeSeconds, false, null);
+		}
+	}
 
 	private String primaryEventId;
 	private double initialTimeSeconds;
@@ -101,11 +114,15 @@ public final class TimelineEventDragSession {
 		if (TimelineEventMovePolicy.boundsFor(ref.clip(), ref.event()).isFixed()) {
 			return;
 		}
+		boolean singleOwned = TimelineEventMovePolicy.isSingleAnimationOwnedClip(ref.clip());
+		AnimationEventSnapshot before = AnimationEventSnapshot.capture(ref.event(), ref.clip(), timeline, ref.clip().getId());
 		members.put(eventId, new Member(
 			ref.track().getId(),
 			ref.clip().getId(),
 			eventId,
-			ref.event().getTimeSeconds()
+			ref.event().getTimeSeconds(),
+			singleOwned,
+			before
 		));
 	}
 
@@ -115,10 +132,14 @@ public final class TimelineEventDragSession {
 		}
 		for (Member member : members.values()) {
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
-			if (ref == null || ref.event() == null) {
+			if (ref == null || ref.event() == null || ref.clip() == null) {
 				continue;
 			}
-			ref.event().setTimeSeconds(member.initialTimeSeconds());
+			if (member.before() != null) {
+				member.before().applyTo(ref.event(), ref.clip(), timeline);
+			} else {
+				ref.event().setTimeSeconds(member.initialTimeSeconds());
+			}
 			if (Timeline.isAnimationEventsTrackId(member.trackId())) {
 				timeline.markAnimationEventsDirty(member.trackId());
 			}
@@ -131,6 +152,9 @@ public final class TimelineEventDragSession {
 			return moves;
 		}
 		for (Member member : members.values()) {
+			if (member.singleAnimationOwned()) {
+				continue; // committed via UpdateAnimationEventCommand
+			}
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
 			if (ref == null || ref.event() == null) {
 				continue;
@@ -149,6 +173,38 @@ public final class TimelineEventDragSession {
 		}
 		return moves;
 	}
+
+	/** Single-owned clip moves that need UpdateAnimationEventCommand (clip + event). */
+	public List<SingleOwnedMove> collectSingleOwnedMoves(Timeline timeline) {
+		List<SingleOwnedMove> moves = new ArrayList<>();
+		if (timeline == null) {
+			return moves;
+		}
+		for (Member member : members.values()) {
+			if (!member.singleAnimationOwned() || member.before() == null) {
+				continue;
+			}
+			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
+			if (ref == null || ref.event() == null || ref.clip() == null) {
+				continue;
+			}
+			AnimationEventSnapshot after = AnimationEventSnapshot.capture(
+				ref.event(), ref.clip(), timeline, ref.clip().getId());
+			if (member.before().equals(after)) {
+				continue;
+			}
+			moves.add(new SingleOwnedMove(member.trackId(), member.clipId(), member.eventId(), member.before(), after));
+		}
+		return moves;
+	}
+
+	public record SingleOwnedMove(
+		String trackId,
+		String clipId,
+		String eventId,
+		AnimationEventSnapshot before,
+		AnimationEventSnapshot after
+	) {}
 
 	public void clear() {
 		primaryEventId = null;

@@ -50,10 +50,29 @@ public final class ImpactAnchorEventParamsEditor {
 		String impactTimeRaw,
 		String anticipationRaw,
 		String releaseRaw,
-		EditIntent intent
+		EditIntent intent,
+		java.util.List<EditIntent> intents
 	) {
+		public FormInput(
+			String modeRaw,
+			String impactTimeRaw,
+			String anticipationRaw,
+			String releaseRaw,
+			EditIntent intent
+		) {
+			this(modeRaw, impactTimeRaw, anticipationRaw, releaseRaw, intent, null);
+		}
+
 		public FormInput {
-			intent = intent != null ? intent : EditIntent.NONE;
+			if (intents != null && !intents.isEmpty()) {
+				intents = java.util.List.copyOf(intents);
+				intent = intents.getFirst();
+			} else {
+				intent = intent != null ? intent : EditIntent.NONE;
+				intents = intent == EditIntent.NONE
+					? java.util.List.of()
+					: java.util.List.of(intent);
+			}
 		}
 	}
 
@@ -80,7 +99,8 @@ public final class ImpactAnchorEventParamsEditor {
 			UiNumberFormatter.format(impact),
 			UiNumberFormatter.format(offset),
 			UiNumberFormatter.format(release),
-			EditIntent.NONE
+			EditIntent.NONE,
+			java.util.List.of()
 		);
 	}
 
@@ -216,8 +236,8 @@ public final class ImpactAnchorEventParamsEditor {
 	}
 
 	/**
-	 * Resolve intent by comparing UI buffers to last-bound document values.
-	 * Priority: mode → impact time → anticipation → release.
+	 * Resolve primary intent by comparing UI buffers to last-bound document values.
+	 * Prefer {@link #detectIntents} when Apply may carry multiple field edits (BB-361).
 	 */
 	public static EditIntent detectIntent(
 		ImpactAnchorMode boundMode,
@@ -229,22 +249,48 @@ public final class ImpactAnchorEventParamsEditor {
 		@Nullable String anticipationRaw,
 		@Nullable String releaseRaw
 	) {
+		java.util.List<EditIntent> all = detectIntents(
+			boundMode, boundImpactTime, boundAnticipation, boundRelease,
+			uiMode, impactTimeRaw, anticipationRaw, releaseRaw);
+		return all.isEmpty() ? EditIntent.NONE : all.getFirst();
+	}
+
+	/**
+	 * All changed intents in apply order: Mode → Impact Time → Anticipation → Release.
+	 */
+	public static java.util.List<EditIntent> detectIntents(
+		ImpactAnchorMode boundMode,
+		double boundImpactTime,
+		double boundAnticipation,
+		double boundRelease,
+		ImpactAnchorMode uiMode,
+		@Nullable String impactTimeRaw,
+		@Nullable String anticipationRaw,
+		@Nullable String releaseRaw
+	) {
+		java.util.ArrayList<EditIntent> intents = new java.util.ArrayList<>(4);
 		if (uiMode != boundMode) {
-			return EditIntent.CHANGE_ANCHOR_MODE;
+			intents.add(EditIntent.CHANGE_ANCHOR_MODE);
 		}
-		if (uiMode != ImpactAnchorMode.MUSICAL_IMPACT) {
-			return EditIntent.NONE;
+		if (uiMode != ImpactAnchorMode.MUSICAL_IMPACT && intents.isEmpty()) {
+			return java.util.List.of();
 		}
-		if (valueChanged(impactTimeRaw, boundImpactTime)) {
-			return EditIntent.MOVE_IMPACT_TIME;
+		if (uiMode == ImpactAnchorMode.MUSICAL_IMPACT || intents.contains(EditIntent.CHANGE_ANCHOR_MODE)) {
+			// After mode switch to Musical, still allow same-Apply field edits when buffers differ.
+			ImpactAnchorMode effective = uiMode;
+			if (effective == ImpactAnchorMode.MUSICAL_IMPACT) {
+				if (valueChanged(impactTimeRaw, boundImpactTime)) {
+					intents.add(EditIntent.MOVE_IMPACT_TIME);
+				}
+				if (valueChanged(anticipationRaw, boundAnticipation)) {
+					intents.add(EditIntent.CHANGE_ANTICIPATION);
+				}
+				if (valueChanged(releaseRaw, boundRelease)) {
+					intents.add(EditIntent.CHANGE_RELEASE);
+				}
+			}
 		}
-		if (valueChanged(anticipationRaw, boundAnticipation)) {
-			return EditIntent.CHANGE_ANTICIPATION;
-		}
-		if (valueChanged(releaseRaw, boundRelease)) {
-			return EditIntent.CHANGE_RELEASE;
-		}
-		return EditIntent.NONE;
+		return java.util.List.copyOf(intents);
 	}
 
 	private static boolean valueChanged(@Nullable String raw, double bound) {

@@ -7,17 +7,20 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editor.HitResult;
+import com.beatblock.timeline.editor.HitType;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.rendering.EventRenderer;
 
 /**
  * Hit-testing animation duration bars (not just the start dot).
- * BB-354 priority on Musical bars: edge → marker → body.
+ * BB-359: adaptive edge budget — short bars keep body/marker reachable.
  */
 public final class AnimationEventBarHitTest {
 
-	static final float EDGE_HIT_PX = 6f;
+	static final float EDGE_HIT_MAX_PX = 6f;
+	static final float EDGE_HIT_MIN_PX = 2f;
+	static final float MIN_CENTER_RESERVE_PX = 4f;
 
 	private AnimationEventBarHitTest() {
 	}
@@ -38,12 +41,9 @@ public final class AnimationEventBarHitTest {
 		if (track == null) {
 			return HitResult.empty();
 		}
-		float hitPx = EventRenderer.impactMarkerHitPx();
-		HitResult bestEdge = HitResult.empty();
-		double bestEdgeDist = Double.MAX_VALUE;
-		HitResult bestMarker = HitResult.empty();
-		double bestMarkerDist = Double.MAX_VALUE;
-		HitResult bestBar = HitResult.empty();
+		float markerHitPx = EventRenderer.impactMarkerHitPx();
+		HitResult best = HitResult.empty();
+		double bestScore = Double.MAX_VALUE;
 
 		for (Clip clip : track.getClips()) {
 			for (TimelineEvent event : clip.getEvents()) {
@@ -56,47 +56,97 @@ public final class AnimationEventBarHitTest {
 				double end = start + duration;
 				float x0 = viewState.timeToScreen(start);
 				float x1 = viewState.timeToScreen(end);
+				float barWidth = Math.max(0f, x1 - x0);
 				if (localX < x0 - 2f || localX > x1 + 2f) {
 					continue;
 				}
-				HitResult bar = HitResult.event(trackId, clip.getId(), event.getId(), start);
-				bestBar = bar;
+
+				HitResult body = HitResult.event(trackId, clip.getId(), event.getId(), start);
+				double bodyScore = distanceToSegment(localX, x0, x1) + 1000.0; // body lowest priority
 
 				boolean musical = ImpactAnchorTiming.usesMusicalImpact(
 					params.animationType(), event.getParameters());
-				if (musical) {
-					double leftDist = Math.abs(localX - x0);
-					if (leftDist <= EDGE_HIT_PX && leftDist < bestEdgeDist) {
-						bestEdgeDist = leftDist;
-						bestEdge = HitResult.animationTrimLeft(
-							trackId, clip.getId(), event.getId(), start);
+				if (!musical) {
+					if (bodyScore < bestScore) {
+						bestScore = bodyScore;
+						best = body;
 					}
-					double rightDist = Math.abs(localX - x1);
-					if (rightDist <= EDGE_HIT_PX && rightDist < bestEdgeDist) {
-						bestEdgeDist = rightDist;
-						bestEdge = HitResult.animationTrimRight(
-							trackId, clip.getId(), event.getId(), end);
-					}
+					continue;
+				}
 
-					double offset = ImpactAnchorTiming.normalizedOffsetSeconds(
-						event.getParameters(), duration);
-					double impact = start + offset;
-					float xImpact = viewState.timeToScreen(impact);
-					double dist = Math.abs(localX - xImpact);
-					if (dist <= hitPx && dist < bestMarkerDist) {
-						bestMarkerDist = dist;
-						bestMarker = HitResult.impactMarker(
-							trackId, clip.getId(), event.getId(), impact);
+				double offset = ImpactAnchorTiming.normalizedOffsetSeconds(
+					event.getParameters(), duration);
+				double impact = start + offset;
+				float xImpact = viewState.timeToScreen(impact);
+				double markerDist = Math.abs(localX - xImpact);
+				boolean onMarker = markerDist <= markerHitPx;
+
+				float edgeBudget = adaptiveEdgeBudget(barWidth, markerHitPx);
+				HitResult candidate = body;
+				double candidateScore = bodyScore;
+
+				if (onMarker) {
+					candidate = HitResult.impactMarker(trackId, clip.getId(), event.getId(), impact);
+					candidateScore = markerDist;
+				}
+
+				if (edgeBudget > 0f) {
+					double leftDist = Math.abs(localX - x0);
+					double rightDist = Math.abs(localX - x1);
+					boolean zeroAnticipation = offset <= 1e-9;
+
+					if (leftDist <= edgeBudget) {
+						// Zero Anticipation: marker owns the shared left edge when inside diamond.
+						if (!(zeroAnticipation && onMarker)) {
+							if (leftDist < candidateScore
+								|| (candidate.getHitType() == HitType.EVENT && leftDist <= edgeBudget)) {
+								candidate = HitResult.animationTrimLeft(
+									trackId, clip.getId(), event.getId(), start);
+								candidateScore = leftDist;
+							}
+						}
 					}
+					if (rightDist <= edgeBudget) {
+						if (!(onMarker && markerDist < rightDist)) {
+							if (rightDist < candidateScore
+								|| (candidate.getHitType() == HitType.EVENT && rightDist <= edgeBudget)) {
+								candidate = HitResult.animationTrimRight(
+									trackId, clip.getId(), event.getId(), end);
+								candidateScore = rightDist;
+							}
+						}
+					}
+				}
+
+				// Priority when scores tie: edge < marker < body already via score bias.
+				if (candidateScore < bestScore) {
+					bestScore = candidateScore;
+					best = candidate;
 				}
 			}
 		}
-		if (!bestEdge.isEmpty()) {
-			return bestEdge;
+		return best;
+	}
+
+	/**
+	 * Adaptive edge hit budget. Returns 0 when the bar is too narrow for both edges + center.
+	 */
+	static float adaptiveEdgeBudget(float barWidthPx, float markerHitPx) {
+		if (!(barWidthPx > 0f)) {
+			return 0f;
 		}
-		if (!bestMarker.isEmpty()) {
-			return bestMarker;
+		float centerNeed = Math.max(MIN_CENTER_RESERVE_PX, markerHitPx);
+		float maxBothEdges = (barWidthPx - centerNeed) * 0.5f;
+		if (maxBothEdges < EDGE_HIT_MIN_PX) {
+			return 0f;
 		}
-		return bestBar;
+		float byFraction = barWidthPx * 0.25f;
+		return Math.min(EDGE_HIT_MAX_PX, Math.max(EDGE_HIT_MIN_PX, Math.min(byFraction, maxBothEdges)));
+	}
+
+	private static double distanceToSegment(float x, float x0, float x1) {
+		if (x < x0) return x0 - x;
+		if (x > x1) return x - x1;
+		return 0.0;
 	}
 }

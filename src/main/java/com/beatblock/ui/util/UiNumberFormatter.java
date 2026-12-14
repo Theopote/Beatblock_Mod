@@ -15,6 +15,29 @@ public final class UiNumberFormatter {
 	private UiNumberFormatter() {}
 
 	public static String format(double value) {
+		return formatAdaptive(value);
+	}
+
+	/**
+	 * Adaptive display precision so short positive values (e.g. Release 1e-5) are not shown as 0.00.
+	 */
+	public static String formatAdaptive(double value) {
+		if (!Double.isFinite(value)) {
+			return format(value, DEFAULT_DECIMALS);
+		}
+		double abs = Math.abs(value);
+		if (abs == 0.0) {
+			return format(value, DEFAULT_DECIMALS);
+		}
+		if (abs < 0.01) {
+			int decimals = DEFAULT_DECIMALS;
+			double scaled = abs;
+			while (scaled < 1.0 && decimals < 8) {
+				scaled *= 10.0;
+				decimals++;
+			}
+			return format(value, decimals);
+		}
 		return format(value, DEFAULT_DECIMALS);
 	}
 

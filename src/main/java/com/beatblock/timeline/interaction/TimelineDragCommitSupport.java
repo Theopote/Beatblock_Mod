@@ -2,9 +2,17 @@ package com.beatblock.timeline.interaction;
 
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.command.Command;
+import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.CompositeCommand;
+import com.beatblock.timeline.command.MoveEventCommand;
+import com.beatblock.timeline.command.UpdateAnimationEventCommand;
 import com.beatblock.timeline.editing.ClipDragStateSnapshot;
 import com.beatblock.timeline.editing.TimelineEventEditActions;
 import com.beatblock.timeline.editor.InteractionState;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.DRAG_THRESHOLD_PX;
 
@@ -18,12 +26,36 @@ public final class TimelineDragCommitSupport {
 		TimelineEditor editor,
 		TimelineEventDragSession session
 	) {
-		if (editor == null || session == null) return;
-		TimelineEventEditActions.commitEventMoves(
-			timeline,
-			editor.getCommandManager(),
-			session.collectMoveSnapshots(timeline)
-		);
+		if (editor == null || session == null || timeline == null) return;
+		CommandManager commandManager = editor.getCommandManager();
+		if (commandManager == null) return;
+
+		List<Command> commands = new ArrayList<>();
+		for (TimelineEventDragSession.SingleOwnedMove move : session.collectSingleOwnedMoves(timeline)) {
+			commands.add(new UpdateAnimationEventCommand(
+				timeline, move.trackId(), move.clipId(), move.eventId(), move.before(), move.after()));
+		}
+		for (EventMoveSnapshot move : session.collectMoveSnapshots(timeline)) {
+			if (move == null || Math.abs(move.oldTimeSeconds() - move.newTimeSeconds()) < 1e-9) {
+				continue;
+			}
+			commands.add(new MoveEventCommand(
+				timeline,
+				move.trackId(),
+				move.clipId(),
+				move.eventId(),
+				move.oldTimeSeconds(),
+				move.newTimeSeconds()
+			));
+		}
+		if (commands.isEmpty()) {
+			return;
+		}
+		if (commands.size() == 1) {
+			commandManager.execute(commands.getFirst());
+		} else {
+			commandManager.execute(new CompositeCommand(commands));
+		}
 	}
 
 	public static void commitEventDrag(

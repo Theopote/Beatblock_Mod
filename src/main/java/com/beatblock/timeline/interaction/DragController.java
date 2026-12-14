@@ -21,6 +21,7 @@ import java.util.Set;
 
 /**
  * 拖拽逻辑：事件时间更新、可选吸附。
+ * BB-357: single-owned animation clips translate with their parent clip bounds.
  */
 public final class DragController {
 
@@ -28,7 +29,7 @@ public final class DragController {
 
 	/**
 	 * 将指定事件的时间设为 newTimeSeconds，吸附后按 {@link TimelineEventMovePolicy} 夹取。
-	 * 不自动扩展所属 Clip。
+	 * 单事件专属 Clip 同步平移 Clip Start/End（Duration / Offset 不变）。
 	 */
 	public static void dragEvent(Timeline timeline, String trackId, String clipId, String eventId,
 			double newTimeSeconds,
@@ -41,30 +42,31 @@ public final class DragController {
 		TimelineEvent event = clip.getEvent(eventId);
 		if (event == null) return;
 
-			TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(clip, event);
-			if (bounds.isFixed()) {
-				return;
-			}
-
-			double t = computeMusicalAwareEventDragTime(
-				event,
-				newTimeSeconds,
-				eventId,
-				bounds.minTimeSeconds(),
-				bounds.maxTimeSeconds(),
-				timeline,
-				toolbarState,
-				viewState,
-				interactionState,
-				eventId != null && !eventId.isBlank() ? Set.of(eventId) : Set.of()
-			);
-			if (Double.isNaN(t)) return;
-	
-			event.setTimeSeconds(t);
-			if (isAnimationTrack(trackId)) {
-				timeline.markAnimationEventsDirty(trackId);
-			}
+		TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(clip, event);
+		if (bounds.isFixed()) {
+			return;
 		}
+
+		double t = computeMusicalAwareEventDragTime(
+			event,
+			newTimeSeconds,
+			eventId,
+			bounds.minTimeSeconds(),
+			bounds.maxTimeSeconds(),
+			timeline,
+			toolbarState,
+			viewState,
+			interactionState,
+			eventId != null && !eventId.isBlank() ? Set.of(eventId) : Set.of()
+		);
+		if (Double.isNaN(t)) return;
+
+		event.setTimeSeconds(t);
+		syncSingleOwnedClipBounds(timeline, clip, event, t);
+		if (isAnimationTrack(trackId)) {
+			timeline.markAnimationEventsDirty(trackId);
+		}
+	}
 
 	/**
 	 * 多选组拖：主事件吸附后，全体成员共用同一 delta；到达边界时整体限幅，不逐个压缩相对间距。
@@ -90,18 +92,18 @@ public final class DragController {
 			return;
 		}
 
-			double snappedPrimary = computeMusicalAwareEventDragTime(
-				primaryRef.event(),
-				primaryNewTimeSeconds,
-				session.primaryEventId(),
-				primaryBounds.minTimeSeconds(),
-				primaryBounds.maxTimeSeconds(),
-				timeline,
-				toolbarState,
-				viewState,
-				interactionState,
-				session.memberEventIds()
-			);
+		double snappedPrimary = computeMusicalAwareEventDragTime(
+			primaryRef.event(),
+			primaryNewTimeSeconds,
+			session.primaryEventId(),
+			primaryBounds.minTimeSeconds(),
+			primaryBounds.maxTimeSeconds(),
+			timeline,
+			toolbarState,
+			viewState,
+			interactionState,
+			session.memberEventIds()
+		);
 		if (Double.isNaN(snappedPrimary)) {
 			return;
 		}
@@ -123,7 +125,9 @@ public final class DragController {
 			if (bounds.isFixed()) {
 				continue;
 			}
-			ref.event().setTimeSeconds(member.initialTimeSeconds() + delta);
+			double newTime = member.initialTimeSeconds() + delta;
+			ref.event().setTimeSeconds(newTime);
+			syncSingleOwnedClipBounds(timeline, ref.clip(), ref.event(), newTime);
 			if (isAnimationTrack(member.trackId())) {
 				dirtyTracks.add(member.trackId());
 			}
@@ -131,6 +135,27 @@ public final class DragController {
 		for (String trackId : dirtyTracks) {
 			timeline.markAnimationEventsDirty(trackId);
 		}
+	}
+
+	/** Sync clip bounds for single-owned animation clips; no-op otherwise. */
+	static void syncSingleOwnedClipBounds(
+		Timeline timeline,
+		Clip clip,
+		TimelineEvent event,
+		double newStartSeconds
+	) {
+		if (timeline == null || clip == null || event == null) {
+			return;
+		}
+		if (!TimelineEventMovePolicy.isSingleAnimationOwnedClip(clip)) {
+			return;
+		}
+		double start = Math.max(0.0, newStartSeconds);
+		AnimationEventParams params = AnimationEventParams.fromParameterMap(event.getParameters());
+		double duration = Math.max(0.01, params.durationSeconds());
+		clip.setStartTimeSeconds(start);
+		clip.setEndTimeSeconds(start + duration);
+		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), start + duration));
 	}
 
 	/**
@@ -142,19 +167,19 @@ public final class DragController {
 		TimelineEventDragSession session,
 		double requestedDelta
 	) {
-			List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
-			for (TimelineEventDragSession.Member member : session.members()) {
-				TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
-				if (ref == null || ref.event() == null || ref.clip() == null) {
-					continue;
-				}
-				TimelineEventMovePolicy.TimedMember timed = TimelineEventMovePolicy.TimedMember.of(
-					ref.clip(), ref.event(), member.initialTimeSeconds());
-				if (timed != null) {
-					members.add(timed);
-				}
+		List<TimelineEventMovePolicy.TimedMember> members = new ArrayList<>();
+		for (TimelineEventDragSession.Member member : session.members()) {
+			TimelineEventRef ref = TimelineEventRefs.find(timeline, member.eventId());
+			if (ref == null || ref.event() == null || ref.clip() == null) {
+				continue;
 			}
-			return TimelineEventMovePolicy.limitSharedDelta(requestedDelta, members);
+			TimelineEventMovePolicy.TimedMember timed = TimelineEventMovePolicy.TimedMember.of(
+				ref.clip(), ref.event(), member.initialTimeSeconds());
+			if (timed != null) {
+				members.add(timed);
+			}
+		}
+		return TimelineEventMovePolicy.limitSharedDelta(requestedDelta, members);
 	}
 
 	private static boolean isAnimationTrack(String trackId) {
@@ -278,7 +303,6 @@ public final class DragController {
 		if (interactionState != null
 			&& resolved instanceof MusicalImpactSnap.Result.Applied
 			&& Math.abs(clamped - start) > 1e-9) {
-			// Parent clamp falsified the snap — drop guides.
 			interactionState.clearAlignmentGuideTimes();
 		}
 		return clamped;
@@ -307,7 +331,6 @@ public final class DragController {
 			interactionState.setAlignmentGuideTimes(snapped.guideTimes());
 		}
 		double clampedStart = Math.max(0.0, snapped.timeSeconds());
-		// BB-174: audio Move must share the same half-open non-overlap rule as Paste.
 		if (com.beatblock.timeline.editing.AudioClipEditConstraints.isAudioTrack(track)) {
 			double legalStart = com.beatblock.timeline.editing.AudioClipEditConstraints
 				.resolveNonOverlappingMoveStart(
@@ -358,27 +381,22 @@ public final class DragController {
 	 */
 	public static double computeMarkerDragTime(
 		double newTimeSeconds,
-		String markerId,
-		double duration,
+		String excludeMarkerId,
 		Timeline timeline,
 		TimelineToolbarState toolbarState,
 		TimelineViewState viewState,
 		InteractionState interactionState
 	) {
 		if (timeline == null) {
-			return Double.NaN;
+			return Math.max(0.0, newTimeSeconds);
 		}
-		double hi = duration > 0 ? duration : Double.MAX_VALUE;
-		double snapped = snapTime(
-			newTimeSeconds,
-			null,
-			markerId,
-			timeline,
-			toolbarState,
-			viewState,
-			interactionState
-		);
-		return Math.max(0.0, Math.min(snapped, hi));
+		SnapSystem.SnapResult snapped = applySnapWithGuides(
+			newTimeSeconds, (String) null, excludeMarkerId, timeline, toolbarState, viewState);
+		if (interactionState != null) {
+			interactionState.setAlignmentGuideTimes(snapped.guideTimes());
+		}
+		double hi = Math.max(0.0, timeline.getDurationSeconds());
+		return Math.max(0.0, Math.min(snapped.timeSeconds(), hi));
 	}
 
 	private static SnapSystem.SnapResult applySnapWithGuides(double timeSeconds, String excludeEventId, Timeline timeline,

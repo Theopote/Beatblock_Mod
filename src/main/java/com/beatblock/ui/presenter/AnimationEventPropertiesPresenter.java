@@ -167,16 +167,30 @@ final class AnimationEventPropertiesPresenter {
 				durationSeconds = documentDuration;
 			}
 			if (impactInput != null) {
-				var impactResult = ImpactAnchorEventParamsEditor.merge(
-					merged, input.animationId(), startSeconds, durationSeconds, impactInput);
-				if (impactResult instanceof ImpactAnchorEventParamsEditor.MergeResult.Err(String message)) {
-					return new ApplyResult.Err(message);
+				java.util.List<ImpactAnchorEventParamsEditor.EditIntent> sequence = impactInput.intents();
+				if (sequence.isEmpty()) {
+					sequence = java.util.List.of(ImpactAnchorEventParamsEditor.EditIntent.NONE);
 				}
-				ImpactAnchorEventParamsEditor.MergeResult.Ok ok =
-					(ImpactAnchorEventParamsEditor.MergeResult.Ok) impactResult;
-				merged = new HashMap<>(ok.parameters());
-				startSeconds = ok.timeSeconds();
-				durationSeconds = ok.durationSeconds();
+				// BB-361: apply every changed intent in order — no silent drop.
+				for (ImpactAnchorEventParamsEditor.EditIntent stepIntent : sequence) {
+					var stepInput = new ImpactAnchorEventParamsEditor.FormInput(
+						impactInput.modeRaw(),
+						impactInput.impactTimeRaw(),
+						impactInput.anticipationRaw(),
+						impactInput.releaseRaw(),
+						stepIntent
+					);
+					var impactResult = ImpactAnchorEventParamsEditor.merge(
+						merged, input.animationId(), startSeconds, durationSeconds, stepInput);
+					if (impactResult instanceof ImpactAnchorEventParamsEditor.MergeResult.Err(String message)) {
+						return new ApplyResult.Err(message);
+					}
+					ImpactAnchorEventParamsEditor.MergeResult.Ok ok =
+						(ImpactAnchorEventParamsEditor.MergeResult.Ok) impactResult;
+					merged = new HashMap<>(ok.parameters());
+					startSeconds = ok.timeSeconds();
+					durationSeconds = ok.durationSeconds();
+				}
 			} else if (musicalAuthoring && impactIntent == ImpactAnchorEventParamsEditor.EditIntent.NONE) {
 				startSeconds = documentStart;
 				durationSeconds = documentDuration;

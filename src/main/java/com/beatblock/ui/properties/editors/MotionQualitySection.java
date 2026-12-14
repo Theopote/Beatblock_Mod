@@ -1,6 +1,7 @@
 package com.beatblock.ui.properties.editors;
 
 import com.beatblock.engine.influence.PulseMotionStyle;
+import com.beatblock.engine.influence.WeightedDropMotion;
 import com.beatblock.timeline.editing.MotionQualityEventParamsEditor;
 import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.beatblock.ui.i18n.BBTexts;
@@ -65,8 +66,8 @@ public final class MotionQualitySection implements EventPropertySection {
 				sliderAndInput(
 					BBTexts.get("beatblock.event.drop_damping") + "##dropDamping",
 					host.dropDampingBuffer,
-					0.05f,
-					0.95f,
+					WeightedDropMotion.DAMPING_MIN,
+					WeightedDropMotion.DAMPING_MAX,
 					host);
 				sliderAndInput(
 					BBTexts.get("beatblock.event.drop_compression") + "##dropCompression",

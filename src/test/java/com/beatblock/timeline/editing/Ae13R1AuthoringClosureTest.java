@@ -220,8 +220,8 @@ class Ae13R1AuthoringClosureTest {
 			ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), 2.0),
 			0.0);
 		assertTrue(interaction.isImpactMarkerPreviewActive());
-		assertTrue(Math.abs(session.previewImpactSeconds() - 1.5) > 1e-6
-			|| session.previewImpactSeconds() == 1.5);
+		// mx=180, zoom=100 → time 1.80; marker preview must move from 1.5
+		assertEquals(1.80, session.previewImpactSeconds(), 1e-3);
 	}
 
 	@Test
@@ -241,7 +241,7 @@ class Ae13R1AuthoringClosureTest {
 	}
 
 	@Test
-	void musicalBarHitPriorityPrefersEdgeOverMarker() {
+	void zeroAnticipationPrefersMarkerOverLeftTrim() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, 0.0, 10.0);
 		Map<String, Object> params = ImpactAnchorConfig.withMusicalImpact(
@@ -254,6 +254,32 @@ class Ae13R1AuthoringClosureTest {
 			"Pulse",
 			0.2,
 			0.0
+		);
+		TimelineEvent event = TimelineOperations.addEvent(clip, 1.0, EventType.ANIMATION, params);
+		TimelineViewState view = new TimelineViewState();
+		view.setZoom(100f);
+		float x0 = view.timeToScreen(1.0);
+		HitResult hit = AnimationEventBarHitTest.hit(
+			timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, x0, view);
+		// BB-359: Zero Anticipation — Impact on left edge stays reachable as marker.
+		assertEquals(HitType.IMPACT_MARKER, hit.getHitType());
+		assertEquals(event.getId(), hit.getEventId());
+	}
+
+	@Test
+	void midOffsetLeftEdgeStillHitsTrim() {
+		Timeline timeline = Timeline.createDefault();
+		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, 0.0, 10.0);
+		Map<String, Object> params = ImpactAnchorConfig.withMusicalImpact(
+			new HashMap<>(Map.of(
+				"animationType", "Pulse",
+				"durationSeconds", 1.0,
+				"targetObject", "obj",
+				"energy", 1.0
+			)),
+			"Pulse",
+			1.0,
+			0.5
 		);
 		TimelineEvent event = TimelineOperations.addEvent(clip, 1.0, EventType.ANIMATION, params);
 		TimelineViewState view = new TimelineViewState();

@@ -9,9 +9,13 @@ import org.jspecify.annotations.Nullable;
  * Product rules for moving timeline events — shared by Properties editors and Timeline drag.
  * <p>
  * Default for ordinary events: clamp into the parent clip range (do not auto-expand the clip).
- * {@link EventType#CAMERA_SEGMENT} heads are not freely movable; their time is pinned.
+ * Single-event owned animation clips (production {@code addAnimationEvent} path) may translate
+ * freely with the clip (BB-357). {@link EventType#CAMERA_SEGMENT} heads are pinned.
  */
 public final class TimelineEventMovePolicy {
+
+	/** Practical upper bound for free single-clip translation (timeline may extend). */
+	public static final double FREE_MOVE_MAX_SECONDS = 1.0e9;
 
 	public record MoveBounds(double minTimeSeconds, double maxTimeSeconds) {
 		public MoveBounds {
@@ -35,12 +39,43 @@ public final class TimelineEventMovePolicy {
 	private TimelineEventMovePolicy() {}
 
 	/**
+	 * Production animation clips from {@code Timeline.addAnimationEvent} hold exactly one
+	 * {@link EventType#ANIMATION} event sized to the event duration.
+	 */
+	public static boolean isSingleAnimationOwnedClip(@Nullable Clip clip) {
+		if (clip == null) {
+			return false;
+		}
+		int animationCount = 0;
+		for (TimelineEvent e : clip.getEvents()) {
+			if (e == null) {
+				continue;
+			}
+			if (e.getType() != EventType.ANIMATION) {
+				return false;
+			}
+			animationCount++;
+			if (animationCount > 1) {
+				return false;
+			}
+		}
+		return animationCount == 1;
+	}
+
+	/**
 	 * Bounds for dragging or editing {@code event} inside {@code clip}.
 	 * Unknown / null inputs fall back to a degenerate [0, 0] range.
 	 */
 	public static MoveBounds boundsFor(@Nullable Clip clip, @Nullable TimelineEvent event) {
 		if (clip == null || event == null) {
 			return new MoveBounds(0.0, 0.0);
+		}
+		if (event.getType() == EventType.CAMERA_SEGMENT) {
+			return new MoveBounds(event.getTimeSeconds(), event.getTimeSeconds());
+		}
+		// BB-357: single-owned animation clip translates freely (clip follows).
+		if (isSingleAnimationOwnedClip(clip)) {
+			return new MoveBounds(0.0, FREE_MOVE_MAX_SECONDS);
 		}
 		return boundsFor(
 			clip.getStartTimeSeconds(),
@@ -92,12 +127,7 @@ public final class TimelineEventMovePolicy {
 			if (member == null) {
 				continue;
 			}
-			MoveBounds bounds = boundsFor(
-				member.clipStartSeconds(),
-				member.clipEndSeconds(),
-				member.eventType(),
-				member.initialTimeSeconds()
-			);
+			MoveBounds bounds = member.moveBounds();
 			if (bounds.isFixed()) {
 				continue;
 			}
@@ -117,8 +147,28 @@ public final class TimelineEventMovePolicy {
 		double clipStartSeconds,
 		double clipEndSeconds,
 		@Nullable EventType eventType,
-		double initialTimeSeconds
+		double initialTimeSeconds,
+		boolean singleAnimationOwned
 	) {
+		public TimedMember(
+			double clipStartSeconds,
+			double clipEndSeconds,
+			@Nullable EventType eventType,
+			double initialTimeSeconds
+		) {
+			this(clipStartSeconds, clipEndSeconds, eventType, initialTimeSeconds, false);
+		}
+
+		public MoveBounds moveBounds() {
+			if (eventType == EventType.CAMERA_SEGMENT) {
+				return new MoveBounds(initialTimeSeconds, initialTimeSeconds);
+			}
+			if (singleAnimationOwned) {
+				return new MoveBounds(0.0, FREE_MOVE_MAX_SECONDS);
+			}
+			return boundsFor(clipStartSeconds, clipEndSeconds, eventType, initialTimeSeconds);
+		}
+
 		public static @Nullable TimedMember of(
 			@Nullable Clip clip,
 			@Nullable TimelineEvent event,
@@ -131,7 +181,8 @@ public final class TimelineEventMovePolicy {
 				clip.getStartTimeSeconds(),
 				clip.getEndTimeSeconds(),
 				event.getType(),
-				initialTimeSeconds
+				initialTimeSeconds,
+				isSingleAnimationOwnedClip(clip)
 			);
 		}
 	}

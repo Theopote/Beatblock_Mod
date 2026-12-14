@@ -1,8 +1,9 @@
 # AE.1.3 — Impact Authoring UI Report
 
 **Baseline SHA (R1):** `5eb5cdcc2089f4fffe9739c38e825c92422066cd`  
+**R1 delivery SHA:** `d81c56a5f0c07f61d20480707cfcad34fbb3d7a6`  
 **Prior AE.1.3 baseline:** `dec47eccb4db84690611c308c147ba562f92f426`  
-**Scope:** BB-349 / BB-350 + Impact authoring UI (Phases A–F), then **R1 closure BB-351–356**. Stops before AE.1.4.
+**Scope:** BB-349 / BB-350 + Impact authoring UI (Phases A–F), **R1 closure BB-351–356**, then **R2 Final Interaction Closure BB-357–362**. Stops before AE.1.4.
 
 ---
 
@@ -83,12 +84,31 @@ Energy is authored once in Event Timing (0–1). Runtime keys: `dropBounceAmount
 
 Forced suite: `Ae13R1AuthoringClosureTest` (Presenter / Interaction / CommandManager).
 
-Minecraft UI / full Copy-Paste-Duplicate matrix: **NOT_EXECUTED**.
+Minecraft UI / full Copy-Paste-Duplicate matrix: **NOT_EXECUTED** (structural Impact key round-trip covered in R2).
 
 ---
 
-## 8. CI
+## 8. R2 — Final Interaction Closure (BB-357–362)
+
+| ID | Delivery | Evidence |
+|----|----------|----------|
+| BB-357 | Single-event owned clip whole move; live clip sync; commit via `UpdateAnimationEventCommand` (not cage `MoveEventCommand`) | `TimelineEventMovePolicy.isSingleAnimationOwnedClip` / `FREE_MOVE_MAX`; `DragController.syncSingleOwnedClipBounds`; `TimelineEventDragSession.collectSingleOwnedMoves`; `TimelineDragCommitSupport` |
+| BB-358 | Trim exact clip bounds from candidate (no max-expansion residue); min duration `0.01`; lock re-check on commit | `MusicalAnimationBarTrim.MIN_TOTAL_DURATION_SECONDS`; `MusicalAnimationBarTrimHandler.applyClipBounds` / `finishOnMouseRelease` |
+| BB-359 | Adaptive edge budget; Zero Anticipation prefers marker; narrow bars keep body/marker | `AnimationEventBarHitTest.adaptiveEdgeBudget`; `Ae13R1AuthoringClosureTest` + `Ae13R2AdaptiveEdgeBudgetTest` |
+| BB-360 | Damping slider uses `WeightedDropMotion.DAMPING_MIN` / `DAMPING_MAX` | `MotionQualitySection` |
+| BB-361 | Musical read-only Start/Duration; sequential multi-intent Apply; short Release display precision | `EventTimingSection`; `ImpactAnchorEventParamsEditor.detectIntents`; `AnimationEventPropertiesPresenter`; `UiNumberFormatter.formatAdaptive`; lang `musical_derived_hint` |
+| BB-362 | Forced gesture suite via production `Timeline.addAnimationEvent` | `Ae13R2AuthoringClosureTest` (move past L/R, trim expand→shrink, marker Escape, narrow hit, Copy/Paste + Duplicate Impact keys) |
+
+Residual defects BB-357–362 closed by R2. No Drop/Pulse curve or engine rewrite.
+
+Minecraft in-game UI screenshots: **NOT_EXECUTED**.
+
+---
+
+## 9. CI
 
 - Pre-R1 delivery SHA: `5eb5cdcc2089f4fffe9739c38e825c92422066cd` (Actions run 49209676608 — 6/6 PASS).
-- R1 delivery SHA: `cc129943e37aea6ce52fb0acded10a537e7613c8`
-- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49305911058 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
+- R1 delivery SHA: `d81c56a5f0c07f61d20480707cfcad34fbb3d7a6` (prior Actions run 49305911058 — 6/6 PASS at `cc129943`).
+- SpotBugs (`spotbugsMain`): PASS locally for R2.
+- R2 delivery SHA: _(filled after push)_
+- Actions: _(filled after CI)_
