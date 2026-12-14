@@ -99,9 +99,9 @@ Scores (1–5) only after real viewing — do not invent.
 
 ## 6. CI
 
-- SpotBugs (`spotbugsCheck`): _(local result)_
-- Delivery SHA: _(filled after push)_
-- Actions: _(filled after CI)_
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
+- Delivery SHA: `777c3677dc9859364cbad39e63e43d17e21613db`
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49330378191 — **6/6 PASS**
 
 ---
 
