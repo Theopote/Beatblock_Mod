@@ -20,7 +20,16 @@ public final class ImpactAnchorEventParamsEditor {
 
 	public sealed interface MergeResult {
 		record Ok(Map<String, Object> parameters, double timeSeconds, double durationSeconds)
-			implements MergeResult {}
+			implements MergeResult {
+			public Ok {
+				parameters = parameters != null ? Map.copyOf(parameters) : Map.of();
+			}
+
+			@Override
+			public Map<String, Object> parameters() {
+				return Map.copyOf(parameters);
+			}
+		}
 		record Err(String message) implements MergeResult {}
 	}
 

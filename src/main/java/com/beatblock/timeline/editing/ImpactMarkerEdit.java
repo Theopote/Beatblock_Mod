@@ -16,7 +16,16 @@ public final class ImpactMarkerEdit {
 	}
 
 	public sealed interface Result {
-		record Ok(Map<String, Object> parameters, double impactTimeSeconds) implements Result {}
+		record Ok(Map<String, Object> parameters, double impactTimeSeconds) implements Result {
+			public Ok {
+				parameters = parameters != null ? Map.copyOf(parameters) : Map.of();
+			}
+
+			@Override
+			public Map<String, Object> parameters() {
+				return Map.copyOf(parameters);
+			}
+		}
 		record Err(String message) implements Result {}
 	}
 

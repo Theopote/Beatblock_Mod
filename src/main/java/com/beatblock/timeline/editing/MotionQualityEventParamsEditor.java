@@ -19,7 +19,16 @@ public final class MotionQualityEventParamsEditor {
 	}
 
 	public sealed interface MergeResult {
-		record Ok(Map<String, Object> parameters) implements MergeResult {}
+		record Ok(Map<String, Object> parameters) implements MergeResult {
+			public Ok {
+				parameters = parameters != null ? Map.copyOf(parameters) : Map.of();
+			}
+
+			@Override
+			public Map<String, Object> parameters() {
+				return Map.copyOf(parameters);
+			}
+		}
 		record Err(String message) implements MergeResult {}
 	}
 
@@ -38,9 +47,8 @@ public final class MotionQualityEventParamsEditor {
 
 	public static FormInput readForm(Map<String, Object> params, @Nullable String animationId) {
 		Map<String, Object> safe = params != null ? params : Map.of();
-		boolean drop = "RhythmDrop".equals(animationId);
 		return new FormInput(
-			UiNumberFormatter.format(readDouble(safe, "meteorHeight", drop ? 6.0 : 6.0)),
+			UiNumberFormatter.format(readDouble(safe, "meteorHeight", 6.0)),
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_BOUNCE, WeightedDropMotion.DEFAULT_BOUNCE)),
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_DAMPING, WeightedDropMotion.DEFAULT_DAMPING)),
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_COMPRESSION, WeightedDropMotion.DEFAULT_COMPRESSION)),

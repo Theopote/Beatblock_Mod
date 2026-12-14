@@ -261,12 +261,12 @@ public final class DragController {
 		if (interactionState != null) {
 			interactionState.setAlignmentGuideTimes(snappedImpact.guideTimes());
 		}
-		MusicalImpactSnap.Result resolved = MusicalImpactSnap.resolveStartFromSnappedImpact(
-			newTimeSeconds, snappedImpact.timeSeconds(), offset);
-		double start = switch (resolved) {
-			case MusicalImpactSnap.Result.Applied(double startSeconds, double ignored) -> startSeconds;
-			case MusicalImpactSnap.Result.Refused(double startSeconds) -> startSeconds;
-		};
+			MusicalImpactSnap.Result resolved = MusicalImpactSnap.resolveStartFromSnappedImpact(
+				newTimeSeconds, snappedImpact.timeSeconds(), offset);
+			double start = switch (resolved) {
+				case MusicalImpactSnap.Result.Applied applied -> applied.startSeconds();
+				case MusicalImpactSnap.Result.Refused refused -> refused.startSeconds();
+			};
 		double lo = Math.min(minTimeSeconds, maxTimeSeconds);
 		double hi = Math.max(minTimeSeconds, maxTimeSeconds);
 		return Math.max(lo, Math.min(start, hi));

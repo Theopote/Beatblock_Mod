@@ -71,4 +71,7 @@ Runtime keys: `dropBounceAmount`, `dropDamping`, `dropContactCompression`, `puls
 
 ## 7. CI
 
-Local focused suites green after AE.1.3 delivery. Remote Actions URL filled after push.
+- Delivery commit: `6c6b731d29f0976f2b94c2f1cd67577e8d1b14e9`
+- First Actions run [49208615697](https://github.com/Theopote/Beatblock_Mod/actions/runs/49208615697): native smoke + NullAway green; **build** failed on SpotBugs (+8 new).
+- SpotBugs fixes: immutable `MergeResult` maps, remove duplicate branch, drop dead local in Musical snap.
+- Follow-up push records CI URL below when green.
