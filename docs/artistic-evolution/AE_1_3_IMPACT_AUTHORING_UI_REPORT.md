@@ -71,7 +71,6 @@ Runtime keys: `dropBounceAmount`, `dropDamping`, `dropContactCompression`, `puls
 
 ## 7. CI
 
-- Delivery commit: `6c6b731d29f0976f2b94c2f1cd67577e8d1b14e9`
-- First Actions run [49208615697](https://github.com/Theopote/Beatblock_Mod/actions/runs/49208615697): native smoke + NullAway green; **build** failed on SpotBugs (+8 new).
-- SpotBugs fixes: immutable `MergeResult` maps, remove duplicate branch, drop dead local in Musical snap.
-- Follow-up push records CI URL below when green.
+- Delivery + SpotBugs fix SHA: `320c19c815b422b66123677eb0bec82856983041`
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49209676608 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
+- Prior run [49208615697](https://github.com/Theopote/Beatblock_Mod/actions/runs/49208615697) failed SpotBugs (+8); cleared in follow-up commit.
