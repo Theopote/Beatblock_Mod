@@ -13,8 +13,11 @@ import com.beatblock.timeline.rendering.EventRenderer;
 
 /**
  * Hit-testing animation duration bars (not just the start dot).
+ * BB-354 priority on Musical bars: edge → marker → body.
  */
 public final class AnimationEventBarHitTest {
+
+	static final float EDGE_HIT_PX = 6f;
 
 	private AnimationEventBarHitTest() {
 	}
@@ -36,6 +39,8 @@ public final class AnimationEventBarHitTest {
 			return HitResult.empty();
 		}
 		float hitPx = EventRenderer.impactMarkerHitPx();
+		HitResult bestEdge = HitResult.empty();
+		double bestEdgeDist = Double.MAX_VALUE;
 		HitResult bestMarker = HitResult.empty();
 		double bestMarkerDist = Double.MAX_VALUE;
 		HitResult bestBar = HitResult.empty();
@@ -57,17 +62,37 @@ public final class AnimationEventBarHitTest {
 				HitResult bar = HitResult.event(trackId, clip.getId(), event.getId(), start);
 				bestBar = bar;
 
-				if (ImpactAnchorTiming.usesMusicalImpact(params.animationType(), event.getParameters())) {
-					double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
+				boolean musical = ImpactAnchorTiming.usesMusicalImpact(
+					params.animationType(), event.getParameters());
+				if (musical) {
+					double leftDist = Math.abs(localX - x0);
+					if (leftDist <= EDGE_HIT_PX && leftDist < bestEdgeDist) {
+						bestEdgeDist = leftDist;
+						bestEdge = HitResult.animationTrimLeft(
+							trackId, clip.getId(), event.getId(), start);
+					}
+					double rightDist = Math.abs(localX - x1);
+					if (rightDist <= EDGE_HIT_PX && rightDist < bestEdgeDist) {
+						bestEdgeDist = rightDist;
+						bestEdge = HitResult.animationTrimRight(
+							trackId, clip.getId(), event.getId(), end);
+					}
+
+					double offset = ImpactAnchorTiming.normalizedOffsetSeconds(
+						event.getParameters(), duration);
 					double impact = start + offset;
 					float xImpact = viewState.timeToScreen(impact);
 					double dist = Math.abs(localX - xImpact);
 					if (dist <= hitPx && dist < bestMarkerDist) {
 						bestMarkerDist = dist;
-						bestMarker = HitResult.impactMarker(trackId, clip.getId(), event.getId(), impact);
+						bestMarker = HitResult.impactMarker(
+							trackId, clip.getId(), event.getId(), impact);
 					}
 				}
 			}
+		}
+		if (!bestEdge.isEmpty()) {
+			return bestEdge;
 		}
 		if (!bestMarker.isEmpty()) {
 			return bestMarker;

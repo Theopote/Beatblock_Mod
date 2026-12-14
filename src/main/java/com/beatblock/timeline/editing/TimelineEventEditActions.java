@@ -43,14 +43,14 @@ public final class TimelineEventEditActions {
 		}
 		Track track = timeline.getTrack(trackId);
 		Clip clip = track != null ? track.getClip(clipId) : null;
-		if (clip == null || clip.getEvent(eventId) == null) {
-			return false;
+			if (clip == null || clip.getEvent(eventId) == null) {
+				return false;
+			}
+			// Honor AppliedCommand.wasApplied() — refused / no-op must not look like success (BB-353).
+			return commandManager.execute(new UpdateAnimationEventCommand(
+				timeline, trackId, clipId, eventId, before, after
+			));
 		}
-		commandManager.execute(new UpdateAnimationEventCommand(
-			timeline, trackId, clipId, eventId, before, after
-		));
-		return true;
-	}
 
 	public static boolean execute(
 		@Nullable Timeline timeline,

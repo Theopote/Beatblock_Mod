@@ -8,6 +8,8 @@ public enum InteractionMode {
 	DRAG_EVENT,
 	/** Drag Impact marker on Musical animation bar; Start/End fixed. */
 	DRAG_IMPACT_MARKER,
+	/** Musical animation-bar L/R trim (event payload SoT, BB-354). */
+	RESIZE_ANIMATION_EVENT,
 	DRAG_CLIP,
 	RESIZE_CLIP,
 	PAN_VIEW,

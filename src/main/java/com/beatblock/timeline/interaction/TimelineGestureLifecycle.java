@@ -19,6 +19,7 @@ public final class TimelineGestureLifecycle {
 	public static boolean isLiveDocumentPreview(InteractionMode mode) {
 		return mode == InteractionMode.DRAG_EVENT
 			|| mode == InteractionMode.DRAG_IMPACT_MARKER
+			|| mode == InteractionMode.RESIZE_ANIMATION_EVENT
 			|| mode == InteractionMode.DRAG_CLIP
 			|| mode == InteractionMode.RESIZE_CLIP
 			|| mode == InteractionMode.MARKER_DRAG

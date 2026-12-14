@@ -48,6 +48,7 @@ public final class TimelineRowContentRenderer {
 	) {
 		float rowHeight = layout.getRowHeight(rowIndex);
 		float rowScreenY = layout.getRowScreenY(rowIndex);
+		eventRenderer.setInteractionState(interactionState);
 
 		if (trackListState != null && !trackListState.isVisible(rowIndex)) {
 			return;

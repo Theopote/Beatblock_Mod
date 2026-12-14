@@ -23,6 +23,8 @@ import com.beatblock.timeline.editing.ImpactAnchorEventParamsEditor;
 import com.beatblock.timeline.editing.MotionQualityEventParamsEditor;
 import com.beatblock.timeline.editing.TimelineEventMovePolicy;
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
 import com.beatblock.timeline.payload.DispatchModel;
@@ -141,10 +143,29 @@ final class AnimationEventPropertiesPresenter {
 			WorldTrajectoryEventParamsEditor.clear(merged);
 		}
 
-		// clearManagedParameters strips Impact keys — rewrite after Apply (AE.1.3).
+		// clearManagedParameters strips Impact keys — rewrite after Apply (AE.1.3 / R1).
 		double startSeconds = after.timeSeconds();
 		double durationSeconds = Math.max(0.01, after.clipEndSeconds() - after.clipStartSeconds());
-		if (ImpactAnchorEventParamsEditor.supports(input.animationId())) {
+		double documentStart = ref.event().getTimeSeconds();
+		double documentDuration = resolveDocumentDurationSeconds(ref);
+		var impactIntent = impactInput != null
+			? impactInput.intent()
+			: ImpactAnchorEventParamsEditor.EditIntent.NONE;
+		boolean impactSupported = ImpactAnchorEventParamsEditor.supports(input.animationId());
+		boolean musicalAuthoring = impactSupported && (
+			ImpactAnchorTiming.modeOf(ref.event().getParameters()) == ImpactAnchorMode.MUSICAL_IMPACT
+				|| (impactInput != null
+				&& ImpactAnchorEventParamsEditor.parseMode(impactInput.modeRaw()) == ImpactAnchorMode.MUSICAL_IMPACT)
+		);
+
+		if (impactSupported) {
+			// clearManagedParameters strips Impact keys — restore document SoT before merge (BB-351).
+			restoreImpactKeysFromDocument(merged, ref.event().getParameters());
+			// Musical path: ignore basic Start/Duration overwrite unless Impact intent drives timing.
+			if (musicalAuthoring) {
+				startSeconds = documentStart;
+				durationSeconds = documentDuration;
+			}
 			if (impactInput != null) {
 				var impactResult = ImpactAnchorEventParamsEditor.merge(
 					merged, input.animationId(), startSeconds, durationSeconds, impactInput);
@@ -156,10 +177,13 @@ final class AnimationEventPropertiesPresenter {
 				merged = new HashMap<>(ok.parameters());
 				startSeconds = ok.timeSeconds();
 				durationSeconds = ok.durationSeconds();
+			} else if (musicalAuthoring && impactIntent == ImpactAnchorEventParamsEditor.EditIntent.NONE) {
+				startSeconds = documentStart;
+				durationSeconds = documentDuration;
 			}
 		} else {
-			merged.remove(com.beatblock.timeline.impact.ImpactAnchorTiming.KEY_MODE);
-			merged.remove(com.beatblock.timeline.impact.ImpactAnchorTiming.KEY_OFFSET);
+			merged.remove(ImpactAnchorTiming.KEY_MODE);
+			merged.remove(ImpactAnchorTiming.KEY_OFFSET);
 		}
 
 		if (MotionQualityEventParamsEditor.supports(input.animationId())) {
@@ -171,6 +195,9 @@ final class AnimationEventPropertiesPresenter {
 				merged = new HashMap<>(((MotionQualityEventParamsEditor.MergeResult.Ok) motionResult).parameters());
 			}
 		}
+
+		// BB-352: payload durationSeconds is SoT for cache/compiler — keep in same command.
+		merged.put("durationSeconds", durationSeconds);
 
 		after = new AnimationEventSnapshot(
 			startSeconds,
@@ -554,6 +581,33 @@ final class AnimationEventPropertiesPresenter {
 			return TimelineInteractiveTrackSlots.isTrackLocked(
 				timeline, editor.getTrackListState(), trackId);
 		}
+
+	private static double resolveDocumentDurationSeconds(EventPropertiesRef ref) {
+		Map<String, Object> params = ref.event().getParameters();
+		Object durationRaw = params != null ? params.get("durationSeconds") : null;
+		if (durationRaw instanceof Number number && Double.isFinite(number.doubleValue())) {
+			return Math.max(0.01, number.doubleValue());
+		}
+		if (ref.clip() != null) {
+			return Math.max(0.01, ref.clip().getEndTimeSeconds() - ref.clip().getStartTimeSeconds());
+		}
+		return 0.35;
+	}
+
+	private static void restoreImpactKeysFromDocument(
+		Map<String, Object> merged,
+		Map<String, Object> documentParams
+	) {
+		if (merged == null || documentParams == null) {
+			return;
+		}
+		if (documentParams.containsKey(ImpactAnchorTiming.KEY_MODE)) {
+			merged.put(ImpactAnchorTiming.KEY_MODE, documentParams.get(ImpactAnchorTiming.KEY_MODE));
+		}
+		if (documentParams.containsKey(ImpactAnchorTiming.KEY_OFFSET)) {
+			merged.put(ImpactAnchorTiming.KEY_OFFSET, documentParams.get(ImpactAnchorTiming.KEY_OFFSET));
+		}
+	}
 
 	private static String stringExt(Map<String, Object> ext, String key, String fallback) {
 		if (ext == null || !ext.containsKey(key) || ext.get(key) == null) return fallback;

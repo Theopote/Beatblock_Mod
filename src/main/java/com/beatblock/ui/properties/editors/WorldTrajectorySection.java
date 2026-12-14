@@ -1,11 +1,13 @@
 package com.beatblock.ui.properties.editors;
 
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
 
 /**
  * 世界轨迹参数 Section：Meteor / RhythmDrop 等需要落点与高度/冲击阈值的动画。
+ * Musical RhythmDrop height is owned by {@link MotionQualitySection} (BB-355).
  */
 public final class WorldTrajectorySection implements EventPropertySection {
 
@@ -46,8 +48,12 @@ public final class WorldTrajectorySection implements EventPropertySection {
 			ImGui.setTooltip(BBTexts.get("beatblock.event.landing.tooltip"));
 		}
 
-		ImGui.setNextItemWidth(-1f);
-		ImGui.inputText(BBTexts.get("beatblock.event.fall_height") + "##eventMeteorHeight", host.meteorHeightBuffer);
+		boolean musicalRhythmDrop = rhythmDrop
+			&& ImpactAnchorSection.modeFromIndex(host.impactModeIndex.get()) == ImpactAnchorMode.MUSICAL_IMPACT;
+		if (!musicalRhythmDrop) {
+			ImGui.setNextItemWidth(-1f);
+			ImGui.inputText(BBTexts.get("beatblock.event.fall_height") + "##eventMeteorHeight", host.meteorHeightBuffer);
+		}
 		ImGui.setNextItemWidth(-1f);
 		if (rhythmDrop) {
 			ImGui.inputText(BBTexts.get("beatblock.event.impact_threshold") + "##eventImpactThreshold", host.impactThresholdBuffer);

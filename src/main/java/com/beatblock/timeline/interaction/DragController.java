@@ -258,18 +258,30 @@ public final class DragController {
 		double proposedImpact = newTimeSeconds + offset;
 		SnapSystem.SnapResult snappedImpact = applySnapWithGuides(
 			proposedImpact, magnetExcludeEventIds, timeline, toolbarState, viewState);
+		MusicalImpactSnap.Result resolved = MusicalImpactSnap.resolveStartFromSnappedImpact(
+			newTimeSeconds, snappedImpact.timeSeconds(), offset);
+		// BB-354: guides only for accepted snaps — refuse must not leave a lying guide.
 		if (interactionState != null) {
-			interactionState.setAlignmentGuideTimes(snappedImpact.guideTimes());
+			if (resolved instanceof MusicalImpactSnap.Result.Applied) {
+				interactionState.setAlignmentGuideTimes(snappedImpact.guideTimes());
+			} else {
+				interactionState.clearAlignmentGuideTimes();
+			}
 		}
-			MusicalImpactSnap.Result resolved = MusicalImpactSnap.resolveStartFromSnappedImpact(
-				newTimeSeconds, snappedImpact.timeSeconds(), offset);
-			double start = switch (resolved) {
-				case MusicalImpactSnap.Result.Applied applied -> applied.startSeconds();
-				case MusicalImpactSnap.Result.Refused refused -> refused.startSeconds();
-			};
+		double start = switch (resolved) {
+			case MusicalImpactSnap.Result.Applied applied -> applied.startSeconds();
+			case MusicalImpactSnap.Result.Refused refused -> refused.startSeconds();
+		};
 		double lo = Math.min(minTimeSeconds, maxTimeSeconds);
 		double hi = Math.max(minTimeSeconds, maxTimeSeconds);
-		return Math.max(lo, Math.min(start, hi));
+		double clamped = Math.max(lo, Math.min(start, hi));
+		if (interactionState != null
+			&& resolved instanceof MusicalImpactSnap.Result.Applied
+			&& Math.abs(clamped - start) > 1e-9) {
+			// Parent clamp falsified the snap — drop guides.
+			interactionState.clearAlignmentGuideTimes();
+		}
+		return clamped;
 	}
 
 	/**

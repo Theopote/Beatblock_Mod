@@ -10,12 +10,24 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Musical Impact authoring fields for Pulse / RhythmDrop (AE.1.3).
+ * Musical Impact authoring fields for Pulse / RhythmDrop (AE.1.3 / R1).
  * Persists only {@link ImpactAnchorTiming} keys; Anticipation/Release/Impact Time are derived.
+ * <p>
+ * BB-351: {@link EditIntent} selects which invariant set to mutate so display-rounded
+ * unused fields never rewrite authoritative high-precision times.
  */
 public final class ImpactAnchorEventParamsEditor {
 
 	private ImpactAnchorEventParamsEditor() {
+	}
+
+	/** Which Impact authoring control the user actually changed. */
+	public enum EditIntent {
+		NONE,
+		MOVE_IMPACT_TIME,
+		CHANGE_ANTICIPATION,
+		CHANGE_RELEASE,
+		CHANGE_ANCHOR_MODE
 	}
 
 	public sealed interface MergeResult {
@@ -37,8 +49,13 @@ public final class ImpactAnchorEventParamsEditor {
 		String modeRaw,
 		String impactTimeRaw,
 		String anticipationRaw,
-		String releaseRaw
-	) {}
+		String releaseRaw,
+		EditIntent intent
+	) {
+		public FormInput {
+			intent = intent != null ? intent : EditIntent.NONE;
+		}
+	}
 
 	public static boolean supports(@Nullable String animationId) {
 		return ImpactAnchorTiming.isSupportedAnimationType(animationId);
@@ -62,13 +79,14 @@ public final class ImpactAnchorEventParamsEditor {
 				: ImpactAnchorMode.LEGACY_START.name(),
 			UiNumberFormatter.format(impact),
 			UiNumberFormatter.format(offset),
-			UiNumberFormatter.format(release)
+			UiNumberFormatter.format(release),
+			EditIntent.NONE
 		);
 	}
 
 	/**
-	 * Apply form edits under Musical mode:
-	 * Impact Time → translate start; Anticipation → move start; Release → move end.
+	 * Apply a single editing intent. Untouched times keep document precision
+	 * (never re-parsed from display text).
 	 */
 	public static MergeResult merge(
 		Map<String, Object> parameters,
@@ -86,12 +104,33 @@ public final class ImpactAnchorEventParamsEditor {
 			cleared.remove(ImpactAnchorTiming.KEY_OFFSET);
 			return new MergeResult.Ok(cleared, currentStartSeconds, currentDurationSeconds);
 		}
-		if (input == null) {
+		if (input == null || input.intent() == EditIntent.NONE) {
 			return new MergeResult.Ok(new HashMap<>(parameters), currentStartSeconds, currentDurationSeconds);
 		}
 
-		ImpactAnchorMode mode = parseMode(input.modeRaw());
-		if (mode != ImpactAnchorMode.MUSICAL_IMPACT) {
+		ImpactAnchorMode requestedMode = parseMode(input.modeRaw());
+		EditIntent intent = input.intent();
+
+		if (intent == EditIntent.CHANGE_ANCHOR_MODE) {
+			if (requestedMode != ImpactAnchorMode.MUSICAL_IMPACT) {
+				return new MergeResult.Ok(
+					new HashMap<>(ImpactAnchorConfig.withLegacyStart(parameters)),
+					currentStartSeconds,
+					currentDurationSeconds);
+			}
+			double duration = Math.max(0.01, currentDurationSeconds);
+			double offset = defaultMusicalOffset(duration);
+			try {
+				Map<String, Object> merged = new HashMap<>(parameters);
+				ImpactAnchorTiming.writeInto(
+					merged, animationId, duration, ImpactAnchorMode.MUSICAL_IMPACT, offset);
+				return new MergeResult.Ok(merged, currentStartSeconds, duration);
+			} catch (IllegalArgumentException ex) {
+				return new MergeResult.Err(ex.getMessage() != null ? ex.getMessage() : "Impact 参数无效。");
+			}
+		}
+
+		if (requestedMode != ImpactAnchorMode.MUSICAL_IMPACT) {
 			return new MergeResult.Ok(
 				new HashMap<>(ImpactAnchorConfig.withLegacyStart(parameters)),
 				currentStartSeconds,
@@ -102,39 +141,39 @@ public final class ImpactAnchorEventParamsEditor {
 		double duration = Math.max(0.01, currentDurationSeconds);
 		double offset = ImpactAnchorTiming.normalizedOffsetSeconds(parameters, duration);
 		double impact = start + offset;
-
-		boolean switchingToMusical = ImpactAnchorTiming.modeOf(parameters) != ImpactAnchorMode.MUSICAL_IMPACT;
-		if (switchingToMusical && blank(input.anticipationRaw()) && blank(input.impactTimeRaw())) {
-			offset = defaultMusicalOffset(duration);
-			impact = start + offset;
-		}
+		double end = start + duration;
 
 		try {
-			if (notBlank(input.impactTimeRaw())) {
-				impact = Double.parseDouble(input.impactTimeRaw().trim());
-				start = impact - offset;
-				if (start < 0) {
-					return new MergeResult.Err("Impact Time 平移后起点不能小于 0。");
+			switch (intent) {
+				case MOVE_IMPACT_TIME -> {
+					impact = parseFinite(input.impactTimeRaw(), "Impact Time");
+					start = impact - offset;
+					if (start < 0) {
+						return new MergeResult.Err("Impact Time 平移后起点不能小于 0。");
+					}
+					// Keep offset + duration; only translate start.
 				}
-			}
-			if (notBlank(input.anticipationRaw())) {
-				offset = Double.parseDouble(input.anticipationRaw().trim());
-				if (offset < 0) {
-					return new MergeResult.Err("Anticipation 不能为负。");
+				case CHANGE_ANTICIPATION -> {
+					offset = parseFinite(input.anticipationRaw(), "Anticipation");
+					if (offset < 0) {
+						return new MergeResult.Err("Anticipation 不能为负。");
+					}
+					start = impact - offset;
+					if (start < 0) {
+						return new MergeResult.Err("Anticipation 过大导致起点小于 0。");
+					}
+					duration = end - start;
 				}
-				double end = start + duration;
-				start = impact - offset;
-				if (start < 0) {
-					return new MergeResult.Err("Anticipation 过大导致起点小于 0。");
+				case CHANGE_RELEASE -> {
+					double release = parseFinite(input.releaseRaw(), "Release");
+					if (release <= 0) {
+						return new MergeResult.Err("不允许 True Zero Release。");
+					}
+					duration = offset + release;
 				}
-				duration = end - start;
-			}
-			if (notBlank(input.releaseRaw())) {
-				double release = Double.parseDouble(input.releaseRaw().trim());
-				if (release <= 0) {
-					return new MergeResult.Err("不允许 True Zero Release。");
+				default -> {
+					return new MergeResult.Ok(new HashMap<>(parameters), currentStartSeconds, currentDurationSeconds);
 				}
-				duration = offset + release;
 			}
 
 			if (duration <= 0) {
@@ -176,11 +215,66 @@ public final class ImpactAnchorEventParamsEditor {
 		return ImpactAnchorMode.LEGACY_START;
 	}
 
-	private static boolean blank(@Nullable String s) {
-		return s == null || s.isBlank();
+	/**
+	 * Resolve intent by comparing UI buffers to last-bound document values.
+	 * Priority: mode → impact time → anticipation → release.
+	 */
+	public static EditIntent detectIntent(
+		ImpactAnchorMode boundMode,
+		double boundImpactTime,
+		double boundAnticipation,
+		double boundRelease,
+		ImpactAnchorMode uiMode,
+		@Nullable String impactTimeRaw,
+		@Nullable String anticipationRaw,
+		@Nullable String releaseRaw
+	) {
+		if (uiMode != boundMode) {
+			return EditIntent.CHANGE_ANCHOR_MODE;
+		}
+		if (uiMode != ImpactAnchorMode.MUSICAL_IMPACT) {
+			return EditIntent.NONE;
+		}
+		if (valueChanged(impactTimeRaw, boundImpactTime)) {
+			return EditIntent.MOVE_IMPACT_TIME;
+		}
+		if (valueChanged(anticipationRaw, boundAnticipation)) {
+			return EditIntent.CHANGE_ANTICIPATION;
+		}
+		if (valueChanged(releaseRaw, boundRelease)) {
+			return EditIntent.CHANGE_RELEASE;
+		}
+		return EditIntent.NONE;
 	}
 
-	private static boolean notBlank(@Nullable String s) {
-		return !blank(s);
+	private static boolean valueChanged(@Nullable String raw, double bound) {
+		if (raw == null || raw.isBlank()) {
+			return false;
+		}
+		try {
+			double parsed = Double.parseDouble(raw.trim());
+			if (!Double.isFinite(parsed)) {
+				return true;
+			}
+			// Match against both full precision and 2-decimal display of bound value.
+			String display = UiNumberFormatter.format(bound);
+			if (raw.trim().equals(display)) {
+				return false;
+			}
+			return Math.abs(parsed - bound) > 1e-9;
+		} catch (NumberFormatException ex) {
+			return true;
+		}
+	}
+
+	private static double parseFinite(@Nullable String raw, String label) {
+		if (raw == null || raw.isBlank()) {
+			throw new NumberFormatException(label);
+		}
+		double v = Double.parseDouble(raw.trim());
+		if (!Double.isFinite(v)) {
+			throw new IllegalArgumentException(label + " 必须为有限数值。");
+		}
+		return v;
 	}
 }

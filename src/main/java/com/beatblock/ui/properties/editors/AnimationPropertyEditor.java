@@ -56,6 +56,11 @@ public final class AnimationPropertyEditor {
 	private final Supplier<BeatBlockContext> context;
 
 	private @org.jspecify.annotations.Nullable String boundRefKey;
+	private ImpactAnchorMode boundImpactMode = ImpactAnchorMode.LEGACY_START;
+	private double boundImpactTime;
+	private double boundAnticipation;
+	private double boundRelease;
+	private long boundDocumentGeneration = -1L;
 	final ImString timeBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString durationBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString energyBuffer = new ImString(INPUT_BUFFER_SIZE);
@@ -191,8 +196,14 @@ public final class AnimationPropertyEditor {
 		}
 
 		String rk = EventPropertiesRef.refKey(ref);
-		if (!rk.equals(boundRefKey)) {
+		long generation = timeline.getDocumentGeneration();
+		boolean selectionChanged = !rk.equals(boundRefKey);
+		boolean documentAdvanced = boundDocumentGeneration >= 0 && generation != boundDocumentGeneration;
+		// BB-356: rebind when doc changes under same selection, but never while typing.
+		if (selectionChanged || (documentAdvanced && !ImGui.isAnyItemActive())) {
 			bindBuffers(ref);
+		} else if (!documentAdvanced) {
+			boundDocumentGeneration = generation;
 		}
 
 		boolean trackLocked = presenter.isTrackLocked(timeline, editor, ref.track().getId());
@@ -555,11 +566,15 @@ public final class AnimationPropertyEditor {
 				return;
 			}
 			validationError = null;
+			bindBuffers(ctx.ref());
 			if (livePreviewOnApply.get()) {
-				previewEventAtTime(input.timeSeconds());
+				// BB-356: seek committed document start, not pre-commit form buffer.
+				double committedStart = ctx.ref().event() != null
+					? ctx.ref().event().getTimeSeconds()
+					: input.timeSeconds();
+				previewEventAtTime(committedStart);
 			}
 			ToastNotificationSystem.showSuccess(BBTexts.get("beatblock.toast.event_applied"));
-			bindBuffers(ctx.ref());
 		} catch (NumberFormatException ex) {
 			validationError = BBTexts.get("beatblock.event.invalid_number");
 		}
@@ -590,16 +605,28 @@ public final class AnimationPropertyEditor {
 			impactTimeBuffer.set(impact.impactTimeRaw());
 			impactAnticipationBuffer.set(impact.anticipationRaw());
 			impactReleaseBuffer.set(impact.releaseRaw());
+			boundImpactMode = ImpactAnchorEventParamsEditor.parseMode(impact.modeRaw());
+			double offset = Math.max(0.0, duration > 0
+				? com.beatblock.timeline.impact.ImpactAnchorTiming.normalizedOffsetSeconds(params, duration)
+				: 0.0);
+			boundImpactTime = start + offset;
+			boundAnticipation = offset;
+			boundRelease = Math.max(0.0, duration - offset);
 		}
 		if (MotionQualityEventParamsEditor.supports(animationId)) {
 			MotionQualityEventParamsEditor.FormInput motion =
 				MotionQualityEventParamsEditor.readForm(params, animationId);
+			// BB-355: meteorHeight is the single height SoT (Motion owns Musical RhythmDrop).
+			meteorHeightBuffer.set(motion.dropHeight());
 			dropHeightBuffer.set(motion.dropHeight());
 			dropBounceBuffer.set(motion.bounce());
 			dropDampingBuffer.set(motion.damping());
 			dropCompressionBuffer.set(motion.compression());
 			pulseStyleIndex.set(MotionQualitySection.pulseStyleIndex(motion.pulseStyle()));
-			motionEnergyBuffer.set(motion.energy());
+		}
+		Timeline timeline = runtime().timeline();
+		if (timeline != null) {
+			boundDocumentGeneration = timeline.getDocumentGeneration();
 		}
 	}
 
@@ -647,11 +674,25 @@ public final class AnimationPropertyEditor {
 			return null;
 		}
 		ImpactAnchorMode mode = ImpactAnchorSection.modeFromIndex(impactModeIndex.get());
+		String impactRaw = valueOf(impactTimeBuffer);
+		String anticipationRaw = valueOf(impactAnticipationBuffer);
+		String releaseRaw = valueOf(impactReleaseBuffer);
+		ImpactAnchorEventParamsEditor.EditIntent intent = ImpactAnchorEventParamsEditor.detectIntent(
+			boundImpactMode,
+			boundImpactTime,
+			boundAnticipation,
+			boundRelease,
+			mode,
+			impactRaw,
+			anticipationRaw,
+			releaseRaw
+		);
 		return new ImpactAnchorEventParamsEditor.FormInput(
 			mode.name(),
-			valueOf(impactTimeBuffer),
-			valueOf(impactAnticipationBuffer),
-			valueOf(impactReleaseBuffer)
+			impactRaw,
+			anticipationRaw,
+			releaseRaw,
+			intent
 		);
 	}
 
@@ -660,12 +701,11 @@ public final class AnimationPropertyEditor {
 			return null;
 		}
 		return new MotionQualityEventParamsEditor.FormInput(
-			valueOf(dropHeightBuffer),
+			valueOf(meteorHeightBuffer),
 			valueOf(dropBounceBuffer),
 			valueOf(dropDampingBuffer),
 			valueOf(dropCompressionBuffer),
-			MotionQualitySection.pulseStyleValue(pulseStyleIndex.get()),
-			valueOf(motionEnergyBuffer)
+			MotionQualitySection.pulseStyleValue(pulseStyleIndex.get())
 		);
 	}
 

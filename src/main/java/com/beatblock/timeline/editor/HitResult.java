@@ -35,6 +35,14 @@ public class HitResult {
 		return new HitResult(HitType.IMPACT_MARKER, trackId, clipId, eventId, impactTimeSeconds);
 	}
 
+	public static HitResult animationTrimLeft(String trackId, String clipId, String eventId, double startSeconds) {
+		return new HitResult(HitType.ANIMATION_TRIM_LEFT, trackId, clipId, eventId, startSeconds);
+	}
+
+	public static HitResult animationTrimRight(String trackId, String clipId, String eventId, double endSeconds) {
+		return new HitResult(HitType.ANIMATION_TRIM_RIGHT, trackId, clipId, eventId, endSeconds);
+	}
+
 	public static HitResult clip(String trackId, String clipId) {
 		return new HitResult(HitType.CLIP, trackId, clipId, null, 0);
 	}

@@ -27,6 +27,10 @@ public class InteractionState {
 	private double sectionBoundaryDragStartSeconds;
 	/** Live preview time while dragging; authoritative Plan is not updated until commit. */
 	private double sectionBoundaryPreviewSeconds;
+	/** BB-353: Impact-marker drag preview (document untouched until mouse release). */
+	private boolean impactMarkerPreviewActive;
+	private @Nullable String impactMarkerPreviewEventId;
+	private double impactMarkerPreviewSeconds;
 	private double[] alignmentGuideTimes = new double[0];
 
 	public double[] getAlignmentGuideTimes() {
@@ -94,6 +98,30 @@ public class InteractionState {
 	public double getSectionBoundaryPreviewSeconds() { return sectionBoundaryPreviewSeconds; }
 	public void setSectionBoundaryPreviewSeconds(double seconds) { sectionBoundaryPreviewSeconds = seconds; }
 
+	public boolean isImpactMarkerPreviewActive() {
+		return impactMarkerPreviewActive;
+	}
+
+	public @Nullable String getImpactMarkerPreviewEventId() {
+		return impactMarkerPreviewEventId;
+	}
+
+	public double getImpactMarkerPreviewSeconds() {
+		return impactMarkerPreviewSeconds;
+	}
+
+	public void setImpactMarkerPreview(@Nullable String eventId, double impactSeconds) {
+		impactMarkerPreviewActive = eventId != null && !eventId.isBlank();
+		impactMarkerPreviewEventId = impactMarkerPreviewActive ? eventId : null;
+		impactMarkerPreviewSeconds = impactSeconds;
+	}
+
+	public void clearImpactMarkerPreview() {
+		impactMarkerPreviewActive = false;
+		impactMarkerPreviewEventId = null;
+		impactMarkerPreviewSeconds = 0;
+	}
+
 	public void clearActive() {
 		activeEventId = null;
 		activeClipId = null;
@@ -105,6 +133,7 @@ public class InteractionState {
 		sectionBoundaryIndex = -1;
 		sectionBoundaryDragStartSeconds = 0;
 		sectionBoundaryPreviewSeconds = 0;
+		clearImpactMarkerPreview();
 		clearAlignmentGuideTimes();
 	}
 }

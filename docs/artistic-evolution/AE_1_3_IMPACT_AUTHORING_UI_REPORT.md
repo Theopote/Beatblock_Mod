@@ -1,7 +1,8 @@
 # AE.1.3 — Impact Authoring UI Report
 
-**Baseline SHA:** `dec47eccb4db84690611c308c147ba562f92f426`  
-**Scope:** BB-349 / BB-350, Impact properties, timeline marker, Musical beat snap, Motion panel, edit regressions (Phase A–F). Stops before AE.1.4.
+**Baseline SHA (R1):** `5eb5cdcc2089f4fffe9739c38e825c92422066cd`  
+**Prior AE.1.3 baseline:** `dec47eccb4db84690611c308c147ba562f92f426`  
+**Scope:** BB-349 / BB-350 + Impact authoring UI (Phases A–F), then **R1 closure BB-351–356**. Stops before AE.1.4.
 
 ---
 
@@ -46,10 +47,10 @@ Legacy evaluation path unchanged when `impactAnchorMode` is absent or `LEGACY_ST
 
 | Preset | Default UI | Advanced |
 |--------|------------|----------|
-| RhythmDrop | Drop height (`meteorHeight`), Bounce, Energy | Damping, Contact compression |
-| Pulse | Style (Soft/Punch/Elastic), Energy | — |
+| RhythmDrop | Drop height (`meteorHeight`), Bounce | Damping, Contact compression |
+| Pulse | Style (Soft/Punch/Elastic) | — |
 
-Runtime keys: `dropBounceAmount`, `dropDamping`, `dropContactCompression`, `pulseMotionStyle`.
+Energy is authored once in Event Timing (0–1). Runtime keys: `dropBounceAmount`, `dropDamping`, `dropContactCompression`, `pulseMotionStyle`.
 
 ---
 
@@ -63,14 +64,30 @@ Runtime keys: `dropBounceAmount`, `dropDamping`, `dropContactCompression`, `puls
 | `MusicalImpactSnapTest` / `DragControllerMusicalSnapTest` | Snap math + DragController |
 | AE.1.1 / AE.1.2 impact packages | Regression (CI) |
 
-- **SpotBugs** (`spotbugsMain`): PASS locally.
+- **SpotBugs** (`spotbugsMain`): PASS locally (pre-R1).
 - Copy/Paste / Duplicate / Locked-track full ImGui matrix: **NOT_EXECUTED**.
 - In-game screenshots / manual Minecraft UI: **NOT_EXECUTED**.
 
 ---
 
-## 7. CI
+## 7. R1 — Authoring Interaction Closure (BB-351–356)
 
-- Delivery + SpotBugs fix SHA: `320c19c815b422b66123677eb0bec82856983041`
-- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49209676608 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
-- Prior run [49208615697](https://github.com/Theopote/Beatblock_Mod/actions/runs/49208615697) failed SpotBugs (+8); cleared in follow-up commit.
+| ID | Delivery | Evidence |
+|----|----------|----------|
+| BB-351 | `ImpactEditIntent` + precision-preserving merge; Legacy→Musical always applies `defaultMusicalOffset` | `ImpactAnchorEventParamsEditor` / `detectIntent`; `Ae13R1AuthoringClosureTest` + `ImpactAnchorEventParamsEditorTest` |
+| BB-352 | Same `UpdateAnimationEventCommand` writes payload `durationSeconds` with clip/event times | Presenter merge path; stageEvents duration assert in `Ae13R1AuthoringClosureTest` |
+| BB-353 | Marker drag preview-only (no live `setParameters`); `TimelineEventEditActions.execute` honors `wasApplied()`; Escape clears preview | `ImpactMarkerDragHandler` / `InteractionState` preview; EventRenderer overlay from preview |
+| BB-354 | Musical bar move + L/R trim; hit priority edge→marker→body; guides only for accepted snaps | `MusicalAnimationBarTrim` / `MusicalAnimationBarTrimHandler` / `AnimationEventBarHitTest`; DragController refuse clears guides |
+| BB-355 | Single Energy (Event Timing); Musical-only Bounce/Damping/Compression/Pulse Style; `meteorHeight` owned by Motion for Musical RhythmDrop; finite checks; Energy 0–1 | `MotionQualityEventParamsEditor` / `MotionQualitySection` / `WorldTrajectorySection` |
+| BB-356 | Rebind on `documentGeneration` when selection unchanged and no active ImGui item; Apply preview seeks committed start | `AnimationPropertyEditor` |
+
+Forced suite: `Ae13R1AuthoringClosureTest` (Presenter / Interaction / CommandManager).
+
+Minecraft UI / full Copy-Paste-Duplicate matrix: **NOT_EXECUTED**.
+
+---
+
+## 8. CI
+
+- Pre-R1 delivery SHA: `5eb5cdcc2089f4fffe9739c38e825c92422066cd` (Actions run 49209676608 — 6/6 PASS).
+- R1 delivery SHA / Actions: *(filled after push)*.

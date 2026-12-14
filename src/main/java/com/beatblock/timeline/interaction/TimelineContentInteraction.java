@@ -41,6 +41,7 @@ final class TimelineContentInteraction {
 	private @Nullable TimelineClipDragSession clipDragSession;
 	private @Nullable TimelineEventDragSession eventDragSession;
 	private @Nullable ImpactMarkerDragSession impactMarkerDragSession;
+	private MusicalAnimationBarTrimHandler.@Nullable Session animationTrimSession;
 	private TimelineCameraClipResizeHandler.@Nullable Session cameraResizeSession;
 
 	void cancelLiveDocumentPreview(Timeline timeline, InteractionState interactionState) {
@@ -48,7 +49,14 @@ final class TimelineContentInteraction {
 			&& interactionState.getMode() == InteractionMode.DRAG_IMPACT_MARKER
 			&& impactMarkerDragSession != null) {
 			ImpactMarkerDragHandler.revert(timeline, impactMarkerDragSession);
+			ImpactMarkerDragHandler.clearPreview(interactionState);
 			impactMarkerDragSession = null;
+		}
+		if (interactionState != null
+			&& interactionState.getMode() == InteractionMode.RESIZE_ANIMATION_EVENT
+			&& animationTrimSession != null) {
+			MusicalAnimationBarTrimHandler.revert(timeline, animationTrimSession);
+			animationTrimSession = null;
 		}
 		TimelineGestureLifecycle.cancelLiveDocumentPreview(
 			timeline,
@@ -101,6 +109,12 @@ final class TimelineContentInteraction {
 			ImpactMarkerDragHandler.finishOnMouseRelease(
 				timeline, timelineEditor, impactMarkerDragSession, interactionState, mx, my);
 			impactMarkerDragSession = null;
+		}
+		if (interactionState.getMode() == InteractionMode.RESIZE_ANIMATION_EVENT
+			&& interactionState.getActiveEventId() != null) {
+			MusicalAnimationBarTrimHandler.finishOnMouseRelease(
+				timeline, timelineEditor, animationTrimSession, interactionState, mx, my);
+			animationTrimSession = null;
 		}
 		if (interactionState.getMode() == InteractionMode.BOX_SELECT
 			&& selectionBox != null && selectionBox.isActive()) {
@@ -319,6 +333,11 @@ final class TimelineContentInteraction {
 				timeline, impactMarkerDragSession, viewState, layout, toolbarState, interactionState, mx);
 			return;
 		}
+		if (mode == InteractionMode.RESIZE_ANIMATION_EVENT) {
+			MusicalAnimationBarTrimHandler.applyDuringDrag(
+				timeline, animationTrimSession, viewState, layout, toolbarState, interactionState, mx);
+			return;
+		}
 		if (mode == InteractionMode.BOX_SELECT && selectionBox != null) {
 			TimelineBoxSelectHandler.updateEnd(selectionBox, mx, my);
 		}
@@ -375,6 +394,15 @@ final class TimelineContentInteraction {
 						selectionState.selectClip(hit.getClipId());
 					}
 				}
+				return;
+			}
+			if (hit.getHitType() == HitType.ANIMATION_TRIM_LEFT
+				|| hit.getHitType() == HitType.ANIMATION_TRIM_RIGHT) {
+				if (selectionState != null) {
+					TimelineEventSelectionHandler.applyClickSelection(timeline, selectionState, hit, ctrl, shift);
+				}
+				animationTrimSession = MusicalAnimationBarTrimHandler.tryBeginFromHit(
+					timeline, hit, interactionState, trackListState, mx, my);
 				return;
 			}
 			if (hit.getHitType() == HitType.IMPACT_MARKER) {

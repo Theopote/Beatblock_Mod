@@ -3,14 +3,15 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.camera.CameraPathMetadata;
-import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraTrackFactory;
+import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -57,6 +58,13 @@ public final class EventRenderer {
 	private static final int IMPACT_MARKER_COLOR = 0xFF_44_CC_FF;
 	private static final float MIN_BAR_HALF_WIDTH = 1.25f;
 	private static final float IMPACT_MARKER_HIT_PX = 7f;
+
+	/** Optional live InteractionState for BB-353 Impact-marker preview overlay. */
+	private @Nullable InteractionState interactionState;
+
+	public void setInteractionState(@Nullable InteractionState interactionState) {
+		this.interactionState = interactionState;
+	}
 
 	private static int withAlpha(int abgr, int alpha) {
 		return (abgr & 0x00FF_FFFF) | ((alpha & 0xFF) << 24);
@@ -196,6 +204,14 @@ public final class EventRenderer {
 			double duration = event.getDurationSeconds();
 			double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
 			double impact = start + offset;
+			// BB-353: while dragging, overlay uses preview Impact — document offset stays put.
+			if (interactionState != null
+				&& interactionState.isImpactMarkerPreviewActive()
+				&& event.getEventId() != null
+				&& event.getEventId().equals(interactionState.getImpactMarkerPreviewEventId())) {
+				impact = interactionState.getImpactMarkerPreviewSeconds();
+				offset = Math.max(0.0, impact - start);
+			}
 			float xStart = baseX + view.timeToScreen(start);
 			float xImpact = baseX + view.timeToScreen(impact);
 			float xEnd = baseX + view.timeToScreen(start + duration);

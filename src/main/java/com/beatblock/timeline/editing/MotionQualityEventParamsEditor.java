@@ -11,7 +11,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * AE.1.3 motion quality params for RhythmDrop / Pulse (runtime keys only).
+ * AE.1.3 / R1 motion quality params for RhythmDrop / Pulse (runtime keys only).
+ * Energy is authored in Event Timing (0–1); this editor does not own a second Energy field (BB-355).
  */
 public final class MotionQualityEventParamsEditor {
 
@@ -37,8 +38,7 @@ public final class MotionQualityEventParamsEditor {
 		String bounce,
 		String damping,
 		String compression,
-		String pulseStyle,
-		String energy
+		String pulseStyle
 	) {}
 
 	public static boolean supports(@Nullable String animationId) {
@@ -52,8 +52,7 @@ public final class MotionQualityEventParamsEditor {
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_BOUNCE, WeightedDropMotion.DEFAULT_BOUNCE)),
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_DAMPING, WeightedDropMotion.DEFAULT_DAMPING)),
 			UiNumberFormatter.format(readDouble(safe, WeightedDropMotion.KEY_COMPRESSION, WeightedDropMotion.DEFAULT_COMPRESSION)),
-			PulseMotionStyle.fromParams(safe).name(),
-			UiNumberFormatter.format(readDouble(safe, "energy", 1.0))
+			PulseMotionStyle.fromParams(safe).name()
 		);
 	}
 
@@ -68,26 +67,29 @@ public final class MotionQualityEventParamsEditor {
 		if (!supports(animationId) || input == null) {
 			return new MergeResult.Ok(parameters);
 		}
+		// Art motion params are Musical-only (BB-355).
+		if (!ImpactAnchorTiming.usesMusicalImpact(animationTypeOrNull(parameters, animationId), parameters)) {
+			return new MergeResult.Ok(new HashMap<>(parameters));
+		}
 		Map<String, Object> merged = new HashMap<>(parameters);
 		try {
 			if ("RhythmDrop".equals(animationId)) {
-				double height = Double.parseDouble(input.dropHeight().trim());
+				double height = parseFinite(input.dropHeight(), "下落高度");
 				if (height <= 0) {
 					return new MergeResult.Err("下落高度必须大于 0。");
 				}
 				merged.put("meteorHeight", height);
 
-				double bounce = Double.parseDouble(input.bounce().trim());
+				double bounce = parseFinite(input.bounce(), "回弹幅度");
 				if (bounce < 0 || bounce > 1) {
 					return new MergeResult.Err("回弹幅度须在 0 到 1 之间。");
 				}
 				merged.put(WeightedDropMotion.KEY_BOUNCE, bounce);
 
-				float damping = WeightedDropMotion.clampDamping(
-					(float) Double.parseDouble(input.damping().trim()));
+				float damping = WeightedDropMotion.clampDamping((float) parseFinite(input.damping(), "阻尼"));
 				merged.put(WeightedDropMotion.KEY_DAMPING, (double) damping);
 
-				double compression = Double.parseDouble(input.compression().trim());
+				double compression = parseFinite(input.compression(), "接触压缩");
 				if (compression < 0 || compression > 1) {
 					return new MergeResult.Err("接触压缩须在 0 到 1 之间。");
 				}
@@ -101,18 +103,36 @@ public final class MotionQualityEventParamsEditor {
 				}
 				merged.put(PulseMotionStyle.KEY, style.name());
 			}
-
-			if (input.energy() != null && !input.energy().isBlank()) {
-				double energy = Double.parseDouble(input.energy().trim());
-				if (energy < 0 || energy > 1.5) {
-					return new MergeResult.Err("Energy 须在 0 到 1.5 之间。");
-				}
-				merged.put("energy", energy);
-			}
 			return new MergeResult.Ok(merged);
-		} catch (NumberFormatException ex) {
-			return new MergeResult.Err("Motion 参数数值格式无效。");
+		} catch (IllegalArgumentException ex) {
+			String msg = ex.getMessage();
+			if (ex instanceof NumberFormatException) {
+				return new MergeResult.Err("Motion 参数数值格式无效。");
+			}
+			return new MergeResult.Err(msg != null ? msg : "Motion 参数无效。");
 		}
+	}
+
+	private static @Nullable String animationTypeOrNull(Map<String, Object> params, @Nullable String fallback) {
+		Object raw = params.get("animationType");
+		if (raw != null) {
+			String s = String.valueOf(raw).trim();
+			if (!s.isEmpty()) {
+				return s;
+			}
+		}
+		return fallback;
+	}
+
+	private static double parseFinite(@Nullable String raw, String label) {
+		if (raw == null || raw.isBlank()) {
+			throw new NumberFormatException(label);
+		}
+		double v = Double.parseDouble(raw.trim());
+		if (!Double.isFinite(v)) {
+			throw new IllegalArgumentException(label + " 必须为有限数值。");
+		}
+		return v;
 	}
 
 	private static double readDouble(Map<String, Object> params, String key, double fallback) {
@@ -123,7 +143,8 @@ public final class MotionQualityEventParamsEditor {
 		}
 		if (raw == null) return fallback;
 		try {
-			return Double.parseDouble(String.valueOf(raw).trim());
+			double v = Double.parseDouble(String.valueOf(raw).trim());
+			return Double.isFinite(v) ? v : fallback;
 		} catch (Exception ignored) {
 			return fallback;
 		}
