@@ -1,12 +1,15 @@
 package com.beatblock.timeline.interaction;
 
+import com.beatblock.timeline.AnimationEventParams;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.editing.MusicalImpactSnap;
 import com.beatblock.timeline.editing.TimelineEventMovePolicy;
 import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.timeline.util.SnapSystem;
 import com.beatblock.timeline.util.TimeUtils;
@@ -38,28 +41,30 @@ public final class DragController {
 		TimelineEvent event = clip.getEvent(eventId);
 		if (event == null) return;
 
-		TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(clip, event);
-		if (bounds.isFixed()) {
-			return;
-		}
+			TimelineEventMovePolicy.MoveBounds bounds = TimelineEventMovePolicy.boundsFor(clip, event);
+			if (bounds.isFixed()) {
+				return;
+			}
 
-		double t = computeEventDragTime(
-			newTimeSeconds,
-			eventId,
-			bounds.minTimeSeconds(),
-			bounds.maxTimeSeconds(),
-			timeline,
-			toolbarState,
-			viewState,
-			interactionState
-		);
-		if (Double.isNaN(t)) return;
-
-		event.setTimeSeconds(t);
-		if (isAnimationTrack(trackId)) {
-			timeline.markAnimationEventsDirty(trackId);
+			double t = computeMusicalAwareEventDragTime(
+				event,
+				newTimeSeconds,
+				eventId,
+				bounds.minTimeSeconds(),
+				bounds.maxTimeSeconds(),
+				timeline,
+				toolbarState,
+				viewState,
+				interactionState,
+				eventId != null && !eventId.isBlank() ? Set.of(eventId) : Set.of()
+			);
+			if (Double.isNaN(t)) return;
+	
+			event.setTimeSeconds(t);
+			if (isAnimationTrack(trackId)) {
+				timeline.markAnimationEventsDirty(trackId);
+			}
 		}
-	}
 
 	/**
 	 * 多选组拖：主事件吸附后，全体成员共用同一 delta；到达边界时整体限幅，不逐个压缩相对间距。
@@ -85,17 +90,18 @@ public final class DragController {
 			return;
 		}
 
-		double snappedPrimary = computeEventDragTime(
-			primaryNewTimeSeconds,
-			session.primaryEventId(),
-			primaryBounds.minTimeSeconds(),
-			primaryBounds.maxTimeSeconds(),
-			timeline,
-			toolbarState,
-			viewState,
-			interactionState,
-			session.memberEventIds()
-		);
+			double snappedPrimary = computeMusicalAwareEventDragTime(
+				primaryRef.event(),
+				primaryNewTimeSeconds,
+				session.primaryEventId(),
+				primaryBounds.minTimeSeconds(),
+				primaryBounds.maxTimeSeconds(),
+				timeline,
+				toolbarState,
+				viewState,
+				interactionState,
+				session.memberEventIds()
+			);
 		if (Double.isNaN(snappedPrimary)) {
 			return;
 		}
@@ -220,6 +226,50 @@ public final class DragController {
 		double lo = Math.min(minTimeSeconds, maxTimeSeconds);
 		double hi = Math.max(minTimeSeconds, maxTimeSeconds);
 		return Math.max(lo, Math.min(snapped.timeSeconds(), hi));
+	}
+
+	/**
+	 * AE.1.3: Musical events snap by Impact Time ({@code newStart = snappedImpact − offset}).
+	 * Illegal near-zero snaps are refused (no silent start truncation).
+	 */
+	static double computeMusicalAwareEventDragTime(
+		TimelineEvent event,
+		double newTimeSeconds,
+		String eventId,
+		double minTimeSeconds,
+		double maxTimeSeconds,
+		Timeline timeline,
+		TimelineToolbarState toolbarState,
+		TimelineViewState viewState,
+		InteractionState interactionState,
+		Set<String> magnetExcludeEventIds
+	) {
+		if (timeline == null || event == null) {
+			return Double.NaN;
+		}
+		AnimationEventParams params = AnimationEventParams.fromParameterMap(event.getParameters());
+		if (!MusicalImpactSnap.isMusical(params.animationType(), event.getParameters())) {
+			return computeEventDragTime(
+				newTimeSeconds, eventId, minTimeSeconds, maxTimeSeconds,
+				timeline, toolbarState, viewState, interactionState, magnetExcludeEventIds);
+		}
+		double duration = params.durationSeconds();
+		double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
+		double proposedImpact = newTimeSeconds + offset;
+		SnapSystem.SnapResult snappedImpact = applySnapWithGuides(
+			proposedImpact, magnetExcludeEventIds, timeline, toolbarState, viewState);
+		if (interactionState != null) {
+			interactionState.setAlignmentGuideTimes(snappedImpact.guideTimes());
+		}
+		MusicalImpactSnap.Result resolved = MusicalImpactSnap.resolveStartFromSnappedImpact(
+			newTimeSeconds, snappedImpact.timeSeconds(), offset);
+		double start = switch (resolved) {
+			case MusicalImpactSnap.Result.Applied(double startSeconds, double ignored) -> startSeconds;
+			case MusicalImpactSnap.Result.Refused(double startSeconds) -> startSeconds;
+		};
+		double lo = Math.min(minTimeSeconds, maxTimeSeconds);
+		double hi = Math.max(minTimeSeconds, maxTimeSeconds);
+		return Math.max(lo, Math.min(start, hi));
 	}
 
 	/**

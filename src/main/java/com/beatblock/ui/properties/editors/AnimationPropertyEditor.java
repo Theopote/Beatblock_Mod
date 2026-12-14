@@ -10,7 +10,10 @@ import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.editing.AnimationEventFormInput;
 import com.beatblock.timeline.editing.AnimationEventPropertiesEditor;
+import com.beatblock.timeline.editing.ImpactAnchorEventParamsEditor;
+import com.beatblock.timeline.editing.MotionQualityEventParamsEditor;
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.imgui.PresetChannelPreview;
 import com.beatblock.ui.notification.ToastNotificationSystem;
@@ -77,6 +80,16 @@ public final class AnimationPropertyEditor {
 	final ImString meteorHeightBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString meteorScatterBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString impactThresholdBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImInt impactModeIndex = new ImInt(0);
+	final ImString impactTimeBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString impactAnticipationBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString impactReleaseBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString dropHeightBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString dropBounceBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString dropDampingBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString dropCompressionBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImInt pulseStyleIndex = new ImInt(1);
+	final ImString motionEnergyBuffer = new ImString(INPUT_BUFFER_SIZE);
 	@org.jspecify.annotations.Nullable String validationError;
 	private @org.jspecify.annotations.Nullable String batchMessage;
 	private @org.jspecify.annotations.Nullable String animationPreviewPresetId;
@@ -528,13 +541,15 @@ public final class AnimationPropertyEditor {
 				usePhaseAnimation,
 				vfxEnabled
 			);
-			var result = presenter.applyAnimationEvent(
-				ctx.ref(),
-				ctx.timeline(),
-				editor.getCommandManager(),
-				input,
-				buildTrajectoryFormInput(animationId)
-			);
+				var result = presenter.applyAnimationEvent(
+					ctx.ref(),
+					ctx.timeline(),
+					editor.getCommandManager(),
+					input,
+					buildTrajectoryFormInput(animationId),
+					buildImpactFormInput(animationId),
+					buildMotionFormInput(animationId)
+				);
 			if (result instanceof EventPropertiesPresenter.ApplyResult.Err(String message)) {
 				validationError = message;
 				return;
@@ -552,7 +567,40 @@ public final class AnimationPropertyEditor {
 
 	private void bindBuffers(EventPropertiesRef ref) {
 		applyFormSnapshot(presenter.buildFormSnapshot(ref, runtime().timeline()));
+		bindImpactAndMotionBuffers(ref);
 		validationError = null;
+	}
+
+	private void bindImpactAndMotionBuffers(EventPropertiesRef ref) {
+		if (ref == null || ref.event() == null) {
+			return;
+		}
+		var params = ref.event().getParameters();
+		String animationId = String.valueOf(params.getOrDefault("animationType", ""));
+		double start = ref.event().getTimeSeconds();
+		double duration = 0.35;
+		Object durationRaw = params.get("durationSeconds");
+		if (durationRaw instanceof Number number) {
+			duration = number.doubleValue();
+		}
+		if (ImpactAnchorEventParamsEditor.supports(animationId)) {
+			ImpactAnchorEventParamsEditor.FormInput impact =
+				ImpactAnchorEventParamsEditor.readForm(params, animationId, start, duration);
+			impactModeIndex.set(ImpactAnchorSection.indexFromModeRaw(impact.modeRaw()));
+			impactTimeBuffer.set(impact.impactTimeRaw());
+			impactAnticipationBuffer.set(impact.anticipationRaw());
+			impactReleaseBuffer.set(impact.releaseRaw());
+		}
+		if (MotionQualityEventParamsEditor.supports(animationId)) {
+			MotionQualityEventParamsEditor.FormInput motion =
+				MotionQualityEventParamsEditor.readForm(params, animationId);
+			dropHeightBuffer.set(motion.dropHeight());
+			dropBounceBuffer.set(motion.bounce());
+			dropDampingBuffer.set(motion.damping());
+			dropCompressionBuffer.set(motion.compression());
+			pulseStyleIndex.set(MotionQualitySection.pulseStyleIndex(motion.pulseStyle()));
+			motionEnergyBuffer.set(motion.energy());
+		}
 	}
 
 	private void applyFormSnapshot(EventPropertiesFormSnapshot snap) {
@@ -591,6 +639,33 @@ public final class AnimationPropertyEditor {
 			valueOf(meteorHeightBuffer),
 			valueOf(meteorScatterBuffer),
 			valueOf(impactThresholdBuffer)
+		);
+	}
+
+	private ImpactAnchorEventParamsEditor.@org.jspecify.annotations.Nullable FormInput buildImpactFormInput(String animationId) {
+		if (!ImpactAnchorEventParamsEditor.supports(animationId)) {
+			return null;
+		}
+		ImpactAnchorMode mode = ImpactAnchorSection.modeFromIndex(impactModeIndex.get());
+		return new ImpactAnchorEventParamsEditor.FormInput(
+			mode.name(),
+			valueOf(impactTimeBuffer),
+			valueOf(impactAnticipationBuffer),
+			valueOf(impactReleaseBuffer)
+		);
+	}
+
+	private MotionQualityEventParamsEditor.@org.jspecify.annotations.Nullable FormInput buildMotionFormInput(String animationId) {
+		if (!MotionQualityEventParamsEditor.supports(animationId)) {
+			return null;
+		}
+		return new MotionQualityEventParamsEditor.FormInput(
+			valueOf(dropHeightBuffer),
+			valueOf(dropBounceBuffer),
+			valueOf(dropDampingBuffer),
+			valueOf(dropCompressionBuffer),
+			MotionQualitySection.pulseStyleValue(pulseStyleIndex.get()),
+			valueOf(motionEnergyBuffer)
 		);
 	}
 

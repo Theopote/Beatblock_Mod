@@ -12,6 +12,8 @@ import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.editing.AnimationEventFormInput;
 import com.beatblock.timeline.editing.GlobalEventPropertiesEditor;
+import com.beatblock.timeline.editing.ImpactAnchorEventParamsEditor;
+import com.beatblock.timeline.editing.MotionQualityEventParamsEditor;
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.generation.DistancePacing;
@@ -224,6 +226,19 @@ public final class EventPropertiesPresenter {
 		WorldTrajectoryEventParamsEditor.FormInput trajectoryInput
 	) {
 		return animationPresenter.applyAnimationEvent(ref, timeline, commandManager, input, trajectoryInput);
+	}
+
+	public ApplyResult applyAnimationEvent(
+		EventPropertiesRef ref,
+		Timeline timeline,
+		CommandManager commandManager,
+		AnimationEventFormInput input,
+		WorldTrajectoryEventParamsEditor.@Nullable FormInput trajectoryInput,
+		ImpactAnchorEventParamsEditor.@Nullable FormInput impactInput,
+		MotionQualityEventParamsEditor.@Nullable FormInput motionInput
+	) {
+		return animationPresenter.applyAnimationEvent(
+			ref, timeline, commandManager, input, trajectoryInput, impactInput, motionInput);
 	}
 
 	public ApplyResult applyCameraClipOnly(

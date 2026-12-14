@@ -5,6 +5,8 @@ package com.beatblock.timeline.editor;
  */
 public enum HitType {
 	EVENT,
+	/** Musical Impact diamond on an animation duration bar (AE.1.3). */
+	IMPACT_MARKER,
 	CLIP,
 	TRACK,
 	EMPTY,

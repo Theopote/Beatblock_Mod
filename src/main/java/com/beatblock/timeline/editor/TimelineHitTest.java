@@ -30,6 +30,13 @@ public final class TimelineHitTest {
 		Track track = timeline.getTrack(trackId);
 		if (track == null) return HitResult.track(trackId);
 		float localX = mouseX - contentLeftX;
+		if (com.beatblock.timeline.Timeline.isAnimationEventsTrackId(trackId)) {
+			HitResult barHit = com.beatblock.timeline.interaction.AnimationEventBarHitTest.hit(
+				timeline, trackId, localX, viewState);
+			if (!barHit.isEmpty()) {
+				return barHit;
+			}
+		}
 		for (Clip clip : track.getClips()) {
 			double start = clip.getStartTimeSeconds();
 			double end = clip.getEndTimeSeconds();

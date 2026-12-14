@@ -23,22 +23,24 @@ public final class EventPropertySectionRegistry {
 		return new EventPropertySectionRegistry();
 	}
 
-	private void registerDefaults() {
-		// BASIC
-		register(new EventTimingSection());
-		register(new EventBindingSection());
-		register(new PresetSection());
-		register(new VfxSection());
-		register(new TargetSection());
-		// SPATIAL
-		register(new WorldTrajectorySection());
-		register(new SpatialDispatchSection());
-		// ADVANCED
-		register(new StepSequenceSection());
-		register(new PhaseAnimationSection());
-		// INFO
-		register(new EventDiagnosticsSection());
-	}
+		private void registerDefaults() {
+			// BASIC
+			register(new EventTimingSection());
+			register(new EventBindingSection());
+			register(new ImpactAnchorSection());
+			register(new MotionQualitySection());
+			register(new PresetSection());
+			register(new VfxSection());
+			register(new TargetSection());
+			// SPATIAL
+			register(new WorldTrajectorySection());
+			register(new SpatialDispatchSection());
+			// ADVANCED
+			register(new StepSequenceSection());
+			register(new PhaseAnimationSection());
+			// INFO
+			register(new EventDiagnosticsSection());
+		}
 
 	/**
 	 * Register a section (plugin extension point).

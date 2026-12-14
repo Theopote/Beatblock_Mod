@@ -229,14 +229,26 @@ public final class BlockInfluenceOrchestrator {
 			runtimeCameraPosition,
 			runtimeCameraForward
 		);
-		double duration = Math.max(0.01, instance.getEndTimeSeconds() - instance.getStartTimeSeconds());
+		double start = instance.getStartTimeSeconds();
+		double duration = Math.max(0.01, instance.getEndTimeSeconds() - start);
 		String presetId = preset.getId();
 		boolean musical = ImpactAnchorTiming.usesMusicalImpact(presetId, params);
 		float authoredPhase = ImpactPhaseMapper.remapAuthoredPhase(
 			linearProgress, presetId, params, duration);
-		float uImpact = musical
-			? (float) (ImpactAnchorTiming.normalizedOffsetSeconds(params, duration) / duration)
-			: 0f;
+
+		// BB-349: Musical Drop/Pulse keep double phase until pose output.
+		double musicalProgress = 0.0;
+		double musicalUImpact = 0.0;
+		if (musical) {
+			if (timelineTimeSeconds < start) {
+				musicalProgress = 0.0;
+			} else if (timelineTimeSeconds >= instance.getEndTimeSeconds()) {
+				musicalProgress = 1.0;
+			} else {
+				musicalProgress = (timelineTimeSeconds - start) / duration;
+			}
+			musicalUImpact = ImpactAnchorTiming.normalizedOffsetSeconds(params, duration) / duration;
+		}
 
 		// BB-348: shared curve sample once per instance, then apply per block.
 		WeightedDropMotion.Sample dropSample = null;
@@ -244,11 +256,11 @@ public final class BlockInfluenceOrchestrator {
 		if (musical && "RhythmDrop".equals(presetId)) {
 			float fallHeight = (float) ctx.paramDouble("meteorHeight", 6.0);
 			dropSample = WeightedDropMotion.evaluate(
-				linearProgress, uImpact, energy, fallHeight, params);
+				musicalProgress, musicalUImpact, energy, fallHeight, params);
 		} else if (musical && "Pulse".equals(presetId)) {
 			pulseScale = PulseMotionStyle.scale(
-				linearProgress,
-				uImpact,
+				musicalProgress,
+				musicalUImpact,
 				energy,
 				resolvePulsePeakScale(preset),
 				PulseMotionStyle.fromParams(params));

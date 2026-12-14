@@ -46,6 +46,17 @@ public enum PulseMotionStyle {
 		float peakScale,
 		PulseMotionStyle style
 	) {
+		return scale((double) documentProgress, (double) uImpact, energy, peakScale, style);
+	}
+
+	/** BB-349: double progress / impact ratio until pose output. */
+	public static float scale(
+		double documentProgress,
+		double uImpact,
+		float energy,
+		float peakScale,
+		PulseMotionStyle style
+	) {
 		double u = clamp01(documentProgress);
 		double ui = clamp01(uImpact);
 		double e = sanitizeEnergy(energy);

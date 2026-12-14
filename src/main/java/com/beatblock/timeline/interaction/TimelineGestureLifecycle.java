@@ -18,6 +18,7 @@ public final class TimelineGestureLifecycle {
 
 	public static boolean isLiveDocumentPreview(InteractionMode mode) {
 		return mode == InteractionMode.DRAG_EVENT
+			|| mode == InteractionMode.DRAG_IMPACT_MARKER
 			|| mode == InteractionMode.DRAG_CLIP
 			|| mode == InteractionMode.RESIZE_CLIP
 			|| mode == InteractionMode.MARKER_DRAG
@@ -51,6 +52,11 @@ public final class TimelineGestureLifecycle {
 				TimelineDragCommitSupport.revertEventDrag(timeline, eventDragSession);
 				eventDragSession.clear();
 			}
+			if (clearEventSession != null) {
+				clearEventSession.run();
+			}
+		} else if (mode == InteractionMode.DRAG_IMPACT_MARKER) {
+			// Revert handled by ImpactMarkerDragHandler via session stored on content interaction.
 			if (clearEventSession != null) {
 				clearEventSession.run();
 			}

@@ -19,6 +19,8 @@ import com.beatblock.timeline.editing.AnimationEventFormInput;
 import com.beatblock.timeline.editing.AnimationEventPropertiesEditor;
 import com.beatblock.timeline.editing.AnimationEventSnapshot;
 import com.beatblock.timeline.editing.AnimationTypeReplace;
+import com.beatblock.timeline.editing.ImpactAnchorEventParamsEditor;
+import com.beatblock.timeline.editing.MotionQualityEventParamsEditor;
 import com.beatblock.timeline.editing.TimelineEventMovePolicy;
 import com.beatblock.timeline.editing.WorldTrajectoryEventParamsEditor;
 import com.beatblock.timeline.editor.SelectionState;
@@ -98,6 +100,18 @@ final class AnimationEventPropertiesPresenter {
 		AnimationEventFormInput input,
 		WorldTrajectoryEventParamsEditor.FormInput trajectoryInput
 	) {
+		return applyAnimationEvent(ref, timeline, commandManager, input, trajectoryInput, null, null);
+	}
+
+	ApplyResult applyAnimationEvent(
+		EventPropertiesRef ref,
+		Timeline timeline,
+		CommandManager commandManager,
+		AnimationEventFormInput input,
+		WorldTrajectoryEventParamsEditor.@Nullable FormInput trajectoryInput,
+		ImpactAnchorEventParamsEditor.@Nullable FormInput impactInput,
+		MotionQualityEventParamsEditor.@Nullable FormInput motionInput
+	) {
 		if (commandManager == null) {
 			return new ApplyResult.Err(BBTexts.get("beatblock.common.timeline_editor_not_initialized"));
 		}
@@ -126,11 +140,43 @@ final class AnimationEventPropertiesPresenter {
 		} else {
 			WorldTrajectoryEventParamsEditor.clear(merged);
 		}
+
+		// clearManagedParameters strips Impact keys — rewrite after Apply (AE.1.3).
+		double startSeconds = after.timeSeconds();
+		double durationSeconds = Math.max(0.01, after.clipEndSeconds() - after.clipStartSeconds());
+		if (ImpactAnchorEventParamsEditor.supports(input.animationId())) {
+			if (impactInput != null) {
+				var impactResult = ImpactAnchorEventParamsEditor.merge(
+					merged, input.animationId(), startSeconds, durationSeconds, impactInput);
+				if (impactResult instanceof ImpactAnchorEventParamsEditor.MergeResult.Err(String message)) {
+					return new ApplyResult.Err(message);
+				}
+				ImpactAnchorEventParamsEditor.MergeResult.Ok ok =
+					(ImpactAnchorEventParamsEditor.MergeResult.Ok) impactResult;
+				merged = new HashMap<>(ok.parameters());
+				startSeconds = ok.timeSeconds();
+				durationSeconds = ok.durationSeconds();
+			}
+		} else {
+			merged.remove(com.beatblock.timeline.impact.ImpactAnchorTiming.KEY_MODE);
+			merged.remove(com.beatblock.timeline.impact.ImpactAnchorTiming.KEY_OFFSET);
+		}
+
+		if (MotionQualityEventParamsEditor.supports(input.animationId())) {
+			if (motionInput != null) {
+				var motionResult = MotionQualityEventParamsEditor.merge(merged, input.animationId(), motionInput);
+				if (motionResult instanceof MotionQualityEventParamsEditor.MergeResult.Err(String message)) {
+					return new ApplyResult.Err(message);
+				}
+				merged = new HashMap<>(((MotionQualityEventParamsEditor.MergeResult.Ok) motionResult).parameters());
+			}
+		}
+
 		after = new AnimationEventSnapshot(
-			after.timeSeconds(),
+			startSeconds,
 			merged,
-			after.clipStartSeconds(),
-			after.clipEndSeconds()
+			startSeconds,
+			startSeconds + durationSeconds
 		);
 		AnimationEventSnapshot before = AnimationEventSnapshot.capture(ref.event(), ref.clip());
 		return committer.commitEventEditResult(ref, timeline, commandManager, before, after);

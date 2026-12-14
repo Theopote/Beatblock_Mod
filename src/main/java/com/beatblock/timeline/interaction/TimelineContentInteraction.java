@@ -40,9 +40,16 @@ final class TimelineContentInteraction {
 
 	private @Nullable TimelineClipDragSession clipDragSession;
 	private @Nullable TimelineEventDragSession eventDragSession;
+	private @Nullable ImpactMarkerDragSession impactMarkerDragSession;
 	private TimelineCameraClipResizeHandler.@Nullable Session cameraResizeSession;
 
 	void cancelLiveDocumentPreview(Timeline timeline, InteractionState interactionState) {
+		if (interactionState != null
+			&& interactionState.getMode() == InteractionMode.DRAG_IMPACT_MARKER
+			&& impactMarkerDragSession != null) {
+			ImpactMarkerDragHandler.revert(timeline, impactMarkerDragSession);
+			impactMarkerDragSession = null;
+		}
 		TimelineGestureLifecycle.cancelLiveDocumentPreview(
 			timeline,
 			interactionState,
@@ -88,6 +95,12 @@ final class TimelineContentInteraction {
 				timeline, timelineEditor, eventDragSession, interactionState, selectionState, mx, my
 			);
 			eventDragSession = null;
+		}
+		if (interactionState.getMode() == InteractionMode.DRAG_IMPACT_MARKER
+			&& interactionState.getActiveEventId() != null) {
+			ImpactMarkerDragHandler.finishOnMouseRelease(
+				timeline, timelineEditor, impactMarkerDragSession, interactionState, mx, my);
+			impactMarkerDragSession = null;
 		}
 		if (interactionState.getMode() == InteractionMode.BOX_SELECT
 			&& selectionBox != null && selectionBox.isActive()) {
@@ -301,6 +314,11 @@ final class TimelineContentInteraction {
 			);
 			return;
 		}
+		if (mode == InteractionMode.DRAG_IMPACT_MARKER) {
+			ImpactMarkerDragHandler.applyDuringDrag(
+				timeline, impactMarkerDragSession, viewState, layout, toolbarState, interactionState, mx);
+			return;
+		}
 		if (mode == InteractionMode.BOX_SELECT && selectionBox != null) {
 			TimelineBoxSelectHandler.updateEnd(selectionBox, mx, my);
 		}
@@ -357,6 +375,14 @@ final class TimelineContentInteraction {
 						selectionState.selectClip(hit.getClipId());
 					}
 				}
+				return;
+			}
+			if (hit.getHitType() == HitType.IMPACT_MARKER) {
+				if (selectionState != null) {
+					TimelineEventSelectionHandler.applyClickSelection(timeline, selectionState, hit, ctrl, shift);
+				}
+				impactMarkerDragSession = ImpactMarkerDragHandler.tryBeginFromHit(
+					timeline, hit, interactionState, trackListState, mx, my);
 				return;
 			}
 			if (hit.getHitType() == HitType.EVENT || hit.getHitType() == HitType.CLIP) {

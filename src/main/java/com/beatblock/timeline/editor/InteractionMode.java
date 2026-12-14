@@ -6,6 +6,8 @@ package com.beatblock.timeline.editor;
 public enum InteractionMode {
 	NONE,
 	DRAG_EVENT,
+	/** Drag Impact marker on Musical animation bar; Start/End fixed. */
+	DRAG_IMPACT_MARKER,
 	DRAG_CLIP,
 	RESIZE_CLIP,
 	PAN_VIEW,

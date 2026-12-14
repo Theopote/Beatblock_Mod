@@ -31,6 +31,10 @@ public class HitResult {
 		return new HitResult(HitType.EVENT, trackId, clipId, eventId, timeSeconds);
 	}
 
+	public static HitResult impactMarker(String trackId, String clipId, String eventId, double impactTimeSeconds) {
+		return new HitResult(HitType.IMPACT_MARKER, trackId, clipId, eventId, impactTimeSeconds);
+	}
+
 	public static HitResult clip(String trackId, String clipId) {
 		return new HitResult(HitType.CLIP, trackId, clipId, null, 0);
 	}

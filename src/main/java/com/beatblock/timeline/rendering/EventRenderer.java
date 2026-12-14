@@ -3,10 +3,12 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.camera.CameraPathMetadata;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraTrackFactory;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.editor.TimelineViewState;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
 
@@ -47,7 +49,14 @@ public final class EventRenderer {
 	/** Unbound StageEvent (no target RuntimeStageObject) — yellow/amber warning. */
 	private static final int UNBOUND_TARGET_BADGE_COLOR = 0xFF_33_CC_FF;
 	private static final int UNBOUND_EVENT_OUTLINE_COLOR = 0xFF_33_AA_FF;
+	/** AE.1.3 Musical Anticipation band (blue). */
+	private static final int IMPACT_ANTICIPATION_COLOR = 0x88_FF_99_55;
+	/** AE.1.3 Musical Release band (dark green). */
+	private static final int IMPACT_RELEASE_COLOR = 0x88_55_AA_55;
+	/** AE.1.3 Impact diamond (gold). */
+	private static final int IMPACT_MARKER_COLOR = 0xFF_44_CC_FF;
 	private static final float MIN_BAR_HALF_WIDTH = 1.25f;
+	private static final float IMPACT_MARKER_HIT_PX = 7f;
 
 	private static int withAlpha(int abgr, int alpha) {
 		return (abgr & 0x00FF_FFFF) | ((alpha & 0xFF) << 24);
@@ -150,27 +159,79 @@ public final class EventRenderer {
                 case BUILD -> ACTION_BUILD_COLOR;
                 case ANIMATE -> fillColor;
             };
-            ImGui.getWindowDrawList().addRectFilled(baseX + x, y0, baseX + x + w, y1, resolvedFillColor, 2f);
-			if (e.isUnboundTarget()) {
-				// Amber outline so unbound events read as “needs target” without looking like errors.
-				ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, UNBOUND_EVENT_OUTLINE_COLOR, 2f, 0, 1.5f);
-			}
-			renderUnboundTargetBadge(baseX + x, y0, baseX + x + w, y1, e);
-			renderDispatchBadge(baseX + x, y0, baseX + x + w, y1, e);
-			renderGroupSpatialBadge(baseX + x, y0, baseX + x + w, y1, e);
-			renderFrustumGatingBadge(baseX + x, y0, baseX + x + w, y1, e);
-			renderEdgePriorityBadge(baseX + x, y0, baseX + x + w, y1, e);
-            BeatBlockClientDriver.TimelineActionExecutionReport report = BeatBlockClientDriver.getTimelineActionExecutionReport(e.getEventId());
-            renderRuntimeBadge(baseX + x, y0, baseX + x + w, y1, e, report);
-            if (selection != null && selection.isEventSelected(e.getEventId())) {
-                ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, SELECTED_BORDER_COLOR, 0f, 0, 2f);
-            }
-        }
+	            ImGui.getWindowDrawList().addRectFilled(baseX + x, y0, baseX + x + w, y1, resolvedFillColor, 2f);
+				renderMusicalImpactOverlay(baseX, y0, y1, e, view);
+				if (e.isUnboundTarget()) {
+					// Amber outline so unbound events read as “needs target” without looking like errors.
+					ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, UNBOUND_EVENT_OUTLINE_COLOR, 2f, 0, 1.5f);
+				}
+				renderUnboundTargetBadge(baseX + x, y0, baseX + x + w, y1, e);
+				renderDispatchBadge(baseX + x, y0, baseX + x + w, y1, e);
+				renderGroupSpatialBadge(baseX + x, y0, baseX + x + w, y1, e);
+				renderFrustumGatingBadge(baseX + x, y0, baseX + x + w, y1, e);
+				renderEdgePriorityBadge(baseX + x, y0, baseX + x + w, y1, e);
+	            BeatBlockClientDriver.TimelineActionExecutionReport report = BeatBlockClientDriver.getTimelineActionExecutionReport(e.getEventId());
+	            renderRuntimeBadge(baseX + x, y0, baseX + x + w, y1, e, report);
+	            if (selection != null && selection.isEventSelected(e.getEventId())) {
+	                ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, SELECTED_BORDER_COLOR, 0f, 0, 2f);
+	            }
+	        }
 		ImGui.setCursorPosY(rowY + layout.rowHeight);
 	}
 
+	private void renderMusicalImpactOverlay(
+			float baseX,
+			float y0,
+			float y1,
+			TimelineAnimationEvent event,
+			TimelineViewState view
+		) {
+			if (event == null || view == null) {
+				return;
+			}
+			if (!ImpactAnchorTiming.usesMusicalImpact(event.getAnimationTypeId(), event.getParameters())) {
+				return;
+			}
+			double start = event.getTimeSeconds();
+			double duration = event.getDurationSeconds();
+			double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
+			double impact = start + offset;
+			float xStart = baseX + view.timeToScreen(start);
+			float xImpact = baseX + view.timeToScreen(impact);
+			float xEnd = baseX + view.timeToScreen(start + duration);
+
+			if (xImpact > xStart + 1f) {
+				ImGui.getWindowDrawList().addRectFilled(
+					xStart, y0, xImpact, y1, IMPACT_ANTICIPATION_COLOR, 0f);
+			}
+			if (xEnd > xImpact + 1f) {
+				ImGui.getWindowDrawList().addRectFilled(
+					xImpact, y0, xEnd, y1, IMPACT_RELEASE_COLOR, 0f);
+			}
+
+			float cy = (y0 + y1) * 0.5f;
+			float half = Math.max(3.5f, Math.min(6.5f, (y1 - y0) * 0.35f));
+			ImGui.getWindowDrawList().addQuadFilled(
+				xImpact, cy - half,
+				xImpact + half, cy,
+				xImpact, cy + half,
+				xImpact - half, cy,
+				IMPACT_MARKER_COLOR
+			);
+
+			if (ImGui.isMouseHoveringRect(xImpact - IMPACT_MARKER_HIT_PX, y0, xImpact + IMPACT_MARKER_HIT_PX, y1)) {
+				ImGui.setTooltip(BBTexts.get("beatblock.event.impact_marker_tooltip")
+					+ String.format(" %.3fs", impact));
+			}
+		}
+
+	/** Screen-space hit radius for Impact diamond (AE.1.3). */
+	public static float impactMarkerHitPx() {
+		return IMPACT_MARKER_HIT_PX;
+	}
+
 	private void renderUnboundTargetBadge(float x0, float y0, float x1, float y1, TimelineAnimationEvent event) {
-		if (event == null || !event.isUnboundTarget()) return;
+			if (event == null || !event.isUnboundTarget()) return;
 
 		// Bottom-left “!” — unbound RuntimeStageObject target
 		float bx0 = x0 + 2f;
