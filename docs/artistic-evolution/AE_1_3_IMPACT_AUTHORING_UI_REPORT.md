@@ -109,6 +109,6 @@ Minecraft in-game UI screenshots: **NOT_EXECUTED**.
 
 - Pre-R1 delivery SHA: `5eb5cdcc2089f4fffe9739c38e825c92422066cd` (Actions run 49209676608 — 6/6 PASS).
 - R1 delivery SHA: `d81c56a5f0c07f61d20480707cfcad34fbb3d7a6` (prior Actions run 49305911058 — 6/6 PASS at `cc129943`).
-- SpotBugs (`spotbugsMain`): PASS locally for R2.
-- R2 delivery SHA: _(filled after push)_
-- Actions: _(filled after CI)_
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
+- R2 delivery SHA: `0dcf65e3` (feature `6573d67d` + NullAway/SpotBugs/cage-test fix).
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49318399388 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
