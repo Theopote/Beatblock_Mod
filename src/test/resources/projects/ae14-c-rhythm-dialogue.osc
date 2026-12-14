@@ -1,0 +1,1879 @@
+{
+  "format": "beatblock.osc",
+  "schemaVersion": 5,
+  "projectId": "ae14-c-rhythm-dialogue",
+  "projectPath": "F:\\development\\beatblock\\src\\test\\resources\\projects\\ae14-c-rhythm-dialogue.osc",
+  "timelineName": "AE14 Rhythm Dialogue",
+  "audioPath": "synthetic://ae14/rhythm-dialogue.wav",
+  "durationSeconds": 24.0,
+  "bpm": 120.0,
+  "markers": [
+    {
+      "id": "bass",
+      "timeSeconds": 0.0,
+      "name": "Bass Drop",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "call",
+      "timeSeconds": 8.0,
+      "name": "Call Response",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "tutti",
+      "timeSeconds": 16.0,
+      "name": "Tutti",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "close",
+      "timeSeconds": 22.0,
+      "name": "Close",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    }
+  ],
+  "buildLayers": [
+    {
+      "id": "layer-ground",
+      "name": "Ground",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Ground",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Bass_0",
+      "name": "Bass_0",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Bass_0",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:blue_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Bass_1",
+      "name": "Bass_1",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Bass_1",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:blue_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Bass_2",
+      "name": "Bass_2",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Bass_2",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:blue_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Bass_3",
+      "name": "Bass_3",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Bass_3",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -2,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:blue_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Treble_0",
+      "name": "Treble_0",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Treble_0",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Treble_1",
+      "name": "Treble_1",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Treble_1",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Treble_2",
+      "name": "Treble_2",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Treble_2",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Treble_3",
+      "name": "Treble_3",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Treble_3",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:yellow_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-TuttiSlab",
+      "name": "TuttiSlab",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "TuttiSlab",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -1,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:red_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:red_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:red_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:red_concrete"
+          }
+        }
+      ]
+    }
+  ],
+  "buildLayerGroups": [],
+  "stageObjects": [
+    {
+      "id": "Ground",
+      "name": "Ground",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Bass_0",
+      "name": "Bass_0",
+      "blocks": [
+        {
+          "x": -2,
+          "y": 65,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Bass_1",
+      "name": "Bass_1",
+      "blocks": [
+        {
+          "x": -2,
+          "y": 66,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Bass_2",
+      "name": "Bass_2",
+      "blocks": [
+        {
+          "x": -2,
+          "y": 67,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Bass_3",
+      "name": "Bass_3",
+      "blocks": [
+        {
+          "x": -2,
+          "y": 68,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Treble_0",
+      "name": "Treble_0",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Treble_1",
+      "name": "Treble_1",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 65,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Treble_2",
+      "name": "Treble_2",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 66,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "Treble_3",
+      "name": "Treble_3",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 67,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "TuttiSlab",
+      "name": "TuttiSlab",
+      "blocks": [
+        {
+          "x": -1,
+          "y": 64,
+          "z": -2
+        },
+        {
+          "x": 0,
+          "y": 64,
+          "z": -2
+        },
+        {
+          "x": 1,
+          "y": 64,
+          "z": -2
+        },
+        {
+          "x": 2,
+          "y": 64,
+          "z": -2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    }
+  ],
+  "animationTracks": [
+    {
+      "trackId": "animation_block",
+      "clips": [
+        {
+          "id": "b5cd32ad661d",
+          "startTimeSeconds": 1.45,
+          "endTimeSeconds": 2.55,
+          "events": [
+            {
+              "id": "rd-drop-0",
+              "timeSeconds": 1.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_0",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 7.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "117248a4652c",
+          "startTimeSeconds": 2.45,
+          "endTimeSeconds": 3.5500000000000003,
+          "events": [
+            {
+              "id": "rd-drop-1",
+              "timeSeconds": 2.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_1",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 7.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "4cdb424d2b38",
+          "startTimeSeconds": 3.45,
+          "endTimeSeconds": 4.550000000000001,
+          "events": [
+            {
+              "id": "rd-drop-2",
+              "timeSeconds": 3.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_2",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 8.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "6ff65c5f6a94",
+          "startTimeSeconds": 4.45,
+          "endTimeSeconds": 5.550000000000001,
+          "events": [
+            {
+              "id": "rd-drop-3",
+              "timeSeconds": 4.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_3",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 8.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "17ec23c2e8fd",
+          "startTimeSeconds": 5.45,
+          "endTimeSeconds": 6.550000000000001,
+          "events": [
+            {
+              "id": "rd-drop-4",
+              "timeSeconds": 5.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_0",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 9.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "4b42c18e0333",
+          "startTimeSeconds": 6.45,
+          "endTimeSeconds": 7.550000000000001,
+          "events": [
+            {
+              "id": "rd-drop-5",
+              "timeSeconds": 6.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_1",
+                "durationSeconds": 1.1,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.55,
+                "meteorHeight": 9.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.9
+              }
+            }
+          ]
+        },
+        {
+          "id": "4e555d02b5fd",
+          "startTimeSeconds": 7.8,
+          "endTimeSeconds": 8.3,
+          "events": [
+            {
+              "id": "rd-call-0",
+              "timeSeconds": 7.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_0",
+                "durationSeconds": 0.5,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "60d7fbe53400",
+          "startTimeSeconds": 8.05,
+          "endTimeSeconds": 8.950000000000001,
+          "events": [
+            {
+              "id": "rd-resp-1",
+              "timeSeconds": 8.05,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_1",
+                "durationSeconds": 0.9,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.18,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.45,
+                "meteorHeight": 6.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "9e48ef5aacbc",
+          "startTimeSeconds": 8.8,
+          "endTimeSeconds": 9.3,
+          "events": [
+            {
+              "id": "rd-call-2",
+              "timeSeconds": 8.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_2",
+                "durationSeconds": 0.5,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "245ad1ee16e8",
+          "startTimeSeconds": 9.05,
+          "endTimeSeconds": 9.950000000000001,
+          "events": [
+            {
+              "id": "rd-resp-3",
+              "timeSeconds": 9.05,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_3",
+                "durationSeconds": 0.9,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.18,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.45,
+                "meteorHeight": 6.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "bc6221384220",
+          "startTimeSeconds": 9.8,
+          "endTimeSeconds": 10.3,
+          "events": [
+            {
+              "id": "rd-call-4",
+              "timeSeconds": 9.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_0",
+                "durationSeconds": 0.5,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "b047834c09f1",
+          "startTimeSeconds": 10.05,
+          "endTimeSeconds": 10.950000000000001,
+          "events": [
+            {
+              "id": "rd-resp-5",
+              "timeSeconds": 10.05,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_1",
+                "durationSeconds": 0.9,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.18,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.45,
+                "meteorHeight": 6.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "d9df7a0b5606",
+          "startTimeSeconds": 10.8,
+          "endTimeSeconds": 11.3,
+          "events": [
+            {
+              "id": "rd-call-6",
+              "timeSeconds": 10.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_2",
+                "durationSeconds": 0.5,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c64c9b3829d5",
+          "startTimeSeconds": 11.05,
+          "endTimeSeconds": 11.950000000000001,
+          "events": [
+            {
+              "id": "rd-resp-7",
+              "timeSeconds": 11.05,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_3",
+                "durationSeconds": 0.9,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.18,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.45,
+                "meteorHeight": 6.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "645b6c13f2fc",
+          "startTimeSeconds": 15.5,
+          "endTimeSeconds": 16.5,
+          "events": [
+            {
+              "id": "rd-tutti-d-0",
+              "timeSeconds": 15.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.15,
+                "targetObject": "Bass_0",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.25,
+                "dropDamping": 6.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 9.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "1a1fbb1a752d",
+          "startTimeSeconds": 15.8,
+          "endTimeSeconds": 16.35,
+          "events": [
+            {
+              "id": "rd-tutti-p-0",
+              "timeSeconds": 15.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_0",
+                "durationSeconds": 0.55,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c5d29d47e820",
+          "startTimeSeconds": 16.5,
+          "endTimeSeconds": 17.5,
+          "events": [
+            {
+              "id": "rd-tutti-d-1",
+              "timeSeconds": 16.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.15,
+                "targetObject": "Bass_1",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.25,
+                "dropDamping": 6.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 9.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "93d242677a1d",
+          "startTimeSeconds": 16.8,
+          "endTimeSeconds": 17.35,
+          "events": [
+            {
+              "id": "rd-tutti-p-1",
+              "timeSeconds": 16.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_1",
+                "durationSeconds": 0.55,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "3abf921cabab",
+          "startTimeSeconds": 17.5,
+          "endTimeSeconds": 18.5,
+          "events": [
+            {
+              "id": "rd-tutti-d-2",
+              "timeSeconds": 17.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.15,
+                "targetObject": "Bass_2",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.25,
+                "dropDamping": 6.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 9.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "21be8b06adff",
+          "startTimeSeconds": 17.8,
+          "endTimeSeconds": 18.35,
+          "events": [
+            {
+              "id": "rd-tutti-p-2",
+              "timeSeconds": 17.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_2",
+                "durationSeconds": 0.55,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "ed58434eb08a",
+          "startTimeSeconds": 18.5,
+          "endTimeSeconds": 19.5,
+          "events": [
+            {
+              "id": "rd-tutti-d-3",
+              "timeSeconds": 18.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.15,
+                "targetObject": "Bass_3",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.25,
+                "dropDamping": 6.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 9.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "f1dd51f4ad58",
+          "startTimeSeconds": 18.8,
+          "endTimeSeconds": 19.35,
+          "events": [
+            {
+              "id": "rd-tutti-p-3",
+              "timeSeconds": 18.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_3",
+                "durationSeconds": 0.55,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "5fcb7bda0938",
+          "startTimeSeconds": 17.5,
+          "endTimeSeconds": 18.5,
+          "events": [
+            {
+              "id": "rd-tutti-slab",
+              "timeSeconds": 17.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.14,
+                "targetObject": "TuttiSlab",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.22,
+                "dropDamping": 5.5,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 10.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "0c59a7e69d2a",
+          "startTimeSeconds": 21.5,
+          "endTimeSeconds": 22.5,
+          "events": [
+            {
+              "id": "rd-close-drop",
+              "timeSeconds": 21.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_0",
+                "durationSeconds": 1.0,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.2,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.5,
+                "meteorHeight": 8.0,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "e4a25b92892c",
+          "startTimeSeconds": 22.8,
+          "endTimeSeconds": 23.35,
+          "events": [
+            {
+              "id": "rd-close-pulse",
+              "timeSeconds": 22.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_0",
+                "durationSeconds": 0.55,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.9,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "camera",
+      "clips": [
+        {
+          "id": "c049504f2eb8",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 8.0,
+          "events": [
+            {
+              "id": "4fea916f59bf",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "endZ": 14.05,
+                "endY": 70.0,
+                "endX": 0.0,
+                "startZ": 14.0,
+                "kind": "DOLLY",
+                "startY": 70.0,
+                "startX": 0.0,
+                "baseYawDeg": 0.0,
+                "eventOrigin": "MANUAL",
+                "basePitchDeg": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "f85198e59c51",
+          "startTimeSeconds": 8.0,
+          "endTimeSeconds": 16.0,
+          "events": [
+            {
+              "id": "ff57a96f2f97",
+              "timeSeconds": 8.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "yawStartDeg": 0.0,
+                "yawEndDeg": 120.0,
+                "kind": "ORBIT",
+                "targetZ": 0.0,
+                "targetY": 64.0,
+                "targetX": 0.0,
+                "radius": 12.0,
+                "eventOrigin": "MANUAL",
+                "height": 4.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "7ead073976a7",
+          "startTimeSeconds": 16.0,
+          "endTimeSeconds": 24.0,
+          "events": [
+            {
+              "id": "ebaa0ad4a4a9",
+              "timeSeconds": 16.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "endZ": 10.0,
+                "endY": 72.0,
+                "pitchDeg": -15.0,
+                "endX": 0.0,
+                "startZ": 10.0,
+                "kind": "CRANE",
+                "startY": 68.0,
+                "startX": 0.0,
+                "eventOrigin": "MANUAL",
+                "yawDeg": -20.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "global",
+      "clips": [
+        {
+          "id": "e2207bd51a66",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 24.0,
+          "events": [
+            {
+              "id": "4c632c545ff1",
+              "timeSeconds": 8.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.7,
+                "r": 1.0,
+                "b": 0.55,
+                "durationSeconds": 4.0,
+                "g": 0.9,
+                "name": "Call Light",
+                "type": "LIGHTING"
+              }
+            },
+            {
+              "id": "42f5141dbff2",
+              "timeSeconds": 16.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.85,
+                "r": 1.0,
+                "b": 1.0,
+                "durationSeconds": 0.3,
+                "g": 1.0,
+                "name": "Tutti Flash",
+                "type": "screen-flash"
+              }
+            },
+            {
+              "id": "27529e7b90fa",
+              "timeSeconds": 22.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.3,
+                "r": 0.15,
+                "b": 0.9,
+                "durationSeconds": 2.0,
+                "g": 0.35,
+                "name": "Close Tint",
+                "type": "screen_tint"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

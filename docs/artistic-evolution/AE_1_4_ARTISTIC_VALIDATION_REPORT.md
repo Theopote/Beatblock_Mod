@@ -1,8 +1,9 @@
 # AE.1.4 — Artistic Validation Report
 
-**Baseline SHA:** `d8c53dfe2be5db06b767a6f3a92cfa7fc60ad924`  
-**Scope:** Phase A authoring Hotfix (BB-363–366), then artistic reference infrastructure and Gravity / Pulse / Rhythm Dialogue. Stops before AE.2.  
-**Legacy move contract:** Free-move for **all** single-owned `ANIMATION` clips (Musical and Legacy) is intentional (BB-357 note).
+**Baseline SHA:** `96e30f7f` (pre-R1)  
+**Scope:** Phase A Hotfix (BB-363–366) + R1 Artistic Reference Delivery (BB-367–373). Stops before AE.2.  
+**Legacy move contract:** Free-move for **all** single-owned `ANIMATION` clips (Musical and Legacy) is intentional (BB-357 note).  
+**Owner guide:** [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md)
 
 ---
 
@@ -15,13 +16,21 @@
 | BB-365 | Bars &lt; 16px prefer `HitType.EVENT` (whole move); Marker/Trim via zoom/panel | `AnimationEventBarHitTest.NARROW_BAR_BODY_PRIORITY_PX`; narrow/wide hit tests |
 | BB-366 | Live preview does not ratchet project duration; commit uses `max(gestureStart, contentEnd)` | `DragController.syncSingleOwnedClipBounds`; Trim `applyClipBounds`; `withFinalTimelineDuration` |
 
-Forced suite: `Ae14AuthoringHotfixTest` (+ updated `Ae13R2AuthoringClosureTest.narrowBarPrefersBodyMove`).
-
-AE.1.3 residual BB-363–366 closed by this Hotfix — no AE.1.3 R3.
+Forced suite: `Ae14AuthoringHotfixTest`.
 
 ---
 
-## 2. Phase B — Artistic Reference Infrastructure
+## 2. R1 Phase A — Editor boundary fixes (BB-367–369)
+
+| ID | Delivery | Evidence |
+|----|----------|----------|
+| BB-367 | Multi-select shared final project duration across `UpdateAnimationEventCommand`s | `TimelineDragCommitSupport` + `withSharedTimelineDuration`; `multiSelectMoveSharesFinalProjectDuration` |
+| BB-368 | Stale gesture refuse when non-owned params diverge from before | `GestureParamIntegrity`; Marker/Move/Trim finish paths; `markerRefuseWhenExternalEnergyChanged` |
+| BB-369 | Multi-event parent clip union bounds; sibling end covered | `MusicalAnimationBarTrimHandler.applyClipBounds` / `eventEndSeconds`; `multiEventParentTrimKeepsSiblingEndInsideClip` |
+
+---
+
+## 3. Reference infrastructure + audio (BB-370–371)
 
 Reuse only (no second golden framework; see `SHOWCASE_SPEC.md`):
 
@@ -29,63 +38,45 @@ Reuse only (no second golden framework; see `SHOWCASE_SPEC.md`):
 |-------|------|
 | Fixtures | `Ae14ArtisticReferenceFixtures` |
 | Level A/B tests | `Ae14ArtisticReferenceTest` |
-| I/O | `OscProjectStore` save/load |
-| Audio | Synthetic `synthetic://ae0/s0x.wav` (same AE.0 synthetic license) |
+| OSC writer | `Ae14ArtisticReferenceResourceWriterTest` |
+| I/O | `OscProjectStore` |
+| Audio | `synthetic://ae14/*.wav` → `src/test/resources/audio/ae14/` (120 BPM; `LICENSE.txt`) |
+| OSC | `src/test/resources/projects/ae14-*.osc` |
 | Stages | `BuildLayerManager` / `StageObjectSystem` |
 
-Projects are editable in-memory timelines (and OSC round-trip), not param Maps.
-
-### Load / export (owner)
-
-1. Run or open fixture via Golden harness / load saved `.osc` from test resources once generated.
-2. Bind synthetic audio path already set in metadata (`audioPath` / `audioKind=SYNTHETIC`).
-3. Edit Musical Impact on Animation Block track; save via existing project save.
-4. Preview in-editor; MP4 via existing `VideoExportService` (Level D).
+Regenerate audio: `python tools/gen_ae14_synthetic_audio.py`.  
+Regenerate OSC: writer test above.
 
 ---
 
-## 3. Phase C–E — Reference performances
+## 4. Reference performances (BB-373)
 
 | Ref | Project ID | Duration | Focus |
 |-----|------------|----------|-------|
-| A Gravity | `ae14-a-gravity` | 18s | Musical Weighted Drop — accents, bounce/damping contrast, Zero Anticipation, group alternate |
-| B Pulse | `ae14-b-pulse` | 18s | Soft / Punch / Elastic same Energy & rhythm |
-| C Rhythm Dialogue | `ae14-c-rhythm-dialogue` | 24s | Drop + Pulse call/response + tutti |
-
-Level A/B: `Ae14ArtisticReferenceTest` (musical keys, styles, OSC round-trip).  
-Level C/D: **NOT_EXECUTED** (requires Minecraft owner run).
+| A Gravity | `ae14-a-gravity` | 18s | Weighted Drop accents; Bounce/Damping; multi-block SyncSlab landing; Zero Anticipation |
+| B Pulse | `ae14-b-pulse` | 18s | Soft / Punch / Elastic sequential + same-beat triple sync @ 16s |
+| C Rhythm Dialogue | `ae14-c-rhythm-dialogue` | 24s | Low/high call-response; Tutti multi-object; camera + light VFX; close ~22–23s |
 
 ---
 
-## 4. Phase F — Real Minecraft Acceptance
+## 5. Level evidence
 
 | Item | Level | Status |
 |------|-------|--------|
-| Unit / compile / Hotfix tests | A | PASS (local; CI SHA filled after push) |
-| In-memory production paths / OSC | B | PASS (`Ae14ArtisticReferenceTest`) |
-| Play / pause / seek | C | NOT_EXECUTED |
-| Impact Marker edit in UI | C | NOT_EXECUTED |
-| Beat snap in UI | C | NOT_EXECUTED |
-| Undo / Redo in UI | C | NOT_EXECUTED |
-| Copy / Paste / Duplicate in UI | C | NOT_EXECUTED |
+| Unit / Hotfix / fixture structure | A | PASS (`Ae14AuthoringHotfixTest`, fixture asserts) |
+| Golden Load→Validate→Compile→Playback/Seek→Save→Reload→fingerprint; binding-strict; Impact/audio/pose | B | PASS (`Ae14ArtisticReferenceTest.levelBCommittedOscProductionChain`) |
+| Play / pause / seek (Minecraft UI) | C | NOT_EXECUTED |
+| Impact Marker / beat snap / Undo-Redo / clipboard (UI) | C | NOT_EXECUTED |
 | Save / reload in game | C | NOT_EXECUTED |
 | 30 / 60 FPS MP4 export | D | NOT_EXECUTED |
 | A/V sync / pose parity | D | NOT_EXECUTED |
-| Multi-play stability | C/D | NOT_EXECUTED |
 
-### Owner checklist (Level C/D)
-
-- [ ] Load Gravity / Pulse / Rhythm Dialogue project
-- [ ] Play / pause / seek; Impact Marker drag; beat snap
-- [ ] Undo / Redo; Copy / Paste / Duplicate
-- [ ] Save and reload
-- [ ] Export 30 fps and 60 fps MP4 with audio
-- [ ] Confirm preview vs export pose consistency
-- [ ] No obvious hitch / jump / stray particles over two full plays
+**Level B definition (R1):** production chain above — not OSC string checks alone.  
+**Level C/D:** owner Minecraft run — see [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md).
 
 ---
 
-## 5. Phase G — Artistic Evaluation
+## 6. Artistic Evaluation
 
 | Reference | Rhythm | Weight | Style ID | Fluidity | Ensemble | Authoring | Status |
 |-----------|--------|--------|----------|----------|----------|-----------|--------|
@@ -97,14 +88,14 @@ Scores (1–5) only after real viewing — do not invent.
 
 ---
 
-## 6. CI
+## 7. CI
 
-- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
-- Delivery SHA: `777c3677dc9859364cbad39e63e43d17e21613db`
-- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49330378191 — **6/6 PASS**
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings) — filled after local gate.
+- Delivery SHA: _(filled after push)_
+- Actions: _(filled after CI)_
 
 ---
 
-## 7. Stop
+## 8. Stop
 
-AE.1.4 Hotfix + reference scaffolding delivered. **Do not start AE.2.**
+AE.1.4 R1 Artistic Reference Delivery complete. Hand off Level C/D to owner. **Do not start AE.2.**

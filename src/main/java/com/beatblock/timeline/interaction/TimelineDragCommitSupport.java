@@ -43,6 +43,14 @@ public final class TimelineDragCommitSupport {
 			session.collectSingleOwnedMoves(timeline);
 		List<EventMoveSnapshot> moves = session.collectMoveSnapshots(timeline);
 
+		// BB-367: one shared final duration for the whole multi-select commit.
+		double gestureStartDuration = 0.0;
+		double maxContentEnd = 0.0;
+		for (TimelineEventDragSession.SingleOwnedMove move : singleOwned) {
+			gestureStartDuration = Math.max(gestureStartDuration, Math.max(0.0, move.before().timelineDurationSeconds()));
+			maxContentEnd = Math.max(maxContentEnd, contentEndSeconds(move.after()));
+		}
+
 		List<Command> commands = new ArrayList<>();
 		for (TimelineEventDragSession.SingleOwnedMove move : singleOwned) {
 			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, move.trackId())) {
@@ -54,7 +62,14 @@ public final class TimelineDragCommitSupport {
 				session.restoreInitialTimes(timeline);
 				return false;
 			}
-			AnimationEventSnapshot after = withFinalTimelineDuration(move.before(), move.after());
+			// BB-368: refuse if non-move-owned params were edited externally during drag.
+			if (!GestureParamIntegrity.moveParamsUnchanged(
+				move.before().parameters(), ref.event().getParameters())) {
+				session.restoreInitialTimes(timeline);
+				return false;
+			}
+			double sharedDuration = Math.max(gestureStartDuration, maxContentEnd);
+			AnimationEventSnapshot after = withSharedTimelineDuration(move.after(), sharedDuration);
 			commands.add(new UpdateAnimationEventCommand(
 				timeline, move.trackId(), move.clipId(), move.eventId(), move.before(), after));
 		}
@@ -188,12 +203,19 @@ public final class TimelineDragCommitSupport {
 			return after;
 		}
 		double gestureStart = Math.max(0.0, before.timelineDurationSeconds());
-		double contentEnd = Math.max(after.clipEndSeconds(), after.timeSeconds());
-		Object durObj = after.parameters().get("durationSeconds");
-		if (durObj instanceof Number number) {
-			contentEnd = Math.max(contentEnd, after.timeSeconds() + Math.max(0.0, number.doubleValue()));
+		double finalDur = Math.max(gestureStart, contentEndSeconds(after));
+		return withSharedTimelineDuration(after, finalDur);
+	}
+
+	/** BB-367: force a shared duration onto an after snapshot. */
+	static AnimationEventSnapshot withSharedTimelineDuration(
+		AnimationEventSnapshot after,
+		double sharedDurationSeconds
+	) {
+		if (after == null) {
+			return null;
 		}
-		double finalDur = Math.max(gestureStart, contentEnd);
+		double finalDur = Math.max(0.0, sharedDurationSeconds);
 		if (Math.abs(after.timelineDurationSeconds() - finalDur) < 1e-9) {
 			return after;
 		}
@@ -206,5 +228,17 @@ public final class TimelineDragCommitSupport {
 			after.timelineMetadata(),
 			finalDur
 		);
+	}
+
+	static double contentEndSeconds(AnimationEventSnapshot after) {
+		if (after == null) {
+			return 0.0;
+		}
+		double contentEnd = Math.max(after.clipEndSeconds(), after.timeSeconds());
+		Object durObj = after.parameters().get("durationSeconds");
+		if (durObj instanceof Number number) {
+			contentEnd = Math.max(contentEnd, after.timeSeconds() + Math.max(0.0, number.doubleValue()));
+		}
+		return contentEnd;
 	}
 }

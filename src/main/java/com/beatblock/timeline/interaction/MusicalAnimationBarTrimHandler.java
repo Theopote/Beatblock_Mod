@@ -143,16 +143,9 @@ public final class MusicalAnimationBarTrimHandler {
 			}
 		}
 
-		if (!session.singleOwned()) {
-			// Multi-event parent: refuse shrink past sibling event times.
-			if (!clipBoundsSafeForSiblings(clip, session.eventId(), ok.timeSeconds(), ok.durationSeconds())) {
-				interactionState.clearAlignmentGuideTimes();
-				return;
-			}
-		}
-
 		event.setTimeSeconds(ok.timeSeconds());
 		event.setParameters(ok.parameters());
+		// BB-369: multi-event parent uses union bounds (siblings kept); single-owned uses exact span.
 		applyClipBounds(timeline, clip, session, ok.timeSeconds(), ok.durationSeconds());
 		if (Timeline.isAnimationEventsTrackId(session.trackId())) {
 			timeline.markAnimationEventsDirty(session.trackId());
@@ -189,6 +182,12 @@ public final class MusicalAnimationBarTrimHandler {
 		}
 		TimelineEventRef ref = TimelineEventRefs.find(timeline, session.eventId());
 		if (ref == null || ref.event() == null || ref.clip() == null) {
+			revert(timeline, session);
+			return;
+		}
+		// BB-368: refuse if non-trim-owned params were edited externally during drag.
+		if (!GestureParamIntegrity.trimParamsUnchangedExceptOwned(
+			session.before().parameters(), ref.event().getParameters())) {
 			revert(timeline, session);
 			return;
 		}
@@ -244,33 +243,39 @@ public final class MusicalAnimationBarTrimHandler {
 		double start,
 		double duration
 	) {
-		double end = start + duration;
-		// Exact candidate bounds for single-owned and multi-event (siblings already validated).
-		// Never accumulate min/max expansion (BB-358 / BB-366).
-		clip.setStartTimeSeconds(start);
-		clip.setEndTimeSeconds(end);
+		if (session.singleOwned()) {
+			// Exact candidate bounds (BB-358 / BB-366).
+			clip.setStartTimeSeconds(start);
+			clip.setEndTimeSeconds(start + duration);
+			return;
+		}
+		// BB-369: multi-event parent = union of all members after applying trim candidate.
+		double unionStart = start;
+		double unionEnd = start + duration;
+		for (TimelineEvent sibling : clip.getEvents()) {
+			if (sibling == null || sibling.getId().equals(session.eventId())) {
+				continue;
+			}
+			double s = sibling.getTimeSeconds();
+			double e = eventEndSeconds(sibling);
+			unionStart = Math.min(unionStart, s);
+			unionEnd = Math.max(unionEnd, e);
+		}
+		clip.setStartTimeSeconds(Math.max(0.0, unionStart));
+		clip.setEndTimeSeconds(Math.max(unionStart, unionEnd));
 		// BB-366: do not ratchet timeline duration during live preview; commit finalizes it.
 	}
 
-	private static boolean clipBoundsSafeForSiblings(
-		Clip clip,
-		String trimmedEventId,
-		double newStart,
-		double newDuration
-	) {
-		double newEnd = newStart + newDuration;
-		for (TimelineEvent sibling : clip.getEvents()) {
-			if (sibling == null || sibling.getId().equals(trimmedEventId)) {
-				continue;
-			}
-			if (sibling.getType() != EventType.ANIMATION) {
-				continue;
-			}
-			double t = sibling.getTimeSeconds();
-			if (t < newStart - 1e-9 || t > newEnd + 1e-9) {
-				return false;
-			}
+	/** Full end time for union / coverage checks (ANIMATION uses duration; others use start). */
+	public static double eventEndSeconds(TimelineEvent event) {
+		if (event == null) {
+			return 0.0;
 		}
-		return true;
+		double start = event.getTimeSeconds();
+		if (event.getType() != EventType.ANIMATION) {
+			return start;
+		}
+		AnimationEventParams params = AnimationEventParams.fromParameterMap(event.getParameters());
+		return start + Math.max(0.01, params.durationSeconds());
 	}
 }

@@ -139,6 +139,11 @@ public final class ImpactMarkerDragHandler {
 			if (ref == null || ref.event() == null || ref.clip() == null) {
 				return;
 			}
+			// BB-368: refuse if Energy/Bounce/etc. changed externally during preview drag.
+			if (!GestureParamIntegrity.markerParamsUnchangedExceptOwned(
+				before.parameters(), ref.event().getParameters())) {
+				return;
+			}
 			var result = ImpactMarkerEdit.applyOffset(
 				new HashMap<>(before.parameters()),
 				session.animationType(),

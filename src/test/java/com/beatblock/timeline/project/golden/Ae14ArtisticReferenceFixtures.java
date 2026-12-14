@@ -7,10 +7,13 @@ import com.beatblock.engine.influence.WeightedDropMotion;
 import com.beatblock.engine.layer.BuildLayer;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.engine.layer.LayerVisibilityState;
+import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.MarkerType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineMarker;
+import com.beatblock.timeline.TimelineOperations;
+import com.beatblock.timeline.camera.CameraTrackFactory;
 import com.beatblock.timeline.impact.ImpactAnchorConfig;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
@@ -28,9 +31,9 @@ import java.util.Map;
  */
 public final class Ae14ArtisticReferenceFixtures {
 
-	public static final String AUDIO_GRAVITY = "synthetic://ae0/s01.wav";
-	public static final String AUDIO_PULSE = "synthetic://ae0/s02.wav";
-	public static final String AUDIO_DIALOGUE = "synthetic://ae0/s03.wav";
+	public static final String AUDIO_GRAVITY = "synthetic://ae14/gravity.wav";
+	public static final String AUDIO_PULSE = "synthetic://ae14/pulse.wav";
+	public static final String AUDIO_DIALOGUE = "synthetic://ae14/rhythm-dialogue.wav";
 
 	private Ae14ArtisticReferenceFixtures() {
 	}
@@ -39,26 +42,28 @@ public final class Ae14ArtisticReferenceFixtures {
 	public static GoldenProjectContext gravity() {
 		final double duration = 18.0;
 		final double bpm = 120.0;
-		final double beat = 60.0 / bpm;
 		Timeline timeline = baseTimeline("AE14 Gravity", "ae14-a-gravity", duration, bpm, AUDIO_GRAVITY);
 		BuildLayerManager layers = new BuildLayerManager(new StageObjectSystem());
 		addGround(layers);
 		List<String> groupA = addCubeColumn(layers, "DropA", 0, 64, 0, 3, Blocks.BLUE_CONCRETE.getDefaultState());
 		List<String> groupB = addCubeColumn(layers, "DropB", 3, 66, 0, 3, Blocks.LIGHT_BLUE_CONCRETE.getDefaultState());
+		// BB-373: true multi-block StageObject for sync landing vs ground contact.
+		String slab = addMultiBlockSlab(layers, "SyncSlab", -1, 64, 2, 3, 1, Blocks.CYAN_CONCRETE.getDefaultState());
 
 		timeline.addMarker(new TimelineMarker("intro", 0.0, "Intro", MarkerType.SECTION));
 		timeline.addMarker(new TimelineMarker("accents", 4.0, "Accents", MarkerType.DROP));
 		timeline.addMarker(new TimelineMarker("groups", 10.0, "Groups", MarkerType.SECTION));
+		timeline.addMarker(new TimelineMarker("sync", 14.0, "Sync Landing", MarkerType.DROP));
 
-		// Single-group accents on downbeats (Impact offset ~ fall prep).
+		// Single-block accents on downbeats (Impact offset ~ fall prep).
 		double[] accentBeats = {4.0, 5.0, 6.0, 7.0, 8.0};
 		for (int i = 0; i < accentBeats.length; i++) {
 			String target = groupA.get(i % groupA.size());
 			double start = accentBeats[i] - 0.6;
 			addMusicalDrop(timeline, "g-a-" + i, start, 1.2, 0.6, target, 0.85f + (i % 2) * 0.1f, 0.22f, 5.0f, 0.12f, 8.0);
 		}
-		// Alternating multi-group drops.
-		double[] groupBeats = {10.0, 11.0, 12.0, 13.0, 14.0, 15.0};
+		// Alternating single-block drops with Bounce/Damping contrast.
+		double[] groupBeats = {10.0, 11.0, 12.0, 13.0};
 		for (int i = 0; i < groupBeats.length; i++) {
 			List<String> group = (i % 2 == 0) ? groupA : groupB;
 			String target = group.get(i % group.size());
@@ -67,10 +72,12 @@ public final class Ae14ArtisticReferenceFixtures {
 			float damping = (i % 3 == 1) ? 8.0f : WeightedDropMotion.DEFAULT_DAMPING;
 			addMusicalDrop(timeline, "g-b-" + i, start, 1.0, 0.5, target, 0.7f, bounce, damping, 0.14f, 6.0 + i);
 		}
+		// Multi-block sync landing (same Impact, shared StageObject).
+		addMusicalDrop(timeline, "g-sync", 14.0 - 0.55, 1.1, 0.55, slab, 0.95f, 0.20f, 5.5f, 0.14f, 9.0);
 		// Zero Anticipation hit on final accent.
 		addMusicalDrop(timeline, "g-zero", 16.0, 0.8, 0.0, groupA.getFirst(), 1.0f, 0.18f, 5.0f, 0.12f, 10.0);
 
-		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 4.0, 10.0, 16.0, duration});
+		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 4.0, 10.0, 14.0, 16.0, duration});
 	}
 
 	/** Reference B — Pulse: Soft / Punch / Elastic on same rhythm + Energy. */
@@ -87,6 +94,7 @@ public final class Ae14ArtisticReferenceFixtures {
 		timeline.addMarker(new TimelineMarker("soft", 2.0, "Soft", MarkerType.SECTION));
 		timeline.addMarker(new TimelineMarker("punch", 7.0, "Punch", MarkerType.SECTION));
 		timeline.addMarker(new TimelineMarker("elastic", 12.0, "Elastic", MarkerType.SECTION));
+		timeline.addMarker(new TimelineMarker("sync", 16.0, "Style Sync", MarkerType.DROP));
 
 		double[] hits = {2.0, 3.0, 4.0, 5.0};
 		for (int i = 0; i < hits.length; i++) {
@@ -100,7 +108,16 @@ public final class Ae14ArtisticReferenceFixtures {
 		for (int i = 0; i < hits3.length; i++) {
 			addMusicalPulse(timeline, "p-elastic-" + i, hits3[i] - 0.25, 0.6, 0.25, elastic, 0.8f, PulseMotionStyle.ELASTIC);
 		}
-		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 2.0, 7.0, 12.0, duration});
+		// BB-373: same-beat triple comparison — identical Energy/Duration/Anticipation.
+		final double syncImpact = 16.0;
+		final double syncDur = 0.6;
+		final double syncOff = 0.25;
+		final float syncEnergy = 0.85f;
+		addMusicalPulse(timeline, "p-sync-soft", syncImpact - syncOff, syncDur, syncOff, soft, syncEnergy, PulseMotionStyle.SOFT);
+		addMusicalPulse(timeline, "p-sync-punch", syncImpact - syncOff, syncDur, syncOff, punch, syncEnergy, PulseMotionStyle.PUNCH);
+		addMusicalPulse(timeline, "p-sync-elastic", syncImpact - syncOff, syncDur, syncOff, elastic, syncEnergy, PulseMotionStyle.ELASTIC);
+
+		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 2.0, 7.0, 12.0, 16.0, duration});
 	}
 
 	/** Reference C — Rhythm Dialogue: Drop + Pulse combo, 24s. */
@@ -112,28 +129,40 @@ public final class Ae14ArtisticReferenceFixtures {
 		addGround(layers);
 		List<String> drops = addCubeColumn(layers, "Bass", -2, 65, 0, 4, Blocks.BLUE_CONCRETE.getDefaultState());
 		List<String> pulses = addCubeColumn(layers, "Treble", 2, 64, 0, 4, Blocks.YELLOW_CONCRETE.getDefaultState());
+		String tuttiSlab = addMultiBlockSlab(layers, "TuttiSlab", -1, 64, -2, 4, 1, Blocks.RED_CONCRETE.getDefaultState());
 
 		timeline.addMarker(new TimelineMarker("bass", 0.0, "Bass Drop", MarkerType.DROP));
 		timeline.addMarker(new TimelineMarker("call", 8.0, "Call Response", MarkerType.SECTION));
 		timeline.addMarker(new TimelineMarker("tutti", 16.0, "Tutti", MarkerType.SECTION));
+		timeline.addMarker(new TimelineMarker("close", 22.0, "Close", MarkerType.DROP));
 
+		// Low (bass drop) opening phrase.
 		for (int i = 0; i < 6; i++) {
 			double impact = 2.0 + i;
 			addMusicalDrop(
 				timeline, "rd-drop-" + i, impact - 0.55, 1.1, 0.55,
 				drops.get(i % drops.size()), 0.9f, 0.2f, 5.0f, 0.12f, 7.0 + i * 0.5);
 		}
+		// High (treble pulse) call-response interleaved with residual bass answers.
 		for (int i = 0; i < 8; i++) {
 			double impact = 8.0 + i * 0.5;
-			PulseMotionStyle style = switch (i % 3) {
-				case 0 -> PulseMotionStyle.SOFT;
-				case 1 -> PulseMotionStyle.PUNCH;
-				default -> PulseMotionStyle.ELASTIC;
-			};
-			addMusicalPulse(
-				timeline, "rd-pulse-" + i, impact - 0.2, 0.5, 0.2,
-				pulses.get(i % pulses.size()), 0.75f, style);
+			boolean call = i % 2 == 0;
+			if (call) {
+				PulseMotionStyle style = switch ((i / 2) % 3) {
+					case 0 -> PulseMotionStyle.SOFT;
+					case 1 -> PulseMotionStyle.PUNCH;
+					default -> PulseMotionStyle.ELASTIC;
+				};
+				addMusicalPulse(
+					timeline, "rd-call-" + i, impact - 0.2, 0.5, 0.2,
+					pulses.get(i % pulses.size()), 0.8f, style);
+			} else {
+				addMusicalDrop(
+					timeline, "rd-resp-" + i, impact - 0.45, 0.9, 0.45,
+					drops.get(i % drops.size()), 0.75f, 0.18f, 5.0f, 0.12f, 6.5);
+			}
 		}
+		// Tutti multi-object climax + light VFX.
 		for (int i = 0; i < 4; i++) {
 			double impact = 16.0 + i;
 			addMusicalDrop(
@@ -143,7 +172,28 @@ public final class Ae14ArtisticReferenceFixtures {
 				timeline, "rd-tutti-p-" + i, impact - 0.2, 0.55, 0.2,
 				pulses.get(i % pulses.size()), 0.85f, PulseMotionStyle.PUNCH);
 		}
-		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 8.0, 16.0, 20.0, duration});
+		addMusicalDrop(timeline, "rd-tutti-slab", 18.0 - 0.5, 1.0, 0.5, tuttiSlab, 1.0f, 0.22f, 5.5f, 0.14f, 10.0);
+		// Musical close — no dead 4.5s tail.
+		addMusicalDrop(timeline, "rd-close-drop", 22.0 - 0.5, 1.0, 0.5, drops.getFirst(), 1.0f, 0.2f, 5.0f, 0.12f, 8.0);
+		addMusicalPulse(timeline, "rd-close-pulse", 23.0 - 0.2, 0.55, 0.2, pulses.getFirst(), 0.9f, PulseMotionStyle.PUNCH);
+
+		CameraTrackFactory.addDollySegment(timeline, 0.0, 8.0, 0.0, 70.0, 14.0, 0.0, -4.0);
+		CameraTrackFactory.addOrbitSegment(timeline, 8.0, 8.0, 0.0, 64.0, 0.0, 12.0, 4.0, 0.0, 120.0);
+		CameraTrackFactory.addCraneSegment(timeline, 16.0, 8.0, 0.0, 68.0, 10.0, -20.0, -15.0, 4.0);
+
+		var globalTrack = timeline.getTrack(Timeline.TRACK_ID_GLOBAL);
+		var globalClip = TimelineOperations.addClip(globalTrack, 0.0, duration);
+		TimelineOperations.addEvent(globalClip, 8.0, EventType.GLOBAL, Map.of(
+			"type", "LIGHTING", "name", "Call Light", "intensity", 0.7,
+			"r", 1.0, "g", 0.9, "b", 0.55, "durationSeconds", 4.0));
+		TimelineOperations.addEvent(globalClip, 16.0, EventType.GLOBAL, Map.of(
+			"type", "screen-flash", "name", "Tutti Flash", "durationSeconds", 0.3,
+			"r", 1.0, "g", 1.0, "b", 1.0, "intensity", 0.85));
+		TimelineOperations.addEvent(globalClip, 22.0, EventType.GLOBAL, Map.of(
+			"type", "screen_tint", "name", "Close Tint", "intensity", 0.3,
+			"r", 0.15, "g", 0.35, "b", 0.9, "durationSeconds", 2.0));
+
+		return new GoldenProjectContext(timeline, layers, new double[] {0.0, 8.0, 16.0, 18.0, 22.0, duration});
 	}
 
 	public static List<Map.Entry<String, GoldenProjectContext>> all() {
@@ -202,6 +252,23 @@ public final class Ae14ArtisticReferenceFixtures {
 			ids.add(addCube(layers, id, x, baseY + i, z, state));
 		}
 		return ids;
+	}
+
+	/** Multi-block StageObject (BB-373 sync landing / tutti). */
+	private static String addMultiBlockSlab(
+		BuildLayerManager layers, String id, int x0, int y, int z, int width, int depth, BlockState state
+	) {
+		List<BlockPos> blocks = new ArrayList<>();
+		for (int dx = 0; dx < width; dx++) {
+			for (int dz = 0; dz < depth; dz++) {
+				blocks.add(new BlockPos(x0 + dx, y, z + dz));
+			}
+		}
+		RuntimeStageObject obj = StageObjectSystem.fromBlocks(id, id, blocks);
+		layers.registerRestored(new BuildLayer(
+			"layer-" + id, id, obj, LayerVisibilityState.FREE_VISIBLE,
+			captured(blocks, state), null));
+		return id;
 	}
 
 	private static void addMusicalDrop(
