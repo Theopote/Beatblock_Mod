@@ -90,4 +90,5 @@ Minecraft UI / full Copy-Paste-Duplicate matrix: **NOT_EXECUTED**.
 ## 8. CI
 
 - Pre-R1 delivery SHA: `5eb5cdcc2089f4fffe9739c38e825c92422066cd` (Actions run 49209676608 — 6/6 PASS).
-- R1 delivery SHA / Actions: *(filled after push)*.
+- R1 delivery SHA: `cc129943e37aea6ce52fb0acded10a537e7613c8`
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49305911058 — **6/6 PASS** (build Java 21/25, NullAway, native smoke ubuntu/windows/macos).
