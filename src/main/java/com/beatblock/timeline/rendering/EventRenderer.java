@@ -5,7 +5,6 @@ import com.beatblock.timeline.*;
 import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.camera.CameraSegmentKind;
 import com.beatblock.timeline.camera.CameraTrackFactory;
-import com.beatblock.timeline.editor.InteractionState;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
@@ -59,11 +58,21 @@ public final class EventRenderer {
 	private static final float MIN_BAR_HALF_WIDTH = 1.25f;
 	private static final float IMPACT_MARKER_HIT_PX = 7f;
 
-	/** Optional live InteractionState for BB-353 Impact-marker preview overlay. */
-	private @Nullable InteractionState interactionState;
+	/** BB-353: frame-local Impact-marker preview (client UI thread only). */
+	private static boolean impactPreviewActive;
+	private static @Nullable String impactPreviewEventId;
+	private static double impactPreviewSeconds;
 
-	public void setInteractionState(@Nullable InteractionState interactionState) {
-		this.interactionState = interactionState;
+	public static void setImpactMarkerPreview(@Nullable String eventId, double impactSeconds) {
+		impactPreviewActive = eventId != null && !eventId.isBlank();
+		impactPreviewEventId = impactPreviewActive ? eventId : null;
+		impactPreviewSeconds = impactSeconds;
+	}
+
+	public static void clearImpactMarkerPreview() {
+		impactPreviewActive = false;
+		impactPreviewEventId = null;
+		impactPreviewSeconds = 0;
 	}
 
 	private static int withAlpha(int abgr, int alpha) {
@@ -205,12 +214,10 @@ public final class EventRenderer {
 			double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
 			double impact = start + offset;
 			// BB-353: while dragging, overlay uses preview Impact — document offset stays put.
-			if (interactionState != null
-				&& interactionState.isImpactMarkerPreviewActive()
+			if (impactPreviewActive
 				&& event.getEventId() != null
-				&& event.getEventId().equals(interactionState.getImpactMarkerPreviewEventId())) {
-				impact = interactionState.getImpactMarkerPreviewSeconds();
-				offset = Math.max(0.0, impact - start);
+				&& event.getEventId().equals(impactPreviewEventId)) {
+				impact = impactPreviewSeconds;
 			}
 			float xStart = baseX + view.timeToScreen(start);
 			float xImpact = baseX + view.timeToScreen(impact);

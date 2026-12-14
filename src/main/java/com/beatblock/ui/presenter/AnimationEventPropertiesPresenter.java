@@ -584,7 +584,7 @@ final class AnimationEventPropertiesPresenter {
 
 	private static double resolveDocumentDurationSeconds(EventPropertiesRef ref) {
 		Map<String, Object> params = ref.event().getParameters();
-		Object durationRaw = params != null ? params.get("durationSeconds") : null;
+		Object durationRaw = params.get("durationSeconds");
 		if (durationRaw instanceof Number number && Double.isFinite(number.doubleValue())) {
 			return Math.max(0.01, number.doubleValue());
 		}

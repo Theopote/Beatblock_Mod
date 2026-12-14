@@ -48,7 +48,13 @@ public final class TimelineRowContentRenderer {
 	) {
 		float rowHeight = layout.getRowHeight(rowIndex);
 		float rowScreenY = layout.getRowScreenY(rowIndex);
-		eventRenderer.setInteractionState(interactionState);
+		if (interactionState != null && interactionState.isImpactMarkerPreviewActive()) {
+			EventRenderer.setImpactMarkerPreview(
+				interactionState.getImpactMarkerPreviewEventId(),
+				interactionState.getImpactMarkerPreviewSeconds());
+		} else {
+			EventRenderer.clearImpactMarkerPreview();
+		}
 
 		if (trackListState != null && !trackListState.isVisible(rowIndex)) {
 			return;

@@ -1,7 +1,7 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.timeline.editing.AnimationEventSnapshot;
-import org.jspecify.annotations.Nullable;
+import org.jspecify.annotations.NonNull;
 
 /**
  * Impact-marker drag session (AE.1.3 R1 / BB-353).
@@ -23,7 +23,7 @@ public final class ImpactMarkerDragSession {
 		String trackId,
 		String clipId,
 		String eventId,
-		AnimationEventSnapshot before,
+		@NonNull AnimationEventSnapshot before,
 		double startSeconds,
 		double durationSeconds,
 		String animationType,
@@ -52,7 +52,7 @@ public final class ImpactMarkerDragSession {
 		return eventId;
 	}
 
-	public @Nullable AnimationEventSnapshot before() {
+	public @NonNull AnimationEventSnapshot before() {
 		return before;
 	}
 

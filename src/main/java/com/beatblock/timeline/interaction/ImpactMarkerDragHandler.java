@@ -17,7 +17,6 @@ import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 
 import java.util.HashMap;
-import java.util.Map;
 
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.DRAG_THRESHOLD_PX;
 
@@ -94,15 +93,15 @@ public final class ImpactMarkerDragHandler {
 		double snappedImpact = DragController.snapTime(
 			rawImpact, session.eventId(), timeline, toolbarState, viewState, interactionState);
 
+		AnimationEventSnapshot before = session.before();
 		var result = ImpactMarkerEdit.applyOffset(
-			new HashMap<>(session.before() != null ? session.before().parameters() : Map.of()),
+			new HashMap<>(before.parameters()),
 			session.animationType(),
 			session.startSeconds(),
 			session.durationSeconds(),
 			snappedImpact
 		);
 		if (result instanceof ImpactMarkerEdit.Result.Err) {
-			// Keep last legal preview; clear snap guides so illegal near-zero does not lie.
 			interactionState.clearAlignmentGuideTimes();
 			session.setPreviewImpactSeconds(session.previewImpactSeconds(), false);
 			return;
@@ -127,7 +126,8 @@ public final class ImpactMarkerDragHandler {
 			float dx = mx - interactionState.getMouseStartX();
 			float dy = my - interactionState.getMouseStartY();
 			boolean belowThreshold = dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX;
-			if (belowThreshold || !session.previewValid() || editor == null || session.before() == null) {
+			AnimationEventSnapshot before = session.before();
+			if (belowThreshold || !session.previewValid() || editor == null) {
 				return;
 			}
 			TimelineEventRef ref = TimelineEventRefs.find(timeline, session.eventId());
@@ -135,7 +135,7 @@ public final class ImpactMarkerDragHandler {
 				return;
 			}
 			var result = ImpactMarkerEdit.applyOffset(
-				new HashMap<>(session.before().parameters()),
+				new HashMap<>(before.parameters()),
 				session.animationType(),
 				session.startSeconds(),
 				session.durationSeconds(),
@@ -144,7 +144,6 @@ public final class ImpactMarkerDragHandler {
 			if (!(result instanceof ImpactMarkerEdit.Result.Ok ok)) {
 				return;
 			}
-			AnimationEventSnapshot before = session.before();
 			AnimationEventSnapshot after = new AnimationEventSnapshot(
 				before.timeSeconds(),
 				ok.parameters(),
@@ -167,9 +166,7 @@ public final class ImpactMarkerDragHandler {
 				after
 			);
 		} finally {
-			if (interactionState != null) {
-				interactionState.clearImpactMarkerPreview();
-			}
+			interactionState.clearImpactMarkerPreview();
 		}
 	}
 
