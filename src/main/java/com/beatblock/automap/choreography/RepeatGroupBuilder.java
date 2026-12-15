@@ -73,7 +73,8 @@ public final class RepeatGroupBuilder {
 				phrase.phraseIndex(),
 				phrase.sectionIndex(),
 				phrase.repetitionScore(),
-				anchor
+				anchor,
+				phrase.development()
 			));
 		}
 		return out;

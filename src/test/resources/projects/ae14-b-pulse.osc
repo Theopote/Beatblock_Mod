@@ -844,10 +844,21 @@
   ],
   "animationTracks": [
     {
+      "trackId": "audio",
+      "clips": [
+        {
+          "id": "a6189878456a",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 18.0,
+          "events": []
+        }
+      ]
+    },
+    {
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "3312c5afeb55",
+          "id": "a1c1a90905d2",
           "startTimeSeconds": 1.75,
           "endTimeSeconds": 2.35,
           "events": [
@@ -871,7 +882,7 @@
           ]
         },
         {
-          "id": "82e8c9b78123",
+          "id": "4b83fc68acb7",
           "startTimeSeconds": 2.75,
           "endTimeSeconds": 3.35,
           "events": [
@@ -895,7 +906,7 @@
           ]
         },
         {
-          "id": "adb8f6232bf9",
+          "id": "ba9d8192f12f",
           "startTimeSeconds": 3.75,
           "endTimeSeconds": 4.35,
           "events": [
@@ -919,7 +930,7 @@
           ]
         },
         {
-          "id": "0d1807029bed",
+          "id": "7ab2d46e7a75",
           "startTimeSeconds": 4.75,
           "endTimeSeconds": 5.35,
           "events": [
@@ -943,7 +954,7 @@
           ]
         },
         {
-          "id": "aec28306e367",
+          "id": "4d36bc0d0ac5",
           "startTimeSeconds": 6.75,
           "endTimeSeconds": 7.35,
           "events": [
@@ -967,7 +978,7 @@
           ]
         },
         {
-          "id": "1c13cf3810c9",
+          "id": "63c75f4dffe1",
           "startTimeSeconds": 7.75,
           "endTimeSeconds": 8.35,
           "events": [
@@ -991,7 +1002,7 @@
           ]
         },
         {
-          "id": "24752560251c",
+          "id": "398cb77f0df1",
           "startTimeSeconds": 8.75,
           "endTimeSeconds": 9.35,
           "events": [
@@ -1015,7 +1026,7 @@
           ]
         },
         {
-          "id": "daa3043f6383",
+          "id": "ca8d9a9f3bec",
           "startTimeSeconds": 9.75,
           "endTimeSeconds": 10.35,
           "events": [
@@ -1039,7 +1050,7 @@
           ]
         },
         {
-          "id": "7ad64816b241",
+          "id": "6a9ad3970145",
           "startTimeSeconds": 11.75,
           "endTimeSeconds": 12.35,
           "events": [
@@ -1063,7 +1074,7 @@
           ]
         },
         {
-          "id": "a3a156ba49fd",
+          "id": "5956268e75a4",
           "startTimeSeconds": 12.75,
           "endTimeSeconds": 13.35,
           "events": [
@@ -1087,7 +1098,7 @@
           ]
         },
         {
-          "id": "52c2226a2bcc",
+          "id": "0ee135c10d76",
           "startTimeSeconds": 13.75,
           "endTimeSeconds": 14.35,
           "events": [
@@ -1111,7 +1122,7 @@
           ]
         },
         {
-          "id": "a6905055e9aa",
+          "id": "564db8f50d3a",
           "startTimeSeconds": 14.75,
           "endTimeSeconds": 15.35,
           "events": [
@@ -1135,7 +1146,7 @@
           ]
         },
         {
-          "id": "c5550805d0f8",
+          "id": "f15fee671695",
           "startTimeSeconds": 15.75,
           "endTimeSeconds": 16.35,
           "events": [
@@ -1159,7 +1170,7 @@
           ]
         },
         {
-          "id": "28bd303136c3",
+          "id": "6bb56a40bd02",
           "startTimeSeconds": 15.75,
           "endTimeSeconds": 16.35,
           "events": [
@@ -1183,7 +1194,7 @@
           ]
         },
         {
-          "id": "48433b09de71",
+          "id": "71f59e8c4c1c",
           "startTimeSeconds": 15.75,
           "endTimeSeconds": 16.35,
           "events": [
@@ -1208,5 +1219,9 @@
         }
       ]
     }
-  ]
+  ],
+  "clipMetadata": {
+    "audioRootClipId": "a6189878456a",
+    "clipAudioPath_a6189878456a": "synthetic://ae14/pulse.wav"
+  }
 }

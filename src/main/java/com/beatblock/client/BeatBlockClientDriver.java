@@ -1282,6 +1282,7 @@ public final class BeatBlockClientDriver {
 		if (exportBridge.isIsolated()) {
 			return;
 		}
+		TimelineCameraController.getInstance().onPlaybackSeekOrStop();
 		var editor = ctx().timelineEditor();
 		if (editor != null) {
 			editor.getPlaybackSession().seek(timeSeconds);

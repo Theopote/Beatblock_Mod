@@ -5,12 +5,16 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
+import org.jspecify.annotations.Nullable;
 
 import java.util.function.Predicate;
 
 /**
  * 根据 {@link CameraCollisionPolicy} 调整摄像机采样位置，并对垂直避障偏移提供平滑阻尼，
  * 避免镜头掠过或退出固体方块时发生单帧闪跳。
+ * <p>
+ * BB-385: damping is scoped by camera clip + policy so Seek / shot changes / IGNORE
+ * cannot leak offset into the next sample.
  */
 final class CameraCollisionAdjuster {
 
@@ -22,6 +26,7 @@ final class CameraCollisionAdjuster {
 	private static final Object DAMPING_LOCK = new Object();
 	private static double dampedVerticalOffset;
 	private static long lastAdjustNanoTime;
+	private static String activeScopeKey = "";
 
 	private CameraCollisionAdjuster() {}
 
@@ -29,6 +34,7 @@ final class CameraCollisionAdjuster {
 		synchronized (DAMPING_LOCK) {
 			dampedVerticalOffset = 0.0;
 			lastAdjustNanoTime = 0L;
+			activeScopeKey = "";
 		}
 	}
 
@@ -36,8 +42,32 @@ final class CameraCollisionAdjuster {
 		TimelineCameraEvaluator.CameraSample sample,
 		CameraCollisionPolicy policy
 	) {
-		if (sample == null || policy == null || policy == CameraCollisionPolicy.IGNORE) {
+		return adjust(sample, policy, null);
+	}
+
+	/**
+	 * @param scopeKey clip id (or other stable shot identity); when it or {@code policy} changes,
+	 *                 damping state is cleared so prior AVOID offset cannot contaminate the new shot
+	 */
+	static TimelineCameraEvaluator.CameraSample adjust(
+		TimelineCameraEvaluator.CameraSample sample,
+		CameraCollisionPolicy policy,
+		@Nullable String scopeKey
+	) {
+		if (sample == null) {
+			return null;
+		}
+		if (policy == null || policy == CameraCollisionPolicy.IGNORE) {
+			resetDamping();
 			return sample;
+		}
+		String key = (scopeKey != null ? scopeKey : "") + "|" + policy.name();
+		synchronized (DAMPING_LOCK) {
+			if (!key.equals(activeScopeKey)) {
+				dampedVerticalOffset = 0.0;
+				lastAdjustNanoTime = 0L;
+				activeScopeKey = key;
+			}
 		}
 		World world = currentWorld();
 		if (world == null) {

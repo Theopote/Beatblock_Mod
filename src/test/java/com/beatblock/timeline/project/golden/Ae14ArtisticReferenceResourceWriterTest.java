@@ -72,6 +72,20 @@ class Ae14ArtisticReferenceResourceWriterTest {
 			Files.copy(audioDir.resolve("LICENSE.txt"), pack.resolve("LICENSE.txt"), StandardCopyOption.REPLACE_EXISTING);
 
 			timeline.setMetadata("audioPath", wavName);
+			// BB-384: keep / refresh formal root clip bound to relative pack audio.
+			com.beatblock.timeline.rendering.TimelineAudioBindingSupport.clearAudioClipsUserCleared(timeline);
+			com.beatblock.timeline.Track audioTrack =
+				timeline.getTrack(com.beatblock.timeline.Timeline.TRACK_ID_AUDIO);
+			if (audioTrack != null && audioTrack.getClips().isEmpty()) {
+				com.beatblock.timeline.rendering.TimelineAudioBindingSupport.ensureLegacyRootAudioClip(
+					timeline, null, wavName, false);
+			} else if (audioTrack != null && !audioTrack.getClips().isEmpty()) {
+				var root = audioTrack.getClips().getFirst();
+				if (root != null) {
+					timeline.setMetadata("clipAudioPath_" + root.getId(), wavName);
+					timeline.setMetadata("audioRootClipId", root.getId());
+				}
+			}
 			Path portableOsc = pack.resolve(spec.stem() + ".osc");
 			OscProjectStore.save(portableOsc, timeline, ctx.layers());
 			stripAbsoluteProjectPath(portableOsc, wavName);

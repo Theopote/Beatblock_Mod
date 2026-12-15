@@ -344,7 +344,8 @@ public class BeatBlockUIManager {
 		quickStartWizardPanel.render();
 		creationPresetSelectDialog.render();
 		videoExportDialog.render();
-		com.beatblock.client.render.GlobalVisualEffectOverlay.render();
+		// BB-386: scene VFX drawn in BeatBlockUIScreen via DrawContext (under ImGui).
+		// Export chrome-hidden path above still uses overlay.render() when UI is hidden.
 		BeatBlockLassoOverlay.render();
 		// Multi-target animation placement (layer multi-select) — must run after panels open popups
 		com.beatblock.timeline.generation.AnimationMultiTargetDropPrompt.render();

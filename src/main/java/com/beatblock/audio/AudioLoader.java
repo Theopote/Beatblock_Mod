@@ -4,12 +4,15 @@ import com.beatblock.BeatBlock;
 import com.beatblock.audio.analysis.AudioAnalysisEngine;
 import com.beatblock.audio.analysis.AudioBuffer;
 import com.beatblock.audio.analysis.AudioDecoder;
+import com.beatblock.audio.assets.AudioAsset;
+import com.beatblock.audio.assets.AudioAssetManager;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.WaveformData;
+import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -248,6 +251,15 @@ public class AudioLoader {
 					timeline.setMetadata("projectPath", resolved.toString());
 				}
 				applyAnalysis(timeline, analysis);
+				// BB-384: formal playback needs an audio-track clip schedule, not only audioPath.
+				AudioAsset asset = AudioAssetManager.getInstance().addFromPath(resolved.toString());
+				if (asset != null) {
+					TimelineAudioBindingSupport.ensureMainAudioClip(
+						timeline, asset, resolved.toString(), true);
+				} else {
+					TimelineAudioBindingSupport.ensureLegacyRootAudioClip(
+						timeline, null, resolved.toString(), true);
+				}
 			}
 			var editor = ctx().timelineEditor();
 			if (editor != null) {

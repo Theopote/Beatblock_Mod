@@ -11,7 +11,6 @@ import com.beatblock.timeline.Track;
 import com.beatblock.timeline.rendering.TimelineAudioBindingSupport;
 import org.jspecify.annotations.Nullable;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -88,14 +87,9 @@ final class GlobalTrackCompiler {
 		Object pathRaw = document.getMetadata("audioPath");
 		String path = pathRaw != null ? String.valueOf(pathRaw).trim() : "";
 		boolean present = !path.isBlank();
-		boolean exists = false;
-		if (present) {
-			try {
-				exists = Files.isRegularFile(Path.of(path));
-			} catch (RuntimeException ignored) {
-				exists = false;
-			}
-		}
+		boolean explicit = TimelineAudioBindingSupport.isExplicitMainImport(document);
+		Path projectRoot = TimelineAudioBindingSupport.resolveProjectRoot(document);
+		boolean exists = present && TimelineAudioBindingSupport.audioFileExists(path, projectRoot, explicit);
 		Object assetRaw = document.getMetadata("audioAssetId");
 		String assetId = assetRaw != null ? String.valueOf(assetRaw).trim() : null;
 		if (assetId != null && assetId.isBlank()) {
@@ -109,39 +103,62 @@ final class GlobalTrackCompiler {
 	static List<CompiledAudioClip> compileAudioClips(Timeline document) {
 		if (document == null) return List.of();
 		Track audioTrack = document.getTrack(Timeline.TRACK_ID_AUDIO);
-		if (audioTrack == null || audioTrack.getClips().isEmpty()) return List.of();
 		String projectContainmentRoot = resolveProjectContainmentRoot(document);
-		List<CompiledAudioClip> out = new ArrayList<>();
-		for (Clip clip : audioTrack.getClips()) {
-			if (clip == null) continue;
-			String clipId = clip.getId();
-			Object pathObj = document.getMetadata("clipAudioPath_" + clipId);
-			Object assetObj = document.getMetadata("clipAudioAssetId_" + clipId);
-			String clipPath = pathObj != null ? String.valueOf(pathObj).trim() : "";
-			String clipAssetId = assetObj != null ? String.valueOf(assetObj).trim() : null;
-			if (clipAssetId != null && clipAssetId.isBlank()) clipAssetId = null;
-			boolean explicitImport = isExplicitClipImport(document, clipId);
-			String containmentRoot = explicitImport ? null : projectContainmentRoot;
-			double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(document, clipId);
-			double timelineStart = clip.getStartTimeSeconds();
-			double timelineEnd = clip.getEndTimeSeconds();
-			double sourceEnd = sourceStart + Math.max(0.0, clip.getDurationSeconds());
-			out.add(new CompiledAudioClip(
-				clipId,
-				clipPath,
-				clipAssetId,
-				timelineStart,
-				timelineEnd,
-				sourceStart,
-				sourceEnd,
-				explicitImport,
-				containmentRoot
+		if (audioTrack != null && !audioTrack.getClips().isEmpty()) {
+			List<CompiledAudioClip> out = new ArrayList<>();
+			for (Clip clip : audioTrack.getClips()) {
+				if (clip == null) continue;
+				String clipId = clip.getId();
+				Object pathObj = document.getMetadata("clipAudioPath_" + clipId);
+				Object assetObj = document.getMetadata("clipAudioAssetId_" + clipId);
+				String clipPath = pathObj != null ? String.valueOf(pathObj).trim() : "";
+				String clipAssetId = assetObj != null ? String.valueOf(assetObj).trim() : null;
+				if (clipAssetId != null && clipAssetId.isBlank()) clipAssetId = null;
+				boolean explicitImport = isExplicitClipImport(document, clipId);
+				String containmentRoot = explicitImport ? null : projectContainmentRoot;
+				double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(document, clipId);
+				double timelineStart = clip.getStartTimeSeconds();
+				double timelineEnd = clip.getEndTimeSeconds();
+				double sourceEnd = sourceStart + Math.max(0.0, clip.getDurationSeconds());
+				out.add(new CompiledAudioClip(
+					clipId,
+					clipPath,
+					clipAssetId,
+					timelineStart,
+					timelineEnd,
+					sourceStart,
+					sourceEnd,
+					explicitImport,
+					containmentRoot
+				));
+			}
+			out.sort(Comparator
+				.comparingDouble(CompiledAudioClip::timelineStartSeconds)
+				.thenComparing(CompiledAudioClip::clipId));
+			return List.copyOf(out);
+		}
+		// Legacy: audioPath present, no clips, user did not clear — synthesize schedule (BB-384).
+		if (TimelineAudioBindingSupport.needsLegacyRootAudioClip(document)) {
+			Object pathRaw = document.getMetadata("audioPath");
+			String path = pathRaw != null ? String.valueOf(pathRaw).trim() : "";
+			Object assetRaw = document.getMetadata("audioAssetId");
+			String assetId = assetRaw != null ? String.valueOf(assetRaw).trim() : null;
+			if (assetId != null && assetId.isBlank()) assetId = null;
+			boolean explicit = TimelineAudioBindingSupport.isExplicitMainImport(document);
+			double duration = Math.max(0.1, document.getDurationSeconds());
+			return List.of(new CompiledAudioClip(
+				TimelineAudioBindingSupport.LEGACY_SYNTHETIC_CLIP_ID,
+				path,
+				assetId,
+				0.0,
+				duration,
+				0.0,
+				duration,
+				explicit,
+				explicit ? null : projectContainmentRoot
 			));
 		}
-		out.sort(Comparator
-			.comparingDouble(CompiledAudioClip::timelineStartSeconds)
-			.thenComparing(CompiledAudioClip::clipId));
-		return List.copyOf(out);
+		return List.of();
 	}
 
 	private static boolean isExplicitClipImport(Timeline document, String clipId) {

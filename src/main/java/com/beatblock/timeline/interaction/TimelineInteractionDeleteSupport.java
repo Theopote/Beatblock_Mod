@@ -419,6 +419,8 @@ public final class TimelineInteractionDeleteSupport {
 		timeline.setMetadata("audioAssetId", null);
 		timeline.setMetadata("audioPath", null);
 		timeline.setMetadata("awaitingAnalyzedBeatmap", null);
+		// BB-384: user cleared all clips — do not auto-migrate a legacy root on next compile.
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.markAudioClipsUserCleared(timeline);
 	}
 
 	private static Map<String, List<FeatureEvent>> copyFeatureTracks(

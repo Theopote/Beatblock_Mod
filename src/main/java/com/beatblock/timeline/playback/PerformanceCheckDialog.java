@@ -107,12 +107,14 @@ public final class PerformanceCheckDialog {
 				int row = 0;
 				for (TimelineDiagnostic d : problems) {
 					boolean err = d.severity() == TimelineDiagnosticSeverity.ERROR;
-					String prefix = err ? "✕ " : "⚠ ";
+					String prefix = err ? "[X] " : "[!] ";
 					if (err) {
-						ImGui.textColored(1f, 0.45f, 0.45f, 1f, prefix + d.message());
+						ImGui.pushStyleColor(imgui.flag.ImGuiCol.Text, 1f, 0.45f, 0.45f, 1f);
 					} else {
-						ImGui.textColored(1f, 0.85f, 0.3f, 1f, prefix + d.message());
+						ImGui.pushStyleColor(imgui.flag.ImGuiCol.Text, 1f, 0.85f, 0.3f, 1f);
 					}
+					ImGui.textWrapped(prefix + d.message());
+					ImGui.popStyleColor();
 					if (TimelineAutoRepair.disposition(d) == TimelineAutoRepair.RepairDisposition.REQUIRES_USER_INPUT) {
 						ImGui.sameLine();
 						ImGui.textDisabled(BBTexts.get("beatblock.performance_check.guided_fix"));
@@ -202,6 +204,7 @@ public final class PerformanceCheckDialog {
 	}
 
 	private static void drawCheckLine(String text) {
-		ImGui.textColored(0.45f, 0.9f, 0.55f, 1f, "✓  " + text);
+		// ASCII marker — ImGui default fonts often lack ✓ / ⚠ glyphs (BB-387).
+		ImGui.textColored(0.45f, 0.9f, 0.55f, 1f, "[OK]  " + text);
 	}
 }

@@ -41,6 +41,12 @@ final class MusicalStructureJsonCodec {
 			}
 			root.add("beatTimes", beatTimes);
 		}
+		if (!musical.accents().isEmpty()) {
+			root.add("accents", accentsToJson(musical.accents()));
+		}
+		if (!musical.callResponseCandidates().isEmpty()) {
+			root.add("callResponseCandidates", callResponseToJson(musical.callResponseCandidates()));
+		}
 		return root;
 	}
 
@@ -53,7 +59,9 @@ final class MusicalStructureJsonCodec {
 			barsFromJson(root.get("bars")),
 			musicalPhrasesFromJson(root.get("phrases")),
 			repeatsFromJson(root.get("repeats")),
-			beatTimesFromJson(root.get("beatTimes"))
+			beatTimesFromJson(root.get("beatTimes")),
+			accentsFromJson(root.get("accents")),
+			callResponseFromJson(root.get("callResponseCandidates"))
 		);
 	}
 
@@ -271,6 +279,9 @@ final class MusicalStructureJsonCodec {
 			if (phrase.repeatAnchorPhraseIndex() >= 0) {
 				obj.addProperty("repeatAnchorPhraseIndex", phrase.repeatAnchorPhraseIndex());
 			}
+			if (phrase.development() != com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN) {
+				obj.addProperty("development", phrase.development().name());
+			}
 			arr.add(obj);
 		}
 		return arr;
@@ -283,13 +294,112 @@ final class MusicalStructureJsonCodec {
 		for (int i = 0; i < arr.size(); i++) {
 			if (!arr.get(i).isJsonObject()) continue;
 			JsonObject obj = arr.get(i).getAsJsonObject();
+			com.beatblock.audio.analysis.accent.PhraseDevelopment development =
+				com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN;
+			String developmentName = getString(obj, "development", "");
+			if (!developmentName.isBlank()) {
+				try {
+					development = com.beatblock.audio.analysis.accent.PhraseDevelopment.valueOf(developmentName);
+				} catch (IllegalArgumentException ignored) {
+					development = com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN;
+				}
+			}
 			out.add(new ChoreographyPlan.MusicalPhrasePlan(
 				getDouble(obj, "startSeconds", 0.0),
 				getDouble(obj, "endSeconds", 0.0),
 				getInt(obj, "phraseIndex", 0),
 				getInt(obj, "sectionIndex", -1),
 				getDouble(obj, "repetitionScore", 0.0),
-				getInt(obj, "repeatAnchorPhraseIndex", -1)
+				getInt(obj, "repeatAnchorPhraseIndex", -1),
+				development
+			));
+		}
+		return out;
+	}
+
+	private static JsonArray accentsToJson(
+		List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents
+	) {
+		JsonArray arr = new JsonArray();
+		for (var accent : accents) {
+			JsonObject obj = new JsonObject();
+			obj.addProperty("timeSeconds", accent.timeSeconds());
+			obj.addProperty("strength", accent.strength());
+			obj.addProperty("confidence", accent.confidence());
+			obj.addProperty("source", accent.source());
+			JsonArray labels = new JsonArray();
+			for (var label : accent.labels()) {
+				labels.add(label.name());
+			}
+			obj.add("labels", labels);
+			arr.add(obj);
+		}
+		return arr;
+	}
+
+	private static List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accentsFromJson(
+		@Nullable JsonElement element
+	) {
+		List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> out = new ArrayList<>();
+		if (element == null || !element.isJsonArray()) return out;
+		JsonArray arr = element.getAsJsonArray();
+		for (int i = 0; i < arr.size(); i++) {
+			if (!arr.get(i).isJsonObject()) continue;
+			JsonObject obj = arr.get(i).getAsJsonObject();
+			java.util.EnumSet<com.beatblock.audio.analysis.accent.MusicalAccentLabel> labels =
+				java.util.EnumSet.noneOf(com.beatblock.audio.analysis.accent.MusicalAccentLabel.class);
+			if (obj.has("labels") && obj.get("labels").isJsonArray()) {
+				JsonArray labelArr = obj.getAsJsonArray("labels");
+				for (int j = 0; j < labelArr.size(); j++) {
+					try {
+						labels.add(com.beatblock.audio.analysis.accent.MusicalAccentLabel.valueOf(
+							labelArr.get(j).getAsString()));
+					} catch (RuntimeException ignored) {
+						// skip unknown
+					}
+				}
+			}
+			if (labels.isEmpty()) continue;
+			out.add(new com.beatblock.audio.analysis.accent.MusicalAccentEvent(
+				getDouble(obj, "timeSeconds", 0.0),
+				labels,
+				getDouble(obj, "strength", 0.0),
+				getString(obj, "source", ""),
+				getDouble(obj, "confidence", 0.0)
+			));
+		}
+		return out;
+	}
+
+	private static JsonArray callResponseToJson(
+		List<com.beatblock.audio.analysis.accent.CallResponseCandidate> candidates
+	) {
+		JsonArray arr = new JsonArray();
+		for (var candidate : candidates) {
+			JsonObject obj = new JsonObject();
+			obj.addProperty("callPhraseIndex", candidate.callPhraseIndex());
+			obj.addProperty("responsePhraseIndex", candidate.responsePhraseIndex());
+			obj.addProperty("score", candidate.score());
+			obj.addProperty("rationale", candidate.rationale());
+			arr.add(obj);
+		}
+		return arr;
+	}
+
+	private static List<com.beatblock.audio.analysis.accent.CallResponseCandidate> callResponseFromJson(
+		@Nullable JsonElement element
+	) {
+		List<com.beatblock.audio.analysis.accent.CallResponseCandidate> out = new ArrayList<>();
+		if (element == null || !element.isJsonArray()) return out;
+		JsonArray arr = element.getAsJsonArray();
+		for (int i = 0; i < arr.size(); i++) {
+			if (!arr.get(i).isJsonObject()) continue;
+			JsonObject obj = arr.get(i).getAsJsonObject();
+			out.add(new com.beatblock.audio.analysis.accent.CallResponseCandidate(
+				getInt(obj, "callPhraseIndex", 0),
+				getInt(obj, "responsePhraseIndex", 0),
+				getDouble(obj, "score", 0.0),
+				getString(obj, "rationale", "")
 			));
 		}
 		return out;

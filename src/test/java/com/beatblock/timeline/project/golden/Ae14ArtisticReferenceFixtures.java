@@ -177,7 +177,13 @@ public final class Ae14ArtisticReferenceFixtures {
 		addMusicalDrop(timeline, "rd-close-drop", 22.0 - 0.5, 1.0, 0.5, drops.getFirst(), 1.0f, 0.2f, 5.0f, 0.12f, 8.0);
 		addMusicalPulse(timeline, "rd-close-pulse", 23.0 - 0.2, 0.55, 0.2, pulses.getFirst(), 0.9f, PulseMotionStyle.PUNCH);
 
-		CameraTrackFactory.addDollySegment(timeline, 0.0, 8.0, 0.0, 70.0, 14.0, 0.0, -4.0);
+		// BB-385: clear push toward stage (z→0); IGNORE collision so open-air Dolly stays stable.
+		CameraTrackFactory.addDollySegment(
+			timeline, 0.0, 8.0, 0.0, 70.0, 14.0, 180.0, 8.0,
+			com.beatblock.timeline.TimelineEventOrigin.MANUAL,
+			Map.of(
+				com.beatblock.automap.camera.CameraSegmentSemantics.KEY_COLLISION_POLICY,
+				com.beatblock.automap.camera.CameraCollisionPolicy.IGNORE.name()));
 		CameraTrackFactory.addOrbitSegment(timeline, 8.0, 8.0, 0.0, 64.0, 0.0, 12.0, 4.0, 0.0, 120.0);
 		CameraTrackFactory.addCraneSegment(timeline, 16.0, 8.0, 0.0, 68.0, 10.0, -20.0, -15.0, 4.0);
 
@@ -216,6 +222,9 @@ public final class Ae14ArtisticReferenceFixtures {
 		timeline.setMetadata("audioLicense", "SYNTHETIC/MIT");
 		timeline.setMetadata("bpm", bpm);
 		timeline.setMetadata("ae14ArtisticReference", true);
+		// BB-384: formal audio clip so portable / golden OSC compile a non-empty schedule.
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.ensureLegacyRootAudioClip(
+			timeline, null, audioPath, false);
 		return timeline;
 	}
 

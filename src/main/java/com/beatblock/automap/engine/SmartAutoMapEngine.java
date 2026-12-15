@@ -94,10 +94,13 @@ public final class SmartAutoMapEngine {
 		List<FrequencyBands> bands = featureTimeline.getBands();
 		List<DetectedBeat> beats = featureTimeline.getBeats();
 
-		MusicStructure musicStructure = MusicStructureAnalyzer.analyze(featureTimeline);
-		List<StructuralSection> sections = musicStructure.sections();
+			MusicStructure musicStructure = MusicStructureAnalyzer.analyze(featureTimeline);
+			List<StructuralSection> sections = musicStructure.sections();
 			List<RhythmEvent> rhythmEvents = RhythmClassifier.classifyMulti(beats, bands);
-			rhythmEvents = PatternGenerator.filter(rhythmEvents, settings, musicStructure);
+			// AE.2.2: accent semantics before density filter (Phase E keep-boost plumbing).
+			var accentEvents = com.beatblock.audio.analysis.accent.MusicalAccentAnalyzer.analyze(
+				musicStructure, featureTimeline);
+			rhythmEvents = PatternGenerator.filter(rhythmEvents, settings, musicStructure, accentEvents);
 
 		PerformanceProfile performanceProfile = settings.getPerformanceProfile();
 		com.beatblock.automap.cast.StageCast stageCast =
@@ -113,14 +116,15 @@ public final class SmartAutoMapEngine {
 		List<ParticleEvent> particleEvents = List.of();
 
 		AutoMapConfig config = AutoMapConfigFactory.fromSettings(settings);
-		ChoreographyPlan analyzed = ChoreographyPlanBuilder.fromMusicStructure(
-			musicStructure,
-			rhythmEvents,
-			cameraShots,
-			particleEvents,
-			settings.getStyle(),
-			config
-		);
+			ChoreographyPlan analyzed = ChoreographyPlanBuilder.fromMusicStructure(
+				musicStructure,
+				rhythmEvents,
+				cameraShots,
+				particleEvents,
+				settings.getStyle(),
+				config,
+				featureTimeline
+			);
 		analyzed = settings.getLayerProfile().apply(analyzed);
 		analyzed = VfxPlanner.apply(analyzed, bands, settings);
 		analyzed = PerformancePlanShaper.apply(analyzed, performanceProfile);

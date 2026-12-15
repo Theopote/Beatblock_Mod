@@ -107,7 +107,9 @@ public final class ChoreographyStructureMerger {
 		);
 		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(phrases);
 		List<ChoreographyPlan.RepeatGroup> repeats = RepeatGroupBuilder.buildFromAnnotated(annotated);
-		return new ChoreographyPlan.MusicalStructure(bars, annotated, repeats, analyzedMusic.beatTimes());
+		return new ChoreographyPlan.MusicalStructure(
+			bars, annotated, repeats, analyzedMusic.beatTimes(),
+			analyzedMusic.accents(), analyzedMusic.callResponseCandidates());
 	}
 
 	private static ChoreographyPlan.MusicalStructure rebindMusicalStructure(
@@ -121,7 +123,9 @@ public final class ChoreographyStructureMerger {
 		List<ChoreographyPlan.MusicalPhrasePlan> phrases = rebindMusicalPhrases(structure.phrases(), mergedSections);
 		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(phrases);
 		List<ChoreographyPlan.RepeatGroup> repeats = RepeatGroupBuilder.buildFromAnnotated(annotated);
-		return new ChoreographyPlan.MusicalStructure(bars, annotated, repeats, structure.beatTimes());
+		return new ChoreographyPlan.MusicalStructure(
+			bars, annotated, repeats, structure.beatTimes(),
+			structure.accents(), structure.callResponseCandidates());
 	}
 
 	private static List<ChoreographyPlan.BarPlan> rebindBars(
@@ -186,7 +190,8 @@ public final class ChoreographyStructureMerger {
 				i,
 				MusicalStructureMapper.resolveSectionIndex(mergedSections, mid),
 				phrase.repetitionScore(),
-				-1
+				-1,
+				phrase.development()
 			));
 		}
 		return out;

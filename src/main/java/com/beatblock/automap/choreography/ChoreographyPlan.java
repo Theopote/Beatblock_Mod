@@ -133,14 +133,25 @@ public record ChoreographyPlan(
 		List<BarPlan> bars,
 		List<MusicalPhrasePlan> phrases,
 		List<RepeatGroup> repeats,
-		List<Double> beatTimes
+		List<Double> beatTimes,
+		List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents,
+		List<com.beatblock.audio.analysis.accent.CallResponseCandidate> callResponseCandidates
 	) {
 		public MusicalStructure(
 			List<BarPlan> bars,
 			List<MusicalPhrasePlan> phrases,
 			List<RepeatGroup> repeats
 		) {
-			this(bars, phrases, repeats, List.of());
+			this(bars, phrases, repeats, List.of(), List.of(), List.of());
+		}
+
+		public MusicalStructure(
+			List<BarPlan> bars,
+			List<MusicalPhrasePlan> phrases,
+			List<RepeatGroup> repeats,
+			List<Double> beatTimes
+		) {
+			this(bars, phrases, repeats, beatTimes, List.of(), List.of());
 		}
 
 		public MusicalStructure {
@@ -148,14 +159,54 @@ public record ChoreographyPlan(
 			phrases = phrases != null ? List.copyOf(phrases) : List.of();
 			repeats = repeats != null ? List.copyOf(repeats) : List.of();
 			beatTimes = beatTimes != null ? List.copyOf(beatTimes) : List.of();
+			accents = accents != null ? List.copyOf(accents) : List.of();
+			callResponseCandidates = callResponseCandidates != null
+				? List.copyOf(callResponseCandidates) : List.of();
 		}
 
 		public static MusicalStructure empty() {
-			return new MusicalStructure(List.of(), List.of(), List.of(), List.of());
+			return new MusicalStructure(List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
 		}
 
 		public boolean isEmpty() {
-			return bars.isEmpty() && phrases.isEmpty() && repeats.isEmpty() && beatTimes.isEmpty();
+			return bars.isEmpty() && phrases.isEmpty() && repeats.isEmpty() && beatTimes.isEmpty()
+				&& accents.isEmpty() && callResponseCandidates.isEmpty();
+		}
+
+		/** Accents within {@code [time - radius, time + radius]} seconds. */
+		public List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accentsNear(
+			double timeSeconds,
+			double radiusSeconds
+		) {
+			double r = Math.max(0.0, radiusSeconds);
+			List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> out = new java.util.ArrayList<>();
+			for (var accent : accents) {
+				if (Math.abs(accent.timeSeconds() - timeSeconds) <= r) {
+					out.add(accent);
+				}
+			}
+			return List.copyOf(out);
+		}
+
+		public com.beatblock.audio.analysis.accent.PhraseDevelopment developmentAt(double timeSeconds) {
+			for (MusicalPhrasePlan phrase : phrases) {
+				boolean withinEnd = phrase.phraseIndex() == phrases.size() - 1
+					? timeSeconds <= phrase.endSeconds()
+					: timeSeconds < phrase.endSeconds();
+				if (timeSeconds >= phrase.startSeconds() && withinEnd) {
+					return phrase.development();
+				}
+			}
+			return com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN;
+		}
+
+		public @org.jspecify.annotations.Nullable RepeatGroup repeatGroupOf(int phraseIndex) {
+			for (RepeatGroup group : repeats) {
+				if (group.phraseIndices().contains(phraseIndex)) {
+					return group;
+				}
+			}
+			return null;
 		}
 	}
 
@@ -176,17 +227,45 @@ public record ChoreographyPlan(
 		int phraseIndex,
 		int sectionIndex,
 		double repetitionScore,
-		int repeatAnchorPhraseIndex
+		int repeatAnchorPhraseIndex,
+		com.beatblock.audio.analysis.accent.PhraseDevelopment development
 	) {
+		public MusicalPhrasePlan(
+			double startSeconds,
+			double endSeconds,
+			int phraseIndex,
+			int sectionIndex,
+			double repetitionScore,
+			int repeatAnchorPhraseIndex
+		) {
+			this(
+				startSeconds, endSeconds, phraseIndex, sectionIndex, repetitionScore,
+				repeatAnchorPhraseIndex,
+				com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN
+			);
+		}
+
 		public MusicalPhrasePlan {
 			phraseIndex = Math.max(0, phraseIndex);
 			sectionIndex = Math.max(-1, sectionIndex);
 			repetitionScore = Math.max(0.0, Math.min(1.0, repetitionScore));
 			repeatAnchorPhraseIndex = Math.max(-1, repeatAnchorPhraseIndex);
+			development = development != null
+				? development
+				: com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN;
 		}
 
 		public double durationSeconds() {
 			return Math.max(0.0, endSeconds - startSeconds);
+		}
+
+		public MusicalPhrasePlan withDevelopment(
+			com.beatblock.audio.analysis.accent.PhraseDevelopment newDevelopment
+		) {
+			return new MusicalPhrasePlan(
+				startSeconds, endSeconds, phraseIndex, sectionIndex,
+				repetitionScore, repeatAnchorPhraseIndex, newDevelopment
+			);
 		}
 	}
 

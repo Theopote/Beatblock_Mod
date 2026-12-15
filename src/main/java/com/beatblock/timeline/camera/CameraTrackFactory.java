@@ -108,7 +108,9 @@ public final class CameraTrackFactory {
 		}
 		fx /= len;
 		fz /= len;
-		double r = Math.max(0.05, reachBlocks);
+		// Preserve sign so negative reach dollies toward the look-at (BB-385).
+		double magnitude = Math.max(0.05, Math.abs(reachBlocks));
+		double r = Math.copySign(magnitude, reachBlocks == 0.0 ? 1.0 : reachBlocks);
 		double endX = startX + fx * r;
 		double endZ = startZ + fz * r;
 		double endY = startY;

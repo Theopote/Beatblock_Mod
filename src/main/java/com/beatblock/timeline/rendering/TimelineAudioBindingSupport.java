@@ -26,6 +26,15 @@ public final class TimelineAudioBindingSupport {
 	/** Metadata key prefix: media in-point (seconds) for a clip. Default {@code 0}. */
 	public static final String CLIP_AUDIO_SOURCE_START_PREFIX = "clipAudioSourceStartSeconds_";
 
+	/**
+	 * Set when the user deletes all audio clips (or clears the audio root).
+	 * Prevents legacy root-clip auto-migration from re-creating a schedule.
+	 */
+	public static final String AUDIO_CLIPS_USER_CLEARED_METADATA = "audioClipsUserCleared";
+
+	/** Stable id used only for compile-time synthetic legacy schedule (not persisted). */
+	public static final String LEGACY_SYNTHETIC_CLIP_ID = "legacy-audio-root";
+
 	private TimelineAudioBindingSupport() {}
 
 	public static double getSourceStartSeconds(@Nullable Timeline timeline, @Nullable String clipId) {
@@ -360,6 +369,9 @@ public final class TimelineAudioBindingSupport {
 	 * After project load: rebuild runtime asset IDs and path aliases from persisted paths
 	 * using the owning project directory and {@link AudioPathPolicy#resolveEmbedded}.
 	 * Does not restore explicit-import privileges from disk.
+	 * <p>
+	 * Also migrates legacy projects that have {@code audioPath} but no audio-track clips
+	 * (unless {@link #AUDIO_CLIPS_USER_CLEARED_METADATA} is set).
 	 */
 	public static void rebuildRuntimeBindings(@Nullable Timeline timeline, @Nullable Path projectRoot) {
 		if (timeline == null) return;
@@ -372,6 +384,7 @@ public final class TimelineAudioBindingSupport {
 		if (mainPath != null && !mainPath.isBlank()) {
 			AudioAsset main = ensureAssetForEmbeddedPath(mainPath, projectRoot);
 			if (main != null) {
+				ensureLegacyRootAudioClip(timeline, main, mainPath, false);
 				Object rootClip = timeline.getMetadata("audioRootClipId");
 				String rootClipId = rootClip != null ? String.valueOf(rootClip) : null;
 				bindMainAudio(timeline, main, mainPath, rootClipId, false);
@@ -403,6 +416,203 @@ public final class TimelineAudioBindingSupport {
 			}
 			timeline.setMetadata("clipAudioPathExplicitImport_" + clipId, null);
 		}
+	}
+
+	/** True when the user intentionally cleared audio clips (do not auto-migrate). */
+	public static boolean isAudioClipsUserCleared(@Nullable Timeline timeline) {
+		if (timeline == null) return false;
+		Object raw = timeline.getMetadata(AUDIO_CLIPS_USER_CLEARED_METADATA);
+		return raw instanceof Boolean b && b
+			|| "true".equalsIgnoreCase(String.valueOf(raw));
+	}
+
+	public static void markAudioClipsUserCleared(@Nullable Timeline timeline) {
+		if (timeline == null) return;
+		timeline.setMetadata(AUDIO_CLIPS_USER_CLEARED_METADATA, Boolean.TRUE);
+	}
+
+	public static void clearAudioClipsUserCleared(@Nullable Timeline timeline) {
+		if (timeline == null) return;
+		timeline.setMetadata(AUDIO_CLIPS_USER_CLEARED_METADATA, null);
+	}
+
+	/**
+	 * Whether legacy migration / compile synthesis should create a root schedule:
+	 * {@code audioPath} present, audio track empty, user did not clear clips.
+	 */
+	public static boolean needsLegacyRootAudioClip(@Nullable Timeline timeline) {
+		if (timeline == null || isAudioClipsUserCleared(timeline)) return false;
+		Object pathObj = timeline.getMetadata("audioPath");
+		String path = pathObj != null ? String.valueOf(pathObj).trim() : "";
+		if (path.isBlank()) return false;
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		return audioTrack == null || audioTrack.getClips().isEmpty();
+	}
+
+	/**
+	 * Ensure a formal root audio clip exists for {@code audioPath}.
+	 * Used by manual import and legacy project open. Clears {@link #AUDIO_CLIPS_USER_CLEARED_METADATA}.
+	 *
+	 * @return the root clip, or null when creation was skipped / failed
+	 */
+	public static @Nullable Clip ensureMainAudioClip(
+		@Nullable Timeline timeline,
+		@Nullable AudioAsset asset,
+		@Nullable String rawPath,
+		boolean explicitImport
+	) {
+		if (timeline == null || asset == null) return null;
+		String path = rawPath != null && !rawPath.isBlank()
+			? rawPath.trim()
+			: (asset.getPath() != null ? asset.getPath().toString() : null);
+		if (path == null || path.isBlank()) return null;
+		clearAudioClipsUserCleared(timeline);
+		Clip existing = ensureLegacyRootAudioClip(timeline, asset, path, explicitImport);
+		if (existing != null) {
+			bindMainAudio(timeline, asset, path, existing.getId(), explicitImport);
+			return existing;
+		}
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null) return null;
+		Object rootIdObj = timeline.getMetadata("audioRootClipId");
+		if (rootIdObj != null) {
+			Clip root = audioTrack.getClip(String.valueOf(rootIdObj));
+			if (root != null) {
+				bindClipAudio(timeline, root.getId(), asset, path, explicitImport);
+				bindMainAudio(timeline, asset, path, root.getId(), explicitImport);
+				return root;
+			}
+		}
+		if (!audioTrack.getClips().isEmpty()) {
+			Clip first = audioTrack.getClips().getFirst();
+			if (first != null) {
+				bindClipAudio(timeline, first.getId(), asset, path, explicitImport);
+				bindMainAudio(timeline, asset, path, first.getId(), explicitImport);
+				return first;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Create a single full-duration root clip when {@link #needsLegacyRootAudioClip(Timeline)}.
+	 * No-op when clips already exist or the user cleared them.
+	 */
+	public static @Nullable Clip ensureLegacyRootAudioClip(
+		@Nullable Timeline timeline,
+		@Nullable AudioAsset asset,
+		@Nullable String rawPath,
+		boolean explicitImport
+	) {
+		if (!needsLegacyRootAudioClip(timeline) || timeline == null) return null;
+		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		if (audioTrack == null) return null;
+		String path = rawPath != null ? rawPath.trim() : "";
+		if (path.isBlank()) {
+			Object pathObj = timeline.getMetadata("audioPath");
+			path = pathObj != null ? String.valueOf(pathObj).trim() : "";
+		}
+		if (path.isBlank()) return null;
+
+		double duration = Math.max(0.1, timeline.getDurationSeconds());
+		if (asset != null && asset.getDurationSeconds() > 0) {
+			duration = Math.max(duration, asset.getDurationSeconds());
+		}
+		Clip rootClip = com.beatblock.timeline.TimelineOperations.addClip(audioTrack, 0.0, duration);
+		if (rootClip == null) return null;
+		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), duration));
+		if (asset != null) {
+			String label = null;
+			if (asset.getPath() != null) {
+				label = asset.getPath().getFileName().toString();
+				int dot = label.lastIndexOf('.');
+				if (dot > 0) label = label.substring(0, dot);
+			}
+			if (label != null && !label.isBlank()) {
+				timeline.setMetadata("clipLabel_" + rootClip.getId(), label);
+			}
+			bindClipAudio(timeline, rootClip.getId(), asset, path, explicitImport);
+			bindMainAudio(timeline, asset, path, rootClip.getId(), explicitImport);
+		} else {
+			timeline.setMetadata("clipAudioPath_" + rootClip.getId(), path);
+			timeline.setMetadata("audioRootClipId", rootClip.getId());
+			timeline.setMetadata("audioPath", path);
+			timeline.setMetadata(
+				AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA,
+				explicitImport ? Boolean.TRUE : null
+			);
+			timeline.setMetadata(
+				"clipAudioPathExplicitImport_" + rootClip.getId(),
+				explicitImport ? Boolean.TRUE : null
+			);
+		}
+		return rootClip;
+	}
+
+	/**
+	 * Resolve project containment root from timeline metadata (same rules as GlobalTrackCompiler).
+	 */
+	public static @Nullable Path resolveProjectRoot(@Nullable Timeline timeline) {
+		if (timeline == null) return null;
+		Object root = timeline.getMetadata(AudioPathPolicy.PROJECT_AUDIO_ROOT_METADATA);
+		if (root instanceof String value && !value.isBlank()) {
+			try {
+				return Path.of(value.trim()).toAbsolutePath().normalize();
+			} catch (RuntimeException ignored) {
+				return null;
+			}
+		}
+		Object projectPath = timeline.getMetadata("projectPath");
+		if (projectPath instanceof String value && !value.isBlank()) {
+			try {
+				Path path = Path.of(value).toAbsolutePath().normalize();
+				Path parent = path.getParent();
+				if (parent != null && value.toLowerCase().endsWith(".osc")) {
+					return parent;
+				}
+				// projectPath may already be a directory in some tests
+				if (java.nio.file.Files.isDirectory(path)) {
+					return path;
+				}
+				return parent;
+			} catch (RuntimeException ignored) {
+				return null;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Check whether an audio path exists using {@link AudioPathPolicy} (never bare relative Path.of).
+	 */
+	public static boolean audioFileExists(
+		@Nullable String rawPath,
+		@Nullable Path projectRoot,
+		boolean explicitImport
+	) {
+		if (rawPath == null || rawPath.isBlank()) return false;
+		try {
+			if (explicitImport) {
+				Path resolved = AudioPathPolicy.resolveImport(rawPath);
+				return java.nio.file.Files.isRegularFile(resolved);
+			}
+			if (projectRoot != null) {
+				Path resolved = AudioPathPolicy.resolveEmbedded(rawPath, projectRoot);
+				return java.nio.file.Files.isRegularFile(resolved);
+			}
+			Path parsed = AudioPathPolicy.parseLocalPath(rawPath);
+			Path absolute = parsed.toAbsolutePath().normalize();
+			return absolute.isAbsolute() && java.nio.file.Files.isRegularFile(absolute);
+		} catch (Exception ignored) {
+			return false;
+		}
+	}
+
+	public static boolean isExplicitMainImport(@Nullable Timeline timeline) {
+		if (timeline == null) return false;
+		Object explicit = timeline.getMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA);
+		return explicit instanceof Boolean b && b
+			|| "true".equalsIgnoreCase(String.valueOf(explicit));
 	}
 
 	public static void copyClipAudioMetadata(

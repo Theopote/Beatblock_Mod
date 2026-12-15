@@ -107,14 +107,19 @@ public final class TimelineCameraController {
 		}
 	}
 
-	public void onTimelineUiClosed() {
-		stopKeyframePreview();
-		clearFrozenAnchor();
-		clearPreviewCameraCache();
-		CameraCollisionAdjuster.resetDamping();
-		CameraRuntime.getInstance().reset();
-		LOGGER.debug("[TimelineCameraController] UI 关闭，释放摄像机控制权");
-	}
+		public void onTimelineUiClosed() {
+			stopKeyframePreview();
+			clearFrozenAnchor();
+			clearPreviewCameraCache();
+			CameraCollisionAdjuster.resetDamping();
+			CameraRuntime.getInstance().reset();
+			LOGGER.debug("[TimelineCameraController] UI 关闭，释放摄像机控制权");
+		}
+
+		/** BB-385: clear collision damping on formal seek / stop so AVOID offset cannot linger. */
+		public void onPlaybackSeekOrStop() {
+			CameraCollisionAdjuster.resetDamping();
+		}
 
 	boolean isPreviewingKeyframe() {
 		synchronized (stateLock) {

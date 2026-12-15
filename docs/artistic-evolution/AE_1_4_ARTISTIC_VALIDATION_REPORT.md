@@ -1,9 +1,12 @@
 # AE.1.4 — Artistic Validation Report
 
+**Status:** **CONDITIONAL_PASS** (2026-12-16)  
 **Baseline SHA (R1):** `96e30f7f` → delivery `76822008` / docs `fd725492`  
 **Readiness patch baseline:** `fd725492`  
-**Scope:** R1 Artistic Reference Delivery (BB-367–373) + Owner Acceptance Readiness (BB-374–376). Stops before AE.2.  
-**Owner guide:** [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md)
+**Hotfix baseline (AE.2.2 Phase 0):** `031cd000482c7ce8363d54f6f6849e6a6c3044b2`  
+**Scope:** R1 Artistic Reference Delivery (BB-367–373) + Owner Acceptance Readiness (BB-374–376). AE.2.2 Phase 0 addresses production blockers BB-384–387 (unit evidence); Level C/D remain owner gates.  
+**Owner guide:** [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md)  
+**Related:** [AE_2_2_MUSICAL_ACCENT_AND_PHRASE_REPORT.md](AE_2_2_MUSICAL_ACCENT_AND_PHRASE_REPORT.md)
 
 ---
 
@@ -86,6 +89,21 @@ Ordinary CI unit runs do **not** rewrite VCS OSC (writer disabled unless propert
 
 ---
 
-## 8. Stop
+## 8. CONDITIONAL_PASS — open owner items (BB-384–387)
 
-Owner Acceptance Readiness complete. Prefer portable packs for Minecraft Level C/D. **Do not start AE.2.** No invented artistic scores.
+Unit/CI path for Phase 0 hotfixes is green (`Bb384AudioPlaybackHotfixTest`, `Bb385DollyStabilityTest`). Full AE.1 PASS still requires owner Minecraft Level C/D:
+
+| ID | Topic | Unit | Owner Minecraft |
+|----|-------|------|-----------------|
+| BB-384 | Portable / relative audio playback + clip migration | PASS | Open — play/import AE14 packs in-game |
+| BB-385 | Dolly collision damping + Dialogue reach | PASS | Open — Dialogue camera travel / collision |
+| BB-386 | Tint/flash/lighting off ImGui FG | Code | Open — preview + export no double-draw |
+| BB-387 | Performance Check `%d` / diagnostics | Code | Open — locale strings readable in UI |
+
+Until those owner checks close, AE.1 remains **CONDITIONAL_PASS** (not full artistic PASS). No invented artistic scores.
+
+---
+
+## 9. Stop
+
+Owner Acceptance Readiness + Phase 0 unit hotfixes delivered. Prefer portable packs for Minecraft Level C/D. Semantic accent/phrase foundation continues in AE.2.2; **do not treat CONDITIONAL_PASS as Level C/D close.**

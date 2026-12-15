@@ -139,6 +139,36 @@ public final class PatternGenerator {
 		float minEnergy,
 		@Nullable MusicStructure structure
 	) {
+		return filter(events, gaps, minEnergy, structure, null);
+	}
+
+	/**
+	 * AE.2.2 Phase E: optional accent keep-boost for DOWNBEAT / ACCENT (plumbing only).
+	 */
+	public static List<RhythmEvent> filter(
+		List<RhythmEvent> events,
+		AutoMapSettings settings,
+		@Nullable MusicStructure structure,
+		@Nullable List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents
+	) {
+		if (settings == null) return filter(events, Complexity.MEDIUM);
+		float energyThreshold = getEnergyThreshold(settings.getComplexity());
+		PerformanceProfile profile = settings.getPerformanceProfile();
+		if (profile != null) {
+			energyThreshold = PatternDensity
+				.gapsFor(profile.density())
+				.energyThreshold();
+		}
+		return filter(events, featureMinGaps(settings), energyThreshold, structure, accents);
+	}
+
+	private static List<RhythmEvent> filter(
+		List<RhythmEvent> events,
+		FeatureMinGaps gaps,
+		float minEnergy,
+		@Nullable MusicStructure structure,
+		@Nullable List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents
+	) {
 		if (events == null) return List.of();
 		List<RhythmEvent> sorted = new ArrayList<>(events);
 		sorted.sort(Comparator.comparingDouble(RhythmEvent::getTimeSeconds));
@@ -146,24 +176,47 @@ public final class PatternGenerator {
 		boolean sectionAware = structure != null && !structure.sections().isEmpty();
 		Map<String, Double> lastTimeByFeature = new HashMap<>();
 		List<RhythmEvent> out = new ArrayList<>(sorted.size());
-			for (RhythmEvent event : sorted) {
-				if (event.getType() == RhythmType.UNKNOWN) continue;
-				double activity = 1.0;
-				float energyFloor = minEnergy;
-				if (sectionAware) {
-					double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
-					activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
-					energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
-				}
-				if (event.getEnergy() < energyFloor) continue;
-				String feature = AutoMapGenerator.normalizedFeatureKey(event.getType());
-				double baseGap = minGapForFeature(feature, gaps);
-				double minGap = baseGap / activity;
-				double lastTime = lastTimeByFeature.getOrDefault(feature, -minGap - 1);
-				if (event.getTimeSeconds() < lastTime + minGap) continue;
-				out.add(event);
-				lastTimeByFeature.put(feature, event.getTimeSeconds());
+		for (RhythmEvent event : sorted) {
+			if (event.getType() == RhythmType.UNKNOWN) continue;
+			double activity = 1.0;
+			float energyFloor = minEnergy;
+			if (sectionAware) {
+				double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
+				activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
+				energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
 			}
+			boolean accentBoost = isDownbeatOrAccent(accents, event.getTimeSeconds());
+			if (accentBoost) {
+				energyFloor *= 0.85f;
+				activity = Math.max(activity, 1.15);
+			}
+			if (event.getEnergy() < energyFloor) continue;
+			String feature = AutoMapGenerator.normalizedFeatureKey(event.getType());
+			double baseGap = minGapForFeature(feature, gaps);
+			double minGap = baseGap / activity;
+			if (accentBoost) {
+				minGap *= 0.85;
+			}
+			double lastTime = lastTimeByFeature.getOrDefault(feature, -minGap - 1);
+			if (event.getTimeSeconds() < lastTime + minGap) continue;
+			out.add(event);
+			lastTimeByFeature.put(feature, event.getTimeSeconds());
+		}
 		return out;
+	}
+
+	private static boolean isDownbeatOrAccent(
+		@Nullable List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents,
+		double timeSeconds
+	) {
+		if (accents == null || accents.isEmpty()) return false;
+		for (var accent : accents) {
+			if (Math.abs(accent.timeSeconds() - timeSeconds) > 0.05) continue;
+			if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.DOWNBEAT)
+				|| accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.ACCENT)) {
+				return true;
+			}
+		}
+		return false;
 	}
 }

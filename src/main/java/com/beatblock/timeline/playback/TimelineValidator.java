@@ -34,6 +34,12 @@ public final class TimelineValidator {
 	public static final String RULE_EVENT_OUTSIDE_TIMELINE = "event_outside_timeline";
 	public static final String RULE_MISSING_AUDIO = "missing_audio_asset";
 	public static final String RULE_AUDIO_FILE_MISSING = "audio_file_missing";
+	/** Decode failed after path resolved (distinct from missing file). */
+	public static final String RULE_AUDIO_DECODE_FAILED = "audio_decode_failed";
+	/** Playback device / OpenAL backend failed. */
+	public static final String RULE_AUDIO_DEVICE_FAILED = "audio_device_failed";
+	/** Formal schedule empty by user intent (clips cleared). */
+	public static final String RULE_AUDIO_INTENTIONAL_SILENT = "audio_intentional_silent";
 	public static final String RULE_MISSING_BUILD_LAYER = "missing_build_layer";
 	public static final String RULE_UNSUPPORTED_BUILD_COMPOSITION =
 		BuildCompositionValidator.RULE_UNSUPPORTED_BUILD_COMPOSITION;

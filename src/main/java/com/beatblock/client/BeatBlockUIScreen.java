@@ -86,6 +86,9 @@ public class BeatBlockUIScreen extends Screen {
 			return;
 		}
 
+		// BB-386: scene VFX under ImGui so panels/menus are not tinted.
+		com.beatblock.client.render.GlobalVisualEffectOverlay.renderScene(context, width, height);
+
 		ImGuiRenderer renderer = ImGuiRenderer.getInstance();
 		renderer.updateDisplaySize();
 		if (!renderer.beginFrame()) return;

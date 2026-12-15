@@ -3,6 +3,7 @@ package com.beatblock.automap.choreography;
 import com.beatblock.automap.AutoMapConfig;
 import com.beatblock.automap.AutoMapGenerator;
 import com.beatblock.automap.AutoMapRule;
+import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.structure.MusicStructure;
 import com.beatblock.automap.choreography.grammar.ChoreographyGrammarSelection;
 import com.beatblock.automap.choreography.grammar.ChoreographyHeroSelection;
@@ -94,6 +95,19 @@ public final class ChoreographyPlanBuilder {
 		AutoMapStyle style,
 		AutoMapConfig config
 	) {
+		return fromMusicStructure(
+			musicStructure, rhythmEvents, cameraShots, particleEvents, style, config, null);
+	}
+
+	public static ChoreographyPlan fromMusicStructure(
+		MusicStructure musicStructure,
+		List<RhythmEvent> rhythmEvents,
+		@Nullable List<CameraShot> cameraShots,
+		@Nullable List<ParticleEvent> particleEvents,
+		AutoMapStyle style,
+		AutoMapConfig config,
+		@Nullable AudioFeatureTimeline featureTimeline
+	) {
 		if (musicStructure == null) {
 			return fromRhythmAnalysis(rhythmEvents, null, cameraShots, particleEvents, style, config);
 		}
@@ -104,7 +118,8 @@ public final class ChoreographyPlanBuilder {
 			particleEvents,
 			style,
 			config,
-			musicStructure
+			musicStructure,
+			featureTimeline
 		);
 	}
 
@@ -131,6 +146,20 @@ public final class ChoreographyPlanBuilder {
 		AutoMapStyle style,
 		AutoMapConfig config,
 		@Nullable MusicStructure musicStructure
+	) {
+		return fromRhythmAnalysis(
+			rhythmEvents, sections, cameraShots, particleEvents, style, config, musicStructure, null);
+	}
+
+	private static ChoreographyPlan fromRhythmAnalysis(
+		List<RhythmEvent> rhythmEvents,
+		@Nullable List<StructuralSection> sections,
+		@Nullable List<CameraShot> cameraShots,
+		@Nullable List<ParticleEvent> particleEvents,
+		AutoMapStyle style,
+		AutoMapConfig config,
+		@Nullable MusicStructure musicStructure,
+		@Nullable AudioFeatureTimeline featureTimeline
 	) {
 		if (rhythmEvents == null) rhythmEvents = List.of();
 		if (config == null) config = AutoMapConfig.createDefault();
@@ -195,7 +224,7 @@ public final class ChoreographyPlanBuilder {
 		DensityCurve density;
 		ChoreographyPlan.MusicalStructure musical;
 		if (musicStructure != null) {
-			musical = MusicalStructureMapper.fromAnalysis(musicStructure, sectionPlans);
+			musical = MusicalStructureMapper.fromAnalysis(musicStructure, sectionPlans, featureTimeline);
 			density = buildDensityCurve(sectionPlans, musical);
 		} else {
 			musical = ChoreographyPlan.MusicalStructure.empty();

@@ -3,9 +3,15 @@ package com.beatblock.client.render;
 import com.beatblock.automap.vfx.GlobalScreenEffectAppearance;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 import imgui.ImGui;
+import net.minecraft.client.gui.DrawContext;
 import org.jspecify.annotations.Nullable;
 
-/** Full-screen editor overlay — appearance from typed payload via {@link GlobalScreenEffectAppearance}. */
+/**
+ * Scene-layer screen wash for EnvironmentLighting / ScreenTint / ScreenFlash.
+ * <p>
+ * BB-386: Prefer {@link #renderScene(DrawContext, int, int)} so BeatBlock ImGui chrome
+ * is not tinted. {@link #render()} remains for export / chrome-hidden ImGui fallback only.
+ */
 public final class GlobalVisualEffectOverlay {
 	private static volatile @Nullable ColorEffect environmentLighting;
 	private static volatile @Nullable ColorEffect screenTint;
@@ -106,19 +112,40 @@ public final class GlobalVisualEffectOverlay {
 		flash = null;
 	}
 
+	/**
+	 * Draw tint/flash/lighting on the Minecraft scene layer (under ImGui).
+	 * Call from {@link com.beatblock.client.BeatBlockUIScreen} before ImGui, or HUD when editor closed.
+	 */
+	public static void renderScene(@Nullable DrawContext context, int width, int height) {
+		if (context == null || width <= 0 || height <= 0) return;
+		long now = System.nanoTime();
+		drawScene(context, environmentLighting, now, width, height);
+		drawScene(context, screenTint, now, width, height);
+		ColorEffect currentFlash = flash;
+		if (currentFlash != null && currentFlash.wallClockFade() && now >= currentFlash.endNanos()) {
+			flash = null;
+		} else {
+			drawScene(context, currentFlash, now, width, height);
+		}
+	}
+
+	/**
+	 * Export / chrome-hidden fallback: ImGui foreground is acceptable when editor chrome is hidden.
+	 * Do not call this while ImGui panels are visible (BB-386).
+	 */
 	public static void render() {
 		var io = ImGui.getIO();
 		float width = io.getDisplaySizeX();
 		float height = io.getDisplaySizeY();
 		if (width <= 0 || height <= 0) return;
 		long now = System.nanoTime();
-		draw(environmentLighting, now, width, height);
-		draw(screenTint, now, width, height);
+		drawImGui(environmentLighting, now, width, height);
+		drawImGui(screenTint, now, width, height);
 		ColorEffect currentFlash = flash;
 		if (currentFlash != null && currentFlash.wallClockFade() && now >= currentFlash.endNanos()) {
 			flash = null;
 		} else {
-			draw(currentFlash, now, width, height);
+			drawImGui(currentFlash, now, width, height);
 		}
 	}
 
@@ -129,7 +156,25 @@ public final class GlobalVisualEffectOverlay {
 			.orElse(0.0);
 	}
 
-	private static void draw(@Nullable ColorEffect effect, long now, float width, float height) {
+	private static void drawScene(
+		DrawContext context,
+		@Nullable ColorEffect effect,
+		long now,
+		int width,
+		int height
+	) {
+		if (effect == null) return;
+		double alpha = effect.alpha();
+		if (effect.wallClockFade()) {
+			long remaining = Math.max(0, effect.endNanos() - now);
+			double duration = Math.max(1, effect.endNanos() - effect.startNanos());
+			alpha *= remaining / duration;
+		}
+		if (alpha <= 0) return;
+		context.fill(0, 0, width, height, argb(effect.r(), effect.g(), effect.b(), alpha));
+	}
+
+	private static void drawImGui(@Nullable ColorEffect effect, long now, float width, float height) {
 		if (effect == null) return;
 		double alpha = effect.alpha();
 		if (effect.wallClockFade()) {
@@ -142,6 +187,16 @@ public final class GlobalVisualEffectOverlay {
 			abgr(effect.r(), effect.g(), effect.b(), alpha));
 	}
 
+	/** Minecraft DrawContext ARGB. */
+	private static int argb(float r, float g, float b, double alpha) {
+		int ri = (int) Math.round(clamp(r, 0, 1) * 255);
+		int gi = (int) Math.round(clamp(g, 0, 1) * 255);
+		int bi = (int) Math.round(clamp(b, 0, 1) * 255);
+		int ai = (int) Math.round(clamp(alpha, 0, 1) * 255);
+		return ai << 24 | ri << 16 | gi << 8 | bi;
+	}
+
+	/** ImGui packed ABGR. */
 	private static int abgr(float r, float g, float b, double alpha) {
 		int ri = (int) Math.round(clamp(r, 0, 1) * 255);
 		int gi = (int) Math.round(clamp(g, 0, 1) * 255);

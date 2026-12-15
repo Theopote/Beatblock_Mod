@@ -1093,10 +1093,21 @@
   ],
   "animationTracks": [
     {
+      "trackId": "audio",
+      "clips": [
+        {
+          "id": "eabb0b2b58cf",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 24.0,
+          "events": []
+        }
+      ]
+    },
+    {
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "b6a3309fb9a7",
+          "id": "070b14712f60",
           "startTimeSeconds": 1.45,
           "endTimeSeconds": 2.55,
           "events": [
@@ -1123,7 +1134,7 @@
           ]
         },
         {
-          "id": "f35188c4e4bd",
+          "id": "45926b47eb35",
           "startTimeSeconds": 2.45,
           "endTimeSeconds": 3.5500000000000003,
           "events": [
@@ -1150,7 +1161,7 @@
           ]
         },
         {
-          "id": "1347fff65cef",
+          "id": "45686420ddd1",
           "startTimeSeconds": 3.45,
           "endTimeSeconds": 4.550000000000001,
           "events": [
@@ -1177,7 +1188,7 @@
           ]
         },
         {
-          "id": "77d1dee5f362",
+          "id": "c0a891af1a3a",
           "startTimeSeconds": 4.45,
           "endTimeSeconds": 5.550000000000001,
           "events": [
@@ -1204,7 +1215,7 @@
           ]
         },
         {
-          "id": "67eebd9158b7",
+          "id": "d0c3fefedf7a",
           "startTimeSeconds": 5.45,
           "endTimeSeconds": 6.550000000000001,
           "events": [
@@ -1231,7 +1242,7 @@
           ]
         },
         {
-          "id": "7ff458e2b29a",
+          "id": "c8604588f0f0",
           "startTimeSeconds": 6.45,
           "endTimeSeconds": 7.550000000000001,
           "events": [
@@ -1258,7 +1269,7 @@
           ]
         },
         {
-          "id": "6eadf69d0db7",
+          "id": "d8e2e90f2cb4",
           "startTimeSeconds": 7.55,
           "endTimeSeconds": 8.45,
           "events": [
@@ -1285,7 +1296,7 @@
           ]
         },
         {
-          "id": "8972e737f9a0",
+          "id": "bcef85f63e0f",
           "startTimeSeconds": 8.3,
           "endTimeSeconds": 8.8,
           "events": [
@@ -1309,7 +1320,7 @@
           ]
         },
         {
-          "id": "eee5191044d2",
+          "id": "5e314e078544",
           "startTimeSeconds": 8.55,
           "endTimeSeconds": 9.450000000000001,
           "events": [
@@ -1336,7 +1347,7 @@
           ]
         },
         {
-          "id": "5f15085bbd0a",
+          "id": "fcd8e405505a",
           "startTimeSeconds": 9.3,
           "endTimeSeconds": 9.8,
           "events": [
@@ -1360,7 +1371,7 @@
           ]
         },
         {
-          "id": "c8e9731517ef",
+          "id": "d618f1ee29da",
           "startTimeSeconds": 9.55,
           "endTimeSeconds": 10.450000000000001,
           "events": [
@@ -1387,7 +1398,7 @@
           ]
         },
         {
-          "id": "e88c29929a5b",
+          "id": "e26d15b6c936",
           "startTimeSeconds": 10.3,
           "endTimeSeconds": 10.8,
           "events": [
@@ -1411,7 +1422,7 @@
           ]
         },
         {
-          "id": "5c129d39d596",
+          "id": "586703557a31",
           "startTimeSeconds": 10.55,
           "endTimeSeconds": 11.450000000000001,
           "events": [
@@ -1438,7 +1449,7 @@
           ]
         },
         {
-          "id": "0b7055c88a66",
+          "id": "37908af8b676",
           "startTimeSeconds": 11.3,
           "endTimeSeconds": 11.8,
           "events": [
@@ -1462,7 +1473,7 @@
           ]
         },
         {
-          "id": "70c13e81154e",
+          "id": "bcd62eafd198",
           "startTimeSeconds": 15.5,
           "endTimeSeconds": 16.5,
           "events": [
@@ -1489,7 +1500,7 @@
           ]
         },
         {
-          "id": "5a5cd028d5f6",
+          "id": "33a69759a301",
           "startTimeSeconds": 15.8,
           "endTimeSeconds": 16.35,
           "events": [
@@ -1513,7 +1524,7 @@
           ]
         },
         {
-          "id": "da89a9fd93ff",
+          "id": "b4677bbe44de",
           "startTimeSeconds": 16.5,
           "endTimeSeconds": 17.5,
           "events": [
@@ -1540,7 +1551,7 @@
           ]
         },
         {
-          "id": "7913d2ea0ba4",
+          "id": "8d6f498a67b3",
           "startTimeSeconds": 16.8,
           "endTimeSeconds": 17.35,
           "events": [
@@ -1564,7 +1575,7 @@
           ]
         },
         {
-          "id": "d7e4f3b798c1",
+          "id": "3c67f035d60f",
           "startTimeSeconds": 17.5,
           "endTimeSeconds": 18.5,
           "events": [
@@ -1591,7 +1602,7 @@
           ]
         },
         {
-          "id": "d6bd911140fa",
+          "id": "2f31d033fae6",
           "startTimeSeconds": 17.8,
           "endTimeSeconds": 18.35,
           "events": [
@@ -1615,7 +1626,7 @@
           ]
         },
         {
-          "id": "1c23ceb11ccc",
+          "id": "889e5f798b7e",
           "startTimeSeconds": 18.5,
           "endTimeSeconds": 19.5,
           "events": [
@@ -1642,7 +1653,7 @@
           ]
         },
         {
-          "id": "eecf1dd890cd",
+          "id": "f190941dc880",
           "startTimeSeconds": 18.8,
           "endTimeSeconds": 19.35,
           "events": [
@@ -1666,7 +1677,7 @@
           ]
         },
         {
-          "id": "42b4a81d823e",
+          "id": "a80d93ef0730",
           "startTimeSeconds": 17.5,
           "endTimeSeconds": 18.5,
           "events": [
@@ -1693,7 +1704,7 @@
           ]
         },
         {
-          "id": "94d77d995e91",
+          "id": "8715e58bbbe4",
           "startTimeSeconds": 21.5,
           "endTimeSeconds": 22.5,
           "events": [
@@ -1720,7 +1731,7 @@
           ]
         },
         {
-          "id": "e642b1b2fe02",
+          "id": "f742f512fafe",
           "startTimeSeconds": 22.8,
           "endTimeSeconds": 23.35,
           "events": [
@@ -1749,23 +1760,24 @@
       "trackId": "camera",
       "clips": [
         {
-          "id": "d40bf2849bb8",
+          "id": "0811201cf240",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 8.0,
           "events": [
             {
-              "id": "0d0dc99dfc27",
+              "id": "fe51b128a10c",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
-                "endZ": 14.05,
+                "endZ": 6.0,
                 "endY": 70.0,
-                "endX": 0.0,
+                "endX": 9.797174393178826E-16,
                 "startZ": 14.0,
                 "kind": "DOLLY",
+                "collisionPolicy": "IGNORE",
                 "startY": 70.0,
                 "startX": 0.0,
-                "baseYawDeg": 0.0,
+                "baseYawDeg": 180.0,
                 "eventOrigin": "MANUAL",
                 "basePitchDeg": 0.0
               }
@@ -1773,12 +1785,12 @@
           ]
         },
         {
-          "id": "922ffaf2f441",
+          "id": "fe9b7bd6fa77",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 16.0,
           "events": [
             {
-              "id": "17656ebde579",
+              "id": "440126ec46dc",
               "timeSeconds": 8.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
@@ -1796,12 +1808,12 @@
           ]
         },
         {
-          "id": "b86d83ce8f2e",
+          "id": "7f9a415a80de",
           "startTimeSeconds": 16.0,
           "endTimeSeconds": 24.0,
           "events": [
             {
-              "id": "78be501f2684",
+              "id": "19ada55e7b28",
               "timeSeconds": 16.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
@@ -1825,18 +1837,18 @@
       "trackId": "global",
       "clips": [
         {
-          "id": "7d890f891b45",
+          "id": "f730b2dffa7c",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 24.0,
           "events": [
             {
-              "id": "7db05a654692",
+              "id": "110ad96274c3",
               "timeSeconds": 8.0,
               "type": "GLOBAL",
               "parameters": {
                 "intensity": 0.7,
-                "r": 1.0,
                 "b": 0.55,
+                "r": 1.0,
                 "durationSeconds": 4.0,
                 "g": 0.9,
                 "name": "Call Light",
@@ -1844,13 +1856,13 @@
               }
             },
             {
-              "id": "ce25bad16b06",
+              "id": "f985ef3b4895",
               "timeSeconds": 16.0,
               "type": "GLOBAL",
               "parameters": {
                 "intensity": 0.85,
-                "r": 1.0,
                 "b": 1.0,
+                "r": 1.0,
                 "durationSeconds": 0.3,
                 "g": 1.0,
                 "name": "Tutti Flash",
@@ -1858,13 +1870,13 @@
               }
             },
             {
-              "id": "5da2231c6095",
+              "id": "0919c79a6a62",
               "timeSeconds": 22.0,
               "type": "GLOBAL",
               "parameters": {
                 "intensity": 0.3,
-                "r": 0.15,
                 "b": 0.9,
+                "r": 0.15,
                 "durationSeconds": 2.0,
                 "g": 0.35,
                 "name": "Close Tint",
@@ -1875,5 +1887,9 @@
         }
       ]
     }
-  ]
+  ],
+  "clipMetadata": {
+    "audioRootClipId": "eabb0b2b58cf",
+    "clipAudioPath_eabb0b2b58cf": "synthetic://ae14/rhythm-dialogue.wav"
+  }
 }

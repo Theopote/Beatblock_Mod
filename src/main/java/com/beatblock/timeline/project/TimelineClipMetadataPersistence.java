@@ -21,7 +21,8 @@ public final class TimelineClipMetadataPersistence {
 
 	private static final List<String> EXACT_KEYS = List.of(
 		"audioRootClipId",
-		"audioAssetId"
+		"audioAssetId",
+		com.beatblock.timeline.rendering.TimelineAudioBindingSupport.AUDIO_CLIPS_USER_CLEARED_METADATA
 	);
 
 	private static final List<String> PREFIXES = List.of(
