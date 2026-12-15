@@ -3,6 +3,7 @@ package com.beatblock.audio.beatmap;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Beatmap 元信息，对应 JSON 中的 meta 字段。
@@ -18,7 +19,7 @@ public record BeatmapMeta(
 	String  analyzerVersion,
 	@Nullable String  style,              // "acoustic" | "electronic" | null for old beatmaps
 	@Nullable String  separationMode,     // "demucs" | null (no stem separation)
-	java.util.@Nullable Map<String, String> stems,  // stem_name -> relative wav path, null if no stems
+	@Nullable Map<String, String> stems,  // stem_name -> relative wav path, null if no stems
 	/** Musical beat grid from librosa beat_track (ms). Empty for legacy beatmaps. */
 	List<Long> beatTimesMs
 ) {
@@ -38,7 +39,7 @@ public record BeatmapMeta(
 		String analyzerVersion,
 		@Nullable String style,
 		@Nullable String separationMode,
-		java.util.@Nullable Map<String, String> stems
+		@Nullable Map<String, String> stems
 	) {
 		this(
 			sourceFile, durationMs, bpm, bpmConfidence, timeSignature, sampleRate,
@@ -53,6 +54,6 @@ public record BeatmapMeta(
 
 	/** Whether a real musical beat grid was exported (independent of band onsets). */
 	public boolean hasMusicalBeatGrid() {
-		return beatTimesMs != null && !beatTimesMs.isEmpty();
+		return !beatTimesMs.isEmpty();
 	}
 }

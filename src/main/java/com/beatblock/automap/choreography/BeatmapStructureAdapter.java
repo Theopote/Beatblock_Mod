@@ -62,9 +62,12 @@ public final class BeatmapStructureAdapter {
 			}
 			if (!times.isEmpty()) return times;
 		}
-		if (features != null && features.getBeatGrid() != null) {
-			List<Double> gridTimes = features.getBeatGrid().getBeatTimes();
-			if (!gridTimes.isEmpty()) return gridTimes;
+		if (features != null) {
+			com.beatblock.audio.analysis.BeatGrid grid = features.getBeatGrid();
+			if (grid != null) {
+				List<Double> gridTimes = grid.getBeatTimes();
+				if (!gridTimes.isEmpty()) return gridTimes;
+			}
 		}
 		double bpm = beatmap.meta.bpm();
 		if (bpm > 0 && duration > 0) {
