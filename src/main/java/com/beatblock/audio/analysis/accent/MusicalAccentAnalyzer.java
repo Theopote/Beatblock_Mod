@@ -29,19 +29,33 @@ public final class MusicalAccentAnalyzer {
 		@Nullable AudioFeatureTimeline timeline
 	) {
 		if (structure == null) return List.of();
-		List<Double> beatTimes = structure.beatTimes();
-		if (beatTimes.isEmpty() && timeline != null && timeline.getBeatGrid() != null) {
-			beatTimes = timeline.getBeatGrid().getBeatTimes();
+		List<Double> structureBeats = structure.beatTimes();
+		List<Double> beatTimes = structureBeats != null ? structureBeats : List.of();
+		if (beatTimes.isEmpty() && timeline != null) {
+			var beatGrid = timeline.getBeatGrid();
+			if (beatGrid != null) {
+				List<Double> gridBeats = beatGrid.getBeatTimes();
+				if (gridBeats != null && !gridBeats.isEmpty()) {
+					beatTimes = gridBeats;
+				}
+			}
 		}
 		if (beatTimes.isEmpty() && timeline != null) {
 			List<DetectedBeat> beats = timeline.getBeats();
-			if (beats != null) {
-				beatTimes = beats.stream().map(DetectedBeat::getTimeSeconds).toList();
+			if (beats != null && !beats.isEmpty()) {
+				List<Double> fromDetected = new ArrayList<>(beats.size());
+				for (DetectedBeat beat : beats) {
+					if (beat != null) {
+						fromDetected.add(beat.getTimeSeconds());
+					}
+				}
+				beatTimes = fromDetected;
 			}
 		}
 
 		List<Acc> scratch = new ArrayList<>();
-		List<BarGridBuilder.BarSpan> bars = structure.bars();
+		List<BarGridBuilder.BarSpan> structureBars = structure.bars();
+		List<BarGridBuilder.BarSpan> bars = structureBars != null ? structureBars : List.of();
 		for (double t : beatTimes) {
 			EnumSet<MusicalAccentLabel> labels = EnumSet.of(MusicalAccentLabel.NORMAL_BEAT);
 			double strength = 0.35;
@@ -56,7 +70,11 @@ public final class MusicalAccentAnalyzer {
 			scratch.add(new Acc(t, labels, strength, confidence, source));
 		}
 
-		for (MusicStructure.PhraseSpan phrase : structure.phrases()) {
+		List<MusicStructure.PhraseSpan> structurePhrases = structure.phrases();
+		List<MusicStructure.PhraseSpan> phrases =
+			structurePhrases != null ? structurePhrases : List.of();
+		for (MusicStructure.PhraseSpan phrase : phrases) {
+			if (phrase == null) continue;
 			scratch.add(new Acc(
 				phrase.startSeconds(),
 				EnumSet.of(MusicalAccentLabel.PHRASE_START),
@@ -66,7 +84,11 @@ public final class MusicalAccentAnalyzer {
 				EnumSet.of(MusicalAccentLabel.PHRASE_END),
 				0.55, 0.65, "phrase"));
 		}
-		for (StructuralSection section : structure.sections()) {
+		List<StructuralSection> structureSections = structure.sections();
+		List<StructuralSection> sections =
+			structureSections != null ? structureSections : List.of();
+		for (StructuralSection section : sections) {
+			if (section == null) continue;
 			scratch.add(new Acc(
 				section.getStartSeconds(),
 				EnumSet.of(MusicalAccentLabel.SECTION_START),

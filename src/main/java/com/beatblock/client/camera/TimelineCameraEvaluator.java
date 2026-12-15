@@ -137,8 +137,7 @@ public final class TimelineCameraEvaluator {
 			case CRANE -> evaluateCrane(spatial, easedU, anchor, fallbackYaw, fallbackPitch);
 			case SHAKE -> evaluateShake(spatial, timeSeconds, anchor, fallbackYaw, fallbackPitch, bpm);
 		};
-		String scope = clip != null ? ("c@" + clip.startTimeSeconds()) : null;
-		return finalizeSample(sample, params, kind == CameraSegmentKind.PATH, scope);
+		return finalizeSample(sample, params, kind == CameraSegmentKind.PATH, "c@" + clip.startTimeSeconds());
 	}
 
 	private static CameraSample evaluatePath(CompiledCameraTrack.CameraClip clip, double timeSeconds,
@@ -265,7 +264,7 @@ public final class TimelineCameraEvaluator {
 			case CRANE -> evaluateCrane(spatial, easedU, anchor, fallbackYaw, fallbackPitch);
 			case SHAKE -> evaluateShake(spatial, timeSeconds, anchor, fallbackYaw, fallbackPitch, bpm);
 		};
-		return finalizeSample(sample, p, kind == CameraSegmentKind.PATH, clip != null ? clip.getId() : null);
+		return finalizeSample(sample, p, kind == CameraSegmentKind.PATH, clip.getId());
 	}
 
 	private static CameraSample evaluatePath(Clip clip, double timeSeconds, Vec3d anchor, float fallbackYaw, float fallbackPitch,

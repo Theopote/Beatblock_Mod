@@ -115,7 +115,7 @@ final class GlobalTrackCompiler {
 				String clipAssetId = assetObj != null ? String.valueOf(assetObj).trim() : null;
 				if (clipAssetId != null && clipAssetId.isBlank()) clipAssetId = null;
 				boolean explicitImport = isExplicitClipImport(document, clipId);
-				String containmentRoot = explicitImport ? null : projectContainmentRoot;
+				String containmentRoot = containmentRootForClip(clipPath, explicitImport, projectContainmentRoot);
 				double sourceStart = TimelineAudioBindingSupport.getSourceStartSeconds(document, clipId);
 				double timelineStart = clip.getStartTimeSeconds();
 				double timelineEnd = clip.getEndTimeSeconds();
@@ -155,10 +155,45 @@ final class GlobalTrackCompiler {
 				0.0,
 				duration,
 				explicit,
-				explicit ? null : projectContainmentRoot
+				containmentRootForClip(path, explicit, projectContainmentRoot)
 			));
 		}
 		return List.of();
+	}
+
+	/**
+	 * Virtual schemes ({@code golden://}, {@code synthetic://}, …) do not use filesystem
+	 * containment. Baking {@code projectPath}-derived roots into the compiled snapshot made
+	 * save→reload fingerprints unstable (save rewrites projectPath to an absolute temp path).
+	 */
+	private static @Nullable String containmentRootForClip(
+		String path,
+		boolean explicitImport,
+		@Nullable String projectContainmentRoot
+	) {
+		if (explicitImport || isVirtualAudioScheme(path)) {
+			return null;
+		}
+		return projectContainmentRoot;
+	}
+
+	private static boolean isVirtualAudioScheme(@Nullable String path) {
+		if (path == null || path.isBlank()) {
+			return false;
+		}
+		String value = path.trim();
+		if (value.regionMatches(true, 0, "file:", 0, 5)) {
+			return false;
+		}
+		int colon = value.indexOf(':');
+		if (colon <= 0) {
+			return false;
+		}
+		// Windows drive letter "C:\..." is not a URI scheme.
+		if (colon == 1 && Character.isLetter(value.charAt(0))) {
+			return false;
+		}
+		return true;
 	}
 
 	private static boolean isExplicitClipImport(Timeline document, String clipId) {

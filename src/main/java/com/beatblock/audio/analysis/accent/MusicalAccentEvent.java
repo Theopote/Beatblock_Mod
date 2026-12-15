@@ -17,9 +17,10 @@ public record MusicalAccentEvent(
 	double confidence
 ) {
 	public MusicalAccentEvent {
+		// Set.copyOf → unmodifiable (SpotBugs EI_EXPOSE_REP).
 		labels = labels != null && !labels.isEmpty()
-			? EnumSet.copyOf(labels)
-			: EnumSet.noneOf(MusicalAccentLabel.class);
+			? Set.copyOf(labels)
+			: Set.of();
 		strength = clamp01(strength);
 		source = source != null ? source : "";
 		confidence = clamp01(confidence);
