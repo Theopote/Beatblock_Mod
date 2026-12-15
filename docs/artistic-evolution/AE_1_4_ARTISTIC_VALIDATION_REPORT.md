@@ -79,9 +79,10 @@ Ordinary CI unit runs do **not** rewrite VCS OSC (writer disabled unless propert
 
 ## 7. CI
 
-- SpotBugs (`spotbugsCheck`): PASS (0 new findings) — filled after local gate.
-- Readiness delivery SHA: _(filled after push)_
-- Actions: _(filled after CI)_
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
+- Readiness delivery SHA: `9c1389bc`
+- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49447829685 — **6/6 PASS**  
+  (Java 21 build initially flaked on Maven Central HTTP 429 fetching JaCoCo; rerun green)
 
 ---
 
