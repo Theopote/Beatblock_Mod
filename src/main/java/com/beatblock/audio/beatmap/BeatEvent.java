@@ -67,12 +67,13 @@ public final class BeatEvent implements Comparable<BeatEvent> {
 		if (!(obj instanceof BeatEvent other)) {
 			return false;
 		}
-		return timeMs == other.timeMs;
+		// Identity is (time, band): same-ms multi-band events must not collapse in Set/Map.
+		return timeMs == other.timeMs && bandKey.equals(other.bandKey);
 	}
 
 	@Override
 	public int hashCode() {
-		return Long.hashCode(timeMs);
+		return Long.hashCode(timeMs) * 31 + bandKey.hashCode();
 	}
 }
 

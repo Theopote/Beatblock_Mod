@@ -474,6 +474,9 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
     # ── 8. 组装最终 beatmap ───────────────────────────────────────────────
     progress("WRITE_BEATMAP", 92)
 
+    beat_times_ms = [int(round(float(t) * 1000)) for t in beat_time_arr
+                     if t is not None and float(t) >= 0]
+
     beatmap = {
         "version": SCHEMA_VERSION,
         "meta": {
@@ -486,6 +489,8 @@ def analyze(input_path: str, output_path: str, include_waveform: bool,
             "generated_at":     datetime.now(timezone.utc).isoformat(),
             "analyzer_version": ANALYZER_VERSION,
             "style":            resolved_style,
+            # Musical beat grid (librosa beat_track). Independent of band onset events in beats[].
+            "beat_times_ms":    beat_times_ms,
         },
         "beats":    beats,
         "sections": sections,
@@ -991,6 +996,9 @@ def analyze_demucs(input_path: str, output_path: str,
     for k, v in stem_paths.items():
         stems_relative[k] = os.path.relpath(v, output_parent)
 
+    beat_times_ms = [int(round(float(t) * 1000)) for t in beat_time_arr
+                     if t is not None and float(t) >= 0]
+
     beatmap = {
         "version": SCHEMA_VERSION,
         "meta": {
@@ -1005,6 +1013,8 @@ def analyze_demucs(input_path: str, output_path: str,
             "style":             resolved_style,
             "separation_mode":   "demucs",
             "stems":             stems_relative,
+            # Musical beat grid (librosa beat_track). Independent of band onset events in beats[].
+            "beat_times_ms":     beat_times_ms,
         },
         "beats":    beats,
         "sections": sections,

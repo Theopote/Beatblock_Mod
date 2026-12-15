@@ -35,4 +35,13 @@ class BeatEventTest {
 		BeatEvent later = new BeatEvent(200, "kick", 0.5f, AnchorType.ARRIVE, 1, 0, 1);
 		assertTrue(earlier.compareTo(later) < 0);
 	}
+
+	@Test
+	void equalsUsesTimeAndBandKey() {
+		BeatEvent kick = new BeatEvent(1000, "kick", 0.8f, AnchorType.ARRIVE, 0, 0, 0);
+		BeatEvent hat = new BeatEvent(1000, "hihat", 0.5f, AnchorType.DEPART, 0, 0, 0);
+		BeatEvent kickAgain = new BeatEvent(1000, "kick", 0.1f, AnchorType.ARRIVE, 9, 9, 9);
+		org.junit.jupiter.api.Assertions.assertNotEquals(kick, hat);
+		org.junit.jupiter.api.Assertions.assertEquals(kick, kickAgain);
+	}
 }

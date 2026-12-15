@@ -12,5 +12,7 @@ public enum SectionType {
 	BUILD,
 	DROP,
 	BREAK,
-	OUTRO
+	OUTRO,
+	/** Analyzer could not label the segment; not a fake VERSE. */
+	UNKNOWN
 }

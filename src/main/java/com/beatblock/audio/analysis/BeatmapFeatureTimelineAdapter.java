@@ -15,7 +15,8 @@ import java.util.TreeMap;
 /**
  * 将 Python {@link Beatmap} 适配为 {@link AudioFeatureTimeline}，供 Smart AutoMap 等 Java 消费者使用。
  * <p>
- * 这不是完整 FFT 分析的替代品，而是让 Beatmap 路径在不跑二次 Java dense analyze 时也能生成可用特征。
+ * {@code beats[]} 是频带 Onset / feature events → {@link DetectedBeat}。
+ * 真实音乐节拍网格来自 {@code meta.beat_times_ms}（若存在），否则按 BPM 合成。
  */
 public final class BeatmapFeatureTimelineAdapter {
 
@@ -69,7 +70,7 @@ public final class BeatmapFeatureTimelineAdapter {
 		}
 
 		float bpm = (float) Math.max(0.0, beatmap.meta.bpm());
-		BeatGrid grid = bpm > 0f ? new BeatGrid(bpm, duration) : null;
+		BeatGrid grid = buildBeatGrid(beatmap, bpm, duration);
 		return new AudioFeatureTimeline(
 			duration,
 			beats,
@@ -79,5 +80,29 @@ public final class BeatmapFeatureTimelineAdapter {
 			bpm,
 			grid
 		);
+	}
+
+	private static @Nullable BeatGrid buildBeatGrid(Beatmap beatmap, float bpm, double duration) {
+		if (bpm <= 0f) {
+			return null;
+		}
+		List<Double> musicalBeats = musicalBeatTimesSeconds(beatmap);
+		if (!musicalBeats.isEmpty()) {
+			return BeatGrid.fromMusicalBeats(bpm, duration, musicalBeats);
+		}
+		return new BeatGrid(bpm, duration);
+	}
+
+	static List<Double> musicalBeatTimesSeconds(Beatmap beatmap) {
+		if (beatmap == null || beatmap.meta == null || !beatmap.meta.hasMusicalBeatGrid()) {
+			return List.of();
+		}
+		List<Double> out = new ArrayList<>(beatmap.meta.beatTimesMs().size());
+		for (Long ms : beatmap.meta.beatTimesMs()) {
+			if (ms != null && ms >= 0) {
+				out.add(ms / 1000.0);
+			}
+		}
+		return out;
 	}
 }

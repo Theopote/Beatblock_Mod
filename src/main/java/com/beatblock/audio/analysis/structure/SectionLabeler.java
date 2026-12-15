@@ -115,6 +115,7 @@ public final class SectionLabeler {
 			case BREAK -> "breakdown";
 			case INTRO -> "intro";
 			case OUTRO -> "outro";
+			case UNKNOWN -> "unknown";
 		};
 	}
 

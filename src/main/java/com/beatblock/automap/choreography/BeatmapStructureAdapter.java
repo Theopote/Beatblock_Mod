@@ -42,14 +42,35 @@ public final class BeatmapStructureAdapter {
 		double duration = Math.max(0.0, beatmap.meta.durationMs() / 1000.0);
 		List<StructuralSection> sections = toStructuralSections(beatmap.sections, duration);
 		List<BarGridBuilder.BarSpan> bars = buildBarsFromBeats(beatmap, duration);
-		List<Double> beatTimes = beatmap.beats.stream()
-			.mapToDouble(e -> e.timeMs() / 1000.0)
-			.distinct()
-			.sorted()
-			.boxed()
-			.toList();
+		List<Double> beatTimes = resolveMusicalBeatTimes(beatmap, duration, features);
 		List<MusicStructure.PhraseSpan> phrases = resolvePhrases(features, bars, sections, duration);
 		return new MusicStructure(duration, beatTimes, bars, phrases, sections);
+	}
+
+	/**
+	 * Prefer analyzer musical beat grid; then BeatGrid from features; never treat band onsets as the grid.
+	 */
+	private static List<Double> resolveMusicalBeatTimes(
+		Beatmap beatmap,
+		double duration,
+		@Nullable AudioFeatureTimeline features
+	) {
+		if (beatmap.meta.hasMusicalBeatGrid()) {
+			List<Double> times = new ArrayList<>(beatmap.meta.beatTimesMs().size());
+			for (Long ms : beatmap.meta.beatTimesMs()) {
+				if (ms != null && ms >= 0) times.add(ms / 1000.0);
+			}
+			if (!times.isEmpty()) return times;
+		}
+		if (features != null && features.getBeatGrid() != null) {
+			List<Double> gridTimes = features.getBeatGrid().getBeatTimes();
+			if (!gridTimes.isEmpty()) return gridTimes;
+		}
+		double bpm = beatmap.meta.bpm();
+		if (bpm > 0 && duration > 0) {
+			return new com.beatblock.audio.analysis.BeatGrid((float) bpm, duration).getBeatTimes();
+		}
+		return List.of();
 	}
 
 	private static List<MusicStructure.PhraseSpan> resolvePhrases(
@@ -139,25 +160,40 @@ public final class BeatmapStructureAdapter {
 			double end = Math.min(durationSeconds, section.endMs() / 1000.0);
 			if (end <= start) continue;
 			SectionType type = mapSectionLabel(section.label());
-			String label = section.label().name().toLowerCase();
-			double confidence = section.energyMean() > 0 ? Math.max(0.35, Math.min(1.0, section.energyMean())) : 0.75;
+			String label = section.label() != null
+				? section.label().name().toLowerCase()
+				: "unknown";
+			// Energy and confidence are independent: energyMean is loudness, not analyzer trust.
+			double confidence = confidenceForSection(section);
 			out.add(new StructuralSection(start, end, type, label, confidence));
 		}
 		if (out.isEmpty()) {
-			out.add(new StructuralSection(0, durationSeconds, SectionType.VERSE));
+			out.add(new StructuralSection(0, durationSeconds, SectionType.UNKNOWN, "unknown", 0.0));
 		}
 		return out;
 	}
 
+	/**
+	 * Analyzer did not export a confidence field; leave unknown (0) rather than inventing from energy.
+	 * Quiet intros can be high-confidence structurally; loud chaos can be low-confidence.
+	 */
+	private static double confidenceForSection(MusicSection section) {
+		if (section == null || section.label() == SectionLabel.UNKNOWN) {
+			return 0.0;
+		}
+		// No analyzer confidence available on Beatmap sections — mark as unknown (0).
+		return 0.0;
+	}
+
 	private static SectionType mapSectionLabel(SectionLabel label) {
-		if (label == null) return SectionType.VERSE;
+		if (label == null) return SectionType.UNKNOWN;
 		return switch (label) {
 			case INTRO -> SectionType.INTRO;
 			case VERSE -> SectionType.VERSE;
 			case CHORUS -> SectionType.CHORUS;
 			case BRIDGE -> SectionType.BRIDGE;
 			case OUTRO -> SectionType.OUTRO;
-			case UNKNOWN -> SectionType.VERSE;
+			case UNKNOWN -> SectionType.UNKNOWN;
 		};
 	}
 

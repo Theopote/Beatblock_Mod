@@ -334,6 +334,7 @@ public final class ChoreographyQualityEvaluator {
 			case BUILD -> 0.80;
 			case CHORUS -> 0.92;
 			case DROP -> 1.00;
+			case UNKNOWN -> 0.40;
 		};
 	}
 

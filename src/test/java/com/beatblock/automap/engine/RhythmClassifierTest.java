@@ -17,13 +17,13 @@ class RhythmClassifierTest {
 	}
 
 	@Test
-	void defaultsToKickWhenNoBandData() {
+	void defaultsToUnknownWhenNoBandData() {
 		List<RhythmEvent> events = RhythmClassifier.classify(
 			List.of(new DetectedBeat(1.0, 0.8f)),
 			List.of()
 		);
 		assertEquals(1, events.size());
-		assertEquals(RhythmType.KICK, events.getFirst().getType());
+		assertEquals(RhythmType.UNKNOWN, events.getFirst().getType());
 	}
 
 	@Test

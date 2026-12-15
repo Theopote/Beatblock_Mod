@@ -20,6 +20,7 @@ public final class SpatialMotifSelection {
 			case VERSE -> SpatialMotifId.ALTERNATE;
 			case BRIDGE -> SpatialMotifId.CHASE;
 			case BREAK -> SpatialMotifId.RIPPLE;
+			case UNKNOWN -> SpatialMotifId.RIPPLE;
 		};
 	}
 

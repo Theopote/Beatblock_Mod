@@ -8,6 +8,8 @@ import java.util.Map;
 
 /**
  * Clusters musical phrases with high repetition scores into {@link ChoreographyPlan.RepeatGroup}s.
+ * Anchors come from real similarity matches ({@code matchPriorPhraseIndex} / score), not from
+ * ranking candidates by their own repetitionScore, and never invent a first-phrase fallback.
  */
 public final class RepeatGroupBuilder {
 
@@ -48,7 +50,7 @@ public final class RepeatGroupBuilder {
 		return groups;
 	}
 
-	static List<ChoreographyPlan.MusicalPhrasePlan> annotateRepeatAnchors(
+	public static List<ChoreographyPlan.MusicalPhrasePlan> annotateRepeatAnchors(
 		List<ChoreographyPlan.MusicalPhrasePlan> phrases
 	) {
 		if (phrases == null || phrases.isEmpty()) return List.of();
@@ -57,7 +59,13 @@ public final class RepeatGroupBuilder {
 			ChoreographyPlan.MusicalPhrasePlan phrase = phrases.get(i);
 			int anchor = -1;
 			if (phrase.repetitionScore() >= REPEAT_THRESHOLD) {
-				anchor = findRepeatAnchor(phrases, i);
+				// Prefer anchor already derived from SelfSimilarity bestPriorMatch.
+				if (phrase.repeatAnchorPhraseIndex() >= 0
+					&& phrase.repeatAnchorPhraseIndex() < phrase.phraseIndex()) {
+					anchor = phrase.repeatAnchorPhraseIndex();
+				} else {
+					anchor = findRepeatAnchor(phrases, i);
+				}
 			}
 			out.add(new ChoreographyPlan.MusicalPhrasePlan(
 				phrase.startSeconds(),
@@ -71,22 +79,31 @@ public final class RepeatGroupBuilder {
 		return out;
 	}
 
+	/**
+	 * Pick the earlier phrase whose own match score is closest in identity sense:
+	 * prefer phrases that this span already pointed at via matchPrior; otherwise
+	 * the prior phrase with highest repetitionScore among all earlier phrases
+	 * (cross-section allowed). Never falls back to phrases.get(0) without evidence.
+	 */
 	private static int findRepeatAnchor(List<ChoreographyPlan.MusicalPhrasePlan> phrases, int phraseIndex) {
 		ChoreographyPlan.MusicalPhrasePlan current = phrases.get(phraseIndex);
+		if (current.repeatAnchorPhraseIndex() >= 0
+			&& current.repeatAnchorPhraseIndex() < phraseIndex) {
+			return current.repeatAnchorPhraseIndex();
+		}
 		int best = -1;
 		double bestScore = -1;
 		for (int i = 0; i < phraseIndex; i++) {
 			ChoreographyPlan.MusicalPhrasePlan prior = phrases.get(i);
-			if (current.sectionIndex() >= 0 && prior.sectionIndex() != current.sectionIndex()) {
-				continue;
-			}
+			// Use prior's repetitionScore only as weak evidence when match index missing;
+			// prefer highest score but require it to meet threshold.
 			double score = prior.repetitionScore();
+			if (score < REPEAT_THRESHOLD) continue;
 			if (score > bestScore) {
 				bestScore = score;
 				best = prior.phraseIndex();
 			}
 		}
-		if (best >= 0) return best;
-		return phraseIndex > 0 ? phrases.get(0).phraseIndex() : -1;
+		return best;
 	}
 }

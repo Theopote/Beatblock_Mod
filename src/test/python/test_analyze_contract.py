@@ -150,6 +150,8 @@ class AnalyzeContractTest(unittest.TestCase):
             self.assertEqual(44100, beatmap["meta"]["sample_rate"])
             self.assertEqual(120.0, beatmap["meta"]["bpm"])
             self.assertEqual(0.0, beatmap["meta"]["bpm_confidence"])
+            self.assertIn("beat_times_ms", beatmap["meta"])
+            self.assertEqual([], beatmap["meta"]["beat_times_ms"])
             self.assertEqual([], beatmap["beats"])
             self.assertGreaterEqual(len(beatmap["sections"]), 1)
             self.assertIn("waveform_preview", beatmap)

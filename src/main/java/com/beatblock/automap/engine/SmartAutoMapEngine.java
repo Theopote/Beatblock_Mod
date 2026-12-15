@@ -96,8 +96,8 @@ public final class SmartAutoMapEngine {
 
 		MusicStructure musicStructure = MusicStructureAnalyzer.analyze(featureTimeline);
 		List<StructuralSection> sections = musicStructure.sections();
-		List<RhythmEvent> rhythmEvents = RhythmClassifier.classify(beats, bands);
-		rhythmEvents = PatternGenerator.filter(rhythmEvents, settings, musicStructure);
+			List<RhythmEvent> rhythmEvents = RhythmClassifier.classifyMulti(beats, bands);
+			rhythmEvents = PatternGenerator.filter(rhythmEvents, settings, musicStructure);
 
 		PerformanceProfile performanceProfile = settings.getPerformanceProfile();
 		com.beatblock.automap.cast.StageCast stageCast =

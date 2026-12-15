@@ -239,6 +239,7 @@ public final class ChoreographySectionBandRenderer {
 			case PRE_CHORUS, BUILD -> 0x66_FF_CC;
 			case CHORUS, DROP -> 0x66_66_FF;
 			case BRIDGE -> 0xAA_88_FF;
+			case UNKNOWN -> 0x99_99_AA;
 		};
 		return (alpha << 24) | rgb;
 	}

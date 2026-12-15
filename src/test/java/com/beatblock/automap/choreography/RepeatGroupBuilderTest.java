@@ -14,15 +14,15 @@ class RepeatGroupBuilderTest {
 		List<ChoreographyPlan.MusicalPhrasePlan> phrases = List.of(
 			new ChoreographyPlan.MusicalPhrasePlan(0, 8, 0, 0, 0.2, -1),
 			new ChoreographyPlan.MusicalPhrasePlan(8, 16, 1, 0, 0.3, -1),
-			new ChoreographyPlan.MusicalPhrasePlan(16, 24, 2, 1, 0.8, -1),
-			new ChoreographyPlan.MusicalPhrasePlan(24, 32, 3, 1, 0.75, -1)
+			new ChoreographyPlan.MusicalPhrasePlan(16, 24, 2, 1, 0.8, 0),
+			new ChoreographyPlan.MusicalPhrasePlan(24, 32, 3, 1, 0.75, 1)
 		);
 
 		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(phrases);
 		List<ChoreographyPlan.RepeatGroup> groups = RepeatGroupBuilder.buildFromAnnotated(annotated);
 
-		assertTrue(annotated.get(2).repeatAnchorPhraseIndex() >= 0);
-		assertTrue(annotated.get(3).repeatAnchorPhraseIndex() >= 0);
+		assertEquals(0, annotated.get(2).repeatAnchorPhraseIndex());
+		assertEquals(1, annotated.get(3).repeatAnchorPhraseIndex());
 		assertEquals(2, groups.size());
 	}
 

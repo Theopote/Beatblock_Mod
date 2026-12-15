@@ -101,6 +101,7 @@ public final class AutoMapGenerator {
 			case KICK -> "low";
 			case SNARE -> "mid";
 			case HIHAT -> "high";
+			case UNKNOWN -> "unknown";
 		};
 	}
 

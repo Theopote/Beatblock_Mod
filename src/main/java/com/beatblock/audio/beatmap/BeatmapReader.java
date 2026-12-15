@@ -156,6 +156,7 @@ public final class BeatmapReader {
 				}
 			}
 		}
+		List<Long> beatTimesMs = parseBeatTimesMs(m);
 		return new BeatmapMeta(
 			getString(m, "source_file", "unknown"),
 			getLong(m, "duration_ms", 0),
@@ -167,8 +168,30 @@ public final class BeatmapReader {
 			getString(m, "analyzer_version", ""),
 			style,
 			separationMode,
-			stems
+			stems,
+			beatTimesMs
 		);
+	}
+
+	private static List<Long> parseBeatTimesMs(JsonObject m) {
+		if (!m.has("beat_times_ms") || m.get("beat_times_ms").isJsonNull()) {
+			return List.of();
+		}
+		if (!m.get("beat_times_ms").isJsonArray()) {
+			return List.of();
+		}
+		JsonArray arr = m.getAsJsonArray("beat_times_ms");
+		List<Long> out = new ArrayList<>(arr.size());
+		for (JsonElement el : arr) {
+			if (el == null || el.isJsonNull()) continue;
+			try {
+				long ms = el.getAsLong();
+				if (ms >= 0) out.add(ms);
+			} catch (RuntimeException ignored) {
+				// skip non-numeric entries
+			}
+		}
+		return out;
 	}
 
 	private static List<BeatEvent> parseBeats(JsonArray arr) throws BeatmapParseException {

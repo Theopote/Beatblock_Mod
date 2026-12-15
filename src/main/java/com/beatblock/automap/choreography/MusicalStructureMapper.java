@@ -51,17 +51,21 @@ public final class MusicalStructureMapper {
 	) {
 		if (phrases == null || phrases.isEmpty()) return List.of();
 		List<ChoreographyPlan.MusicalPhrasePlan> out = new ArrayList<>(phrases.size());
-		for (MusicStructure.PhraseSpan phrase : phrases) {
-			double mid = (phrase.startSeconds() + phrase.endSeconds()) * 0.5;
-			out.add(new ChoreographyPlan.MusicalPhrasePlan(
-				phrase.startSeconds(),
-				phrase.endSeconds(),
-				phrase.phraseIndex(),
-				resolveSectionIndex(sectionPlans, mid),
-				phrase.repetitionScore(),
-				-1
-			));
-		}
+			for (MusicStructure.PhraseSpan phrase : phrases) {
+				double mid = (phrase.startSeconds() + phrase.endSeconds()) * 0.5;
+				int matchAnchor = phrase.matchPriorPhraseIndex();
+				if (matchAnchor >= phrase.phraseIndex()) {
+					matchAnchor = -1;
+				}
+				out.add(new ChoreographyPlan.MusicalPhrasePlan(
+					phrase.startSeconds(),
+					phrase.endSeconds(),
+					phrase.phraseIndex(),
+					resolveSectionIndex(sectionPlans, mid),
+					phrase.repetitionScore(),
+					matchAnchor
+				));
+			}
 		return out;
 	}
 

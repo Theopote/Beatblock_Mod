@@ -60,6 +60,7 @@ public record ChoreographyBudget(
 			case BREAK -> 0.30;
 			case OUTRO -> 0.20;
 			case BRIDGE -> 0.45;
+			case UNKNOWN -> 0.40;
 		};
 	}
 }

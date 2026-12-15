@@ -146,23 +146,24 @@ public final class PatternGenerator {
 		boolean sectionAware = structure != null && !structure.sections().isEmpty();
 		Map<String, Double> lastTimeByFeature = new HashMap<>();
 		List<RhythmEvent> out = new ArrayList<>(sorted.size());
-		for (RhythmEvent event : sorted) {
-			double activity = 1.0;
-			float energyFloor = minEnergy;
-			if (sectionAware) {
-				double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
-				activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
-				energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
+			for (RhythmEvent event : sorted) {
+				if (event.getType() == RhythmType.UNKNOWN) continue;
+				double activity = 1.0;
+				float energyFloor = minEnergy;
+				if (sectionAware) {
+					double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
+					activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
+					energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
+				}
+				if (event.getEnergy() < energyFloor) continue;
+				String feature = AutoMapGenerator.normalizedFeatureKey(event.getType());
+				double baseGap = minGapForFeature(feature, gaps);
+				double minGap = baseGap / activity;
+				double lastTime = lastTimeByFeature.getOrDefault(feature, -minGap - 1);
+				if (event.getTimeSeconds() < lastTime + minGap) continue;
+				out.add(event);
+				lastTimeByFeature.put(feature, event.getTimeSeconds());
 			}
-			if (event.getEnergy() < energyFloor) continue;
-			String feature = AutoMapGenerator.normalizedFeatureKey(event.getType());
-			double baseGap = minGapForFeature(feature, gaps);
-			double minGap = baseGap / activity;
-			double lastTime = lastTimeByFeature.getOrDefault(feature, -minGap - 1);
-			if (event.getTimeSeconds() < lastTime + minGap) continue;
-			out.add(event);
-			lastTimeByFeature.put(feature, event.getTimeSeconds());
-		}
 		return out;
 	}
 }

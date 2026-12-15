@@ -2,7 +2,10 @@ package com.beatblock.audio.analysis;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BeatGridTest {
 
@@ -38,5 +41,13 @@ class BeatGridTest {
 		BeatGrid grid = new BeatGrid(0f, 1.0);
 		assertEquals(1f, grid.getBpm(), 1e-6f);
 		assertEquals(60.0, grid.getBeatDuration(), 1e-9);
+	}
+
+	@Test
+	void fromMusicalBeatsPreservesDetectedTimes() {
+		BeatGrid grid = BeatGrid.fromMusicalBeats(120f, 2.0, List.of(0.1, 0.6, 1.1, 1.6));
+		assertTrue(grid.isFromDetectedBeats());
+		assertEquals(0.1, grid.getFirstBeatTime(), 1e-9);
+		assertEquals(4, grid.getBeatTimes().size());
 	}
 }

@@ -12,7 +12,27 @@ import java.util.List;
  */
 public final class MusicStructure {
 
-	public record PhraseSpan(double startSeconds, double endSeconds, int phraseIndex, double repetitionScore) {}
+	/**
+	 * @param matchPriorPhraseIndex phrase that best matches this span (−1 if none);
+	 *                              used by repeat grouping instead of candidate self-scores
+	 */
+	public record PhraseSpan(
+		double startSeconds,
+		double endSeconds,
+		int phraseIndex,
+		double repetitionScore,
+		int matchPriorPhraseIndex
+	) {
+		public PhraseSpan(double startSeconds, double endSeconds, int phraseIndex, double repetitionScore) {
+			this(startSeconds, endSeconds, phraseIndex, repetitionScore, -1);
+		}
+
+		public PhraseSpan {
+			phraseIndex = Math.max(0, phraseIndex);
+			repetitionScore = Math.max(0.0, Math.min(1.0, repetitionScore));
+			matchPriorPhraseIndex = Math.max(-1, matchPriorPhraseIndex);
+		}
+	}
 
 	private final double durationSeconds;
 	private final List<Double> beatTimes;
@@ -50,35 +70,66 @@ public final class MusicStructure {
 	public List<PhraseSpan> phrases() { return phrases; }
 	public List<StructuralSection> sections() { return sections; }
 
-	public static List<PhraseSpan> buildPhrases(
-		List<Double> phraseBoundaries,
-		List<StructureFeatureFrame> frames,
-		double[][] similarity
-	) {
-		if (phraseBoundaries == null || phraseBoundaries.size() < 2) return List.of();
-		List<PhraseSpan> phrases = new ArrayList<>();
-		for (int i = 0; i < phraseBoundaries.size() - 1; i++) {
-			double start = phraseBoundaries.get(i);
-			double end = phraseBoundaries.get(i + 1);
-			int startIndex = frameIndexAt(frames, start);
-			int endIndex = frameIndexAt(frames, end);
-			double repetition = SelfSimilarityMatrix.maxPriorSimilarity(similarity, startIndex, endIndex);
-			phrases.add(new PhraseSpan(start, end, i, repetition));
+		public static List<PhraseSpan> buildPhrases(
+			List<Double> phraseBoundaries,
+			List<StructureFeatureFrame> frames,
+			double[][] similarity
+		) {
+			if (phraseBoundaries == null || phraseBoundaries.size() < 2) return List.of();
+			List<PhraseSpan> phrases = new ArrayList<>();
+			List<int[]> frameRanges = new ArrayList<>();
+			for (int i = 0; i < phraseBoundaries.size() - 1; i++) {
+				double start = phraseBoundaries.get(i);
+				double end = phraseBoundaries.get(i + 1);
+				int startIndex = frameIndexAt(frames, start);
+				int endIndex = frameIndexAt(frames, end);
+				frameRanges.add(new int[] { startIndex, endIndex });
+				SelfSimilarityMatrix.PriorMatch match =
+					SelfSimilarityMatrix.bestPriorMatch(similarity, startIndex, endIndex);
+				int matchPhrase = -1;
+				if (match.priorStartIndex() >= 0 && match.score() > 0) {
+					matchPhrase = phraseIndexForFrame(frameRanges, match.priorStartIndex());
+				}
+				phrases.add(new PhraseSpan(start, end, i, match.score(), matchPhrase));
+			}
+			return phrases;
 		}
-		return phrases;
-	}
 
-	public static List<Double> collectBeatTimes(
-		@org.jspecify.annotations.Nullable BeatGrid grid,
-		@org.jspecify.annotations.Nullable List<DetectedBeat> beats,
-		double durationSeconds
-	) {
-		if (beats != null && !beats.isEmpty()) {
-			return beats.stream().map(DetectedBeat::getTimeSeconds).toList();
+		/**
+		 * Prefer musical BeatGrid; only fall back to DetectedBeat (often band onsets) when no grid exists.
+		 * Callers must not treat onset fallback as a complete musical grid.
+		 */
+		public static List<Double> collectBeatTimes(
+			@org.jspecify.annotations.Nullable BeatGrid grid,
+			@org.jspecify.annotations.Nullable List<DetectedBeat> beats,
+			double durationSeconds
+		) {
+			if (grid != null && !grid.getBeatTimes().isEmpty()) {
+				return grid.getBeatTimes();
+			}
+			if (beats != null && !beats.isEmpty()) {
+				return beats.stream().map(DetectedBeat::getTimeSeconds).toList();
+			}
+			return List.of();
 		}
-		if (grid != null) return grid.getBeatTimes();
-		return List.of();
-	}
+
+		private static int phraseIndexForFrame(List<int[]> frameRanges, int frameIndex) {
+			for (int i = 0; i < frameRanges.size(); i++) {
+				int[] range = frameRanges.get(i);
+				if (frameIndex >= range[0] && frameIndex < range[1]) {
+					return i;
+				}
+			}
+			if (frameIndex >= 0 && !frameRanges.isEmpty()) {
+				// Match prior start that lands exactly on a later boundary: map to containing/previous phrase.
+				for (int i = frameRanges.size() - 1; i >= 0; i--) {
+					if (frameIndex >= frameRanges.get(i)[0]) {
+						return i;
+					}
+				}
+			}
+			return -1;
+		}
 
 	private static int frameIndexAt(List<StructureFeatureFrame> frames, double timeSeconds) {
 		int best = 0;

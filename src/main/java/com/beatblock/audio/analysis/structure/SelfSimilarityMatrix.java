@@ -23,16 +23,35 @@ public final class SelfSimilarityMatrix {
 		return matrix;
 	}
 
+	/** Best prior segment match: starting frame index and mean cosine similarity. */
+	public record PriorMatch(int priorStartIndex, double score) {
+		public static final PriorMatch NONE = new PriorMatch(-1, 0);
+
+		public PriorMatch {
+			priorStartIndex = Math.max(-1, priorStartIndex);
+			score = Math.max(0.0, Math.min(1.0, score));
+		}
+	}
+
 	/**
 	 * 段落与更早段落的最高相似度（用于 Verse/Chorus 重复检测）。
 	 */
 	public static double maxPriorSimilarity(double[][] matrix, int startIndex, int endIndex) {
-		if (matrix == null || matrix.length == 0) return 0;
+		return bestPriorMatch(matrix, startIndex, endIndex).score();
+	}
+
+	/**
+	 * Returns the prior window with highest mean similarity and its start index.
+	 * {@link PriorMatch#NONE} when no prior window exists.
+	 */
+	public static PriorMatch bestPriorMatch(double[][] matrix, int startIndex, int endIndex) {
+		if (matrix == null || matrix.length == 0) return PriorMatch.NONE;
 		endIndex = Math.min(endIndex, matrix.length);
 		startIndex = Math.max(0, startIndex);
-		if (endIndex - startIndex < 2) return 0;
+		if (endIndex - startIndex < 2) return PriorMatch.NONE;
 
 		double best = 0;
+		int bestPrior = -1;
 		int len = endIndex - startIndex;
 		for (int priorStart = 0; priorStart + len <= startIndex; priorStart++) {
 			double sum = 0;
@@ -46,10 +65,14 @@ public final class SelfSimilarityMatrix {
 				}
 			}
 			if (count > 0) {
-				best = Math.max(best, sum / count);
+				double avg = sum / count;
+				if (avg > best) {
+					best = avg;
+					bestPrior = priorStart;
+				}
 			}
 		}
-		return best;
+		return bestPrior < 0 ? PriorMatch.NONE : new PriorMatch(bestPrior, best);
 	}
 
 	/**
