@@ -3,6 +3,7 @@ package com.beatblock.timeline.interaction;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import org.jspecify.annotations.Nullable;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -14,7 +15,8 @@ import java.util.Set;
 public final class GestureParamIntegrity {
 
 	private static final Set<String> MARKER_OWNED = ImpactAnchorTiming.PAYLOAD_KEYS;
-	private static final Set<String> TRIM_OWNED = Set.of(
+	/** Trim owns timing / impact keys only (BB-374). */
+	public static final Set<String> TRIM_OWNED = Set.of(
 		ImpactAnchorTiming.KEY_MODE,
 		ImpactAnchorTiming.KEY_OFFSET,
 		"durationSeconds"
@@ -23,6 +25,27 @@ public final class GestureParamIntegrity {
 	private static final Set<String> MOVE_OWNED = Set.of();
 
 	private GestureParamIntegrity() {
+	}
+
+	/** Overlay gesture-owned keys from {@code ownedSource} onto {@code liveBase}; leave other live keys. */
+	public static Map<String, Object> mergeOwnedKeys(
+		@Nullable Map<String, Object> liveBase,
+		@Nullable Map<String, Object> ownedSource,
+		Set<String> ownedKeys
+	) {
+		Map<String, Object> merged = new HashMap<>(liveBase != null ? liveBase : Map.of());
+		Map<String, Object> source = ownedSource != null ? ownedSource : Map.of();
+		for (String key : ownedKeys) {
+			if (key == null) {
+				continue;
+			}
+			if (source.containsKey(key)) {
+				merged.put(key, source.get(key));
+			} else {
+				merged.remove(key);
+			}
+		}
+		return merged;
 	}
 
 	public static boolean markerParamsUnchangedExceptOwned(

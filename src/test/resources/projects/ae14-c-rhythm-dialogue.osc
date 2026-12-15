@@ -1096,7 +1096,7 @@
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "b5cd32ad661d",
+          "id": "b6a3309fb9a7",
           "startTimeSeconds": 1.45,
           "endTimeSeconds": 2.55,
           "events": [
@@ -1123,7 +1123,7 @@
           ]
         },
         {
-          "id": "117248a4652c",
+          "id": "f35188c4e4bd",
           "startTimeSeconds": 2.45,
           "endTimeSeconds": 3.5500000000000003,
           "events": [
@@ -1150,7 +1150,7 @@
           ]
         },
         {
-          "id": "4cdb424d2b38",
+          "id": "1347fff65cef",
           "startTimeSeconds": 3.45,
           "endTimeSeconds": 4.550000000000001,
           "events": [
@@ -1177,7 +1177,7 @@
           ]
         },
         {
-          "id": "6ff65c5f6a94",
+          "id": "77d1dee5f362",
           "startTimeSeconds": 4.45,
           "endTimeSeconds": 5.550000000000001,
           "events": [
@@ -1204,7 +1204,7 @@
           ]
         },
         {
-          "id": "17ec23c2e8fd",
+          "id": "67eebd9158b7",
           "startTimeSeconds": 5.45,
           "endTimeSeconds": 6.550000000000001,
           "events": [
@@ -1231,7 +1231,7 @@
           ]
         },
         {
-          "id": "4b42c18e0333",
+          "id": "7ff458e2b29a",
           "startTimeSeconds": 6.45,
           "endTimeSeconds": 7.550000000000001,
           "events": [
@@ -1258,41 +1258,17 @@
           ]
         },
         {
-          "id": "4e555d02b5fd",
-          "startTimeSeconds": 7.8,
-          "endTimeSeconds": 8.3,
+          "id": "6eadf69d0db7",
+          "startTimeSeconds": 7.55,
+          "endTimeSeconds": 8.45,
           "events": [
             {
               "id": "rd-call-0",
-              "timeSeconds": 7.8,
-              "type": "ANIMATION",
-              "parameters": {
-                "mode": "ANIMATE",
-                "targetObject": "Treble_0",
-                "durationSeconds": 0.5,
-                "impactOffsetSeconds": 0.2,
-                "actionMode": "ANIMATE",
-                "pulseMotionStyle": "SOFT",
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "animationType": "Pulse",
-                "energy": 0.8,
-                "eventOrigin": "MANUAL"
-              }
-            }
-          ]
-        },
-        {
-          "id": "60d7fbe53400",
-          "startTimeSeconds": 8.05,
-          "endTimeSeconds": 8.950000000000001,
-          "events": [
-            {
-              "id": "rd-resp-1",
-              "timeSeconds": 8.05,
+              "timeSeconds": 7.55,
               "type": "ANIMATION",
               "parameters": {
                 "dropContactCompression": 0.12,
-                "targetObject": "Bass_1",
+                "targetObject": "Bass_0",
                 "durationSeconds": 0.9,
                 "actionMode": "ANIMATE",
                 "dropBounceAmount": 0.18,
@@ -1309,17 +1285,68 @@
           ]
         },
         {
-          "id": "9e48ef5aacbc",
-          "startTimeSeconds": 8.8,
-          "endTimeSeconds": 9.3,
+          "id": "8972e737f9a0",
+          "startTimeSeconds": 8.3,
+          "endTimeSeconds": 8.8,
           "events": [
             {
-              "id": "rd-call-2",
-              "timeSeconds": 8.8,
+              "id": "rd-resp-1",
+              "timeSeconds": 8.3,
               "type": "ANIMATION",
               "parameters": {
                 "mode": "ANIMATE",
-                "targetObject": "Treble_2",
+                "targetObject": "Treble_1",
+                "durationSeconds": 0.5,
+                "impactOffsetSeconds": 0.2,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "eee5191044d2",
+          "startTimeSeconds": 8.55,
+          "endTimeSeconds": 9.450000000000001,
+          "events": [
+            {
+              "id": "rd-call-2",
+              "timeSeconds": 8.55,
+              "type": "ANIMATION",
+              "parameters": {
+                "dropContactCompression": 0.12,
+                "targetObject": "Bass_2",
+                "durationSeconds": 0.9,
+                "actionMode": "ANIMATE",
+                "dropBounceAmount": 0.18,
+                "dropDamping": 5.0,
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.45,
+                "meteorHeight": 6.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "5f15085bbd0a",
+          "startTimeSeconds": 9.3,
+          "endTimeSeconds": 9.8,
+          "events": [
+            {
+              "id": "rd-resp-3",
+              "timeSeconds": 9.3,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "Treble_3",
                 "durationSeconds": 0.5,
                 "impactOffsetSeconds": 0.2,
                 "actionMode": "ANIMATE",
@@ -1333,17 +1360,17 @@
           ]
         },
         {
-          "id": "245ad1ee16e8",
-          "startTimeSeconds": 9.05,
-          "endTimeSeconds": 9.950000000000001,
+          "id": "c8e9731517ef",
+          "startTimeSeconds": 9.55,
+          "endTimeSeconds": 10.450000000000001,
           "events": [
             {
-              "id": "rd-resp-3",
-              "timeSeconds": 9.05,
+              "id": "rd-call-4",
+              "timeSeconds": 9.55,
               "type": "ANIMATION",
               "parameters": {
                 "dropContactCompression": 0.12,
-                "targetObject": "Bass_3",
+                "targetObject": "Bass_0",
                 "durationSeconds": 0.9,
                 "actionMode": "ANIMATE",
                 "dropBounceAmount": 0.18,
@@ -1360,17 +1387,17 @@
           ]
         },
         {
-          "id": "bc6221384220",
-          "startTimeSeconds": 9.8,
-          "endTimeSeconds": 10.3,
+          "id": "e88c29929a5b",
+          "startTimeSeconds": 10.3,
+          "endTimeSeconds": 10.8,
           "events": [
             {
-              "id": "rd-call-4",
-              "timeSeconds": 9.8,
+              "id": "rd-resp-5",
+              "timeSeconds": 10.3,
               "type": "ANIMATION",
               "parameters": {
                 "mode": "ANIMATE",
-                "targetObject": "Treble_0",
+                "targetObject": "Treble_1",
                 "durationSeconds": 0.5,
                 "impactOffsetSeconds": 0.2,
                 "actionMode": "ANIMATE",
@@ -1384,17 +1411,17 @@
           ]
         },
         {
-          "id": "b047834c09f1",
-          "startTimeSeconds": 10.05,
-          "endTimeSeconds": 10.950000000000001,
+          "id": "5c129d39d596",
+          "startTimeSeconds": 10.55,
+          "endTimeSeconds": 11.450000000000001,
           "events": [
             {
-              "id": "rd-resp-5",
-              "timeSeconds": 10.05,
+              "id": "rd-call-6",
+              "timeSeconds": 10.55,
               "type": "ANIMATION",
               "parameters": {
                 "dropContactCompression": 0.12,
-                "targetObject": "Bass_1",
+                "targetObject": "Bass_2",
                 "durationSeconds": 0.9,
                 "actionMode": "ANIMATE",
                 "dropBounceAmount": 0.18,
@@ -1411,17 +1438,17 @@
           ]
         },
         {
-          "id": "d9df7a0b5606",
-          "startTimeSeconds": 10.8,
-          "endTimeSeconds": 11.3,
+          "id": "0b7055c88a66",
+          "startTimeSeconds": 11.3,
+          "endTimeSeconds": 11.8,
           "events": [
             {
-              "id": "rd-call-6",
-              "timeSeconds": 10.8,
+              "id": "rd-resp-7",
+              "timeSeconds": 11.3,
               "type": "ANIMATION",
               "parameters": {
                 "mode": "ANIMATE",
-                "targetObject": "Treble_2",
+                "targetObject": "Treble_3",
                 "durationSeconds": 0.5,
                 "impactOffsetSeconds": 0.2,
                 "actionMode": "ANIMATE",
@@ -1435,34 +1462,7 @@
           ]
         },
         {
-          "id": "c64c9b3829d5",
-          "startTimeSeconds": 11.05,
-          "endTimeSeconds": 11.950000000000001,
-          "events": [
-            {
-              "id": "rd-resp-7",
-              "timeSeconds": 11.05,
-              "type": "ANIMATION",
-              "parameters": {
-                "dropContactCompression": 0.12,
-                "targetObject": "Bass_3",
-                "durationSeconds": 0.9,
-                "actionMode": "ANIMATE",
-                "dropBounceAmount": 0.18,
-                "dropDamping": 5.0,
-                "animationType": "RhythmDrop",
-                "eventOrigin": "MANUAL",
-                "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.45,
-                "meteorHeight": 6.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "energy": 0.75
-              }
-            }
-          ]
-        },
-        {
-          "id": "645b6c13f2fc",
+          "id": "70c13e81154e",
           "startTimeSeconds": 15.5,
           "endTimeSeconds": 16.5,
           "events": [
@@ -1489,7 +1489,7 @@
           ]
         },
         {
-          "id": "1a1fbb1a752d",
+          "id": "5a5cd028d5f6",
           "startTimeSeconds": 15.8,
           "endTimeSeconds": 16.35,
           "events": [
@@ -1513,7 +1513,7 @@
           ]
         },
         {
-          "id": "c5d29d47e820",
+          "id": "da89a9fd93ff",
           "startTimeSeconds": 16.5,
           "endTimeSeconds": 17.5,
           "events": [
@@ -1540,7 +1540,7 @@
           ]
         },
         {
-          "id": "93d242677a1d",
+          "id": "7913d2ea0ba4",
           "startTimeSeconds": 16.8,
           "endTimeSeconds": 17.35,
           "events": [
@@ -1564,7 +1564,7 @@
           ]
         },
         {
-          "id": "3abf921cabab",
+          "id": "d7e4f3b798c1",
           "startTimeSeconds": 17.5,
           "endTimeSeconds": 18.5,
           "events": [
@@ -1591,7 +1591,7 @@
           ]
         },
         {
-          "id": "21be8b06adff",
+          "id": "d6bd911140fa",
           "startTimeSeconds": 17.8,
           "endTimeSeconds": 18.35,
           "events": [
@@ -1615,7 +1615,7 @@
           ]
         },
         {
-          "id": "ed58434eb08a",
+          "id": "1c23ceb11ccc",
           "startTimeSeconds": 18.5,
           "endTimeSeconds": 19.5,
           "events": [
@@ -1642,7 +1642,7 @@
           ]
         },
         {
-          "id": "f1dd51f4ad58",
+          "id": "eecf1dd890cd",
           "startTimeSeconds": 18.8,
           "endTimeSeconds": 19.35,
           "events": [
@@ -1666,7 +1666,7 @@
           ]
         },
         {
-          "id": "5fcb7bda0938",
+          "id": "42b4a81d823e",
           "startTimeSeconds": 17.5,
           "endTimeSeconds": 18.5,
           "events": [
@@ -1693,7 +1693,7 @@
           ]
         },
         {
-          "id": "0c59a7e69d2a",
+          "id": "94d77d995e91",
           "startTimeSeconds": 21.5,
           "endTimeSeconds": 22.5,
           "events": [
@@ -1720,7 +1720,7 @@
           ]
         },
         {
-          "id": "e4a25b92892c",
+          "id": "e642b1b2fe02",
           "startTimeSeconds": 22.8,
           "endTimeSeconds": 23.35,
           "events": [
@@ -1749,12 +1749,12 @@
       "trackId": "camera",
       "clips": [
         {
-          "id": "c049504f2eb8",
+          "id": "d40bf2849bb8",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 8.0,
           "events": [
             {
-              "id": "4fea916f59bf",
+              "id": "0d0dc99dfc27",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
@@ -1773,12 +1773,12 @@
           ]
         },
         {
-          "id": "f85198e59c51",
+          "id": "922ffaf2f441",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 16.0,
           "events": [
             {
-              "id": "ff57a96f2f97",
+              "id": "17656ebde579",
               "timeSeconds": 8.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
@@ -1796,12 +1796,12 @@
           ]
         },
         {
-          "id": "7ead073976a7",
+          "id": "b86d83ce8f2e",
           "startTimeSeconds": 16.0,
           "endTimeSeconds": 24.0,
           "events": [
             {
-              "id": "ebaa0ad4a4a9",
+              "id": "78be501f2684",
               "timeSeconds": 16.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
@@ -1825,12 +1825,12 @@
       "trackId": "global",
       "clips": [
         {
-          "id": "e2207bd51a66",
+          "id": "7d890f891b45",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 24.0,
           "events": [
             {
-              "id": "4c632c545ff1",
+              "id": "7db05a654692",
               "timeSeconds": 8.0,
               "type": "GLOBAL",
               "parameters": {
@@ -1844,7 +1844,7 @@
               }
             },
             {
-              "id": "42f5141dbff2",
+              "id": "ce25bad16b06",
               "timeSeconds": 16.0,
               "type": "GLOBAL",
               "parameters": {
@@ -1858,7 +1858,7 @@
               }
             },
             {
-              "id": "27529e7b90fa",
+              "id": "5da2231c6095",
               "timeSeconds": 22.0,
               "type": "GLOBAL",
               "parameters": {

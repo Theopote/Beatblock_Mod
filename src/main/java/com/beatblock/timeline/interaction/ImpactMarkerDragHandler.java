@@ -139,9 +139,14 @@ public final class ImpactMarkerDragHandler {
 			if (ref == null || ref.event() == null || ref.clip() == null) {
 				return;
 			}
-			// BB-368: refuse if Energy/Bounce/etc. changed externally during preview drag.
+			// BB-368 / BB-374: refuse if non-marker params or event/clip timing changed externally.
 			if (!GestureParamIntegrity.markerParamsUnchangedExceptOwned(
 				before.parameters(), ref.event().getParameters())) {
+				return;
+			}
+			if (Math.abs(before.timeSeconds() - ref.event().getTimeSeconds()) > 1e-9
+				|| Math.abs(before.clipStartSeconds() - ref.clip().getStartTimeSeconds()) > 1e-9
+				|| Math.abs(before.clipEndSeconds() - ref.clip().getEndTimeSeconds()) > 1e-9) {
 				return;
 			}
 			var result = ImpactMarkerEdit.applyOffset(

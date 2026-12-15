@@ -136,6 +136,11 @@ tasks.withType(JavaCompile).configureEach {
 tasks.withType(Test).configureEach {
 	useJUnitPlatform()
 	systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
+	// Forward AE.1.4 resource writer gate into the test JVM (BB-376).
+	def writeAe14 = System.getProperty('beatblock.writeAe14Resources', '')
+	if (writeAe14) {
+		systemProperty 'beatblock.writeAe14Resources', writeAe14
+	}
 }
 
 tasks.register('verifyBundledDependencies') {

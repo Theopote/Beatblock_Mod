@@ -307,6 +307,83 @@ class Ae14AuthoringHotfixTest {
 	}
 
 	@Test
+	void moveRefuseKeepsExternalEnergy() {
+		Timeline timeline = Timeline.createDefault();
+		timeline.setDurationSeconds(60.0);
+		TimelineEditor editor = new TimelineEditor(timeline);
+		timeline.addAnimationEvent(
+			Timeline.TRACK_ID_ANIMATION_BLOCK,
+			new TimelineAnimationEvent("mv", 1.0, 1.5, "Pulse", "obj", 1f, musicalPulseParams(1.5, 0.6))
+		);
+		Clip clip = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_BLOCK).getClips().getFirst();
+		TimelineEvent event = clip.getEvents().getFirst();
+
+		InteractionState interaction = new InteractionState();
+		HitResult hit = HitResult.event(
+			Timeline.TRACK_ID_ANIMATION_BLOCK, clip.getId(), event.getId(), 1.0);
+		TimelineEventDragSession session = TimelineEventDragSession.begin(
+			timeline, hit, null, new TimelineTrackListState(), interaction, 100f, 10f);
+
+		DragController.dragEvent(
+			timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, clip.getId(), event.getId(),
+			3.20, snapOff(), new TimelineViewState(), interaction);
+		assertEquals(3.20, event.getTimeSeconds(), 1e-6);
+
+		Map<String, Object> mutated = new HashMap<>(event.getParameters());
+		mutated.put("energy", 0.2);
+		event.setParameters(mutated);
+
+		assertFalse(TimelineDragCommitSupport.commitEventDrag(timeline, editor, session));
+		assertEquals(1.0, event.getTimeSeconds(), 1e-6);
+		assertEquals(0.2, ((Number) event.getParameters().get("energy")).doubleValue(), 1e-9);
+		assertFalse(editor.getCommandManager().canUndo());
+	}
+
+	@Test
+	void trimRefuseKeepsExternalEnergy() {
+		Timeline timeline = Timeline.createDefault();
+		TimelineEditor editor = new TimelineEditor(timeline);
+		Map<String, Object> params = musicalPulseParams(2.0, 0.5);
+		timeline.addAnimationEvent(
+			Timeline.TRACK_ID_ANIMATION_BLOCK,
+			new TimelineAnimationEvent("tr", 1.0, 2.0, "Pulse", "obj", 1f, params)
+		);
+		Clip clip = timeline.getTrack(Timeline.TRACK_ID_ANIMATION_BLOCK).getClips().getFirst();
+		TimelineEvent event = clip.getEvents().getFirst();
+
+		InteractionState interaction = new InteractionState();
+		TimelineViewState view = new TimelineViewState();
+		view.setZoom(100f);
+		TimelineToolbarState toolbar = snapOff();
+		TimelineLayout layout = new TimelineLayout();
+		layout.contentLeft = 0f;
+
+		HitResult hit = HitResult.animationTrimRight(
+			Timeline.TRACK_ID_ANIMATION_BLOCK, clip.getId(), event.getId(), 3.0);
+		MusicalAnimationBarTrimHandler.Session session = MusicalAnimationBarTrimHandler.tryBeginFromHit(
+			timeline, hit, interaction, new TimelineTrackListState(), 300f, 10f);
+		assertNotNull(session);
+		MusicalAnimationBarTrimHandler.applyDuringDrag(
+			timeline, session, view, layout, toolbar, interaction, 250f);
+
+		Map<String, Object> mutated = new HashMap<>(event.getParameters());
+		mutated.put("energy", 0.2);
+		event.setParameters(mutated);
+
+		// Next preview frame must not clobber Energy.
+		MusicalAnimationBarTrimHandler.applyDuringDrag(
+			timeline, session, view, layout, toolbar, interaction, 240f);
+		assertEquals(0.2, ((Number) event.getParameters().get("energy")).doubleValue(), 1e-9);
+
+		MusicalAnimationBarTrimHandler.finishOnMouseRelease(
+			timeline, editor, session, interaction, new TimelineTrackListState(), 240f, 10f);
+		assertFalse(editor.getCommandManager().canUndo());
+		assertEquals(0.2, ((Number) event.getParameters().get("energy")).doubleValue(), 1e-9);
+		assertEquals(2.0, ((Number) event.getParameters().get("durationSeconds")).doubleValue(), 1e-9);
+		assertEquals(1.0, event.getTimeSeconds(), 1e-9);
+	}
+
+	@Test
 	void multiEventParentTrimKeepsSiblingEndInsideClip() {
 		Timeline timeline = Timeline.createDefault();
 		TimelineEditor editor = new TimelineEditor(timeline);

@@ -45,15 +45,29 @@ def write_track(
         elif character == "mid":
             amp = 0.75 if bar else 0.55
             freq = 240.0 if bar else 320.0
-        else:  # dialogue: alternate low/high call-response; tutti denser after 2/3
+        else:  # dialogue: integer=low Drop, half=high Pulse; Tutti accents stack both
             in_tutti = bt >= duration_s * (2.0 / 3.0)
-            call = beat_index % 2 == 0
-            if in_tutti:
-                amp = 0.95 if bar else 0.7
-                freq = 100.0 if call else 280.0
+            low_beat = beat_index % 2 == 0
+            if in_tutti and bar:
+                # BB-375: Tutti downbeats carry low + high together.
+                freqs = (100.0, 280.0)
+                amp = 0.95
+            elif in_tutti:
+                freqs = (100.0 if low_beat else 280.0,)
+                amp = 0.7
             else:
+                freqs = (95.0 if low_beat else 300.0,)
                 amp = 0.85 if bar else 0.5
-                freq = 95.0 if call else 300.0
+            for freq in freqs:
+                for i in range(click_len):
+                    idx = start + i
+                    if idx >= n:
+                        break
+                    env = 1.0 - (i / click_len)
+                    samples[idx] += amp * env * math.sin(
+                        2 * math.pi * freq * (i / sample_rate)
+                    )
+            continue
         for i in range(click_len):
             idx = start + i
             if idx >= n:

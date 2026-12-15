@@ -1013,7 +1013,7 @@
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "b06b23472a50",
+          "id": "1b92a1fdb8b9",
           "startTimeSeconds": 3.4,
           "endTimeSeconds": 4.6,
           "events": [
@@ -1040,7 +1040,7 @@
           ]
         },
         {
-          "id": "5b863ad3beb7",
+          "id": "b4693e2867a6",
           "startTimeSeconds": 4.4,
           "endTimeSeconds": 5.6000000000000005,
           "events": [
@@ -1067,7 +1067,7 @@
           ]
         },
         {
-          "id": "a318e9b417df",
+          "id": "5afc4ba5e662",
           "startTimeSeconds": 5.4,
           "endTimeSeconds": 6.6000000000000005,
           "events": [
@@ -1094,7 +1094,7 @@
           ]
         },
         {
-          "id": "4b4071dc8833",
+          "id": "001a8f3a2077",
           "startTimeSeconds": 6.4,
           "endTimeSeconds": 7.6000000000000005,
           "events": [
@@ -1121,7 +1121,7 @@
           ]
         },
         {
-          "id": "836413ed8ef3",
+          "id": "5992c78af331",
           "startTimeSeconds": 7.4,
           "endTimeSeconds": 8.6,
           "events": [
@@ -1148,7 +1148,7 @@
           ]
         },
         {
-          "id": "ebdd135df6f2",
+          "id": "0b92cc8b0e37",
           "startTimeSeconds": 9.5,
           "endTimeSeconds": 10.5,
           "events": [
@@ -1175,7 +1175,7 @@
           ]
         },
         {
-          "id": "4989486ea645",
+          "id": "fcd7fe782a0f",
           "startTimeSeconds": 10.5,
           "endTimeSeconds": 11.5,
           "events": [
@@ -1202,7 +1202,7 @@
           ]
         },
         {
-          "id": "65069ac0451f",
+          "id": "0435326cb160",
           "startTimeSeconds": 11.5,
           "endTimeSeconds": 12.5,
           "events": [
@@ -1229,7 +1229,7 @@
           ]
         },
         {
-          "id": "3b9de1c55779",
+          "id": "e34f011116fa",
           "startTimeSeconds": 12.5,
           "endTimeSeconds": 13.5,
           "events": [
@@ -1256,7 +1256,7 @@
           ]
         },
         {
-          "id": "5b2769d5f989",
+          "id": "d500b78be454",
           "startTimeSeconds": 13.45,
           "endTimeSeconds": 14.549999999999999,
           "events": [
@@ -1283,7 +1283,7 @@
           ]
         },
         {
-          "id": "9fa24ea62504",
+          "id": "a5706115f613",
           "startTimeSeconds": 16.0,
           "endTimeSeconds": 16.8,
           "events": [

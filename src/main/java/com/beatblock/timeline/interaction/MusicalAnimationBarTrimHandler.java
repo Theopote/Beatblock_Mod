@@ -106,6 +106,12 @@ public final class MusicalAnimationBarTrimHandler {
 		}
 		TimelineEvent event = ref.event();
 		Clip clip = ref.clip();
+		// BB-374: refuse preview write if non-trim params diverged (e.g. external Energy edit).
+		if (!GestureParamIntegrity.trimParamsUnchangedExceptOwned(
+			session.before().parameters(), event.getParameters())) {
+			interactionState.clearAlignmentGuideTimes();
+			return;
+		}
 		double mouseT = viewState.screenToTime(mx - layout.contentLeft);
 		double snapped = DragController.snapTime(
 			mouseT, session.eventId(), timeline, toolbarState, viewState, interactionState);
@@ -144,7 +150,9 @@ public final class MusicalAnimationBarTrimHandler {
 		}
 
 		event.setTimeSeconds(ok.timeSeconds());
-		event.setParameters(ok.parameters());
+		// BB-374: overlay trim-owned keys only — keep live Energy/Bounce/etc.
+		event.setParameters(GestureParamIntegrity.mergeOwnedKeys(
+			event.getParameters(), ok.parameters(), GestureParamIntegrity.TRIM_OWNED));
 		// BB-369: multi-event parent uses union bounds (siblings kept); single-owned uses exact span.
 		applyClipBounds(timeline, clip, session, ok.timeSeconds(), ok.durationSeconds());
 		if (Timeline.isAnimationEventsTrackId(session.trackId())) {
@@ -222,6 +230,10 @@ public final class MusicalAnimationBarTrimHandler {
 		finishOnMouseRelease(timeline, editor, session, interactionState, null, mx, my);
 	}
 
+	/**
+	 * BB-374: restore trim-owned timing/impact + clip/timeline bounds only.
+	 * Preserves external non-trim parameter edits (Energy, Bounce, …).
+	 */
 	public static void revert(Timeline timeline, Session session) {
 		if (timeline == null || session == null || session.before() == null) {
 			return;
@@ -230,7 +242,17 @@ public final class MusicalAnimationBarTrimHandler {
 		if (ref == null || ref.event() == null || ref.clip() == null) {
 			return;
 		}
-		session.before().applyTo(ref.event(), ref.clip(), timeline);
+		AnimationEventSnapshot before = session.before();
+		TimelineEvent event = ref.event();
+		Clip clip = ref.clip();
+		event.setTimeSeconds(before.timeSeconds());
+		event.setParameters(GestureParamIntegrity.mergeOwnedKeys(
+			event.getParameters(), before.parameters(), GestureParamIntegrity.TRIM_OWNED));
+		clip.setStartTimeSeconds(before.clipStartSeconds());
+		clip.setEndTimeSeconds(before.clipEndSeconds());
+		if (before.timelineDurationSeconds() > 0.0) {
+			timeline.setDurationSeconds(before.timelineDurationSeconds());
+		}
 		if (Timeline.isAnimationEventsTrackId(session.trackId())) {
 			timeline.markAnimationEventsDirty(session.trackId());
 		}

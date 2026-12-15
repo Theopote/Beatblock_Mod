@@ -128,7 +128,11 @@ public final class TimelineEventDragSession {
 		));
 	}
 
-	public void restoreInitialTimes(Timeline timeline) {
+	/**
+	 * BB-374: restore only move-owned fields (event times + clip bounds + timeline duration).
+	 * Does <strong>not</strong> rewrite parameters — preserves external Energy/Bounce edits.
+	 */
+	public void restoreMoveOwnedFields(Timeline timeline) {
 		if (timeline == null) {
 			return;
 		}
@@ -137,15 +141,37 @@ public final class TimelineEventDragSession {
 			if (ref == null || ref.event() == null || ref.clip() == null) {
 				continue;
 			}
-			if (member.before() != null) {
-				member.before().applyTo(ref.event(), ref.clip(), timeline);
+			TimelineEvent event = ref.event();
+			Clip clip = ref.clip();
+			AnimationEventSnapshot before = member.before();
+			if (before != null) {
+				if (!before.clipEventTimesById().isEmpty()) {
+					for (Map.Entry<String, Double> entry : before.clipEventTimesById().entrySet()) {
+						TimelineEvent clipEvent = clip.getEvent(entry.getKey());
+						if (clipEvent != null) {
+							clipEvent.setTimeSeconds(entry.getValue());
+						}
+					}
+				} else {
+					event.setTimeSeconds(before.timeSeconds());
+				}
+				clip.setStartTimeSeconds(before.clipStartSeconds());
+				clip.setEndTimeSeconds(before.clipEndSeconds());
+				if (before.timelineDurationSeconds() > 0.0) {
+					timeline.setDurationSeconds(before.timelineDurationSeconds());
+				}
 			} else {
-				ref.event().setTimeSeconds(member.initialTimeSeconds());
+				event.setTimeSeconds(member.initialTimeSeconds());
 			}
 			if (Timeline.isAnimationEventsTrackId(member.trackId())) {
 				timeline.markAnimationEventsDirty(member.trackId());
 			}
 		}
+	}
+
+	/** Alias for {@link #restoreMoveOwnedFields} (existing call sites). */
+	public void restoreInitialTimes(Timeline timeline) {
+		restoreMoveOwnedFields(timeline);
 	}
 
 	public List<EventMoveSnapshot> collectMoveSnapshots(Timeline timeline) {

@@ -1,8 +1,8 @@
 # AE.1.4 — Artistic Validation Report
 
-**Baseline SHA:** `96e30f7f` (pre-R1)  
-**Scope:** Phase A Hotfix (BB-363–366) + R1 Artistic Reference Delivery (BB-367–373). Stops before AE.2.  
-**Legacy move contract:** Free-move for **all** single-owned `ANIMATION` clips (Musical and Legacy) is intentional (BB-357 note).  
+**Baseline SHA (R1):** `96e30f7f` → delivery `76822008` / docs `fd725492`  
+**Readiness patch baseline:** `fd725492`  
+**Scope:** R1 Artistic Reference Delivery (BB-367–373) + Owner Acceptance Readiness (BB-374–376). Stops before AE.2.  
 **Owner guide:** [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md)
 
 ---
@@ -11,92 +11,80 @@
 
 | ID | Delivery | Evidence |
 |----|----------|----------|
-| BB-363 | Move: capture after → restore → `execute`; honor boolean; refuse leaves clean doc | `TimelineDragCommitSupport.commitEventDrag`; `Ae14AuthoringHotfixTest.moveCommitRefuseLeavesNoResidue` |
-| BB-364 | Production Trim finish passes real `TimelineTrackListState`; Move/Marker lock+stale re-check | `TimelineContentInteraction` / `TimelineInteraction`; Marker/Move finish overloads |
-| BB-365 | Bars &lt; 16px prefer `HitType.EVENT` (whole move); Marker/Trim via zoom/panel | `AnimationEventBarHitTest.NARROW_BAR_BODY_PRIORITY_PX`; narrow/wide hit tests |
-| BB-366 | Live preview does not ratchet project duration; commit uses `max(gestureStart, contentEnd)` | `DragController.syncSingleOwnedClipBounds`; Trim `applyClipBounds`; `withFinalTimelineDuration` |
-
-Forced suite: `Ae14AuthoringHotfixTest`.
+| BB-363–366 | Move refuse/duration; Trim lock; narrow-bar hit; preview duration | `Ae14AuthoringHotfixTest` |
 
 ---
 
-## 2. R1 Phase A — Editor boundary fixes (BB-367–369)
+## 2. R1 editor + reference delivery (BB-367–373)
+
+| ID | Result | Notes |
+|----|--------|-------|
+| BB-367 | PASS | Shared multi-select project duration |
+| BB-368 | Partial → closed by BB-374 | Detection existed; Move/Trim full-snapshot rollback fixed in readiness |
+| BB-369 | PASS | Multi-event parent clip union |
+| BB-370 | PASS | 120 BPM ae14 WAV + beats |
+| BB-371 | PASS | Committed `ae14-*.osc` |
+| BB-372 | Level B PASS (scoped) | Real OSC load/validate/compile/reload/fingerprint + binding; **not** full Preview/Seek/Export pose parity |
+| BB-373 | PASS | SyncSlab / style sync / Dialogue structure |
+
+---
+
+## 3. Owner Acceptance Readiness (BB-374–376)
 
 | ID | Delivery | Evidence |
 |----|----------|----------|
-| BB-367 | Multi-select shared final project duration across `UpdateAnimationEventCommand`s | `TimelineDragCommitSupport` + `withSharedTimelineDuration`; `multiSelectMoveSharesFinalProjectDuration` |
-| BB-368 | Stale gesture refuse when non-owned params diverge from before | `GestureParamIntegrity`; Marker/Move/Trim finish paths; `markerRefuseWhenExternalEnergyChanged` |
-| BB-369 | Multi-event parent clip union bounds; sibling end covered | `MusicalAnimationBarTrimHandler.applyClipBounds` / `eventEndSeconds`; `multiEventParentTrimKeepsSiblingEndInsideClip` |
+| BB-374 | Move/Trim refuse restores **owned fields only**; Trim preview skips when non-owned diverge; Marker also checks time/clip | `restoreMoveOwnedFields`; Trim `mergeOwnedKeys` + preview gate; `moveRefuseKeepsExternalEnergy` / `trimRefuseKeepsExternalEnergy` |
+| BB-375 | Dialogue 8–12s: integer=low/Drop, half=high/Pulse; Tutti downbeats stack low+high in WAV | Fixture swap; `gen_ae14_synthetic_audio.py`; `dialogueCallResponseMapsLowDropHighPulse` |
+| BB-376 | Portable packs with relative `audioPath`; no absolute `projectPath`; writer gated | `src/test/resources/portable/ae14/AE14-*`; `Ae14PortableReferenceTest`; `-Dbeatblock.writeAe14Resources=true` |
+
+Regenerate:
+
+```text
+python tools/gen_ae14_synthetic_audio.py
+./gradlew test -Dbeatblock.writeAe14Resources=true --tests com.beatblock.timeline.project.golden.Ae14ArtisticReferenceResourceWriterTest
+```
+
+Ordinary CI unit runs do **not** rewrite VCS OSC (writer disabled unless property set).
 
 ---
 
-## 3. Reference infrastructure + audio (BB-370–371)
+## 4. Assets
 
-Reuse only (no second golden framework; see `SHOWCASE_SPEC.md`):
-
-| Asset | Path |
-|-------|------|
-| Fixtures | `Ae14ArtisticReferenceFixtures` |
-| Level A/B tests | `Ae14ArtisticReferenceTest` |
-| OSC writer | `Ae14ArtisticReferenceResourceWriterTest` |
-| I/O | `OscProjectStore` |
-| Audio | `synthetic://ae14/*.wav` → `src/test/resources/audio/ae14/` (120 BPM; `LICENSE.txt`) |
-| OSC | `src/test/resources/projects/ae14-*.osc` |
-| Stages | `BuildLayerManager` / `StageObjectSystem` |
-
-Regenerate audio: `python tools/gen_ae14_synthetic_audio.py`.  
-Regenerate OSC: writer test above.
-
----
-
-## 4. Reference performances (BB-373)
-
-| Ref | Project ID | Duration | Focus |
-|-----|------------|----------|-------|
-| A Gravity | `ae14-a-gravity` | 18s | Weighted Drop accents; Bounce/Damping; multi-block SyncSlab landing; Zero Anticipation |
-| B Pulse | `ae14-b-pulse` | 18s | Soft / Punch / Elastic sequential + same-beat triple sync @ 16s |
-| C Rhythm Dialogue | `ae14-c-rhythm-dialogue` | 24s | Low/high call-response; Tutti multi-object; camera + light VFX; close ~22–23s |
+| Kind | Path |
+|------|------|
+| Golden OSC | `src/test/resources/projects/ae14-*.osc` (`synthetic://ae14/...`) |
+| Golden audio | `src/test/resources/audio/ae14/` |
+| **Portable (Creator open)** | `src/test/resources/portable/ae14/AE14-Gravity\|Pulse\|Rhythm-Dialogue/` |
 
 ---
 
 ## 5. Level evidence
 
-| Item | Level | Status |
-|------|-------|--------|
-| Unit / Hotfix / fixture structure | A | PASS (`Ae14AuthoringHotfixTest`, fixture asserts) |
-| Golden Load→Validate→Compile→Playback/Seek→Save→Reload→fingerprint; binding-strict; Impact/audio/pose | B | PASS (`Ae14ArtisticReferenceTest.levelBCommittedOscProductionChain`) |
-| Play / pause / seek (Minecraft UI) | C | NOT_EXECUTED |
-| Impact Marker / beat snap / Undo-Redo / clipboard (UI) | C | NOT_EXECUTED |
-| Save / reload in game | C | NOT_EXECUTED |
-| 30 / 60 FPS MP4 export | D | NOT_EXECUTED |
-| A/V sync / pose parity | D | NOT_EXECUTED |
-
-**Level B definition (R1):** production chain above — not OSC string checks alone.  
-**Level C/D:** owner Minecraft run — see [AE_1_4_OWNER_ACCEPTANCE.md](AE_1_4_OWNER_ACCEPTANCE.md).
+| Level | Meaning | Status |
+|-------|---------|--------|
+| A | Unit / Hotfix / structure | PASS |
+| B | Real OSC + validate/compile/seek probes/reload/fingerprint + binding + basic influence pose | PASS (scoped — not full Preview/Seek/Export parity) |
+| C | Minecraft UI play/edit | NOT_EXECUTED |
+| D | MP4 + A/V + artistic scores | NOT_EXECUTED |
 
 ---
 
 ## 6. Artistic Evaluation
 
-| Reference | Rhythm | Weight | Style ID | Fluidity | Ensemble | Authoring | Status |
-|-----------|--------|--------|----------|----------|----------|-----------|--------|
-| A Gravity | — | — | — | — | — | — | NOT_EVALUATED |
-| B Pulse | — | — | — | — | — | — | NOT_EVALUATED |
-| C Rhythm Dialogue | — | — | — | — | — | — | NOT_EVALUATED |
-
-Scores (1–5) only after real viewing — do not invent.
+| Reference | Status |
+|-----------|--------|
+| A Gravity / B Pulse / C Rhythm Dialogue | NOT_EVALUATED (fill only after real viewing) |
 
 ---
 
 ## 7. CI
 
-- SpotBugs (`spotbugsCheck`): PASS (0 new findings).
-- Delivery SHA: `76822008`
-- Actions: https://github.com/Theopote/Beatblock_Mod/actions/runs/49342496563 — **6/6 PASS**  
-  (ubuntu native-smoke initially flaked on Maven Central HTTP 429; rerun green)
+- SpotBugs (`spotbugsCheck`): PASS (0 new findings) — filled after local gate.
+- Readiness delivery SHA: _(filled after push)_
+- Actions: _(filled after CI)_
 
 ---
 
 ## 8. Stop
 
-AE.1.4 R1 Artistic Reference Delivery complete. Hand off Level C/D to owner. **Do not start AE.2.**
+Owner Acceptance Readiness complete. Prefer portable packs for Minecraft Level C/D. **Do not start AE.2.** No invented artistic scores.

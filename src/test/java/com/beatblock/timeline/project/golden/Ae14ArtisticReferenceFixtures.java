@@ -143,23 +143,23 @@ public final class Ae14ArtisticReferenceFixtures {
 				timeline, "rd-drop-" + i, impact - 0.55, 1.1, 0.55,
 				drops.get(i % drops.size()), 0.9f, 0.2f, 5.0f, 0.12f, 7.0 + i * 0.5);
 		}
-		// High (treble pulse) call-response interleaved with residual bass answers.
+		// BB-375: integer beats = low/Drop; half-beats = high/Pulse (matches ae14 dialogue WAV).
 		for (int i = 0; i < 8; i++) {
 			double impact = 8.0 + i * 0.5;
-			boolean call = i % 2 == 0;
-			if (call) {
+			boolean lowDrop = i % 2 == 0;
+			if (lowDrop) {
+				addMusicalDrop(
+					timeline, "rd-call-" + i, impact - 0.45, 0.9, 0.45,
+					drops.get(i % drops.size()), 0.75f, 0.18f, 5.0f, 0.12f, 6.5);
+			} else {
 				PulseMotionStyle style = switch ((i / 2) % 3) {
 					case 0 -> PulseMotionStyle.SOFT;
 					case 1 -> PulseMotionStyle.PUNCH;
 					default -> PulseMotionStyle.ELASTIC;
 				};
 				addMusicalPulse(
-					timeline, "rd-call-" + i, impact - 0.2, 0.5, 0.2,
+					timeline, "rd-resp-" + i, impact - 0.2, 0.5, 0.2,
 					pulses.get(i % pulses.size()), 0.8f, style);
-			} else {
-				addMusicalDrop(
-					timeline, "rd-resp-" + i, impact - 0.45, 0.9, 0.45,
-					drops.get(i % drops.size()), 0.75f, 0.18f, 5.0f, 0.12f, 6.5);
 			}
 		}
 		// Tutti multi-object climax + light VFX.

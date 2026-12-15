@@ -1,0 +1,1212 @@
+{
+  "format": "beatblock.osc",
+  "schemaVersion": 5,
+  "projectId": "ae14-b-pulse",
+  "projectPath": "",
+  "timelineName": "AE14 Pulse",
+  "audioPath": "pulse.wav",
+  "durationSeconds": 18.0,
+  "bpm": 120.0,
+  "markers": [
+    {
+      "id": "soft",
+      "timeSeconds": 2.0,
+      "name": "Soft",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "punch",
+      "timeSeconds": 7.0,
+      "name": "Punch",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "elastic",
+      "timeSeconds": 12.0,
+      "name": "Elastic",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "sync",
+      "timeSeconds": 16.0,
+      "name": "Style Sync",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    }
+  ],
+  "buildLayers": [
+    {
+      "id": "layer-ground",
+      "name": "Ground",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Ground",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-SoftCube",
+      "name": "SoftCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "SoftCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-PunchCube",
+      "name": "PunchCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "PunchCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:orange_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-ElasticCube",
+      "name": "ElasticCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "ElasticCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:lime_concrete"
+          }
+        }
+      ]
+    }
+  ],
+  "buildLayerGroups": [],
+  "stageObjects": [
+    {
+      "id": "Ground",
+      "name": "Ground",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "SoftCube",
+      "name": "SoftCube",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "PunchCube",
+      "name": "PunchCube",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "ElasticCube",
+      "name": "ElasticCube",
+      "blocks": [
+        {
+          "x": 4,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    }
+  ],
+  "animationTracks": [
+    {
+      "trackId": "animation_block",
+      "clips": [
+        {
+          "id": "3312c5afeb55",
+          "startTimeSeconds": 1.75,
+          "endTimeSeconds": 2.35,
+          "events": [
+            {
+              "id": "p-soft-0",
+              "timeSeconds": 1.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "SoftCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "82e8c9b78123",
+          "startTimeSeconds": 2.75,
+          "endTimeSeconds": 3.35,
+          "events": [
+            {
+              "id": "p-soft-1",
+              "timeSeconds": 2.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "SoftCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "adb8f6232bf9",
+          "startTimeSeconds": 3.75,
+          "endTimeSeconds": 4.35,
+          "events": [
+            {
+              "id": "p-soft-2",
+              "timeSeconds": 3.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "SoftCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "0d1807029bed",
+          "startTimeSeconds": 4.75,
+          "endTimeSeconds": 5.35,
+          "events": [
+            {
+              "id": "p-soft-3",
+              "timeSeconds": 4.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "SoftCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "aec28306e367",
+          "startTimeSeconds": 6.75,
+          "endTimeSeconds": 7.35,
+          "events": [
+            {
+              "id": "p-punch-0",
+              "timeSeconds": 6.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "PunchCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "1c13cf3810c9",
+          "startTimeSeconds": 7.75,
+          "endTimeSeconds": 8.35,
+          "events": [
+            {
+              "id": "p-punch-1",
+              "timeSeconds": 7.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "PunchCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "24752560251c",
+          "startTimeSeconds": 8.75,
+          "endTimeSeconds": 9.35,
+          "events": [
+            {
+              "id": "p-punch-2",
+              "timeSeconds": 8.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "PunchCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "daa3043f6383",
+          "startTimeSeconds": 9.75,
+          "endTimeSeconds": 10.35,
+          "events": [
+            {
+              "id": "p-punch-3",
+              "timeSeconds": 9.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "PunchCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "7ad64816b241",
+          "startTimeSeconds": 11.75,
+          "endTimeSeconds": 12.35,
+          "events": [
+            {
+              "id": "p-elastic-0",
+              "timeSeconds": 11.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "ElasticCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "a3a156ba49fd",
+          "startTimeSeconds": 12.75,
+          "endTimeSeconds": 13.35,
+          "events": [
+            {
+              "id": "p-elastic-1",
+              "timeSeconds": 12.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "ElasticCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "52c2226a2bcc",
+          "startTimeSeconds": 13.75,
+          "endTimeSeconds": 14.35,
+          "events": [
+            {
+              "id": "p-elastic-2",
+              "timeSeconds": 13.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "ElasticCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "a6905055e9aa",
+          "startTimeSeconds": 14.75,
+          "endTimeSeconds": 15.35,
+          "events": [
+            {
+              "id": "p-elastic-3",
+              "timeSeconds": 14.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "ElasticCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.8,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "c5550805d0f8",
+          "startTimeSeconds": 15.75,
+          "endTimeSeconds": 16.35,
+          "events": [
+            {
+              "id": "p-sync-soft",
+              "timeSeconds": 15.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "SoftCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "28bd303136c3",
+          "startTimeSeconds": 15.75,
+          "endTimeSeconds": 16.35,
+          "events": [
+            {
+              "id": "p-sync-punch",
+              "timeSeconds": 15.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "PunchCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        },
+        {
+          "id": "48433b09de71",
+          "startTimeSeconds": 15.75,
+          "endTimeSeconds": 16.35,
+          "events": [
+            {
+              "id": "p-sync-elastic",
+              "timeSeconds": 15.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "mode": "ANIMATE",
+                "targetObject": "ElasticCube",
+                "durationSeconds": 0.6,
+                "impactOffsetSeconds": 0.25,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "ELASTIC",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "animationType": "Pulse",
+                "energy": 0.85,
+                "eventOrigin": "MANUAL"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
