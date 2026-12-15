@@ -49,6 +49,8 @@ public class MenuBarPanel {
 	private String projectDialogMessage = "";
 	private String importDialogMessage = "";
 	private boolean awaitingSaveAsForUnsavedGate;
+	/** Runs after {@link ImGui#endMainMenuBar()} so CurrentWindow stays the menu bar (ImGui 1.92+ assert). */
+	private Runnable pendingMenuAction;
 
 	public MenuBarPanel(BeatBlockPanelVisibility panels, EditorNavigationCallbacks callbacks) {
 		this(panels, callbacks, PresenterFactories.menuBarPresenter());
@@ -67,198 +69,21 @@ public class MenuBarPanel {
 	}
 
 	public void render() {
-		if (!ImGui.beginMainMenuBar()) return;
-		try {
-			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.file"))) {
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.new_music_video"))) {
-					callbacks.onOpenQuickStartWizard().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.new_music_video"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.new_project"), "Ctrl+N")) {
-					requestNewProject();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.open_project"), shortcut(BeatBlockShortcutId.OPEN_PROJECT))) {
-					requestOpenProject();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_project"), shortcut(BeatBlockShortcutId.SAVE_PROJECT))) {
-					requestSaveProject();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_project_as"))) {
-					requestSaveProjectAs();
-				}
-				ImGui.separator();
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.import_music"), shortcut(BeatBlockShortcutId.IMPORT_MUSIC))) {
-					requestImportMusic();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.export_video"))) {
-					callbacks.onOpenVideoExport().run();
-				}
-				ImGui.separator();
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.close_beatblock"), "Esc")) {
-					requestCloseBeatBlock();
-				}
-				ImGui.endMenu();
+		pendingMenuAction = null;
+		if (ImGui.beginMainMenuBar()) {
+			try {
+				renderFileMenu();
+				renderEditMenu();
+				renderViewMenu();
+				renderShowMenu();
+				renderHelpMenu();
+			} finally {
+				// EndMainMenuBar requires CurrentWindow to still be the menu-bar (MenuBarAppending).
+				// Nested beginMenu/endMenu use try/finally so an exception cannot leave a menu open.
+				ImGui.endMainMenuBar();
 			}
-			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.edit"))) {
-				var undoRedo = presenter.undoRedoState();
-				if (undoRedo.historyCorrupt()) {
-					ImGui.textColored(1f, 0.45f, 0.45f, 1f, BBTexts.get("beatblock.edit.history_corrupt_menu"));
-					if (undoRedo.historyCorruptReason() != null && !undoRedo.historyCorruptReason().isBlank()) {
-						ImGui.textWrapped(undoRedo.historyCorruptReason());
-					}
-					ImGui.separator();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.undo"), shortcut(BeatBlockShortcutId.UNDO), false, undoRedo.canUndo())) {
-					presenter.undo();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.redo"), shortcut(BeatBlockShortcutId.REDO), false, undoRedo.canRedo())) {
-					presenter.redo();
-				}
-				ImGui.separator();
-				var editState = presenter.editViewState();
-				if (ImGui.menuItem(BBTexts.get("beatblock.common.cut"), shortcut(BeatBlockShortcutId.CUT), false, editState.hasSelection())) {
-					presenter.cutTimelineSelection();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.common.copy"), shortcut(BeatBlockShortcutId.COPY), false, editState.hasSelection())) {
-					presenter.copyTimelineSelection();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.paste_at_playhead"), shortcut(BeatBlockShortcutId.PASTE), false, editState.hasClipboard())) {
-					presenter.pasteTimelineAtPlayhead();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.common.duplicate"), shortcut(BeatBlockShortcutId.DUPLICATE), false, editState.canDuplicate())) {
-					presenter.duplicateTimelineSelection();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.common.split"), shortcut(BeatBlockShortcutId.SPLIT), false, editState.canSplitAtPlayhead())) {
-					presenter.splitTimelineAtPlayhead();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.common.delete"), shortcut(BeatBlockShortcutId.DELETE), false, editState.canDelete())) {
-					presenter.deleteTimelineSelection();
-				}
-				ImGui.endMenu();
-			}
-			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.view"))) {
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.close_all_panels"))) {
-					panels.closeAll();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.open_all_panels"))) {
-					panels.openAll();
-				}
-				ImGui.separator();
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.reset_layout"))) {
-					callbacks.onResetLayout().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.reset_layout"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_layout"))) {
-					callbacks.onSaveLayout().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.save_layout"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.load_layout"))) {
-					callbacks.onLoadLayout().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.load_layout"));
-				}
-				ImGui.separator();
-				if (ImGui.beginMenu(BBTexts.get("beatblock.menu.panels"))) {
-					panelToggleItem(BBTexts.get("beatblock.panel.audio_analysis"), panels.audioAnalysis);
-					panelToggleItem(BBTexts.get("beatblock.panel.tool"), panels.tool);
-					panelToggleItem(BBTexts.get("beatblock.panel.marker"), panels.marker);
-					panelToggleItem(BBTexts.get("beatblock.panel.timeline_properties"), panels.timelineProperties);
-					panelToggleItem(BBTexts.get("beatblock.panel.timeline"), panels.timeline);
-					panelToggleItem(BBTexts.get("beatblock.panel.animation_library"), panels.animationLibrary);
-					panelToggleItem(BBTexts.get("beatblock.panel.selection_properties"), panels.selectionProperties);
-					panelToggleItem(BBTexts.get("beatblock.panel.stage_explorer"), panels.stageExplorer);
-					panelToggleItem(BBTexts.get("beatblock.panel.rhythm_drop"), panels.rhythmDrop);
-					panelToggleItem(BBTexts.get("beatblock.panel.undo_history"), panels.undoHistory);
-					panelToggleItem(BBTexts.get("beatblock.panel.event_library"), panels.eventLibrary);
-					panelToggleItem(BBTexts.get("beatblock.panel.camera_creator"), panels.cameraCreator);
-					panelToggleItem(BBTexts.get("beatblock.panel.vfx_creator"), panels.vfxCreator);
-					panelToggleItem(BBTexts.get("beatblock.panel.performance_monitor"), panels.performanceMonitor);
-					panelToggleItem(BBTexts.get("beatblock.panel.preferences"), panels.preferences);
-					ImGui.endMenu();
-				}
-				ImGui.endMenu();
-			}
-			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.show"))) {
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.smart_auto_map"), BBTexts.get("beatblock.menu.smart_auto_map_shortcut"))) {
-					callbacks.onOpenSmartAutoMap().run();
-				}
-				if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.tooltip.smart_auto_map"));
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.generate_rhythm_drop"), shortcut(BeatBlockShortcutId.GENERATE_RHYTHM_DROP))) {
-					callbacks.onGenerateRhythmDrop().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.generate_rhythm_drop"));
-				}
-				ImGui.separator();
-				if (ImGui.beginMenu(BBTexts.get("beatblock.menu.mapping_and_generation"))) {
-					if (ImGui.menuItem(BBTexts.get("beatblock.menu.generate_from_bindings"))) {
-						requestGenerationAction(TimelineActionId.RUN_BINDING_MAP);
-					}
-					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.binding_map.tooltip"));
-					if (ImGui.menuItem(BBTexts.get("beatblock.timeline.auto_map"))) {
-						requestGenerationAction(TimelineActionId.RUN_AUTO_MAP);
-					}
-					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.auto_map.tooltip"));
-					if (ImGui.menuItem(BBTexts.get("beatblock.menu.bake_step_events"))) {
-						showOutcome(timelineActions.execute(TimelineActionId.BAKE_STEP));
-					}
-					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.bake_step.tooltip"));
-					ImGui.endMenu();
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.apply_creation_preset"))) {
-					callbacks.onApplyCreationPresetToTimeline().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.apply_creation_preset"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.timeline.bindings"))) {
-					requestBindingEditorPopup = true;
-				}
-				if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.binding_editor.tooltip"));
-				if (ImGui.menuItem(BBTexts.get("beatblock.section_edit.menu"))) {
-					SectionEditPopupCoordinator.requestOpen();
-				}
-				if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.section_edit.menu.tooltip"));
-				ImGui.endMenu();
-			}
-			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.help"))) {
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.environment_setup"))) {
-					callbacks.onOpenEnvironmentSetup().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.environment_setup"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.creator_home"))) {
-					callbacks.onOpenCreatorHome().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.creator_home"));
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.getting_started"))) {
-					callbacks.onOpenQuickStartWizard().run();
-				}
-				if (ImGui.isItemHovered()) {
-					ImGui.setTooltip(BBTexts.get("beatblock.tooltip.getting_started"));
-				}
-				ImGui.separator();
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.shortcuts"))) {
-					showShortcutsDialog = true;
-				}
-				if (ImGui.menuItem(BBTexts.get("beatblock.menu.about"))) {
-					showAboutDialog = true;
-				}
-				ImGui.endMenu();
-			}
-		} finally {
-			ImGui.endMainMenuBar();
 		}
+		runPendingMenuAction();
 		renderImportDialog();
 		renderOpenProjectDialog();
 		renderSaveProjectDialog();
@@ -277,6 +102,239 @@ public class MenuBarPanel {
 		}
 		bindingEditorPopup.renderIfOpen();
 		sectionEditPopup.renderIfOpen();
+	}
+
+	private void renderFileMenu() {
+		if (!ImGui.beginMenu(BBTexts.get("beatblock.menu.file"))) return;
+		try {
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.new_music_video"))) {
+				deferMenuAction(callbacks.onOpenQuickStartWizard());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.new_music_video"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.new_project"), "Ctrl+N")) {
+				deferMenuAction(this::requestNewProject);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.open_project"), shortcut(BeatBlockShortcutId.OPEN_PROJECT))) {
+				deferMenuAction(this::requestOpenProject);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_project"), shortcut(BeatBlockShortcutId.SAVE_PROJECT))) {
+				deferMenuAction(this::requestSaveProject);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_project_as"))) {
+				deferMenuAction(this::requestSaveProjectAs);
+			}
+			ImGui.separator();
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.import_music"), shortcut(BeatBlockShortcutId.IMPORT_MUSIC))) {
+				deferMenuAction(this::requestImportMusic);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.export_video"))) {
+				deferMenuAction(callbacks.onOpenVideoExport());
+			}
+			ImGui.separator();
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.close_beatblock"), "Esc")) {
+				deferMenuAction(this::requestCloseBeatBlock);
+			}
+		} finally {
+			ImGui.endMenu();
+		}
+	}
+
+	private void renderEditMenu() {
+		if (!ImGui.beginMenu(BBTexts.get("beatblock.menu.edit"))) return;
+		try {
+			var undoRedo = presenter.undoRedoState();
+			if (undoRedo.historyCorrupt()) {
+				ImGui.textColored(1f, 0.45f, 0.45f, 1f, BBTexts.get("beatblock.edit.history_corrupt_menu"));
+				if (undoRedo.historyCorruptReason() != null && !undoRedo.historyCorruptReason().isBlank()) {
+					ImGui.textWrapped(undoRedo.historyCorruptReason());
+				}
+				ImGui.separator();
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.undo"), shortcut(BeatBlockShortcutId.UNDO), false, undoRedo.canUndo())) {
+				deferMenuAction(presenter::undo);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.redo"), shortcut(BeatBlockShortcutId.REDO), false, undoRedo.canRedo())) {
+				deferMenuAction(presenter::redo);
+			}
+			ImGui.separator();
+			var editState = presenter.editViewState();
+			if (ImGui.menuItem(BBTexts.get("beatblock.common.cut"), shortcut(BeatBlockShortcutId.CUT), false, editState.hasSelection())) {
+				deferMenuAction(presenter::cutTimelineSelection);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.common.copy"), shortcut(BeatBlockShortcutId.COPY), false, editState.hasSelection())) {
+				deferMenuAction(presenter::copyTimelineSelection);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.paste_at_playhead"), shortcut(BeatBlockShortcutId.PASTE), false, editState.hasClipboard())) {
+				deferMenuAction(presenter::pasteTimelineAtPlayhead);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.common.duplicate"), shortcut(BeatBlockShortcutId.DUPLICATE), false, editState.canDuplicate())) {
+				deferMenuAction(presenter::duplicateTimelineSelection);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.common.split"), shortcut(BeatBlockShortcutId.SPLIT), false, editState.canSplitAtPlayhead())) {
+				deferMenuAction(presenter::splitTimelineAtPlayhead);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.common.delete"), shortcut(BeatBlockShortcutId.DELETE), false, editState.canDelete())) {
+				deferMenuAction(presenter::deleteTimelineSelection);
+			}
+		} finally {
+			ImGui.endMenu();
+		}
+	}
+
+	private void renderViewMenu() {
+		if (!ImGui.beginMenu(BBTexts.get("beatblock.menu.view"))) return;
+		try {
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.close_all_panels"))) {
+				deferMenuAction(panels::closeAll);
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.open_all_panels"))) {
+				deferMenuAction(panels::openAll);
+			}
+			ImGui.separator();
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.reset_layout"))) {
+				deferMenuAction(callbacks.onResetLayout());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.reset_layout"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.save_layout"))) {
+				// load/save ini mid-menu-bar corrupts CurrentWindow for EndMainMenuBar (ImGui 1.92+).
+				deferMenuAction(callbacks.onSaveLayout());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.save_layout"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.load_layout"))) {
+				deferMenuAction(callbacks.onLoadLayout());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.load_layout"));
+			}
+			ImGui.separator();
+			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.panels"))) {
+				try {
+					panelToggleItem(BBTexts.get("beatblock.panel.audio_analysis"), panels.audioAnalysis);
+					panelToggleItem(BBTexts.get("beatblock.panel.tool"), panels.tool);
+					panelToggleItem(BBTexts.get("beatblock.panel.marker"), panels.marker);
+					panelToggleItem(BBTexts.get("beatblock.panel.timeline_properties"), panels.timelineProperties);
+					panelToggleItem(BBTexts.get("beatblock.panel.timeline"), panels.timeline);
+					panelToggleItem(BBTexts.get("beatblock.panel.animation_library"), panels.animationLibrary);
+					panelToggleItem(BBTexts.get("beatblock.panel.selection_properties"), panels.selectionProperties);
+					panelToggleItem(BBTexts.get("beatblock.panel.stage_explorer"), panels.stageExplorer);
+					panelToggleItem(BBTexts.get("beatblock.panel.rhythm_drop"), panels.rhythmDrop);
+					panelToggleItem(BBTexts.get("beatblock.panel.undo_history"), panels.undoHistory);
+					panelToggleItem(BBTexts.get("beatblock.panel.event_library"), panels.eventLibrary);
+					panelToggleItem(BBTexts.get("beatblock.panel.camera_creator"), panels.cameraCreator);
+					panelToggleItem(BBTexts.get("beatblock.panel.vfx_creator"), panels.vfxCreator);
+					panelToggleItem(BBTexts.get("beatblock.panel.performance_monitor"), panels.performanceMonitor);
+					panelToggleItem(BBTexts.get("beatblock.panel.preferences"), panels.preferences);
+				} finally {
+					ImGui.endMenu();
+				}
+			}
+		} finally {
+			ImGui.endMenu();
+		}
+	}
+
+	private void renderShowMenu() {
+		if (!ImGui.beginMenu(BBTexts.get("beatblock.menu.show"))) return;
+		try {
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.smart_auto_map"), BBTexts.get("beatblock.menu.smart_auto_map_shortcut"))) {
+				deferMenuAction(callbacks.onOpenSmartAutoMap());
+			}
+			if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.tooltip.smart_auto_map"));
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.generate_rhythm_drop"), shortcut(BeatBlockShortcutId.GENERATE_RHYTHM_DROP))) {
+				deferMenuAction(callbacks.onGenerateRhythmDrop());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.generate_rhythm_drop"));
+			}
+			ImGui.separator();
+			if (ImGui.beginMenu(BBTexts.get("beatblock.menu.mapping_and_generation"))) {
+				try {
+					if (ImGui.menuItem(BBTexts.get("beatblock.menu.generate_from_bindings"))) {
+						deferMenuAction(() -> requestGenerationAction(TimelineActionId.RUN_BINDING_MAP));
+					}
+					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.binding_map.tooltip"));
+					if (ImGui.menuItem(BBTexts.get("beatblock.timeline.auto_map"))) {
+						deferMenuAction(() -> requestGenerationAction(TimelineActionId.RUN_AUTO_MAP));
+					}
+					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.auto_map.tooltip"));
+					if (ImGui.menuItem(BBTexts.get("beatblock.menu.bake_step_events"))) {
+						deferMenuAction(() -> showOutcome(timelineActions.execute(TimelineActionId.BAKE_STEP)));
+					}
+					if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.bake_step.tooltip"));
+				} finally {
+					ImGui.endMenu();
+				}
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.apply_creation_preset"))) {
+				deferMenuAction(callbacks.onApplyCreationPresetToTimeline());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.apply_creation_preset"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.timeline.bindings"))) {
+				requestBindingEditorPopup = true;
+			}
+			if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.timeline.binding_editor.tooltip"));
+			if (ImGui.menuItem(BBTexts.get("beatblock.section_edit.menu"))) {
+				SectionEditPopupCoordinator.requestOpen();
+			}
+			if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.section_edit.menu.tooltip"));
+		} finally {
+			ImGui.endMenu();
+		}
+	}
+
+	private void renderHelpMenu() {
+		if (!ImGui.beginMenu(BBTexts.get("beatblock.menu.help"))) return;
+		try {
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.environment_setup"))) {
+				deferMenuAction(callbacks.onOpenEnvironmentSetup());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.environment_setup"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.creator_home"))) {
+				deferMenuAction(callbacks.onOpenCreatorHome());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.creator_home"));
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.getting_started"))) {
+				deferMenuAction(callbacks.onOpenQuickStartWizard());
+			}
+			if (ImGui.isItemHovered()) {
+				ImGui.setTooltip(BBTexts.get("beatblock.tooltip.getting_started"));
+			}
+			ImGui.separator();
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.shortcuts"))) {
+				showShortcutsDialog = true;
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.menu.about"))) {
+				showAboutDialog = true;
+			}
+		} finally {
+			ImGui.endMenu();
+		}
+	}
+
+	private void deferMenuAction(Runnable action) {
+		if (action != null) {
+			pendingMenuAction = action;
+		}
+	}
+
+	private void runPendingMenuAction() {
+		Runnable action = pendingMenuAction;
+		pendingMenuAction = null;
+		if (action != null) {
+			action.run();
+		}
 	}
 
 	public void requestBindingEditor() {
