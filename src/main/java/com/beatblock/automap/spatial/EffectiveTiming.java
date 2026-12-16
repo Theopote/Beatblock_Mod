@@ -1,6 +1,9 @@
 package com.beatblock.automap.spatial;
 
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
+import com.beatblock.timeline.payload.SpatialParams;
+import com.beatblock.timeline.payload.StageEventPayload;
 import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
@@ -134,5 +137,58 @@ public final class EffectiveTiming {
 			event.getEnergy(),
 			mutable
 		);
+	}
+
+	/**
+	 * AE.3.3 timeline / hit-test window for one authored (or compiled) event.
+	 * Prefer baked Effective Start/End keys; else estimate from SpatialParams span + align.
+	 */
+	public record DisplayInterval(double startSeconds, double endSeconds, double musicImpactSeconds) {
+		public double durationSeconds() {
+			return Math.max(0.0, endSeconds - startSeconds);
+		}
+	}
+
+	public static DisplayInterval displayInterval(@Nullable TimelineAnimationEvent event) {
+		if (event == null) {
+			return new DisplayInterval(0.0, 0.0, 0.0);
+		}
+		Map<String, Object> params = event.getParameters();
+		if (params.get(IntraObjectSpatialBake.KEY_EFFECTIVE_START) instanceof Number startN
+			&& params.get(KEY_EFFECTIVE_DURATION) instanceof Number durN) {
+			double start = Math.max(0.0, startN.doubleValue());
+			double dur = Math.max(0.0, durN.doubleValue());
+			double impact = params.get(IntraObjectSpatialBake.KEY_MUSIC_IMPACT_TIME) instanceof Number n
+				? n.doubleValue()
+				: start + ImpactAnchorTiming.normalizedOffsetSeconds(params, motionDurationOf(params, dur));
+			return new DisplayInterval(start, start + dur, impact);
+		}
+
+		SpatialParams spatial = resolveSpatial(event);
+		double motion = motionDurationOf(params, event.getDurationSeconds());
+		if (!(params.get(KEY_MOTION_DURATION) instanceof Number)
+			&& params.containsKey(KEY_EFFECTIVE_DURATION)) {
+			motion = Math.max(0.0, event.getDurationSeconds() - maxDeltaOf(params));
+		}
+		double maxDelta = spatial.hasExplicitSpan()
+			? spatial.propagationSpanSeconds()
+			: maxDeltaOf(params);
+		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(params, Math.max(0.01, motion));
+		double musicImpact = event.getTimeSeconds() + anticipation;
+		double alignDelta = switch (spatial.impactAlign()) {
+			case FIRST -> 0.0;
+			case MID -> maxDelta * 0.5;
+			case LAST -> maxDelta;
+		};
+		double start = Math.max(0.0, musicImpact - anticipation - alignDelta);
+		double end = start + Math.max(0.01, motion) + Math.max(0.0, maxDelta);
+		return new DisplayInterval(start, end, musicImpact);
+	}
+
+	private static SpatialParams resolveSpatial(TimelineAnimationEvent event) {
+		if (event.getPayload() instanceof StageEventPayload.Animate animate) {
+			return animate.spatial();
+		}
+		return SpatialParams.fromMap(event.getParameters());
 	}
 }

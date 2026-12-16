@@ -77,7 +77,7 @@ public final class SpatialMotifCompiler {
 			phrase.motifId(), phrase.axis(), phrase.propagationDelaySeconds(), reverse);
 		SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
 
-			// Cross-object Motif: each event keeps local motion duration (no span double-count).
+			// BB-415: local-only timing — do not leak group span into SpatialParams / re-bake.
 			List<ExpandedEvent> out = new ArrayList<>(table.offsets().size());
 			int index = 0;
 			int n = table.offsets().size();
@@ -92,8 +92,8 @@ public final class SpatialMotifCompiler {
 				params.put("spatialMotifIndex", index);
 				params.put("propagationDeltaSeconds", delay);
 				EffectiveTiming.writeInto(
-					params, phrase.durationSeconds(), table.maxDeltaSeconds(), ImpactAlign.FIRST);
-				params.put("propagationSpanSeconds", table.maxDeltaSeconds());
+					params, phrase.durationSeconds(), 0.0, ImpactAlign.FIRST);
+				params.put("motifPropagationMaxDeltaSeconds", table.maxDeltaSeconds());
 				out.add(new ExpandedEvent(
 					offset.participantId(),
 					phrase.timeSeconds() + delay,

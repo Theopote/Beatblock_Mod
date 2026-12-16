@@ -37,6 +37,8 @@ public final class EventEditContext {
 	final ImBoolean vfxEnabled;
 	final ImBoolean inheritGroupSpatial;
 	final ImInt spatialModeIndex;
+	final ImBoolean spatialReverse;
+	final ImInt impactAlignIndex;
 	final ImBoolean stepDispatch;
 	final ImInt stepStartModeIndex;
 	final ImInt stepCompletionIndex;
@@ -78,6 +80,9 @@ public final class EventEditContext {
 		this.vfxEnabled = new ImBoolean(viewState.vfxEnabled());
 		this.inheritGroupSpatial = new ImBoolean(viewState.inheritGroupSpatial());
 		this.spatialModeIndex = new ImInt(AnimationPropertyEditor.indexOfValue(AnimationPropertyEditor.SPATIAL_MODE_VALUES, viewState.spatialMode()));
+		this.spatialReverse = new ImBoolean(viewState.spatialReverse());
+		this.impactAlignIndex = new ImInt(AnimationPropertyEditor.indexOfValue(
+			AnimationPropertyEditor.IMPACT_ALIGN_VALUES, viewState.impactAlign()));
 		this.stepDispatch = new ImBoolean(viewState.stepDispatch());
 		this.stepStartModeIndex = new ImInt(AnimationPropertyEditor.indexOfValue(AnimationPropertyEditor.STEP_START_MODE_VALUES, viewState.stepStartMode()));
 		this.stepCompletionIndex = new ImInt(AnimationPropertyEditor.indexOfValue(AnimationPropertyEditor.STEP_COMPLETION_VALUES, viewState.stepCompletionMode()));
@@ -86,6 +91,7 @@ public final class EventEditContext {
 		this.cameraFrustumGating = new ImBoolean(viewState.cameraFrustumGating());
 		this.usePhaseAnimation = new ImBoolean(viewState.usePhaseAnimation());
 		ensureInRange(this.spatialModeIndex, AnimationPropertyEditor.SPATIAL_MODE_VALUES.length);
+		ensureInRange(this.impactAlignIndex, AnimationPropertyEditor.IMPACT_ALIGN_VALUES.length);
 		ensureInRange(this.pacingModeIndex, AnimationPropertyEditor.PACING_MODE_VALUES.length);
 		ensureInRange(this.stepStartModeIndex, AnimationPropertyEditor.STEP_START_MODE_VALUES.length);
 		ensureInRange(this.stepCompletionIndex, AnimationPropertyEditor.STEP_COMPLETION_VALUES.length);

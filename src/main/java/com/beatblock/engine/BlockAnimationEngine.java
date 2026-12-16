@@ -2,6 +2,7 @@ package com.beatblock.engine;
 
 import com.beatblock.automap.spatial.EffectiveTiming;
 import com.beatblock.automap.spatial.ImpactAlign;
+import com.beatblock.automap.spatial.IntraObjectSpatialBake;
 import com.beatblock.automap.spatial.MotifAxisKind;
 import com.beatblock.automap.spatial.PropagationRequest;
 import com.beatblock.automap.spatial.SpatialIntensity;
@@ -295,8 +296,8 @@ public final class BlockAnimationEngine {
 				double motionDuration = resolveMotionDurationSeconds(event, table);
 				double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
 					event.getParameters(), motionDuration);
-				// Musical impact lands at event.time + anticipation for LEGACY_START anticipation=0.
-				double musicImpactTime = event.getTimeSeconds() + anticipation;
+				// BB-414: compiled events store musicImpactTimeSeconds; timeSeconds is Effective Start.
+				double musicImpactTime = resolveMusicImpactTime(event, anticipation);
 				float baseEnergy = event.getEnergy();
 				SpatialIntensity intensity = SpatialIntensity.fromParams(event.getParameters());
 				influenceParams = new LinkedHashMap<>(influenceParams);
@@ -308,8 +309,8 @@ public final class BlockAnimationEngine {
 				for (var offset : table.offsets()) {
 					BlockPos block = byId.get(offset.participantId());
 					if (block == null) continue;
-					// BB-407: ImpactAlign shifts the wave so FIRST/MID/LAST lands on musicImpact.
-					double start = table.startSeconds(offset.participantId(), musicImpactTime, anticipation);
+					// BB-407/418: ImpactAlign shift; O(1) start from offset row.
+					double start = table.startSeconds(offset, musicImpactTime, anticipation);
 					double end = start + motionDuration;
 					float energy = intensity.scale(baseEnergy, index, n, offset.deltaSeconds(), table.maxDeltaSeconds());
 					RuntimeStageObject perBlockTarget = new RuntimeStageObject(
@@ -496,12 +497,26 @@ public final class BlockAnimationEngine {
 		return angle;
 	}
 
-	private static long spatialSeed(TimelineAnimationEvent event, CompiledStageTarget target) {
-		long t = Double.doubleToLongBits(event.getTimeSeconds());
-		long id = Objects.hashCode(event.getEventId());
-		long targetId = Objects.hashCode(target.id());
-		return (t ^ (id * 31L) ^ (targetId * 131L));
-	}
+	private static double resolveMusicImpactTime(TimelineAnimationEvent event, double anticipation) {
+			if (event != null && event.getParameters() != null) {
+				Object raw = event.getParameters().get(IntraObjectSpatialBake.KEY_MUSIC_IMPACT_TIME);
+				if (raw instanceof Number n && Double.isFinite(n.doubleValue())) {
+					return n.doubleValue();
+				}
+			}
+			return event != null ? event.getTimeSeconds() + Math.max(0.0, anticipation) : 0.0;
+		}
+
+		private static long spatialSeed(TimelineAnimationEvent event, CompiledStageTarget target) {
+			double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
+				event != null ? event.getParameters() : null,
+				event != null ? event.getDurationSeconds() : 0.05);
+			double seedTime = resolveMusicImpactTime(event, anticipation) - anticipation;
+			long t = Double.doubleToLongBits(seedTime);
+			long id = Objects.hashCode(event != null ? event.getEventId() : null);
+			long targetId = Objects.hashCode(target != null ? target.id() : null);
+			return (t ^ (id * 31L) ^ (targetId * 131L));
+		}
 
 	private static long mixedHash(long seed, BlockPos p) {
 		long h = seed;

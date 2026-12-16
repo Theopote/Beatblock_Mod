@@ -1,9 +1,11 @@
 package com.beatblock.timeline.interaction;
 
+import com.beatblock.automap.spatial.EffectiveTiming;
 import com.beatblock.timeline.AnimationEventParams;
 import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.editor.HitResult;
@@ -54,9 +56,19 @@ public final class AnimationEventBarHitTest {
 					continue;
 				}
 				AnimationEventParams params = AnimationEventParams.fromParameterMap(event.getParameters());
-				double start = event.getTimeSeconds();
-				double duration = params.durationSeconds();
-				double end = start + duration;
+				TimelineAnimationEvent anim = new TimelineAnimationEvent(
+					event.getId(),
+					event.getTimeSeconds(),
+					params.durationSeconds(),
+					params.animationType(),
+					params.targetObject(),
+					params.energy(),
+					event.getParameters()
+				);
+				EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(anim);
+				double start = interval.startSeconds();
+				double duration = interval.durationSeconds();
+				double end = interval.endSeconds();
 				float x0 = viewState.timeToScreen(start);
 				float x1 = viewState.timeToScreen(end);
 				float barWidth = Math.max(0f, x1 - x0);
@@ -69,7 +81,9 @@ public final class AnimationEventBarHitTest {
 
 				boolean musical = ImpactAnchorTiming.usesMusicalImpact(
 					params.animationType(), event.getParameters());
-				if (!musical) {
+				boolean spatialBar = duration > params.durationSeconds() + 1e-6
+					|| Math.abs(start - event.getTimeSeconds()) > 1e-6;
+				if (!musical && !spatialBar) {
 					if (bodyScore < bestScore) {
 						bestScore = bodyScore;
 						best = body;
@@ -86,9 +100,11 @@ public final class AnimationEventBarHitTest {
 					continue;
 				}
 
+				double motion = EffectiveTiming.motionDurationOf(
+					event.getParameters(), params.durationSeconds());
 				double offset = ImpactAnchorTiming.normalizedOffsetSeconds(
-					event.getParameters(), duration);
-				double impact = start + offset;
+					event.getParameters(), Math.max(0.01, motion));
+				double impact = interval.musicImpactSeconds();
 				float xImpact = viewState.timeToScreen(impact);
 				double markerDist = Math.abs(localX - xImpact);
 				boolean onMarker = markerDist <= markerHitPx;

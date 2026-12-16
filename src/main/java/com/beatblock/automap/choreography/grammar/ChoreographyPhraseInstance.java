@@ -6,6 +6,7 @@ import com.beatblock.automap.choreography.MotifPhaseMode;
 import com.beatblock.automap.choreography.TimingSnapDefaults;
 import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.timeline.impact.ImpactAnchorMode;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import org.jspecify.annotations.Nullable;
 
 import java.util.List;
@@ -169,6 +170,21 @@ public record ChoreographyPhraseInstance(
 		int triggerCount,
 		int phraseIndex
 	) {
+		return fromGrammarTrigger(phrase, trigger, sourceOrdinal, triggerCount, phraseIndex, false);
+	}
+
+	/**
+	 * BB-416: when {@code semanticEnabled} and animation supports Musical Impact, stamp
+	 * {@link ImpactAnchorMode#MUSICAL_IMPACT} + anticipation (SemanticMotionPolicy-aligned).
+	 */
+	public static ChoreographyPhraseInstance fromGrammarTrigger(
+		ChoreographyPhrase phrase,
+		TriggerInstance trigger,
+		int sourceOrdinal,
+		int triggerCount,
+		int phraseIndex,
+		boolean semanticEnabled
+	) {
 		if (phrase == null || trigger == null) {
 			throw new IllegalArgumentException("phrase/trigger required");
 		}
@@ -176,6 +192,7 @@ public record ChoreographyPhraseInstance(
 		float intensity = Math.min(1f, phraseEnergy * Math.max(0.1f, trigger.featureEnergy()));
 		String sourcePhraseId = phrase.spatial().resolvedPattern().name();
 		String instanceId = "grammar:" + Math.max(0, sourceOrdinal) + ":t" + trigger.sequenceIndex();
+		ImpactPair impact = resolveSemanticImpact(phrase.motion(), semanticEnabled);
 		return new ChoreographyPhraseInstance(
 			instanceId,
 			sourcePhraseId,
@@ -192,8 +209,8 @@ public record ChoreographyPhraseInstance(
 			phrase.timing(),
 			phrase.variation(),
 			trigger.sequenceIndex(),
-			ImpactAnchorMode.LEGACY_START,
-			0.0,
+			impact.mode(),
+			impact.anticipation(),
 			null,
 			MotifPhaseMode.IN_PHASE
 		);
@@ -232,9 +249,32 @@ public record ChoreographyPhraseInstance(
 		double staggerStepSeconds,
 		MotifPhaseMode phaseMode
 	) {
+		return fromSpatialMotif(
+			instanceId, sourcePhraseId, sectionIndex, phraseIndex, triggerTime,
+			spatial, motion, targetIds, intensity, timingSnap, staggerStepSeconds,
+			phaseMode, false);
+	}
+
+	/** BB-416: Motif path with optional semantic Musical Impact. */
+	public static ChoreographyPhraseInstance fromSpatialMotif(
+		String instanceId,
+		String sourcePhraseId,
+		int sectionIndex,
+		int phraseIndex,
+		double triggerTime,
+		SpatialPatternSpec spatial,
+		MotionPresetSpec motion,
+		List<String> targetIds,
+		float intensity,
+		ChoreographyTimingSnap timingSnap,
+		double staggerStepSeconds,
+		MotifPhaseMode phaseMode,
+		boolean semanticEnabled
+	) {
 		TimingPatternSpec timing = staggerStepSeconds > 1e-9
 			? TimingPatternSpec.stagger(staggerStepSeconds)
 			: new TimingPatternSpec.Simultaneous();
+		ImpactPair impact = resolveSemanticImpact(motion, semanticEnabled);
 		return new ChoreographyPhraseInstance(
 			instanceId,
 			sourcePhraseId != null ? sourcePhraseId : "spatial",
@@ -251,10 +291,38 @@ public record ChoreographyPhraseInstance(
 			timing,
 			VariationSpec.none(),
 			0,
-			ImpactAnchorMode.LEGACY_START,
-			0.0,
+			impact.mode(),
+			impact.anticipation(),
 			null,
 			phaseMode != null ? phaseMode : MotifPhaseMode.IN_PHASE
 		);
+	}
+
+	private record ImpactPair(ImpactAnchorMode mode, double anticipation) {}
+
+	/**
+	 * Align with SemanticMotionPolicy Pulse/RhythmDrop defaults when semantic is on.
+	 */
+	private static ImpactPair resolveSemanticImpact(
+		@Nullable MotionPresetSpec motion,
+		boolean semanticEnabled
+	) {
+		if (!semanticEnabled || motion == null) {
+			return new ImpactPair(ImpactAnchorMode.LEGACY_START, 0.0);
+		}
+		String anim = motion.libraryAnimationTypeId();
+		if (!ImpactAnchorTiming.isSupportedAnimationType(anim)) {
+			return new ImpactPair(ImpactAnchorMode.LEGACY_START, 0.0);
+		}
+		double duration = Math.max(0.05, motion.durationSeconds());
+		double anticipation = switch (anim) {
+			case "RhythmDrop" -> Math.min(0.50, duration * 0.55);
+			case "Pulse" -> Math.min(0.28, duration * 0.45);
+			default -> Math.min(0.25, duration * 0.4);
+		};
+		if (anticipation >= duration) {
+			anticipation = Math.max(0.0, duration - 0.05);
+		}
+		return new ImpactPair(ImpactAnchorMode.MUSICAL_IMPACT, anticipation);
 	}
 }

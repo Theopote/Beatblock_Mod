@@ -364,12 +364,31 @@ public final class ChoreographyPlanBuilder {
 					);
 				}
 			}
+			var timing = ChoreographyGrammarSelection.timing(section.sectionType());
+			if (semanticChoreographyEnabled && musical != null) {
+				// AE.3.3 Phase E: light spatial AutoMap — adjust stagger from development.
+				double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
+				var suggestion = com.beatblock.automap.spatial.SpatialAutoMapPolicy.suggest(
+					false,
+					false,
+					musical.developmentAt(mid),
+					intensity.endEnergy()
+				);
+				if ("climax-tutti".equals(suggestion.reason())) {
+					timing = new com.beatblock.automap.choreography.grammar.TimingPatternSpec.Simultaneous();
+				} else if (suggestion.spatial().hasExplicitSpan()
+					&& participants.size() > 1) {
+					double step = suggestion.spatial().propagationSpanSeconds()
+						/ Math.max(1, participants.size() - 1);
+					timing = com.beatblock.automap.choreography.grammar.TimingPatternSpec.stagger(step);
+				}
+			}
 			phrases.add(new ChoreographyPhrase(
 				ChoreographyGrammarSelection.defaultTrigger(section.sectionType()),
 				phraseTargets,
 				ChoreographyGrammarSelection.spatialPattern(section.sectionType()),
 				motion,
-				ChoreographyGrammarSelection.timing(section.sectionType()),
+				timing,
 				intensity,
 				ChoreographyGrammarSelection.variation(section.sectionType()),
 				i

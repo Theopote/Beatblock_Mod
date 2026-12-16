@@ -127,14 +127,25 @@ public final class SpatialMotifMapping {
 					PropagationMode.BY_DISTANCE, PropagationKind.RADIAL,
 					MotifAxisKind.RADIAL, DistanceMetric.HORIZONTAL,
 					safe, -1.0, reverse, align, null, false);
-				case SPIRAL -> new PropagationRequest(
-					PropagationMode.BY_ORDER, PropagationKind.LINEAR,
-					MotifAxisKind.X, DistanceMetric.HORIZONTAL,
-					0.0, safe, reverse, align, null, true);
-				case RANDOM -> new PropagationRequest(
-					PropagationMode.BY_ORDER, PropagationKind.LINEAR,
-					MotifAxisKind.X, DistanceMetric.HORIZONTAL,
-					0.0, safe, reverse, align, null, true);
+				// BB-417: treatAsTotalSpan uses span + rank-equalized steps; else stepwise delay.
+				case SPIRAL -> treatAsTotalSpan
+					? new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+						MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+						safe, -1.0, reverse, align, null, true)
+					: new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+						MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+						0.0, safe, reverse, align, null, true);
+				case RANDOM -> treatAsTotalSpan
+					? new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+						MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+						safe, -1.0, reverse, align, null, true)
+					: new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+						MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+						0.0, safe, reverse, align, null, true);
 			};
 		}
 	}

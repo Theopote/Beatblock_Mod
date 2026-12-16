@@ -66,6 +66,7 @@ public final class AnimationPropertyEditor {
 	final ImString energyBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString energyThresholdBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString spatialDelayBuffer = new ImString(INPUT_BUFFER_SIZE);
+	final ImString propagationSpanBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString blocksPerBeatBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString distancePaceSecondsBuffer = new ImString(INPUT_BUFFER_SIZE);
 	final ImString distancePaceMinGapBuffer = new ImString(INPUT_BUFFER_SIZE);
@@ -144,6 +145,12 @@ public final class AnimationPropertyEditor {
 	private BeatBlockContext runtime() {
 		return context.get();
 	}
+
+	static final String[] IMPACT_ALIGN_VALUES = {
+		"FIRST",
+		"MID",
+		"LAST"
+	};
 
 	static final String[] SPATIAL_MODE_VALUES = {
 		"ALL",
@@ -519,6 +526,8 @@ public final class AnimationPropertyEditor {
 		boolean usePhaseAnimation = ctx.usePhaseAnimation.get();
 		boolean vfxEnabled = ctx.vfxEnabled.get();
 		try {
+			String impactAlign = IMPACT_ALIGN_VALUES[Math.max(0, Math.min(
+				ctx.impactAlignIndex.get(), IMPACT_ALIGN_VALUES.length - 1))];
 			AnimationEventFormInput input = AnimationEventPropertiesEditor.parseFormInput(
 				valueOf(timeBuffer),
 				valueOf(durationBuffer),
@@ -550,7 +559,10 @@ public final class AnimationPropertyEditor {
 				cameraAdaptiveStep,
 				cameraFrustumGating,
 				usePhaseAnimation,
-				vfxEnabled
+				vfxEnabled,
+				ctx.spatialReverse.get(),
+				valueOf(propagationSpanBuffer),
+				impactAlign
 			);
 				var result = presenter.applyAnimationEvent(
 					ctx.ref(),
@@ -637,6 +649,7 @@ public final class AnimationPropertyEditor {
 		energyBuffer.set(snap.energy());
 		energyThresholdBuffer.set(snap.energyThreshold());
 		spatialDelayBuffer.set(snap.spatialDelay());
+		propagationSpanBuffer.set(snap.propagationSpan());
 		blocksPerBeatBuffer.set(snap.blocksPerBeat());
 		distancePaceSecondsBuffer.set(snap.distancePaceSeconds());
 		distancePaceMinGapBuffer.set(snap.distancePaceMinGap());

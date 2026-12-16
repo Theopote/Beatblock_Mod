@@ -34,7 +34,9 @@ public final class EventPropertySectionRegistry {
 			register(new TargetSection());
 			// SPATIAL
 			register(new WorldTrajectorySection());
+			register(new SpatialPresetSection());
 			register(new SpatialDispatchSection());
+			register(new SpatialPreviewSection());
 			// ADVANCED
 			register(new StepSequenceSection());
 			register(new PhaseAnimationSection());

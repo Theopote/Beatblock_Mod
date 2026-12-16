@@ -20,5 +20,7 @@ public record AnimationEditorViewState(
 	String mappingProfile,
 	String sourceStem,
 	String sourceFeature,
-	String generatedBy
+	String generatedBy,
+	boolean spatialReverse,
+	String impactAlign
 ) {}

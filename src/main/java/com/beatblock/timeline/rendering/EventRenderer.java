@@ -1,5 +1,6 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.automap.spatial.EffectiveTiming;
 import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.camera.CameraPathMetadata;
@@ -161,12 +162,13 @@ public final class EventRenderer {
 		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过，下界从 0 开始；
 		// 起点 > ve 的块之后全部不可见（列表有序），可以 break 提前退出。
         for (TimelineAnimationEvent e : events) {
-            double t = e.getTimeSeconds();
+			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
+            double t = interval.startSeconds();
             if (t > ve) break;
-            double end = e.getEndTimeSeconds();
+            double end = interval.endSeconds();
             if (end < vs) continue;
             float x = view.timeToScreen(t);
-            float w = (float) (e.getDurationSeconds() * view.getZoom());
+            float w = (float) (interval.durationSeconds() * view.getZoom());
             w = Math.max(8f, Math.min(w, layout.timelineWidth - x + 1));
             float y0 = baseY - layout.rowHeight * 0.35f;
             float y1 = baseY + layout.rowHeight * 0.35f;
@@ -177,7 +179,7 @@ public final class EventRenderer {
                 case ANIMATE -> fillColor;
             };
 	            ImGui.getWindowDrawList().addRectFilled(baseX + x, y0, baseX + x + w, y1, resolvedFillColor, 2f);
-				renderMusicalImpactOverlay(baseX, y0, y1, e, view);
+				renderMusicalImpactOverlay(baseX, y0, y1, e, view, interval);
 				if (e.isUnboundTarget()) {
 					// Amber outline so unbound events read as “needs target” without looking like errors.
 					ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, UNBOUND_EVENT_OUTLINE_COLOR, 2f, 0, 1.5f);
@@ -201,18 +203,22 @@ public final class EventRenderer {
 			float y0,
 			float y1,
 			TimelineAnimationEvent event,
-			TimelineViewState view
+			TimelineViewState view,
+			EffectiveTiming.DisplayInterval interval
 		) {
-			if (event == null || view == null) {
+			if (event == null || view == null || interval == null) {
 				return;
 			}
-			if (!ImpactAnchorTiming.usesMusicalImpact(event.getAnimationTypeId(), event.getParameters())) {
+			boolean musical = ImpactAnchorTiming.usesMusicalImpact(
+				event.getAnimationTypeId(), event.getParameters());
+			boolean spatialAlign = interval.durationSeconds() > event.getDurationSeconds() + 1e-6
+				|| Math.abs(interval.startSeconds() - event.getTimeSeconds()) > 1e-6;
+			if (!musical && !spatialAlign) {
 				return;
 			}
-			double start = event.getTimeSeconds();
-			double duration = event.getDurationSeconds();
-			double offset = ImpactAnchorTiming.normalizedOffsetSeconds(event.getParameters(), duration);
-			double impact = start + offset;
+			double start = interval.startSeconds();
+			double end = interval.endSeconds();
+			double impact = interval.musicImpactSeconds();
 			// BB-353: while dragging, overlay uses preview Impact — document offset stays put.
 			if (impactPreviewActive
 				&& event.getEventId() != null
@@ -221,7 +227,7 @@ public final class EventRenderer {
 			}
 			float xStart = baseX + view.timeToScreen(start);
 			float xImpact = baseX + view.timeToScreen(impact);
-			float xEnd = baseX + view.timeToScreen(start + duration);
+			float xEnd = baseX + view.timeToScreen(end);
 
 			if (xImpact > xStart + 1f) {
 				ImGui.getWindowDrawList().addRectFilled(

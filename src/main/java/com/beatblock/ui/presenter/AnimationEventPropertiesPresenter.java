@@ -237,7 +237,8 @@ final class AnimationEventPropertiesPresenter {
 				"", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
 				"", false, Map.of(),
 				"", "", "", "", "", "",
-				"", "", "", "", "", ""
+				"", "", "", "", "", "",
+				"", false, "FIRST"
 			);
 		}
 
@@ -288,6 +289,9 @@ final class AnimationEventPropertiesPresenter {
 		double energyDisplay = params.containsKey("energy") ? payload.energy() : 1.0;
 		double energyThresholdDisplay = params.containsKey("energyThreshold") ? payload.energyThreshold() : 0.15;
 		double sequentialDelay = spatial.hasExplicitDelay() ? spatial.sequentialDelaySeconds() : 0.0;
+		String spanDisplay = spatial.hasExplicitSpan()
+			? UiNumberFormatter.format(spatial.propagationSpanSeconds())
+			: "";
 
 		return new EventPropertiesFormSnapshot(
 			refKey, "", "", false,
@@ -308,7 +312,10 @@ final class AnimationEventPropertiesPresenter {
 			camSegDuration, camSegPathVisible, camSegParams,
 			camX, camY, camZ, camYaw, camPitch, camEase,
 			trajectory.singleBlockX(), trajectory.singleBlockY(), trajectory.singleBlockZ(),
-			trajectory.meteorHeight(), trajectory.meteorScatter(), trajectory.impactThreshold()
+			trajectory.meteorHeight(), trajectory.meteorScatter(), trajectory.impactThreshold(),
+			spanDisplay,
+			spatial.reverse(),
+			spatial.impactAlign().name()
 		);
 	}
 
@@ -327,6 +334,8 @@ final class AnimationEventPropertiesPresenter {
 		String pacingMode = StepParams.DEFAULT.pacingMode();
 		String spatialMode = SpatialParams.DEFAULT.mode().name();
 
+		boolean spatialReverse = false;
+		String impactAlign = "FIRST";
 		if (payload instanceof StageEventPayload.Animate animate) {
 			inheritGroupSpatial = animate.spatial().inheritGroupSpatial();
 			stepDispatch = animate.dispatchModel() == DispatchModel.STEP;
@@ -339,6 +348,8 @@ final class AnimationEventPropertiesPresenter {
 			stepCompletionMode = step.stepCompletionMode();
 			pacingMode = step.pacingMode();
 			spatialMode = animate.spatial().mode().name();
+			spatialReverse = animate.spatial().reverse();
+			impactAlign = animate.spatial().impactAlign().name();
 		}
 
 		Map<String, Object> ext = payload.extensions();
@@ -359,7 +370,9 @@ final class AnimationEventPropertiesPresenter {
 			stringExt(ext, "mappingProfile", "manual"),
 			stringExt(ext, "sourceStem", "-"),
 			stringExt(ext, "sourceFeature", ""),
-			stringExt(ext, "generatedBy", "")
+			stringExt(ext, "generatedBy", ""),
+			spatialReverse,
+			impactAlign
 		);
 	}
 
@@ -634,7 +647,8 @@ final class AnimationEventPropertiesPresenter {
 			"", "", "", "", "", "", "", "", "", "", "", "", "", "", "",
 			"", false, Map.of(),
 			"", "", "", "", "", "",
-			"", "", "", "", "", ""
+			"", "", "", "", "", "",
+			"", false, "FIRST"
 		);
 	}
 }

@@ -1,6 +1,6 @@
 package com.beatblock.timeline.playback;
 
-import com.beatblock.automap.spatial.EffectiveTiming;
+import com.beatblock.automap.spatial.IntraObjectSpatialBake;
 import com.beatblock.client.camera.TimelineCameraEvaluator;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.BlockBuildOrder;
@@ -281,8 +281,10 @@ final class StageEventCompiler {
 					}
 				}
 			}
-			// BB-406: bake effective interval into compiled event duration when params carry it.
-			TimelineAnimationEvent baked = EffectiveTiming.bakeEventDuration(event);
+			// BB-413/414: compute Propagator from frozen target and bake Effective Start/End.
+			TimelineAnimationEvent baked = event.getActionMode() == TimelineAnimationActionMode.ANIMATE
+				? IntraObjectSpatialBake.bakeCompiled(event, target)
+				: event;
 			compiled.add(new CompiledStageEvent(
 				baked, definition, target, sequence++, frozenLayer, orderedBlocks));
 		}

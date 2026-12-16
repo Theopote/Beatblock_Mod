@@ -25,6 +25,17 @@ public final class ChoreographyPhraseInstanceMaterializer {
 		ChoreographyPlan plan,
 		TimingSnapResolver.SnapContext snapContext
 	) {
+		return fromGrammarPhrase(phrase, context, sourceOrdinal, plan, snapContext, false);
+	}
+
+	public static List<ChoreographyPhraseInstance> fromGrammarPhrase(
+		ChoreographyPhrase phrase,
+		PhraseTriggerContext context,
+		int sourceOrdinal,
+		ChoreographyPlan plan,
+		TimingSnapResolver.SnapContext snapContext,
+		boolean semanticEnabled
+	) {
 		if (phrase == null) return List.of();
 		List<TriggerInstance> triggers = PhraseTriggerResolver.resolve(phrase, context);
 		if (triggers.isEmpty()) return List.of();
@@ -43,7 +54,7 @@ public final class ChoreographyPhraseInstanceMaterializer {
 			);
 			int phraseIndex = plan != null ? plan.musicalPhraseIndexAt(snappedTime) : -1;
 			out.add(ChoreographyPhraseInstance.fromGrammarTrigger(
-				phrase, snapped, sourceOrdinal, triggerCount, phraseIndex
+				phrase, snapped, sourceOrdinal, triggerCount, phraseIndex, semanticEnabled
 			));
 		}
 		return List.copyOf(out);
@@ -54,6 +65,16 @@ public final class ChoreographyPhraseInstanceMaterializer {
 		int spatialOrdinal,
 		ChoreographyPlan plan,
 		TimingSnapResolver.SnapContext snapContext
+	) {
+		return fromSpatialMotif(phrase, spatialOrdinal, plan, snapContext, false);
+	}
+
+	public static ChoreographyPhraseInstance fromSpatialMotif(
+		SpatialMotifPhrase phrase,
+		int spatialOrdinal,
+		ChoreographyPlan plan,
+		TimingSnapResolver.SnapContext snapContext,
+		boolean semanticEnabled
 	) {
 		double baseTime = TimingSnapResolver.snap(
 			phrase.timeSeconds(),
@@ -81,7 +102,8 @@ public final class ChoreographyPhraseInstanceMaterializer {
 			phrase.energy(),
 			phrase.timingSnap(),
 			phrase.propagationDelaySeconds(),
-			phrase.phaseMode()
+			phrase.phaseMode(),
+			semanticEnabled
 		);
 	}
 

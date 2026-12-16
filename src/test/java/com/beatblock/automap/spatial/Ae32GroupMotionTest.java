@@ -262,7 +262,7 @@ class Ae32GroupMotionTest {
 	}
 
 	@Test
-	void motifExpandWritesEffectiveTimingParams() {
+	void motifExpandWritesLocalTimingOnly() {
 		Map<String, Vec3d> centers = Map.of(
 			"a", new Vec3d(0, 64, 0),
 			"b", new Vec3d(4, 64, 0),
@@ -274,8 +274,10 @@ class Ae32GroupMotionTest {
 			SpatialMotifCompiler.expand(phrase, new SpatialMotifLayout(centers));
 		assertEquals(3, events.size());
 		assertEquals(0.5, events.getFirst().durationSeconds(), 1e-9);
-		assertEquals(0.4, EffectiveTiming.maxDeltaOf(events.getFirst().params()), 1e-9);
-		assertEquals(0.9, EffectiveTiming.effectiveDurationOf(events.getFirst().params(), 0.5), 1e-9);
+		// BB-415: cross-object Motif keeps local motion; group span is diagnostic only.
+		assertEquals(0.0, EffectiveTiming.maxDeltaOf(events.getFirst().params()), 1e-9);
+		assertEquals(0.5, EffectiveTiming.effectiveDurationOf(events.getFirst().params(), 0.5), 1e-9);
+		assertFalse(events.getFirst().params().containsKey("propagationSpanSeconds"));
 	}
 
 	@Test

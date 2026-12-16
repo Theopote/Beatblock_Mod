@@ -3,8 +3,13 @@ package com.beatblock.ui.properties.editors;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
+import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiTreeNodeFlags;
 
-/** Inherit group spatial, spatial mode/delay, and PLACE block id. */
+/**
+ * AE.3.3 Spatial Motion Property Editor: three authoring blocks
+ * (range / timing / music align) plus advanced fold.
+ */
 public final class SpatialDispatchSection implements EventPropertySection {
 
 	private static String[] spatialModeLabels() {
@@ -14,6 +19,14 @@ public final class SpatialDispatchSection implements EventPropertySection {
 			"beatblock.event.spatial.radial",
 			"beatblock.event.spatial.random",
 			"beatblock.event.spatial.spiral"
+		);
+	}
+
+	private static String[] impactAlignLabels() {
+		return BBTexts.labels(
+			"beatblock.event.spatial.align.first",
+			"beatblock.event.spatial.align.mid",
+			"beatblock.event.spatial.align.last"
 		);
 	}
 
@@ -35,6 +48,10 @@ public final class SpatialDispatchSection implements EventPropertySection {
 	@Override
 	public void render(EventEditContext context) {
 		AnimationPropertyEditor host = context.editorHost();
+
+		ImGui.pushStyleColor(ImGuiCol.Text, 0.55f, 0.82f, 1.0f, 1.0f);
+		ImGui.text(BBTexts.get("beatblock.event.spatial.block.range"));
+		ImGui.popStyleColor();
 		if (ImGui.checkbox(
 			BBTexts.get("beatblock.event.inherit_spatial") + "##eventInheritGroupSpatial",
 			context.inheritGroupSpatial
@@ -49,15 +66,79 @@ public final class SpatialDispatchSection implements EventPropertySection {
 			)) {
 				host.validationError = null;
 			}
-			ImGui.setNextItemWidth(-1f);
-			ImGui.inputText(BBTexts.get("beatblock.event.spatial_delay") + "##eventSpatialDelay", host.spatialDelayBuffer);
+			ImGui.textDisabled(BBTexts.get("beatblock.event.spatial.axis_hint"));
+			if (ImGui.checkbox(
+				BBTexts.get("beatblock.event.spatial.reverse") + "##eventSpatialReverse",
+				context.spatialReverse
+			)) {
+				host.validationError = null;
+			}
+			ImGui.textDisabled(BBTexts.get("beatblock.event.spatial.converge_hint"));
 		}
+
+		ImGui.spacing();
+		ImGui.pushStyleColor(ImGuiCol.Text, 0.70f, 0.95f, 0.65f, 1.0f);
+		ImGui.text(BBTexts.get("beatblock.event.spatial.block.timing"));
+		ImGui.popStyleColor();
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputText(
+			BBTexts.get("beatblock.event.duration") + "##eventDurationSpatial",
+			host.durationBuffer
+		);
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputText(
+			BBTexts.get("beatblock.event.spatial.span") + "##eventPropagationSpan",
+			host.propagationSpanBuffer
+		);
+		double localMotion = parseDoubleSafe(host.durationBuffer.get(), 0.5);
+		double span = parseDoubleSafe(host.propagationSpanBuffer.get(), 0.0);
+		if (span < 0.0) span = 0.0;
+		ImGui.textDisabled(
+			BBTexts.get("beatblock.event.spatial.group_duration")
+				+ ": " + String.format("%.3f", localMotion + span) + " s"
+		);
+		if (ImGui.collapsingHeader(
+			BBTexts.get("beatblock.event.spatial.advanced") + "##eventSpatialAdvanced",
+			ImGuiTreeNodeFlags.DefaultOpen == 0 ? 0 : 0
+		)) {
+			if (!context.inheritGroupSpatial.get()) {
+				ImGui.setNextItemWidth(-1f);
+				ImGui.inputText(
+					BBTexts.get("beatblock.event.spatial_delay") + "##eventSpatialDelay",
+					host.spatialDelayBuffer
+				);
+			}
+			ImGui.textDisabled(BBTexts.get("beatblock.event.spatial.intensity_hint"));
+		}
+
+		ImGui.spacing();
+		ImGui.pushStyleColor(ImGuiCol.Text, 1.0f, 0.82f, 0.45f, 1.0f);
+		ImGui.text(BBTexts.get("beatblock.event.spatial.block.align"));
+		ImGui.popStyleColor();
+		if (ImGui.combo(
+			BBTexts.get("beatblock.event.spatial.impact_align") + "##eventImpactAlign",
+			context.impactAlignIndex,
+			impactAlignLabels()
+		)) {
+			host.validationError = null;
+		}
+
 		if (context.selectedActionMode() == TimelineAnimationActionMode.PLACE) {
+			ImGui.spacing();
 			ImGui.setNextItemWidth(-1f);
 			ImGui.inputText(BBTexts.get("beatblock.event.place_block") + "##eventPlaceBlock", host.placeBlockBuffer);
 			if (ImGui.isItemHovered()) {
 				ImGui.setTooltip(BBTexts.get("beatblock.event.place_block.tooltip"));
 			}
+		}
+	}
+
+	private static double parseDoubleSafe(String raw, double fallback) {
+		if (raw == null || raw.isBlank()) return fallback;
+		try {
+			return Double.parseDouble(raw.trim());
+		} catch (NumberFormatException ex) {
+			return fallback;
 		}
 	}
 }

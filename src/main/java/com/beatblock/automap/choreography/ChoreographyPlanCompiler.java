@@ -263,8 +263,10 @@ public final class ChoreographyPlanCompiler {
 				phrase, targetId, accentOrdinal++, plan, snapContext
 			));
 		}
-		instances.addAll(materializeSpatialMotifInstances(plan, snapContext, traces, generationId));
-		instances.addAll(materializeGrammarInstances(timeline, plan, snapContext, traces, generationId));
+		instances.addAll(materializeSpatialMotifInstances(
+			plan, snapContext, traces, generationId, semanticEnabled));
+		instances.addAll(materializeGrammarInstances(
+			timeline, plan, snapContext, traces, generationId, semanticEnabled));
 
 		BudgetEnforceResult budgeted =
 			ChoreographyBudgetEnforcer.enforceInstancesWithTrace(instances, plan);
@@ -517,7 +519,8 @@ public final class ChoreographyPlanCompiler {
 		ChoreographyPlan plan,
 		TimingSnapResolver.SnapContext snapContext,
 		List<PhraseCompileTrace> traces,
-		String generationId
+		String generationId,
+		boolean semanticEnabled
 	) {
 		if (plan.spatialMotifPhrases().isEmpty()) return List.of();
 		List<ChoreographyPhraseInstance> out = new ArrayList<>();
@@ -568,7 +571,7 @@ public final class ChoreographyPlanCompiler {
 				continue;
 			}
 			out.add(ChoreographyPhraseInstanceMaterializer.fromSpatialMotif(
-				phrase, spatialOrdinal, plan, snapContext
+				phrase, spatialOrdinal, plan, snapContext, semanticEnabled
 			));
 			spatialOrdinal++;
 		}
@@ -580,7 +583,8 @@ public final class ChoreographyPlanCompiler {
 		ChoreographyPlan plan,
 		TimingSnapResolver.SnapContext snapContext,
 		List<PhraseCompileTrace> traces,
-		String generationId
+		String generationId,
+		boolean semanticEnabled
 	) {
 		if (timeline == null || plan == null || plan.choreographyPhrases().isEmpty()) {
 			return List.of();
@@ -612,7 +616,7 @@ public final class ChoreographyPlanCompiler {
 			var phraseContext = resolveGrammarPhraseTriggerContext(globalContext, plan, phrase);
 			List<ChoreographyPhraseInstance> materialized =
 				ChoreographyPhraseInstanceMaterializer.fromGrammarPhrase(
-					phrase, phraseContext, grammarOrdinal, plan, snapContext
+					phrase, phraseContext, grammarOrdinal, plan, snapContext, semanticEnabled
 				);
 			if (materialized.isEmpty()) {
 				traces.add(PhraseCompileTrace.rejected(

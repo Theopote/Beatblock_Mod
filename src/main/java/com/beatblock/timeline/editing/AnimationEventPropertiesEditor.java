@@ -300,6 +300,54 @@ public final class AnimationEventPropertiesEditor {
 		boolean usePhaseAnimation,
 		boolean vfxEnabled
 	) {
+		return parseFormInput(
+			timeRaw, durationRaw, energyRaw, energyThresholdRaw, spatialDelayRaw,
+			blocksPerBeatRaw, distancePaceSecondsRaw, distancePaceMinGapRaw,
+			cameraNearDistanceRaw, cameraFarDistanceRaw, cameraNearScaleRaw, cameraFarScaleRaw,
+			cameraEdgePriorityRaw, entryDurationRaw, idleDurationRaw, exitDurationRaw,
+			placeBlockRaw, flashBlockRaw, actionMode, animationId, targetObjectId,
+			inheritGroupSpatial, spatialMode, stepDispatch, stepStartMode, stepCompletionMode,
+			pacingMode, cameraAdaptiveStep, cameraFrustumGating, usePhaseAnimation, vfxEnabled,
+			false, "", "FIRST"
+		);
+	}
+
+	public static AnimationEventFormInput parseFormInput(
+		String timeRaw,
+		String durationRaw,
+		String energyRaw,
+		String energyThresholdRaw,
+		String spatialDelayRaw,
+		String blocksPerBeatRaw,
+		String distancePaceSecondsRaw,
+		String distancePaceMinGapRaw,
+		String cameraNearDistanceRaw,
+		String cameraFarDistanceRaw,
+		String cameraNearScaleRaw,
+		String cameraFarScaleRaw,
+		String cameraEdgePriorityRaw,
+		String entryDurationRaw,
+		String idleDurationRaw,
+		String exitDurationRaw,
+		String placeBlockRaw,
+		String flashBlockRaw,
+		String actionMode,
+		String animationId,
+		String targetObjectId,
+		boolean inheritGroupSpatial,
+		String spatialMode,
+		boolean stepDispatch,
+		String stepStartMode,
+		String stepCompletionMode,
+		String pacingMode,
+		boolean cameraAdaptiveStep,
+		boolean cameraFrustumGating,
+		boolean usePhaseAnimation,
+		boolean vfxEnabled,
+		boolean spatialReverse,
+		String propagationSpanRaw,
+		String impactAlign
+	) {
 		double timeSeconds = Math.max(0.0, Double.parseDouble(trim(timeRaw)));
 		double durationSeconds = Math.max(0.01, Double.parseDouble(trim(durationRaw)));
 		float energy = (float) Math.max(0.0, Math.min(1.0, Double.parseDouble(trim(energyRaw))));
@@ -365,6 +413,11 @@ public final class AnimationEventPropertiesEditor {
 			cameraEdgePriority = Double.parseDouble(trim(cameraEdgePriorityRaw));
 		}
 
+		double propagationSpan = -1.0;
+		if (!trim(propagationSpanRaw).isEmpty()) {
+			propagationSpan = Math.max(0.0, Double.parseDouble(trim(propagationSpanRaw)));
+		}
+
 		return new AnimationEventFormInput(
 			timeSeconds,
 			durationSeconds,
@@ -396,7 +449,10 @@ public final class AnimationEventPropertiesEditor {
 			farScale,
 			trim(placeBlockRaw),
 			trim(flashBlockRaw),
-			vfxEnabled
+			vfxEnabled,
+			spatialReverse,
+			propagationSpan,
+			impactAlign != null && !impactAlign.isBlank() ? impactAlign.trim() : "FIRST"
 		);
 	}
 

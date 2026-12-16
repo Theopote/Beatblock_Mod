@@ -39,5 +39,8 @@ public record EventPropertiesFormSnapshot(
 	String singleBlockZ,
 	String meteorHeight,
 	String meteorScatter,
-	String impactThreshold
+	String impactThreshold,
+	String propagationSpan,
+	boolean spatialReverse,
+	String impactAlign
 ) {}
