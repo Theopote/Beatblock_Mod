@@ -2,6 +2,7 @@ package com.beatblock.automap.choreography.grammar;
 
 import com.beatblock.automap.choreography.ChoreographyLayer;
 import com.beatblock.automap.choreography.ChoreographyTimingSnap;
+import com.beatblock.automap.choreography.MotifPhaseMode;
 import com.beatblock.automap.choreography.TimingSnapDefaults;
 import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.timeline.impact.ImpactAnchorMode;
@@ -34,7 +35,8 @@ public record ChoreographyPhraseInstance(
 	int triggerSequenceIndex,
 	ImpactAnchorMode impactMode,
 	double anticipationSeconds,
-	@Nullable PulseMotionStyle pulseMotionStyle
+	@Nullable PulseMotionStyle pulseMotionStyle,
+	MotifPhaseMode phaseMode
 ) {
 	public ChoreographyPhraseInstance {
 		instanceId = instanceId != null ? instanceId.trim() : "";
@@ -53,6 +55,7 @@ public record ChoreographyPhraseInstance(
 		triggerSequenceIndex = Math.max(0, triggerSequenceIndex);
 		impactMode = impactMode != null ? impactMode : ImpactAnchorMode.LEGACY_START;
 		anticipationSeconds = Math.max(0.0, anticipationSeconds);
+		phaseMode = phaseMode != null ? phaseMode : MotifPhaseMode.IN_PHASE;
 	}
 
 	public int estimatedEventCount() {
@@ -154,7 +157,8 @@ public record ChoreographyPhraseInstance(
 			0,
 			impactMode,
 			anticipationSeconds,
-			pulseMotionStyle
+			pulseMotionStyle,
+			MotifPhaseMode.IN_PHASE
 		);
 	}
 
@@ -190,7 +194,8 @@ public record ChoreographyPhraseInstance(
 			trigger.sequenceIndex(),
 			ImpactAnchorMode.LEGACY_START,
 			0.0,
-			null
+			null,
+			MotifPhaseMode.IN_PHASE
 		);
 	}
 
@@ -206,6 +211,26 @@ public record ChoreographyPhraseInstance(
 		float intensity,
 		ChoreographyTimingSnap timingSnap,
 		double staggerStepSeconds
+	) {
+		return fromSpatialMotif(
+			instanceId, sourcePhraseId, sectionIndex, phraseIndex, triggerTime,
+			spatial, motion, targetIds, intensity, timingSnap, staggerStepSeconds,
+			MotifPhaseMode.IN_PHASE);
+	}
+
+	public static ChoreographyPhraseInstance fromSpatialMotif(
+		String instanceId,
+		String sourcePhraseId,
+		int sectionIndex,
+		int phraseIndex,
+		double triggerTime,
+		SpatialPatternSpec spatial,
+		MotionPresetSpec motion,
+		List<String> targetIds,
+		float intensity,
+		ChoreographyTimingSnap timingSnap,
+		double staggerStepSeconds,
+		MotifPhaseMode phaseMode
 	) {
 		TimingPatternSpec timing = staggerStepSeconds > 1e-9
 			? TimingPatternSpec.stagger(staggerStepSeconds)
@@ -228,7 +253,8 @@ public record ChoreographyPhraseInstance(
 			0,
 			ImpactAnchorMode.LEGACY_START,
 			0.0,
-			null
+			null,
+			phaseMode != null ? phaseMode : MotifPhaseMode.IN_PHASE
 		);
 	}
 }

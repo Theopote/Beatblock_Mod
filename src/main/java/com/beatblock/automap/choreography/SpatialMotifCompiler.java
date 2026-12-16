@@ -1,7 +1,12 @@
 package com.beatblock.automap.choreography;
 
+import com.beatblock.automap.spatial.PropagationRequest;
+import com.beatblock.automap.spatial.SpatialMotifMapping;
+import com.beatblock.automap.spatial.SpatialOffset;
+import com.beatblock.automap.spatial.SpatialOffsetTable;
+import com.beatblock.automap.spatial.SpatialParticipant;
+import com.beatblock.automap.spatial.SpatialPropagator;
 import net.minecraft.util.math.Vec3d;
-import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -12,6 +17,7 @@ import java.util.Map;
 
 /**
  * 将 {@link SpatialMotifPhrase} 展开为带时间偏移的多目标动画事件草稿。
+ * AE.3.1: delays come from {@link SpatialPropagator} (ByOrder / ByDistance + equal-key sync).
  */
 public final class SpatialMotifCompiler {
 
@@ -36,32 +42,61 @@ public final class SpatialMotifCompiler {
 		SpatialMotifPhrase phrase,
 		SpatialMotifLayout layout
 	) {
+		return expand(phrase, layout, false);
+	}
+
+	/**
+	 * @param reverse when true, reverse propagation direction (RTL / reverse toggle).
+	 */
+	public static List<ExpandedEvent> expand(
+		SpatialMotifPhrase phrase,
+		SpatialMotifLayout layout,
+		boolean reverse
+	) {
 		if (phrase == null || phrase.participantIds().size() < 2) return List.of();
 		SpatialMotifLayout resolvedLayout = layout != null ? layout : SpatialMotifLayout.synthetic(
 			phrase.participantIds(),
 			phrase.axis()
 		);
-		List<RankedParticipant> ranked = rankParticipants(phrase, resolvedLayout);
-		if (ranked.size() < 2) return List.of();
 
-		Vec3d centroid = centroid(ranked);
-		List<ExpandedEvent> out = new ArrayList<>(ranked.size());
-		for (int i = 0; i < ranked.size(); i++) {
-			RankedParticipant participant = ranked.get(i);
-			double delay = delaySeconds(phrase, participant, i, ranked, centroid);
-			String primitive = resolvePrimitive(phrase, i);
-			float energy = resolveEnergy(phrase, i, ranked.size());
+		List<SpatialParticipant> participants = new ArrayList<>();
+		for (String id : phrase.participantIds()) {
+			if (id == null || id.isBlank()) continue;
+			Vec3d center = resolvedLayout.centerOf(id);
+			if (center == null) continue; // production: skip missing; no silent ZERO
+			participants.add(SpatialParticipant.of(id, center));
+		}
+		if (participants.size() < 2) return List.of();
+
+		participants = orderForMotif(phrase, participants);
+
+		PropagationRequest request = SpatialMotifMapping.fromMotif(
+			phrase.motifId(), phrase.axis(), phrase.propagationDelaySeconds(), reverse);
+		SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
+
+		// Stable output order follows propagator offsets.
+		List<ExpandedEvent> out = new ArrayList<>(table.offsets().size());
+		int index = 0;
+		for (SpatialOffset offset : table.offsets()) {
+			double delay = offset.deltaSeconds();
+			String primitive = resolvePrimitive(phrase, index);
+			float energy = resolveEnergy(phrase, index, table.offsets().size());
 			Map<String, Object> params = baseParams(phrase, energy);
 			params.put("spatialMotifId", phrase.motifId().name());
-			params.put("spatialMotifIndex", i);
+			params.put("spatialMotifIndex", index);
+			params.put("propagationDeltaSeconds", delay);
+			params.put("propagationMaxDeltaSeconds", table.maxDeltaSeconds());
+			params.put("propagationSpanSeconds", table.maxDeltaSeconds());
+			params.put("effectiveDurationSeconds", table.effectiveDurationSeconds(phrase.durationSeconds()));
 			out.add(new ExpandedEvent(
-				participant.id(),
+				offset.participantId(),
 				phrase.timeSeconds() + delay,
 				primitive,
 				energy,
 				phrase.durationSeconds(),
 				params
 			));
+			index++;
 		}
 		return List.copyOf(out);
 	}
@@ -108,111 +143,60 @@ public final class SpatialMotifCompiler {
 		};
 	}
 
-	private static double delaySeconds(
+	/** Pre-sort for motifs that preserve custom order (CHASE / SPIRAL / ECHO). */
+	private static List<SpatialParticipant> orderForMotif(
 		SpatialMotifPhrase phrase,
-		RankedParticipant participant,
-		int rankIndex,
-		List<RankedParticipant> ranked,
-		Vec3d centroid
+		List<SpatialParticipant> participants
 	) {
-		double step = phrase.propagationDelaySeconds();
-		int participantCount = ranked.size();
-		return switch (phrase.motifId()) {
-			case CASCADE, CONVERGE, GATHER, ECHO -> rankIndex * step;
-			case DIVERGE, EXPLODE -> rankIndex * step;
-			case WAVE -> {
-				double phase = participantCount <= 1 ? 0.0 : (double) rankIndex / (participantCount - 1);
-				yield phase * step * Math.max(1, participantCount - 1);
-			}
-			case ALTERNATE -> (rankIndex & 1) * step;
-			case RIPPLE -> normalizedRadialDelay(participant, centroid, ranked, step);
-			case SWEEP -> normalizedAxisDelay(participant, ranked, phrase.axis(), step);
-			case CHASE -> rankIndex * step * 1.08;
-			case SPIRAL -> rankIndex * step * 0.92;
-		};
-	}
-
-	private static double normalizedRadialDelay(
-		RankedParticipant participant,
-		Vec3d centroid,
-		List<RankedParticipant> ranked,
-		double step
-	) {
-		double dist = horizontalDistance(participant.center(), centroid);
-		double min = ranked.stream().mapToDouble(p -> horizontalDistance(p.center(), centroid)).min().orElse(0.0);
-		double max = ranked.stream().mapToDouble(p -> horizontalDistance(p.center(), centroid)).max().orElse(0.0);
-		double span = Math.max(1e-6, max - min);
-		double normalized = (dist - min) / span;
-		return normalized * step * Math.max(1, ranked.size() - 1);
-	}
-
-	private static double normalizedAxisDelay(
-		RankedParticipant participant,
-		List<RankedParticipant> ranked,
-		MotifAxis axis,
-		double step
-	) {
-		double value = axisProjection(participant.center(), axis);
-		double min = ranked.stream().mapToDouble(p -> axisProjection(p.center(), axis)).min().orElse(value);
-		double max = ranked.stream().mapToDouble(p -> axisProjection(p.center(), axis)).max().orElse(value);
-		double span = Math.max(1e-6, max - min);
-		double normalized = (value - min) / span;
-		return normalized * step * Math.max(1, ranked.size() - 1);
-	}
-
-	private static List<RankedParticipant> rankParticipants(
-		SpatialMotifPhrase phrase,
-		SpatialMotifLayout layout
-	) {
-		List<RankedParticipant> ranked = new ArrayList<>();
-		for (String id : phrase.participantIds()) {
-			if (id == null || id.isBlank()) continue;
-			Vec3d center = layout.centerOf(id);
-			if (center == null) {
-				center = Vec3d.ZERO;
-			}
-			ranked.add(new RankedParticipant(id, center));
+		SpatialMotifId motif = phrase.motifId();
+		if (motif != SpatialMotifId.CHASE && motif != SpatialMotifId.SPIRAL && motif != SpatialMotifId.ECHO) {
+			return participants;
 		}
-		if (ranked.isEmpty()) return List.of();
+		List<SpatialParticipant> ordered = new ArrayList<>(participants);
+		if (motif == SpatialMotifId.ECHO) {
+			ordered.sort(Comparator.comparingInt(p -> phrase.participantIds().indexOf(p.id())));
+			return ordered;
+		}
+		if (motif == SpatialMotifId.CHASE) {
+			String leaderId = phrase.participantIds().isEmpty() ? "" : phrase.participantIds().getFirst();
+			MotifAxis axis = phrase.axis() != null ? phrase.axis() : MotifAxis.X;
+			ordered.sort((left, right) -> {
+				if (leaderId.equals(left.id())) return -1;
+				if (leaderId.equals(right.id())) return 1;
+				return Double.compare(axisProjection(left.center(), axis), axisProjection(right.center(), axis));
+			});
+			return ordered;
+		}
+		// SPIRAL
+		Vec3d centroid = centroidOf(ordered);
+		double anchor = spiralAnchorAngle(centroid, ordered);
+		ordered.sort(Comparator
+			.comparingDouble((SpatialParticipant p) -> spiralAngleOffset(centroid, p.center(), anchor))
+			.thenComparingDouble(p -> horizontalDistance(p.center(), centroid)));
+		return ordered;
+	}
 
-		Vec3d centroid = centroid(ranked);
-		Comparator<RankedParticipant> comparator = switch (phrase.motifId()) {
-			case CASCADE, SWEEP -> axisComparator(phrase.axis());
-			case CONVERGE, GATHER -> Comparator
-				.comparingDouble((RankedParticipant p) -> distance(p.center(), centroid))
-				.reversed();
-			case DIVERGE, EXPLODE, RIPPLE -> Comparator.comparingDouble(p -> distance(p.center(), centroid));
-			case WAVE -> axisComparator(phrase.axis());
-			case ALTERNATE, ECHO -> Comparator.comparingInt(p -> phrase.participantIds().indexOf(p.id()));
-			case CHASE -> chaseComparator(phrase);
-			case SPIRAL -> spiralComparator(centroid, ranked);
+	private static double axisProjection(Vec3d center, MotifAxis axis) {
+		return switch (axis != null ? axis : MotifAxis.X) {
+			case X -> center.x;
+			case Z -> center.z;
+			case RADIAL -> horizontalDistance(center, Vec3d.ZERO);
 		};
-		ranked.sort(comparator);
-		return ranked;
 	}
 
-	private static Comparator<RankedParticipant> chaseComparator(SpatialMotifPhrase phrase) {
-		String leaderId = phrase.participantIds().isEmpty() ? "" : phrase.participantIds().getFirst();
-		MotifAxis axis = phrase.axis() != null ? phrase.axis() : MotifAxis.X;
-		return (left, right) -> {
-			if (leaderId.equals(left.id())) return -1;
-			if (leaderId.equals(right.id())) return 1;
-			return Double.compare(axisProjection(left.center(), axis), axisProjection(right.center(), axis));
-		};
+	private static Vec3d centroidOf(List<SpatialParticipant> participants) {
+		double x = 0, y = 0, z = 0;
+		for (SpatialParticipant p : participants) {
+			x += p.center().x;
+			y += p.center().y;
+			z += p.center().z;
+		}
+		double n = participants.size();
+		return new Vec3d(x / n, y / n, z / n);
 	}
 
-	private static Comparator<RankedParticipant> spiralComparator(
-		Vec3d centroid,
-		List<RankedParticipant> ranked
-	) {
-		double anchorAngle = spiralAnchorAngle(centroid, ranked);
-		return Comparator
-			.comparingDouble((RankedParticipant p) -> spiralAngleOffset(centroid, p.center(), anchorAngle))
-			.thenComparingDouble(p -> horizontalDistance(p.center(), centroid));
-	}
-
-	private static double spiralAnchorAngle(Vec3d centroid, List<RankedParticipant> ranked) {
-		RankedParticipant anchor = ranked.stream()
+	private static double spiralAnchorAngle(Vec3d centroid, List<SpatialParticipant> ranked) {
+		SpatialParticipant anchor = ranked.stream()
 			.max(Comparator.comparingDouble(p -> p.center().x - centroid.x))
 			.orElse(ranked.getFirst());
 		return rawSpiralAngle(centroid, anchor.center());
@@ -221,52 +205,16 @@ public final class SpatialMotifCompiler {
 	private static double spiralAngleOffset(Vec3d centroid, Vec3d point, double anchorAngle) {
 		double angle = rawSpiralAngle(centroid, point);
 		double delta = angle - anchorAngle;
-		if (delta < 0.0) {
-			delta += Math.PI * 2.0;
-		}
+		if (delta < 0.0) delta += Math.PI * 2.0;
 		return delta;
 	}
 
-	/** Minecraft 平面：+X = east，-Z = north，逆时针为正向。 */
 	private static double rawSpiralAngle(Vec3d centroid, Vec3d point) {
 		double dx = point.x - centroid.x;
 		double dz = point.z - centroid.z;
 		double angle = Math.atan2(-dz, dx);
-		if (angle < 0.0) {
-			angle += Math.PI * 2.0;
-		}
+		if (angle < 0.0) angle += Math.PI * 2.0;
 		return angle;
-	}
-
-	private static Comparator<RankedParticipant> axisComparator(MotifAxis axis) {
-		MotifAxis resolved = axis != null ? axis : MotifAxis.X;
-		return Comparator.comparingDouble(p -> axisProjection(p.center(), resolved));
-	}
-
-	private static double axisProjection(Vec3d center, MotifAxis axis) {
-		MotifAxis resolved = axis != null ? axis : MotifAxis.X;
-		return switch (resolved) {
-			case X -> center.x;
-			case Z -> center.z;
-			case RADIAL -> horizontalDistance(center, Vec3d.ZERO);
-		};
-	}
-
-	private static Vec3d centroid(List<RankedParticipant> participants) {
-		double x = 0.0;
-		double y = 0.0;
-		double z = 0.0;
-		for (RankedParticipant participant : participants) {
-			x += participant.center().x;
-			y += participant.center().y;
-			z += participant.center().z;
-		}
-		double n = participants.size();
-		return new Vec3d(x / n, y / n, z / n);
-	}
-
-	private static double distance(Vec3d a, Vec3d b) {
-		return a.distanceTo(b);
 	}
 
 	private static double horizontalDistance(Vec3d a, Vec3d b) {
@@ -274,6 +222,4 @@ public final class SpatialMotifCompiler {
 		double dz = a.z - b.z;
 		return Math.sqrt(dx * dx + dz * dz);
 	}
-
-	private record RankedParticipant(String id, Vec3d center) {}
 }

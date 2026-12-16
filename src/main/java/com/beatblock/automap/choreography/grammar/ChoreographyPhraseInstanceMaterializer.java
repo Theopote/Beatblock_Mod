@@ -80,7 +80,8 @@ public final class ChoreographyPhraseInstanceMaterializer {
 			phrase.participantIds(),
 			phrase.energy(),
 			phrase.timingSnap(),
-			phrase.propagationDelaySeconds()
+			phrase.propagationDelaySeconds(),
+			phrase.phaseMode()
 		);
 	}
 

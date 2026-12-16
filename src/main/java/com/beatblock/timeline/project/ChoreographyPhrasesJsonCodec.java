@@ -147,8 +147,9 @@ final class ChoreographyPhrasesJsonCodec {
 			if (phrase.timingSnap() != TimingSnapDefaults.forFeatureKey(phrase.normalizedFeatureKey())) {
 				obj.addProperty("timingSnap", phrase.timingSnap().name());
 			}
-			if (phrase.impactMode() != ImpactAnchorMode.LEGACY_START) {
-				obj.addProperty("impactMode", phrase.impactMode().name());
+			ImpactAnchorMode impactMode = phrase.impactMode();
+			if (impactMode != null && impactMode != ImpactAnchorMode.LEGACY_START) {
+				obj.addProperty("impactMode", impactMode.name());
 			}
 			if (phrase.anticipationSeconds() > 0) {
 				obj.addProperty("anticipationSeconds", phrase.anticipationSeconds());
@@ -157,8 +158,9 @@ final class ChoreographyPhrasesJsonCodec {
 				&& Math.abs(phrase.releaseSeconds() - phrase.durationSeconds()) > 1e-6) {
 				obj.addProperty("releaseSeconds", phrase.releaseSeconds());
 			}
-			if (phrase.pulseMotionStyle() != null) {
-				obj.addProperty("pulseMotionStyle", phrase.pulseMotionStyle().name());
+			var pulseStyle = phrase.pulseMotionStyle();
+			if (pulseStyle != null) {
+				obj.addProperty("pulseMotionStyle", pulseStyle.name());
 			}
 			arr.add(obj);
 		}

@@ -352,7 +352,8 @@ class ChoreographyBudgetTest {
 			0,
 			com.beatblock.timeline.impact.ImpactAnchorMode.LEGACY_START,
 			0.0,
-			null
+			null,
+			com.beatblock.automap.choreography.MotifPhaseMode.IN_PHASE
 		));
 		instances.add(com.beatblock.automap.choreography.grammar.ChoreographyPhraseInstance.accent(
 			"accent:0",

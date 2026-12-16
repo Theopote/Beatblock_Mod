@@ -44,11 +44,27 @@ class SpatialMotifLayoutResolverTest {
 	}
 
 	@Test
-	void fallsBackToSyntheticForMissingParticipants() {
+	void productionOmitsMissingParticipants() {
 		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
 			"tower-a", "A", List.of(new BlockPos(4, 64, 0))));
 
-		SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolve(
+		var detailed = SpatialMotifLayoutResolver.resolveDetailed(
+			List.of("tower-a", "tower-missing"),
+			MotifAxis.X,
+			engine
+		);
+
+		assertEquals(new Vec3d(4.5, 64.0, 0.5), detailed.layout().centerOf("tower-a"));
+		assertEquals(List.of("tower-missing"), detailed.missingIds());
+		assertEquals(null, detailed.layout().centerOf("tower-missing"));
+	}
+
+	@Test
+	void syntheticFallbackOnlyWhenExplicitlyAllowed() {
+		engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+			"tower-a", "A", List.of(new BlockPos(4, 64, 0))));
+
+		SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolveAllowingSynthetic(
 			List.of("tower-a", "tower-missing"),
 			MotifAxis.X,
 			engine

@@ -1,5 +1,11 @@
 package com.beatblock.engine;
 
+import com.beatblock.automap.spatial.MotifAxisKind;
+import com.beatblock.automap.spatial.PropagationRequest;
+import com.beatblock.automap.spatial.SpatialMotifMapping;
+import com.beatblock.automap.spatial.SpatialOffsetTable;
+import com.beatblock.automap.spatial.SpatialParticipant;
+import com.beatblock.automap.spatial.SpatialPropagator;
 import com.beatblock.engine.influence.InfluenceSamplingIntent;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.timeline.TimelineAnimationActionMode;
@@ -256,18 +262,38 @@ public final class BlockAnimationEngine {
 				return 1;
 			}
 
-			List<BlockPos> ordered = sortBlocksForSpatialMode(target, spatialMode, event);
+			// AE.3.1: SpatialPropagator — ByOrder/ByDistance + equal-key sync (column wavefront).
+			boolean reverse = resolveSpatialReverse(event);
+			PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
+				spatialMode, MotifAxisKind.X, stepDelay, reverse, false);
+			List<BlockPos> blocks = target.blocks();
+			List<SpatialParticipant> participants = new ArrayList<>(blocks.size());
+			Map<String, BlockPos> byId = new LinkedHashMap<>();
+			for (int i = 0; i < blocks.size(); i++) {
+				BlockPos block = blocks.get(i);
+				String id = block.getX() + "," + block.getY() + "," + block.getZ();
+				byId.put(id, block);
+				participants.add(SpatialParticipant.of(id, new Vec3d(
+					block.getX() + 0.5, block.getY(), block.getZ() + 0.5)));
+			}
+			SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
 			Vec3d center = target.center();
 			double baseStart = event.getTimeSeconds();
-			double duration = Math.max(0.01, event.getDurationSeconds());
+			double motionDuration = resolveMotionDurationSeconds(event, table);
 			float energy = event.getEnergy();
+			influenceParams = new LinkedHashMap<>(influenceParams);
+			influenceParams.put("motionDurationSeconds", motionDuration);
+			influenceParams.put("propagationMaxDeltaSeconds", table.maxDeltaSeconds());
+			influenceParams.put("effectiveDurationSeconds", table.effectiveDurationSeconds(motionDuration));
 			int created = 0;
-			for (int i = 0; i < ordered.size(); i++) {
-				BlockPos block = ordered.get(i);
-				double start = baseStart + i * stepDelay;
-				double end = start + duration;
+			int index = 0;
+			for (var offset : table.offsets()) {
+				BlockPos block = byId.get(offset.participantId());
+				if (block == null) continue;
+				double start = baseStart + offset.deltaSeconds();
+				double end = start + motionDuration;
 				RuntimeStageObject perBlockTarget = new RuntimeStageObject(
-					target.id() + "#" + i,
+					target.id() + "#" + index,
 					target.name(),
 					List.of(block),
 					center,
@@ -275,8 +301,9 @@ public final class BlockAnimationEngine {
 				);
 				animationPlayer.addInstance(new EngineAnimationInstance(
 					def, perBlockTarget, start, end, energy, influenceParams,
-					event.getEventId() + "#" + i));
+					event.getEventId() + "#" + index));
 				created++;
+				index++;
 			}
 			return created;
 		}
@@ -306,6 +333,36 @@ public final class BlockAnimationEngine {
 	 */
 	private static Map<String, Object> influenceParams(TimelineAnimationEvent event) {
 		return event != null ? event.getPayload().toParameterMap() : Map.of();
+	}
+
+	/** Local motion duration (not effective span). Prefer authored motionDurationSeconds. */
+	private static double resolveMotionDurationSeconds(TimelineAnimationEvent event, SpatialOffsetTable table) {
+		Map<String, Object> params = event != null ? event.getParameters() : null;
+		if (params != null && params.get("motionDurationSeconds") instanceof Number n) {
+			return Math.max(0.01, n.doubleValue());
+		}
+		double eventDuration = event != null ? Math.max(0.01, event.getDurationSeconds()) : 0.5;
+		// If event already stores effective duration, peel off propagation span.
+		if (params != null && params.get("effectiveDurationSeconds") instanceof Number eff
+			&& Math.abs(eff.doubleValue() - eventDuration) < 1e-6
+			&& table != null && table.maxDeltaSeconds() > 1e-9) {
+			return Math.max(0.01, eventDuration - table.maxDeltaSeconds());
+		}
+		return eventDuration;
+	}
+
+	private static boolean resolveSpatialReverse(TimelineAnimationEvent event) {
+		if (event == null) return false;
+		if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate
+			&& animate.spatial() != null && animate.spatial().reverse()) {
+			return true;
+		}
+		Map<String, Object> params = event.getParameters();
+		if (params == null) return false;
+		Object raw = params.get("spatialReverse");
+		if (raw instanceof Boolean b) return b;
+		if (raw != null) return Boolean.parseBoolean(String.valueOf(raw));
+		return false;
 	}
 
 	private static SpatialDispatchMode resolveSpatialMode(TimelineAnimationEvent event, CompiledStageTarget target) {

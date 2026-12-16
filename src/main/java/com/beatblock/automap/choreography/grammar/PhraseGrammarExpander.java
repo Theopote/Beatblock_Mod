@@ -59,7 +59,8 @@ public final class PhraseGrammarExpander {
 		}
 
 		SpatialMotifPhrase motifPhrase = toMotifPhrase(instance);
-		List<SpatialMotifCompiler.ExpandedEvent> expanded = SpatialMotifCompiler.expand(motifPhrase, resolvedLayout);
+		List<SpatialMotifCompiler.ExpandedEvent> expanded = SpatialMotifCompiler.expand(
+			motifPhrase, resolvedLayout, instance.spatial().reversed());
 		List<ExpandedPhraseEvent> out = new ArrayList<>(expanded.size());
 		for (int targetIndex = 0; targetIndex < expanded.size(); targetIndex++) {
 			SpatialMotifCompiler.ExpandedEvent event = expanded.get(targetIndex);
@@ -143,7 +144,7 @@ public final class PhraseGrammarExpander {
 			spatial.resolvedAxis(),
 			instance.staggerStepSeconds(),
 			motion.presetId(),
-			MotifPhaseMode.IN_PHASE,
+			instance.phaseMode(),
 			instance.intensity(),
 			motion.durationSeconds(),
 			motion.useEnergyForHeight(),

@@ -7,7 +7,8 @@ import org.jspecify.annotations.Nullable;
 /**
  * 多目标空间编排：映射到 {@link SpatialMotifId} + 轴。
  * <p>
- * {@link SpatialLayoutKind#LEFT_TO_RIGHT} 等价于 {@link SpatialMotifId#CASCADE} + {@link MotifAxis#X}。
+ * {@link SpatialLayoutKind#LEFT_TO_RIGHT} / {@link SpatialLayoutKind#RIGHT_TO_LEFT}
+ * 均为 {@link SpatialMotifId#CASCADE} + {@link MotifAxis#X}；RTL 通过 {@link #reversed()} 保留反向传播。
  */
 public record SpatialPatternSpec(
 	SpatialMotifId pattern,
@@ -23,15 +24,17 @@ public record SpatialPatternSpec(
 		return new SpatialPatternSpec(SpatialMotifId.CASCADE, MotifAxis.X, SpatialLayoutKind.LEFT_TO_RIGHT);
 	}
 
+	public static SpatialPatternSpec rightToLeft() {
+		return new SpatialPatternSpec(SpatialMotifId.CASCADE, MotifAxis.X, SpatialLayoutKind.RIGHT_TO_LEFT);
+	}
+
 	public static SpatialPatternSpec of(SpatialMotifId pattern, MotifAxis axis) {
 		return new SpatialPatternSpec(pattern, axis, null);
 	}
 
 	public SpatialMotifId resolvedPattern() {
-		if (layoutKind == SpatialLayoutKind.LEFT_TO_RIGHT) {
-			return SpatialMotifId.CASCADE;
-		}
-		if (layoutKind == SpatialLayoutKind.RIGHT_TO_LEFT) {
+		if (layoutKind == SpatialLayoutKind.LEFT_TO_RIGHT
+			|| layoutKind == SpatialLayoutKind.RIGHT_TO_LEFT) {
 			return SpatialMotifId.CASCADE;
 		}
 		return pattern;
@@ -42,6 +45,11 @@ public record SpatialPatternSpec(
 			return MotifAxis.X;
 		}
 		return axis;
+	}
+
+	/** AE.3.1 BB-402: RTL (and future reverse layouts) must flip propagation. */
+	public boolean reversed() {
+		return layoutKind == SpatialLayoutKind.RIGHT_TO_LEFT;
 	}
 
 	public enum SpatialLayoutKind {

@@ -152,7 +152,8 @@ class ChoreographyConflictResolverTest {
 			0,
 			com.beatblock.timeline.impact.ImpactAnchorMode.LEGACY_START,
 			0.0,
-			null
+			null,
+			com.beatblock.automap.choreography.MotifPhaseMode.IN_PHASE
 		);
 	}
 }
