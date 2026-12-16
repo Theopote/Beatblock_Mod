@@ -691,33 +691,39 @@ public final class ChoreographyPlanCompiler {
 		return new ExpandOutcome(draft, expandable);
 	}
 
-	/**
-	 * AE.2.3 Phase B: for Pulse / RhythmDrop, treat trigger time as musical Impact and
-	 * back-date start via Anticipation using {@link ImpactAnchorTiming}.
-	 */
-	private static TimelineAnimationEvent applyMusicalImpactIfSupported(
-		ChoreographyPlan plan,
-		double impactTimeSeconds,
-		double fallbackDuration,
-		String animationTypeId,
-		String targetObjectId,
-		float energy,
-		Map<String, Object> params,
-		boolean accentLayer
-	) {
-		Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
-		String anim = animationTypeId != null ? animationTypeId : "";
-		if (!accentLayer || !ImpactAnchorTiming.isSupportedAnimationType(anim)) {
-			return new TimelineAnimationEvent(
-				"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);
-		}
-		SemanticMotionDecision decision = SemanticMotionPolicy.decide(
-			impactTimeSeconds,
-			null,
-			energy,
-			plan != null ? plan.musicalStructure() : null,
-			true
-		);
+		/**
+		 * AE.2.3 Phase B: for Pulse / RhythmDrop, treat trigger time as musical Impact and
+		 * back-date start via Anticipation using {@link ImpactAnchorTiming}.
+		 * Only when the plan carries accent / phrase-development context — empty musical
+		 * structures keep LEGACY_START timing so rule-only AutoMap stays bit-stable.
+		 */
+		private static TimelineAnimationEvent applyMusicalImpactIfSupported(
+			ChoreographyPlan plan,
+			double impactTimeSeconds,
+			double fallbackDuration,
+			String animationTypeId,
+			String targetObjectId,
+			float energy,
+			Map<String, Object> params,
+			boolean accentLayer
+		) {
+			Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
+			String anim = animationTypeId != null ? animationTypeId : "";
+			ChoreographyPlan.MusicalStructure musical =
+				plan != null ? plan.musicalStructure() : null;
+			if (!accentLayer
+				|| !ImpactAnchorTiming.isSupportedAnimationType(anim)
+				|| !hasSemanticImpactContext(musical)) {
+				return new TimelineAnimationEvent(
+					"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);
+			}
+			SemanticMotionDecision decision = SemanticMotionPolicy.decide(
+				impactTimeSeconds,
+				null,
+				energy,
+				musical,
+				true
+			);
 		double anticipation = decision.anticipationSeconds();
 		double release = Math.max(0.05, decision.releaseSeconds());
 		double duration = Math.max(0.05, anticipation + release);
@@ -742,6 +748,22 @@ public final class ChoreographyPlanCompiler {
 		}
 		return new TimelineAnimationEvent(
 			"", start, duration, anim, targetObjectId, energy, mutable);
+	}
+
+	private static boolean hasSemanticImpactContext(
+		ChoreographyPlan.@Nullable MusicalStructure musical
+	) {
+		if (musical == null) return false;
+		if (!musical.accents().isEmpty()) return true;
+		for (ChoreographyPlan.MusicalPhrasePlan phrase : musical.phrases()) {
+			if (phrase == null) continue;
+			var development = phrase.development();
+			if (development != null
+				&& development != com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static TimelineAnimationEvent withLayerMetadata(

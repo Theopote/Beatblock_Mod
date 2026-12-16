@@ -155,21 +155,9 @@ public final class ChoreographyPlanBuilder {
 		AutoMapStyle style,
 		AutoMapConfig config
 	) {
+		// Legacy / test entry: rule-owned accents. SmartAutoMapEngine passes the toggle explicitly.
 		return fromRhythmAnalysis(
-			rhythmEvents, sections, cameraShots, particleEvents, style, config, null, null, true);
-	}
-
-	private static ChoreographyPlan fromRhythmAnalysis(
-		List<RhythmEvent> rhythmEvents,
-		@Nullable List<StructuralSection> sections,
-		@Nullable List<CameraShot> cameraShots,
-		@Nullable List<ParticleEvent> particleEvents,
-		AutoMapStyle style,
-		AutoMapConfig config,
-		@Nullable MusicStructure musicStructure
-	) {
-		return fromRhythmAnalysis(
-			rhythmEvents, sections, cameraShots, particleEvents, style, config, musicStructure, null, true);
+			rhythmEvents, sections, cameraShots, particleEvents, style, config, null, null, false);
 	}
 
 	private static ChoreographyPlan fromRhythmAnalysis(
