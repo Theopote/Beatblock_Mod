@@ -669,11 +669,12 @@ public final class ChoreographyPlanCompiler {
 				));
 				continue;
 			}
-			SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolve(
-				instance.targetIds(),
-				instance.spatial().resolvedAxis(),
-				animationEngine
-			);
+				// Compile-time stagger needs coords for unbound IDs; production resolve stays strict (BB-404).
+				SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolveAllowingSynthetic(
+					instance.targetIds(),
+					instance.spatial().resolvedAxis(),
+					animationEngine
+				);
 			List<PhraseGrammarExpander.ExpandedPhraseEvent> expanded =
 				PhraseGrammarExpander.expand(instance, layout);
 			if (expanded.isEmpty()) {

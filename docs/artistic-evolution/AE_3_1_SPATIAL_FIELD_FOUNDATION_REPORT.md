@@ -72,7 +72,8 @@ No new Spatial Motion panel. `SpatialParams` gained `reverse`, `propagationSpanS
 
 - `SpatialPropagatorTest`, `Ae31SpatialFieldFoundationTest`
 - Existing `SpatialMotifCompilerTest`, `SpatialMotifLayoutResolverTest` updated for production missing-target policy
-- SpotBugs: null-safe Impact/PulseStyle write in `ChoreographyPhrasesJsonCodec`
+- SpotBugs: null-safe Impact/PulseStyle write in `ChoreographyPhrasesJsonCodec`; drop redundant null-check in `BlockAnimationEngine.resolveSpatialReverse`
+- Compile path uses `resolveAllowingSynthetic` so unbound target IDs still stagger; production `resolve` stays strict (BB-404)
 
 ---
 

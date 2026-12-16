@@ -351,19 +351,17 @@ public final class BlockAnimationEngine {
 		return eventDuration;
 	}
 
-	private static boolean resolveSpatialReverse(TimelineAnimationEvent event) {
-		if (event == null) return false;
-		if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate
-			&& animate.spatial() != null && animate.spatial().reverse()) {
-			return true;
+		private static boolean resolveSpatialReverse(TimelineAnimationEvent event) {
+			if (event == null) return false;
+			if (event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate
+				&& animate.spatial().reverse()) {
+				return true;
+			}
+			Object raw = event.getParameters().get("spatialReverse");
+			if (raw instanceof Boolean b) return b;
+			if (raw != null) return Boolean.parseBoolean(String.valueOf(raw));
+			return false;
 		}
-		Map<String, Object> params = event.getParameters();
-		if (params == null) return false;
-		Object raw = params.get("spatialReverse");
-		if (raw instanceof Boolean b) return b;
-		if (raw != null) return Boolean.parseBoolean(String.valueOf(raw));
-		return false;
-	}
 
 	private static SpatialDispatchMode resolveSpatialMode(TimelineAnimationEvent event, CompiledStageTarget target) {
 		if (event != null && event.getPayload() instanceof com.beatblock.timeline.payload.StageEventPayload.Animate animate) {
