@@ -63,7 +63,11 @@ final class PhraseOverrideEditor {
 				phrase.heightMultiplier(),
 				phrase.minGapSeconds(),
 				phrase.sectionIndex(),
-				phrase.timingSnap()
+				phrase.timingSnap(),
+				phrase.impactMode(),
+				phrase.anticipationSeconds(),
+				phrase.releaseSeconds(),
+				phrase.pulseMotionStyle()
 			));
 		}
 		return out;

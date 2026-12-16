@@ -6,7 +6,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** 按频段对 {@link ChoreographyPlan.MotionPhrase} 应用最小时间间隔。 */
+/**
+ * 按频段对 {@link ChoreographyPlan.MotionPhrase} 应用最小时间间隔。
+ * AE.2.4: gap evaluated on final intervals (effectiveStart after Impact anticipation).
+ */
 final class ChoreographyMotionGapResolver {
 
 	private ChoreographyMotionGapResolver() {}
@@ -20,20 +23,21 @@ final class ChoreographyMotionGapResolver {
 
 		List<ChoreographyPlan.MotionPhrase> sorted = new ArrayList<>(phrases);
 		sorted.sort(Comparator
-			.comparingDouble(ChoreographyPlan.MotionPhrase::timeSeconds)
+			.comparingDouble(ChoreographyPlan.MotionPhrase::effectiveStartSeconds)
 			.thenComparing(ChoreographyPlan.MotionPhrase::energy, Comparator.reverseOrder()));
 
-		Map<String, Double> lastTimeByFeature = new HashMap<>();
+		Map<String, Double> lastEndByFeature = new HashMap<>();
 		List<ChoreographyPlan.MotionPhrase> accepted = new ArrayList<>(sorted.size());
 		for (ChoreographyPlan.MotionPhrase phrase : sorted) {
 			String featureKey = phrase.normalizedFeatureKey();
 			double minGap = phrase.resolveMinGap(fallbackGap);
-			double lastTime = lastTimeByFeature.getOrDefault(featureKey, -minGap - 1);
-			if (phrase.timeSeconds() < lastTime + minGap) {
+			double start = phrase.effectiveStartSeconds();
+			double lastEnd = lastEndByFeature.getOrDefault(featureKey, -minGap - 1);
+			if (start < lastEnd + minGap) {
 				continue;
 			}
 			accepted.add(phrase);
-			lastTimeByFeature.put(featureKey, phrase.timeSeconds());
+			lastEndByFeature.put(featureKey, phrase.effectiveEndSeconds());
 		}
 		return accepted;
 	}

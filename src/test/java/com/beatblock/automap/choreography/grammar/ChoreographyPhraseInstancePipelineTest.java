@@ -69,7 +69,10 @@ class ChoreographyPhraseInstancePipelineTest {
 			com.beatblock.automap.choreography.ChoreographyTimingSnap.BEAT,
 			TimingPatternSpec.stagger(0.08),
 			VariationSpec.none(),
-			0
+			0,
+			com.beatblock.timeline.impact.ImpactAnchorMode.LEGACY_START,
+			0.0,
+			null
 		);
 
 		List<PhraseGrammarExpander.ExpandedPhraseEvent> events =

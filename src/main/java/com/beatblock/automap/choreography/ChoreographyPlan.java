@@ -1,6 +1,9 @@
 package com.beatblock.automap.choreography;
 
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.influence.PulseMotionStyle;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -389,7 +392,11 @@ public record ChoreographyPlan(
 		float heightMultiplier,
 		double minGapSeconds,
 		int sectionIndex,
-		ChoreographyTimingSnap timingSnap
+		ChoreographyTimingSnap timingSnap,
+		ImpactAnchorMode impactMode,
+		double anticipationSeconds,
+		double releaseSeconds,
+		@Nullable PulseMotionStyle pulseMotionStyle
 	) {
 		public MotionPhrase(
 			double timeSeconds,
@@ -469,6 +476,39 @@ public record ChoreographyPlan(
 			);
 		}
 
+		/** Legacy 11-arg form — LEGACY_START impact, no pulse style. */
+		public MotionPhrase(
+			double timeSeconds,
+			String trackKey,
+			String normalizedFeatureKey,
+			float energy,
+			String animationTypeId,
+			double durationSeconds,
+			boolean useEnergyForHeight,
+			float heightMultiplier,
+			double minGapSeconds,
+			int sectionIndex,
+			ChoreographyTimingSnap timingSnap
+		) {
+			this(
+				timeSeconds,
+				trackKey,
+				normalizedFeatureKey,
+				energy,
+				animationTypeId,
+				durationSeconds,
+				useEnergyForHeight,
+				heightMultiplier,
+				minGapSeconds,
+				sectionIndex,
+				timingSnap,
+				ImpactAnchorMode.LEGACY_START,
+				0.0,
+				Math.max(0.05, durationSeconds),
+				null
+			);
+		}
+
 		public MotionPhrase {
 			trackKey = trackKey != null ? trackKey : "";
 			normalizedFeatureKey = normalizedFeatureKey != null ? normalizedFeatureKey : "";
@@ -478,10 +518,29 @@ public record ChoreographyPlan(
 			minGapSeconds = Math.max(0.0, minGapSeconds);
 			sectionIndex = Math.max(-1, sectionIndex);
 			timingSnap = timingSnap != null ? timingSnap : TimingSnapDefaults.forFeatureKey(normalizedFeatureKey);
+			impactMode = impactMode != null ? impactMode : ImpactAnchorMode.LEGACY_START;
+			anticipationSeconds = Math.max(0.0, anticipationSeconds);
+			releaseSeconds = Math.max(0.05, releaseSeconds);
 		}
 
 		public double resolveMinGap(double defaultMinGapSeconds) {
 			return minGapSeconds > 0 ? minGapSeconds : Math.max(0.0, defaultMinGapSeconds);
+		}
+
+		/** Final interval start used for gap / conflict (Impact back-dated when Musical). */
+		public double effectiveStartSeconds() {
+			if (impactMode == ImpactAnchorMode.MUSICAL_IMPACT && anticipationSeconds > 1e-9) {
+				return Math.max(0.0, timeSeconds - anticipationSeconds);
+			}
+			return timeSeconds;
+		}
+
+		public double effectiveEndSeconds() {
+			return effectiveStartSeconds() + durationSeconds;
+		}
+
+		public boolean usesMusicalImpact() {
+			return impactMode == ImpactAnchorMode.MUSICAL_IMPACT;
 		}
 	}
 

@@ -3,6 +3,9 @@ package com.beatblock.automap.choreography.grammar;
 import com.beatblock.automap.choreography.ChoreographyLayer;
 import com.beatblock.automap.choreography.ChoreographyTimingSnap;
 import com.beatblock.automap.choreography.TimingSnapDefaults;
+import com.beatblock.engine.influence.PulseMotionStyle;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -28,7 +31,10 @@ public record ChoreographyPhraseInstance(
 	ChoreographyTimingSnap timingSnap,
 	TimingPatternSpec timing,
 	VariationSpec variation,
-	int triggerSequenceIndex
+	int triggerSequenceIndex,
+	ImpactAnchorMode impactMode,
+	double anticipationSeconds,
+	@Nullable PulseMotionStyle pulseMotionStyle
 ) {
 	public ChoreographyPhraseInstance {
 		instanceId = instanceId != null ? instanceId.trim() : "";
@@ -45,6 +51,8 @@ public record ChoreographyPhraseInstance(
 		timing = timing != null ? timing : new TimingPatternSpec.Simultaneous();
 		variation = variation != null ? variation : VariationSpec.none();
 		triggerSequenceIndex = Math.max(0, triggerSequenceIndex);
+		impactMode = impactMode != null ? impactMode : ImpactAnchorMode.LEGACY_START;
+		anticipationSeconds = Math.max(0.0, anticipationSeconds);
 	}
 
 	public int estimatedEventCount() {
@@ -70,15 +78,18 @@ public record ChoreographyPhraseInstance(
 		return 0.0;
 	}
 
-	/** 该 Instance 占用舞台的起始时刻（含 stagger 起点）。 */
+	/** 该 Instance 占用舞台的起始时刻（含 Musical Impact anticipation 回移）。 */
 	public double activeStartSeconds() {
+		if (impactMode == ImpactAnchorMode.MUSICAL_IMPACT && anticipationSeconds > 1e-9) {
+			return Math.max(0.0, triggerTime - anticipationSeconds);
+		}
 		return triggerTime;
 	}
 
 	/** 该 Instance 占用舞台的结束时刻（motion 时长 + stagger 跨度）。 */
 	public double activeEndSeconds() {
 		double staggerSpan = staggerStepSeconds() * Math.max(0, targetIds.size() - 1);
-		return triggerTime + Math.max(0.01, motion.durationSeconds()) + staggerSpan;
+		return activeStartSeconds() + Math.max(0.01, motion.durationSeconds()) + staggerSpan;
 	}
 
 	public static double priorityFor(ChoreographyLayer layer, float intensity) {
@@ -103,6 +114,27 @@ public record ChoreographyPhraseInstance(
 		float intensity,
 		ChoreographyTimingSnap timingSnap
 	) {
+		return accent(
+			instanceId, sourcePhraseId, sectionIndex, phraseIndex, triggerTime,
+			targetId, motion, intensity, timingSnap,
+			ImpactAnchorMode.LEGACY_START, 0.0, null);
+	}
+
+	/** Accent with baked Impact / Pulse style from PlanBuilder (AE.2.4). */
+	public static ChoreographyPhraseInstance accent(
+		String instanceId,
+		String sourcePhraseId,
+		int sectionIndex,
+		int phraseIndex,
+		double triggerTime,
+		String targetId,
+		MotionPresetSpec motion,
+		float intensity,
+		ChoreographyTimingSnap timingSnap,
+		ImpactAnchorMode impactMode,
+		double anticipationSeconds,
+		@Nullable PulseMotionStyle pulseMotionStyle
+	) {
 		String target = targetId != null ? targetId : "";
 		return new ChoreographyPhraseInstance(
 			instanceId,
@@ -119,7 +151,10 @@ public record ChoreographyPhraseInstance(
 			timingSnap,
 			new TimingPatternSpec.Simultaneous(),
 			VariationSpec.none(),
-			0
+			0,
+			impactMode,
+			anticipationSeconds,
+			pulseMotionStyle
 		);
 	}
 
@@ -152,7 +187,10 @@ public record ChoreographyPhraseInstance(
 			phrase.timingSnap(),
 			phrase.timing(),
 			phrase.variation(),
-			trigger.sequenceIndex()
+			trigger.sequenceIndex(),
+			ImpactAnchorMode.LEGACY_START,
+			0.0,
+			null
 		);
 	}
 
@@ -187,7 +225,10 @@ public record ChoreographyPhraseInstance(
 			timingSnap,
 			timing,
 			VariationSpec.none(),
-			0
+			0,
+			ImpactAnchorMode.LEGACY_START,
+			0.0,
+			null
 		);
 	}
 }

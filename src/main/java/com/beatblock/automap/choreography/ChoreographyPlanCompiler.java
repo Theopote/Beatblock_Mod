@@ -13,8 +13,7 @@ import com.beatblock.automap.camera.CameraContinuityPlanner;
 import com.beatblock.automap.camera.CameraShot;
 import com.beatblock.automap.camera.CameraShotCodec;
 import com.beatblock.automap.camera.CameraShotTimelineWriter;
-import com.beatblock.automap.semantic.SemanticMotionDecision;
-import com.beatblock.automap.semantic.SemanticMotionPolicy;
+import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.generation.ContentReplacePolicy;
@@ -93,9 +92,9 @@ public final class ChoreographyPlanCompiler {
 		return requireWriteOk(compileAnimationEventsDetailed(
 			timeline,
 			plan,
-			options.animationMode(),
-			options.minGapSeconds(),
-			session
+			options,
+			session,
+			null
 		)).writtenEvents();
 	}
 
@@ -122,9 +121,16 @@ public final class ChoreographyPlanCompiler {
 		return requireWriteOk(compileAnimationEventsDetailed(
 			timeline,
 			plan,
-			replaceMode.toPolicy(),
-			minGapSeconds,
-			session
+			new ChoreographyCompileOptions(
+				replaceMode.toPolicy(),
+				ContentReplacePolicy.append(),
+				ContentReplacePolicy.append(),
+				minGapSeconds,
+				session,
+				false
+			),
+			session,
+			null
 		)).writtenEvents();
 	}
 
@@ -140,10 +146,18 @@ public final class ChoreographyPlanCompiler {
 	private static AnimationCompileResult compileAnimationEventsDetailed(
 		Timeline timeline,
 		ChoreographyPlan plan,
-		ContentReplacePolicy policy,
-		double minGapSeconds,
-		GenerationSession session
+		ChoreographyCompileOptions options,
+		GenerationSession session,
+		@Nullable BuildLayerManager layerManager
 	) {
+		ContentReplacePolicy policy = options != null
+			? options.animationMode()
+			: ContentReplacePolicy.append();
+		double minGapSeconds = options != null
+			? options.minGapSeconds()
+			: ChoreographyCompileOptions.DEFAULT_MIN_GAP_SECONDS;
+		boolean semanticEnabled = options != null && options.semanticChoreographyEnabled();
+
 		var trackListState = resolveTrackListState();
 		if (ChoreographyCompileApplicator.isTrackLocked(
 			timeline, trackListState, Timeline.TRACK_ID_ANIMATION_AUTO)) {
@@ -231,6 +245,20 @@ public final class ChoreographyPlanCompiler {
 				));
 				continue;
 			}
+			if (isMissingStageObject(layerManager, targetId, plan)) {
+				traces.add(PhraseCompileTrace.rejected(
+					PhraseCompileTrace.Status.UNBOUND,
+					"accent:missing:" + accentOrdinal++,
+					phrase.normalizedFeatureKey(),
+					null,
+					phrase.timeSeconds(),
+					phrase.sectionIndex(),
+					generationId,
+					0,
+					"missingStageObject:" + targetId
+				));
+				continue;
+			}
 			instances.add(ChoreographyPhraseInstanceMaterializer.fromAccent(
 				phrase, targetId, accentOrdinal++, plan, snapContext
 			));
@@ -245,7 +273,8 @@ public final class ChoreographyPlanCompiler {
 		instances = new ArrayList<>(ChoreographyConflictResolver.resolveWithTrace(instances, traces));
 		traces.replaceAll(t -> t.generationId().isBlank() ? t.withGenerationId(generationId) : t);
 
-		ExpandOutcome expanded = expandInstances(instances, plan, session, traces, generationId);
+		ExpandOutcome expanded = expandInstances(
+			instances, plan, session, traces, generationId, semanticEnabled);
 		String generatorId = session != null ? session.generatorId() : "";
 		traces.replaceAll(t -> t.generatorId().isBlank() && !generatorId.isBlank()
 			? t.withGeneratorId(generatorId) : t);
@@ -614,7 +643,8 @@ public final class ChoreographyPlanCompiler {
 		ChoreographyPlan plan,
 		GenerationSession session,
 		List<PhraseCompileTrace> traces,
-		String generationId
+		String generationId,
+		boolean semanticEnabled
 	) {
 		if (instances.isEmpty()) {
 			return new ExpandOutcome(List.of(), List.of());
@@ -676,14 +706,14 @@ public final class ChoreographyPlanCompiler {
 					targetCount
 				);
 				TimelineAnimationEvent timelineEvent = applyMusicalImpactIfSupported(
-					plan,
+					instance,
 					event.timeSeconds(),
 					event.durationSeconds(),
 					event.primitiveId(),
 					event.targetObjectId(),
 					event.energy(),
 					params,
-					instance.layer() == ChoreographyLayer.ACCENT
+					semanticEnabled
 				);
 				draft.add(withLayerMetadata(timelineEvent, metadata, instance.layer()));
 			}
@@ -691,48 +721,48 @@ public final class ChoreographyPlanCompiler {
 		return new ExpandOutcome(draft, expandable);
 	}
 
-		/**
-		 * AE.2.3 Phase B: for Pulse / RhythmDrop, treat trigger time as musical Impact and
-		 * back-date start via Anticipation using {@link ImpactAnchorTiming}.
-		 * Only when the plan carries accent / phrase-development context — empty musical
-		 * structures keep LEGACY_START timing so rule-only AutoMap stays bit-stable.
-		 */
-		private static TimelineAnimationEvent applyMusicalImpactIfSupported(
-			ChoreographyPlan plan,
-			double impactTimeSeconds,
-			double fallbackDuration,
-			String animationTypeId,
-			String targetObjectId,
-			float energy,
-			Map<String, Object> params,
-			boolean accentLayer
-		) {
-			Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
-			String anim = animationTypeId != null ? animationTypeId : "";
-			ChoreographyPlan.MusicalStructure musical =
-				plan != null ? plan.musicalStructure() : null;
-			if (!accentLayer
-				|| !ImpactAnchorTiming.isSupportedAnimationType(anim)
-				|| !hasSemanticImpactContext(musical)) {
-				return new TimelineAnimationEvent(
-					"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);
-			}
-			SemanticMotionDecision decision = SemanticMotionPolicy.decide(
-				impactTimeSeconds,
-				null,
-				energy,
-				musical,
-				true
-			);
-		double anticipation = decision.anticipationSeconds();
-		double release = Math.max(0.05, decision.releaseSeconds());
-		double duration = Math.max(0.05, anticipation + release);
-		// Clamp: impact must stay in [0, duration) → positive release (no True Zero Release).
+	/**
+	 * AE.2.4: execute Impact / PulseStyle baked on the phrase instance — no re-decide.
+	 * Musical Impact only when compile toggle is on and instance.impactMode is MUSICAL_IMPACT.
+	 */
+	private static TimelineAnimationEvent applyMusicalImpactIfSupported(
+		ChoreographyPhraseInstance instance,
+		double impactTimeSeconds,
+		double fallbackDuration,
+		String animationTypeId,
+		String targetObjectId,
+		float energy,
+		Map<String, Object> params,
+		boolean semanticEnabled
+	) {
+		Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
+		String anim = animationTypeId != null ? animationTypeId : "";
+		boolean accentLayer = instance != null && instance.layer() == ChoreographyLayer.ACCENT;
+		PulseMotionStyle pulseStyle = instance != null ? instance.pulseMotionStyle() : null;
+		if (pulseStyle != null && ImpactAnchorTiming.isSupportedAnimationType(anim)
+			&& anim.equalsIgnoreCase("Pulse")) {
+			mutable.put(PulseMotionStyle.KEY, pulseStyle.name());
+		}
+
+		boolean musical = semanticEnabled
+			&& accentLayer
+			&& instance != null
+			&& instance.impactMode() == ImpactAnchorMode.MUSICAL_IMPACT
+			&& ImpactAnchorTiming.isSupportedAnimationType(anim);
+		if (!musical) {
+			return new TimelineAnimationEvent(
+				"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);
+		}
+
+		double anticipation = instance.anticipationSeconds();
+		double duration = instance.motion() != null
+			? Math.max(0.05, instance.motion().durationSeconds())
+			: Math.max(0.05, fallbackDuration);
+		// release kept implicit in duration = anticipation + release from PlanBuilder
 		if (anticipation >= duration) {
 			anticipation = Math.max(0.0, duration - 0.05);
 		}
 		double start = Math.max(0.0, impactTimeSeconds - anticipation);
-		// If clamped to timeline start, shrink anticipation so impact still lands on the beat.
 		double offset = impactTimeSeconds - start;
 		if (offset >= duration) {
 			offset = Math.max(0.0, duration - 0.05);
@@ -750,20 +780,33 @@ public final class ChoreographyPlanCompiler {
 			"", start, duration, anim, targetObjectId, energy, mutable);
 	}
 
-	private static boolean hasSemanticImpactContext(
-		ChoreographyPlan.@Nullable MusicalStructure musical
+	/**
+	 * BB-393: reject only when the stage session is clearly bound (at least one plan
+	 * stage-role target exists) and this specific id is absent — never fabricate objects.
+	 * Synthetic unit-test IDs with an empty/unrelated StageObjectSystem still write.
+	 */
+	private static boolean isMissingStageObject(
+		@Nullable BuildLayerManager layerManager,
+		String targetId,
+		ChoreographyPlan plan
 	) {
-		if (musical == null) return false;
-		if (!musical.accents().isEmpty()) return true;
-		for (ChoreographyPlan.MusicalPhrasePlan phrase : musical.phrases()) {
-			if (phrase == null) continue;
-			var development = phrase.development();
-			if (development != null
-				&& development != com.beatblock.audio.analysis.accent.PhraseDevelopment.UNKNOWN) {
-				return true;
+		if (layerManager == null || targetId == null || targetId.isBlank()) return false;
+		var stageSystem = layerManager.getStageObjectSystem();
+		if (stageSystem == null) return false;
+		boolean anyRolePresent = false;
+		if (plan != null) {
+			for (ChoreographyPlan.StageRoleAssignment role : plan.stageRoles()) {
+				if (role == null || role.targetObjectId() == null || role.targetObjectId().isBlank()) {
+					continue;
+				}
+				if (stageSystem.get(role.targetObjectId()) != null) {
+					anyRolePresent = true;
+					break;
+				}
 			}
 		}
-		return false;
+		if (!anyRolePresent) return false;
+		return stageSystem.get(targetId) == null;
 	}
 
 	private static TimelineAnimationEvent withLayerMetadata(
@@ -957,9 +1000,9 @@ public final class ChoreographyPlanCompiler {
 		AnimationCompileResult animationResult = compileAnimationEventsDetailed(
 			timeline,
 			plan,
-			compileOptions.animationMode(),
-			compileOptions.minGapSeconds(),
-			session
+			compileOptions,
+			session,
+			layerManager
 		);
 		// BB-307: locked track returns empty this-compile traces — never load historical store.
 		List<PhraseCompileTrace> phraseTraces = animationResult.traces();

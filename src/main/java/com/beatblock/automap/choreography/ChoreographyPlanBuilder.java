@@ -20,9 +20,12 @@ import com.beatblock.automap.engine.StructuralSection;
 import com.beatblock.automap.semantic.RepeatMotifSupport;
 import com.beatblock.automap.semantic.SemanticMotionDecision;
 import com.beatblock.automap.semantic.SemanticMotionPolicy;
+import com.beatblock.audio.analysis.accent.PhraseDevelopment;
+import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
 
 import org.jspecify.annotations.Nullable;
 
@@ -213,30 +216,50 @@ public final class ChoreographyPlanBuilder {
 					continue; // REST leave blank (Phase C)
 				}
 
-				// Semantic choreography owns accent primitive / height / duration when enabled.
-				// AutoMapRule still supplies minGap / timingSnap / useEnergyForHeight (and
-				// fully owns animation when semantic is off). Locked / USER_EDITED phrases
-				// remain protected by ChoreographyStructureMerger.
+				// AE.2.4: PlanBuilder is the single SemanticMotionPolicy decision point.
+				// AutoMapRule animation type still wins when present; intensity follows decision
+				// when semantic is on. Locked / USER_EDITED phrases stay merger-protected.
 				boolean useHeight = rule != null ? rule.isUseEnergyForHeight() : true;
 				float heightMult;
 				String accentAnimation;
 				double accentDuration;
+				float energy;
+				ImpactAnchorMode impactMode;
+				double anticipation;
+				double release;
+				PulseMotionStyle pulseStyle;
 				if (semanticChoreographyEnabled) {
+					// Semantic owns animation/height/duration; rule still supplies minGap/snap.
+					// USER_EDITED / Locked phrases remain merger-protected outside this path.
 					heightMult = decision.heightMultiplier();
 					accentAnimation = decision.animationTypeId();
 					accentDuration = decision.totalDurationSeconds();
+					anticipation = decision.anticipationSeconds();
+					release = decision.releaseSeconds();
+					impactMode = decision.impactMode() != null
+						? decision.impactMode()
+						: ImpactAnchorMode.MUSICAL_IMPACT;
+					pulseStyle = decision.pulseMotionStyle();
+					energy = clamp01(decision.energyScale());
 				} else if (rule != null) {
 					heightMult = rule.getHeightMultiplier();
 					accentAnimation = rule.getAnimationTypeId();
 					accentDuration = rule.getDurationSeconds();
+					energy = event.getEnergy();
+					impactMode = ImpactAnchorMode.LEGACY_START;
+					anticipation = 0.0;
+					release = accentDuration;
+					pulseStyle = null;
 				} else {
 					heightMult = config.getDefaultHeightMultiplier();
 					accentAnimation = ChoreographyLayer.defaultAccentPrimitiveId();
 					accentDuration = Math.min(0.35, AnimationMapper.getDurationSeconds(event.getType(), style));
+					energy = event.getEnergy();
+					impactMode = ImpactAnchorMode.LEGACY_START;
+					anticipation = 0.0;
+					release = accentDuration;
+					pulseStyle = null;
 				}
-				float energy = semanticChoreographyEnabled
-					? Math.max(event.getEnergy(), decision.energyScale())
-					: event.getEnergy();
 				motions.add(new ChoreographyPlan.MotionPhrase(
 					event.getTimeSeconds(),
 					trackKey,
@@ -248,7 +271,11 @@ public final class ChoreographyPlanBuilder {
 					heightMult,
 					rule != null ? rule.getMinGapSeconds() : 0.0,
 					resolveSectionIndex(sectionPlans, event.getTimeSeconds()),
-					rule != null ? rule.resolveTimingSnap() : TimingSnapDefaults.forFeatureKey(normalized)
+					rule != null ? rule.resolveTimingSnap() : TimingSnapDefaults.forFeatureKey(normalized),
+					impactMode,
+					anticipation,
+					release,
+					pulseStyle
 				));
 		}
 
@@ -317,11 +344,12 @@ public final class ChoreographyPlanBuilder {
 				ChoreographyGrammarSelection.intensity(section.sectionType());
 			var motion = ChoreographyGrammarSelection.motion(section.sectionType());
 			if (semanticChoreographyEnabled && musical != null) {
+				// BB-398: skip PHRASE/Hero when section overlaps any REST musical phrase interval.
+				if (overlapsRestPhrase(musical, section.startSeconds(), section.endSeconds())) {
+					continue;
+				}
 				double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
 				var development = musical.developmentAt(mid);
-				if (development == com.beatblock.audio.analysis.accent.PhraseDevelopment.REST) {
-					continue; // leave phrase-layer blank for REST sections
-				}
 				float scale = switch (development) {
 					case CLIMAX -> 1.25f;
 					case BUILD_UP -> 1.1f;
@@ -426,5 +454,26 @@ public final class ChoreographyPlanBuilder {
 			}
 		}
 		return -1;
+	}
+
+	/** BB-398: section overlaps a REST musical-phrase time interval. */
+	private static boolean overlapsRestPhrase(
+		ChoreographyPlan.MusicalStructure musical,
+		double sectionStart,
+		double sectionEnd
+	) {
+		if (musical == null || musical.phrases().isEmpty()) return false;
+		for (ChoreographyPlan.MusicalPhrasePlan phrase : musical.phrases()) {
+			if (phrase == null || phrase.development() != PhraseDevelopment.REST) continue;
+			if (phrase.startSeconds() < sectionEnd && sectionStart < phrase.endSeconds()) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	private static float clamp01(float value) {
+		if (!Float.isFinite(value)) return 0.35f;
+		return Math.max(0f, Math.min(1f, value));
 	}
 }

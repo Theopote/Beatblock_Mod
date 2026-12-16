@@ -349,7 +349,10 @@ class ChoreographyBudgetTest {
 			ChoreographyTimingSnap.BEAT,
 			new com.beatblock.automap.choreography.grammar.TimingPatternSpec.Simultaneous(),
 			com.beatblock.automap.choreography.grammar.VariationSpec.none(),
-			0
+			0,
+			com.beatblock.timeline.impact.ImpactAnchorMode.LEGACY_START,
+			0.0,
+			null
 		));
 		instances.add(com.beatblock.automap.choreography.grammar.ChoreographyPhraseInstance.accent(
 			"accent:0",

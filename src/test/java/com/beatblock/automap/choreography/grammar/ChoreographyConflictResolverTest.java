@@ -149,7 +149,10 @@ class ChoreographyConflictResolverTest {
 			ChoreographyTimingSnap.BEAT,
 			new TimingPatternSpec.Simultaneous(),
 			VariationSpec.none(),
-			0
+			0,
+			com.beatblock.timeline.impact.ImpactAnchorMode.LEGACY_START,
+			0.0,
+			null
 		);
 	}
 }

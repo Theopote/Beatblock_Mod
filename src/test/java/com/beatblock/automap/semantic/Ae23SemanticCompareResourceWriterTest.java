@@ -20,11 +20,18 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
+import com.beatblock.engine.layer.BuildLayer;
+import com.beatblock.engine.layer.BuildLayerManager;
+
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -97,7 +104,10 @@ class Ae23SemanticCompareResourceWriterTest {
 			settings.setCameraEnabled(true);
 			settings.setParticlesEnabled(false);
 			settings.setSemanticChoreographyEnabled(pack.semantic());
-			settings.setTargetObjectIds(List.of("stage-low", "stage-mid", "stage-high"));
+			// BB-393: bind real AE14 stage IDs (exclude Ground); never fabricate missing objects.
+			List<String> targets = resolveAe14StageTargets(pack.stem(), ctx.layers());
+			assertTrue(targets.size() >= 1, "expected AE14 stage targets for " + pack.dir());
+			settings.setTargetObjectIds(targets);
 
 			SmartAutoMapEngine.generate(feature, settings, timeline, ctx.layers());
 
@@ -125,6 +135,44 @@ class Ae23SemanticCompareResourceWriterTest {
 		root.addProperty("audioPath", relativeAudio);
 		root.addProperty("projectPath", "");
 		Files.writeString(oscFile, GSON.toJson(root));
+	}
+
+	/**
+	 * Prefer pack-specific AE14 IDs in StageCast order (low/mid/high), falling back to
+	 * any non-Ground stage objects present in the fixture layers.
+	 */
+	static List<String> resolveAe14StageTargets(String stem, BuildLayerManager layers) {
+		List<String> preferred = switch (stem != null ? stem.toLowerCase(Locale.ROOT) : "") {
+			case "pulse" -> List.of("SoftCube", "PunchCube", "ElasticCube");
+			case "gravity" -> List.of("DropA_0", "DropB_0", "SyncSlab");
+			case "rhythm-dialogue" -> List.of("Bass_0", "Treble_0", "TuttiSlab");
+			default -> List.of();
+		};
+		Set<String> available = collectNonGroundStageIds(layers);
+		List<String> ordered = new ArrayList<>(3);
+		for (String id : preferred) {
+			if (available.contains(id) && !ordered.contains(id)) {
+				ordered.add(id);
+			}
+		}
+		for (String id : available) {
+			if (ordered.size() >= 3) break;
+			if (!ordered.contains(id)) ordered.add(id);
+		}
+		return List.copyOf(ordered);
+	}
+
+	private static Set<String> collectNonGroundStageIds(BuildLayerManager layers) {
+		LinkedHashSet<String> ids = new LinkedHashSet<>();
+		if (layers == null) return ids;
+		for (BuildLayer layer : layers.getAll()) {
+			if (layer == null || layer.getStageObject() == null) continue;
+			String id = layer.getStageObjectId();
+			if (id == null || id.isBlank()) continue;
+			if ("Ground".equalsIgnoreCase(id)) continue;
+			ids.add(id);
+		}
+		return ids;
 	}
 
 	private record PackSpec(

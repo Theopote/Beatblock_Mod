@@ -223,7 +223,11 @@ final class SectionPlanMutator {
 				phrase.heightMultiplier(),
 				phrase.minGapSeconds(),
 				resolveSectionIndex(plan.sections(), time),
-				phrase.timingSnap()
+				phrase.timingSnap(),
+				phrase.impactMode(),
+				phrase.anticipationSeconds(),
+				phrase.releaseSeconds(),
+				phrase.pulseMotionStyle()
 			));
 		}
 		return out;
@@ -324,7 +328,11 @@ final class SectionPlanMutator {
 				phrase.heightMultiplier(),
 				phrase.minGapSeconds(),
 				resolveSectionIndex(sections, phrase.timeSeconds()),
-				phrase.timingSnap()
+				phrase.timingSnap(),
+				phrase.impactMode(),
+				phrase.anticipationSeconds(),
+				phrase.releaseSeconds(),
+				phrase.pulseMotionStyle()
 			));
 		}
 		return out;

@@ -11,7 +11,9 @@ import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.choreography.SpatialMotifPhrase;
 import com.beatblock.automap.choreography.TimingSnapDefaults;
 import com.beatblock.engine.BuildSequenceMode;
+import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.timeline.generation.PacingMode;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -145,6 +147,19 @@ final class ChoreographyPhrasesJsonCodec {
 			if (phrase.timingSnap() != TimingSnapDefaults.forFeatureKey(phrase.normalizedFeatureKey())) {
 				obj.addProperty("timingSnap", phrase.timingSnap().name());
 			}
+			if (phrase.impactMode() != ImpactAnchorMode.LEGACY_START) {
+				obj.addProperty("impactMode", phrase.impactMode().name());
+			}
+			if (phrase.anticipationSeconds() > 0) {
+				obj.addProperty("anticipationSeconds", phrase.anticipationSeconds());
+			}
+			if (phrase.releaseSeconds() > 0
+				&& Math.abs(phrase.releaseSeconds() - phrase.durationSeconds()) > 1e-6) {
+				obj.addProperty("releaseSeconds", phrase.releaseSeconds());
+			}
+			if (phrase.pulseMotionStyle() != null) {
+				obj.addProperty("pulseMotionStyle", phrase.pulseMotionStyle().name());
+			}
 			arr.add(obj);
 		}
 		return arr;
@@ -157,18 +172,23 @@ final class ChoreographyPhrasesJsonCodec {
 		for (int i = 0; i < arr.size(); i++) {
 			if (!arr.get(i).isJsonObject()) continue;
 			JsonObject obj = arr.get(i).getAsJsonObject();
+			double duration = getDouble(obj, "durationSeconds", 0.5);
 			out.add(new ChoreographyPlan.MotionPhrase(
 				getDouble(obj, "timeSeconds", 0.0),
 				getString(obj, "trackKey", ""),
 				getString(obj, "normalizedFeatureKey", "low"),
 				getFloat(obj, "energy", 0f),
 				getString(obj, "animationTypeId", "bounce"),
-				getDouble(obj, "durationSeconds", 0.5),
+				duration,
 				getBool(obj, "useEnergyForHeight", true),
 				getFloat(obj, "heightMultiplier", 3f),
 				getDouble(obj, "minGapSeconds", 0.0),
 				getInt(obj, "sectionIndex", -1),
-				parseTimingSnap(obj, getString(obj, "normalizedFeatureKey", "low"))
+				parseTimingSnap(obj, getString(obj, "normalizedFeatureKey", "low")),
+				parseImpactMode(obj),
+				getDouble(obj, "anticipationSeconds", 0.0),
+				getDouble(obj, "releaseSeconds", duration),
+				parsePulseMotionStyle(obj)
 			));
 		}
 		return out;
@@ -332,5 +352,25 @@ final class ChoreographyPhrasesJsonCodec {
 			));
 		}
 		return out;
+	}
+
+	private static ImpactAnchorMode parseImpactMode(JsonObject obj) {
+		String raw = getString(obj, "impactMode", "");
+		if (raw == null || raw.isBlank()) return ImpactAnchorMode.LEGACY_START;
+		try {
+			return ImpactAnchorMode.valueOf(raw.trim());
+		} catch (IllegalArgumentException ignored) {
+			return ImpactAnchorMode.LEGACY_START;
+		}
+	}
+
+	private static @Nullable PulseMotionStyle parsePulseMotionStyle(JsonObject obj) {
+		String raw = getString(obj, "pulseMotionStyle", "");
+		if (raw == null || raw.isBlank()) return null;
+		try {
+			return PulseMotionStyle.valueOf(raw.trim());
+		} catch (IllegalArgumentException ignored) {
+			return null;
+		}
 	}
 }

@@ -13,7 +13,8 @@ public record ChoreographyCompileOptions(
 	ContentReplacePolicy cameraMode,
 	ContentReplacePolicy vfxMode,
 	double minGapSeconds,
-	@Nullable GenerationSession generationSession
+	@Nullable GenerationSession generationSession,
+	boolean semanticChoreographyEnabled
 ) {
 	public static final double DEFAULT_MIN_GAP_SECONDS = 0.08;
 
@@ -29,7 +30,17 @@ public record ChoreographyCompileOptions(
 		ContentReplacePolicy cameraMode,
 		ContentReplacePolicy vfxMode
 	) {
-		this(animationMode, cameraMode, vfxMode, DEFAULT_MIN_GAP_SECONDS, null);
+		this(animationMode, cameraMode, vfxMode, DEFAULT_MIN_GAP_SECONDS, null, false);
+	}
+
+	public ChoreographyCompileOptions(
+		ContentReplacePolicy animationMode,
+		ContentReplacePolicy cameraMode,
+		ContentReplacePolicy vfxMode,
+		double minGapSeconds,
+		@Nullable GenerationSession generationSession
+	) {
+		this(animationMode, cameraMode, vfxMode, minGapSeconds, generationSession, false);
 	}
 
 	public ChoreographyCompileOptions(ReplaceMode animationMode, ReplaceMode cameraMode, ReplaceMode vfxMode) {
@@ -38,19 +49,29 @@ public record ChoreographyCompileOptions(
 			cameraMode != null ? cameraMode.toPolicy() : ContentReplacePolicy.append(),
 			vfxMode != null ? vfxMode.toPolicy() : ContentReplacePolicy.append(),
 			DEFAULT_MIN_GAP_SECONDS,
-			null
+			null,
+			false
 		);
 	}
 
 	/** Smart Auto Map 与段落编舞重编译：只替换 {@link TimelineGeneratorIds#SMART_AUTOMAP} 归属内容。 */
 	public static ChoreographyCompileOptions smartAutoMap() {
+		return smartAutoMap(false);
+	}
+
+	/**
+	 * Smart Auto Map compile options with semantic Impact/Style execution toggle (AE.2.4).
+	 * When false, Compiler never writes {@code MUSICAL_IMPACT} even if accents are present.
+	 */
+	public static ChoreographyCompileOptions smartAutoMap(boolean semanticChoreographyEnabled) {
 		ContentReplacePolicy replaceSmartAutomap = ContentReplacePolicy.replaceGenerator(TimelineGeneratorIds.SMART_AUTOMAP);
 		return new ChoreographyCompileOptions(
 			replaceSmartAutomap,
 			replaceSmartAutomap,
 			replaceSmartAutomap,
 			DEFAULT_MIN_GAP_SECONDS,
-			null
+			null,
+			semanticChoreographyEnabled
 		);
 	}
 
@@ -87,8 +108,14 @@ public record ChoreographyCompileOptions(
 			replaceSection,
 			replaceSection,
 			DEFAULT_MIN_GAP_SECONDS,
-			null
+			null,
+			false
 		);
+	}
+
+	public ChoreographyCompileOptions withSemanticChoreographyEnabled(boolean enabled) {
+		return new ChoreographyCompileOptions(
+			animationMode, cameraMode, vfxMode, minGapSeconds, generationSession, enabled);
 	}
 
 	public GenerationSession resolveSession(com.beatblock.timeline.Timeline timeline) {

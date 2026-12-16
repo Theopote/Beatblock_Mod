@@ -136,7 +136,10 @@ public final class SmartAutoMapEngine {
 
 		ChoreographyPlanCompiler.SmartAutoMapCompileResult compiled =
 			ChoreographyPlanCompiler.compileAll(
-				timeline, plan, ChoreographyCompileOptions.smartAutoMap(), layerManager);
+				timeline,
+				plan,
+				ChoreographyCompileOptions.smartAutoMap(settings.isSemanticChoreographyEnabled()),
+				layerManager);
 
 		ChoreographyPlanStore.save(timeline, plan, config);
 

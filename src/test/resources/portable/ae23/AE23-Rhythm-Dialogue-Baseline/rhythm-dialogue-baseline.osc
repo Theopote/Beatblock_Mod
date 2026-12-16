@@ -1096,7 +1096,7 @@
       "trackId": "audio",
       "clips": [
         {
-          "id": "a97c9eb2434b",
+          "id": "ba9db9902838",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 24.0,
           "events": []
@@ -1107,33 +1107,31 @@
       "trackId": "animation_auto",
       "clips": [
         {
-          "id": "251563e2a991",
-          "startTimeSeconds": 0.03653968253968254,
-          "endTimeSeconds": 0.34953968253968254,
+          "id": "12b53e921156",
+          "startTimeSeconds": 0.16253968253968254,
+          "endTimeSeconds": 0.5125396825396825,
           "events": [
             {
-              "id": "3003c558925f",
-              "timeSeconds": 0.03653968253968254,
+              "id": "45b55a5b13fc",
+              "timeSeconds": 0.16253968253968254,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:0",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.126,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.27312982,
                 "energy": 0.18208656
               }
@@ -1141,33 +1139,31 @@
           ]
         },
         {
-          "id": "4c12c152cd7b",
-          "startTimeSeconds": 0.3848390022675737,
-          "endTimeSeconds": 0.6978390022675738,
+          "id": "1ba45f375cd1",
+          "startTimeSeconds": 0.5108390022675737,
+          "endTimeSeconds": 0.8108390022675738,
           "events": [
             {
-              "id": "f8f9b6f658a5",
-              "timeSeconds": 0.3848390022675737,
+              "id": "2099744f449f",
+              "timeSeconds": 0.5108390022675737,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:1",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.126,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -1175,33 +1171,31 @@
           ]
         },
         {
-          "id": "d1667a41c820",
-          "startTimeSeconds": 0.6170385487528345,
-          "endTimeSeconds": 0.9300385487528344,
+          "id": "25548a0bba73",
+          "startTimeSeconds": 0.7430385487528345,
+          "endTimeSeconds": 1.0930385487528345,
           "events": [
             {
-              "id": "03f1d4d9f1d9",
-              "timeSeconds": 0.6170385487528345,
+              "id": "f16f3d5cfb16",
+              "timeSeconds": 0.7430385487528345,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:2",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.126,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.2407107,
                 "energy": 0.16047381
               }
@@ -1209,33 +1203,31 @@
           ]
         },
         {
-          "id": "686787d488a8",
-          "startTimeSeconds": 1.3368571428571427,
-          "endTimeSeconds": 1.6498571428571427,
+          "id": "b9f404f20df9",
+          "startTimeSeconds": 1.4628571428571429,
+          "endTimeSeconds": 1.8128571428571427,
           "events": [
             {
-              "id": "98060cfbe5f6",
-              "timeSeconds": 1.3368571428571427,
+              "id": "bb1a5bb29a74",
+              "timeSeconds": 1.4628571428571429,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:3",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.1260000000000001,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23184377,
                 "energy": 0.15456252
               }
@@ -1243,33 +1235,31 @@
           ]
         },
         {
-          "id": "8da3e5b6457b",
-          "startTimeSeconds": 2.0566757369614512,
-          "endTimeSeconds": 2.3696757369614514,
+          "id": "6fdd834c35f6",
+          "startTimeSeconds": 2.182675736961451,
+          "endTimeSeconds": 2.532675736961451,
           "events": [
             {
-              "id": "a2f8a84193dc",
-              "timeSeconds": 2.0566757369614512,
+              "id": "d0c46a5ad507",
+              "timeSeconds": 2.182675736961451,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:4",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.1259999999999999,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.22254722,
                 "energy": 0.14836481
               }
@@ -1277,33 +1267,31 @@
           ]
         },
         {
-          "id": "4ddc87aa2dd1",
-          "startTimeSeconds": 2.7068344671201814,
-          "endTimeSeconds": 3.0198344671201816,
+          "id": "5d4507bd4476",
+          "startTimeSeconds": 2.8328344671201813,
+          "endTimeSeconds": 3.1828344671201814,
           "events": [
             {
-              "id": "e689befe2802",
-              "timeSeconds": 2.7068344671201814,
+              "id": "17cfcd91b7df",
+              "timeSeconds": 2.8328344671201813,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:5",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.1259999999999999,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23075739,
                 "energy": 0.15383826
               }
@@ -1311,33 +1299,31 @@
           ]
         },
         {
-          "id": "3befdd8ae19c",
-          "startTimeSeconds": 3.3569931972789115,
-          "endTimeSeconds": 3.6699931972789117,
+          "id": "48249403c4ac",
+          "startTimeSeconds": 3.4829931972789114,
+          "endTimeSeconds": 3.8329931972789115,
           "events": [
             {
-              "id": "edb98d6e1a79",
-              "timeSeconds": 3.3569931972789115,
+              "id": "4307a6dcfb33",
+              "timeSeconds": 3.4829931972789114,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:6",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.1259999999999999,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.2385183,
                 "energy": 0.1590122
               }
@@ -1345,33 +1331,31 @@
           ]
         },
         {
-          "id": "9181b95b0fb4",
-          "startTimeSeconds": 4.073999871826175,
-          "endTimeSeconds": 4.386999871826175,
+          "id": "406d0f9e8519",
+          "startTimeSeconds": 4.199999871826176,
+          "endTimeSeconds": 4.549999871826175,
           "events": [
             {
-              "id": "3e6b04fe739e",
-              "timeSeconds": 4.073999871826175,
+              "id": "97b8fd129e46",
+              "timeSeconds": 4.199999871826176,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:7",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.22956039,
                 "energy": 0.15304026
               }
@@ -1379,33 +1363,31 @@
           ]
         },
         {
-          "id": "1b06d7b23b52",
-          "startTimeSeconds": 4.367061224489795,
-          "endTimeSeconds": 4.680061224489795,
+          "id": "7756375e679a",
+          "startTimeSeconds": 4.493061224489796,
+          "endTimeSeconds": 4.793061224489795,
           "events": [
             {
-              "id": "5aac0299e135",
-              "timeSeconds": 4.367061224489795,
+              "id": "0ea12b81f389",
+              "timeSeconds": 4.493061224489796,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:8",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -1413,67 +1395,63 @@
           ]
         },
         {
-          "id": "0f36a48240f3",
-          "startTimeSeconds": 4.6899998461914105,
-          "endTimeSeconds": 5.4224998461914105,
+          "id": "b51245f3e5a4",
+          "startTimeSeconds": 4.85297052154195,
+          "endTimeSeconds": 5.20297052154195,
           "events": [
             {
-              "id": "7411f142a4e9",
-              "timeSeconds": 4.6899998461914105,
+              "id": "3a9778de9085",
+              "timeSeconds": 4.85297052154195,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.7324999999999999,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:10",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:9",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.34999999999999964,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.375,
-                "energy": 0.25
+                "height": 0.23746061,
+                "energy": 0.15830708
               }
             }
           ]
         },
         {
-          "id": "bafaee202fb6",
-          "startTimeSeconds": 5.333999833374027,
-          "endTimeSeconds": 5.646999833374027,
+          "id": "e5fe41bf0e2a",
+          "startTimeSeconds": 5.459999833374027,
+          "endTimeSeconds": 5.759999833374027,
           "events": [
             {
-              "id": "199ad1b1c45a",
-              "timeSeconds": 5.333999833374027,
+              "id": "6cb6351bc74c",
+              "timeSeconds": 5.459999833374027,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:11",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:10",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -1481,33 +1459,31 @@
           ]
         },
         {
-          "id": "2086c2fddb0c",
-          "startTimeSeconds": 5.5280589569161,
-          "endTimeSeconds": 5.8410589569160996,
+          "id": "30d0b4220a37",
+          "startTimeSeconds": 5.6540589569161,
+          "endTimeSeconds": 6.0040589569161,
           "events": [
             {
-              "id": "296cfaf6d896",
-              "timeSeconds": 5.5280589569161,
+              "id": "9df0fbd48615",
+              "timeSeconds": 5.6540589569161,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:12",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:11",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.22690366,
                 "energy": 0.15126911
               }
@@ -1515,33 +1491,31 @@
           ]
         },
         {
-          "id": "838025a62fba",
-          "startTimeSeconds": 6.096947845804988,
-          "endTimeSeconds": 6.409947845804988,
+          "id": "161ee77174c3",
+          "startTimeSeconds": 6.222947845804988,
+          "endTimeSeconds": 6.572947845804988,
           "events": [
             {
-              "id": "76289bcf3e66",
-              "timeSeconds": 6.096947845804988,
+              "id": "242cf1c96f06",
+              "timeSeconds": 6.222947845804988,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:13",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:12",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23629072,
                 "energy": 0.15752715
               }
@@ -1549,33 +1523,31 @@
           ]
         },
         {
-          "id": "1522aa2116ce",
-          "startTimeSeconds": 6.369999794921879,
-          "endTimeSeconds": 7.102499794921879,
+          "id": "b601fab92a39",
+          "startTimeSeconds": 6.719999794921879,
+          "endTimeSeconds": 7.069999794921879,
           "events": [
             {
-              "id": "5a070a1e1bfb",
-              "timeSeconds": 6.369999794921879,
+              "id": "60e43fb5f6fe",
+              "timeSeconds": 6.719999794921879,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.7324999999999999,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:14",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:13",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.34999999999999964,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.16954088,
                 "energy": 0.11302726
               }
@@ -1583,33 +1555,31 @@
           ]
         },
         {
-          "id": "935843f76284",
-          "startTimeSeconds": 7.107015873015873,
-          "endTimeSeconds": 7.420015873015872,
+          "id": "88db58659a16",
+          "startTimeSeconds": 7.233015873015873,
+          "endTimeSeconds": 7.5830158730158725,
           "events": [
             {
-              "id": "48fab203de4c",
-              "timeSeconds": 7.107015873015873,
+              "id": "c847beadd7b5",
+              "timeSeconds": 7.233015873015873,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.313,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:15",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:14",
                 "phraseIndex": 0,
-                "impactOffsetSeconds": 0.12600000000000033,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23964058,
                 "energy": 0.15976039
               }
@@ -1617,33 +1587,31 @@
           ]
         },
         {
-          "id": "5f925812bf3e",
-          "startTimeSeconds": 7.209999769287114,
-          "endTimeSeconds": 7.959999769287114,
+          "id": "00177175f96b",
+          "startTimeSeconds": 7.5599997692871135,
+          "endTimeSeconds": 7.859999769287113,
           "events": [
             {
-              "id": "5fb8e6744baf",
-              "timeSeconds": 7.209999769287114,
+              "id": "7348bb22bff8",
+              "timeSeconds": 7.5599997692871135,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.75,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:16",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:15",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.34999999999999964,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -1651,33 +1619,31 @@
           ]
         },
         {
-          "id": "07d05eb1e1fb",
-          "startTimeSeconds": 7.799999756469731,
-          "endTimeSeconds": 8.199999756469731,
+          "id": "633de3417f66",
+          "startTimeSeconds": 7.979999756469731,
+          "endTimeSeconds": 8.32999975646973,
           "events": [
             {
-              "id": "e10d95ae9490",
-              "timeSeconds": 7.799999756469731,
+              "id": "4a63f35fc475",
+              "timeSeconds": 7.979999756469731,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:17",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:16",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23075739,
                 "energy": 0.15383826
               }
@@ -1685,67 +1651,31 @@
           ]
         },
         {
-          "id": "e3d22b13549e",
-          "startTimeSeconds": 7.899999743652348,
-          "endTimeSeconds": 8.849999743652347,
+          "id": "a230adfd0ddf",
+          "startTimeSeconds": 8.510113378684807,
+          "endTimeSeconds": 8.810113378684807,
           "events": [
             {
-              "id": "579f0d7c477e",
-              "timeSeconds": 7.899999743652348,
+              "id": "a997c00df3ed",
+              "timeSeconds": 8.510113378684807,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
-                "actionMode": "ANIMATE",
-                "choreographyPhraseId": "low",
-                "choreographyLayer": "ACCENT",
-                "animationType": "Pulse",
-                "eventOrigin": "GENERATED",
-                "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
-                "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:18",
-                "phraseIndex": 1,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.20540807,
-                "energy": 0.1369387
-              }
-            }
-          ]
-        },
-        {
-          "id": "8347382917e7",
-          "startTimeSeconds": 8.330113378684807,
-          "endTimeSeconds": 8.730113378684807,
-          "events": [
-            {
-              "id": "866adce328e8",
-              "timeSeconds": 8.330113378684807,
-              "type": "ANIMATION",
-              "parameters": {
-                "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
-                "phraseTargetCount": 1,
-                "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:19",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:17",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -1753,33 +1683,31 @@
           ]
         },
         {
-          "id": "19234b1e81d9",
-          "startTimeSeconds": 8.782902494331067,
-          "endTimeSeconds": 9.182902494331067,
+          "id": "51b9ac66fc79",
+          "startTimeSeconds": 8.962902494331066,
+          "endTimeSeconds": 9.312902494331066,
           "events": [
             {
-              "id": "5704ea84e1ea",
-              "timeSeconds": 8.782902494331067,
+              "id": "9765c2f20658",
+              "timeSeconds": 8.962902494331066,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:20",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:18",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23408118,
                 "energy": 0.15605412
               }
@@ -1787,33 +1715,31 @@
           ]
         },
         {
-          "id": "3cc75c625ba2",
-          "startTimeSeconds": 9.4799997052002,
-          "endTimeSeconds": 9.8799997052002,
+          "id": "8f4765570403",
+          "startTimeSeconds": 9.6599997052002,
+          "endTimeSeconds": 10.0099997052002,
           "events": [
             {
-              "id": "6ffce8b87511",
-              "timeSeconds": 9.4799997052002,
+              "id": "cd5d74129634",
+              "timeSeconds": 9.6599997052002,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:21",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:19",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.22492428,
                 "energy": 0.14994952
               }
@@ -1821,33 +1747,31 @@
           ]
         },
         {
-          "id": "4822a27e9b84",
-          "startTimeSeconds": 10.152879818594105,
-          "endTimeSeconds": 10.552879818594105,
+          "id": "1715dea20d88",
+          "startTimeSeconds": 10.332879818594105,
+          "endTimeSeconds": 10.682879818594104,
           "events": [
             {
-              "id": "ae4eb54bb43b",
-              "timeSeconds": 10.152879818594105,
+              "id": "27547af99e67",
+              "timeSeconds": 10.332879818594105,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:22",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:20",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23302893,
                 "energy": 0.15535262
               }
@@ -1855,33 +1779,31 @@
           ]
         },
         {
-          "id": "11df5c35c46a",
-          "startTimeSeconds": 10.803038548752834,
-          "endTimeSeconds": 11.203038548752835,
+          "id": "5d3df482f4e0",
+          "startTimeSeconds": 10.983038548752834,
+          "endTimeSeconds": 11.333038548752834,
           "events": [
             {
-              "id": "4f76a7903c51",
-              "timeSeconds": 10.803038548752834,
+              "id": "7ddf7a75cae5",
+              "timeSeconds": 10.983038548752834,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:24",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:21",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.24071068,
                 "energy": 0.16047378
               }
@@ -1889,33 +1811,31 @@
           ]
         },
         {
-          "id": "b78f8d4f641d",
-          "startTimeSeconds": 11.259999641113286,
-          "endTimeSeconds": 12.209999641113285,
+          "id": "5c2c31f68a57",
+          "startTimeSeconds": 11.759999641113286,
+          "endTimeSeconds": 12.109999641113285,
           "events": [
             {
-              "id": "55185f2f2529",
-              "timeSeconds": 11.259999641113286,
+              "id": "00c44cddebcd",
+              "timeSeconds": 11.759999641113286,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:25",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:22",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23184377,
                 "energy": 0.15456252
               }
@@ -1923,33 +1843,31 @@
           ]
         },
         {
-          "id": "55d086061ace",
-          "startTimeSeconds": 12.173015873015874,
-          "endTimeSeconds": 12.573015873015875,
+          "id": "f6c61201eb0a",
+          "startTimeSeconds": 12.353015873015874,
+          "endTimeSeconds": 12.703015873015874,
           "events": [
             {
-              "id": "e01463e0467e",
-              "timeSeconds": 12.173015873015874,
+              "id": "7980185213d5",
+              "timeSeconds": 12.353015873015874,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:26",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:23",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23964058,
                 "energy": 0.15976039
               }
@@ -1957,101 +1875,159 @@
           ]
         },
         {
-          "id": "20fd80c77150",
-          "startTimeSeconds": 12.31233560090703,
-          "endTimeSeconds": 12.71233560090703,
+          "id": "86554efe49c4",
+          "startTimeSeconds": 12.49233560090703,
+          "endTimeSeconds": 12.79233560090703,
           "events": [
             {
-              "id": "6ea3a483242e",
-              "timeSeconds": 12.31233560090703,
+              "id": "bb8dd0ff03e9",
+              "timeSeconds": 12.49233560090703,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:24",
+                "phraseIndex": 1,
+                "height": 0.3125,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "4993f7520746",
+          "startTimeSeconds": 13.019999602661137,
+          "endTimeSeconds": 13.369999602661137,
+          "events": [
+            {
+              "id": "0fa4f28ff94e",
+              "timeSeconds": 13.019999602661137,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.35,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:25",
+                "phraseIndex": 1,
+                "height": 0.375,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "4969a86423d3",
+          "startTimeSeconds": 13.439999589843755,
+          "endTimeSeconds": 13.739999589843755,
+          "events": [
+            {
+              "id": "dd623f69ccf0",
+              "timeSeconds": 13.439999589843755,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.3,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:26",
+                "phraseIndex": 1,
+                "height": 0.3125,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "c620ba14ac2f",
+          "startTimeSeconds": 13.990022675736961,
+          "endTimeSeconds": 14.34002267573696,
+          "events": [
+            {
+              "id": "d5e9f507e890",
+              "timeSeconds": 13.990022675736961,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.35,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:27",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.3125,
+                "height": 0.375,
                 "energy": 0.25
               }
             }
           ]
         },
         {
-          "id": "464c551de3cc",
-          "startTimeSeconds": 12.839999602661138,
-          "endTimeSeconds": 13.239999602661138,
+          "id": "918fef7760f6",
+          "startTimeSeconds": 14.500861678004535,
+          "endTimeSeconds": 14.800861678004535,
           "events": [
             {
-              "id": "f659c48b7a46",
-              "timeSeconds": 12.839999602661138,
+              "id": "e5e917b669b5",
+              "timeSeconds": 14.500861678004535,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
-                "choreographyPhraseId": "low",
+                "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:28",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.375,
-                "energy": 0.25
-              }
-            }
-          ]
-        },
-        {
-          "id": "48db91b7e701",
-          "startTimeSeconds": 12.939999589843755,
-          "endTimeSeconds": 13.889999589843754,
-          "events": [
-            {
-              "id": "ad74e0dedbbd",
-              "timeSeconds": 12.939999589843755,
-              "type": "ANIMATION",
-              "parameters": {
-                "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
-                "phraseTargetCount": 1,
-                "phraseAtomic": true,
-                "durationSeconds": 0.95,
-                "actionMode": "ANIMATE",
-                "choreographyPhraseId": "mid",
-                "choreographyLayer": "ACCENT",
-                "animationType": "Pulse",
-                "eventOrigin": "GENERATED",
-                "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
-                "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:30",
-                "phraseIndex": 1,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -2059,135 +2035,31 @@
           ]
         },
         {
-          "id": "9ac4d2731681",
-          "startTimeSeconds": 12.939999589843755,
-          "endTimeSeconds": 13.889999589843754,
+          "id": "9d2185148d45",
+          "startTimeSeconds": 14.699999551391606,
+          "endTimeSeconds": 15.049999551391606,
           "events": [
             {
-              "id": "af87dc8cbc68",
-              "timeSeconds": 12.939999589843755,
+              "id": "248b626fd721",
+              "timeSeconds": 14.699999551391606,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseInstanceId": "accent:29",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.2261598,
-                "energy": 0.1507732
-              }
-            }
-          ]
-        },
-        {
-          "id": "2668a0880e95",
-          "startTimeSeconds": 13.810022675736962,
-          "endTimeSeconds": 14.210022675736962,
-          "events": [
-            {
-              "id": "49397a2c5bc1",
-              "timeSeconds": 13.810022675736962,
-              "type": "ANIMATION",
-              "parameters": {
-                "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
-                "phraseTargetCount": 1,
-                "phraseAtomic": true,
-                "durationSeconds": 0.4,
-                "actionMode": "ANIMATE",
-                "choreographyPhraseId": "low",
-                "choreographyLayer": "ACCENT",
-                "animationType": "Pulse",
-                "eventOrigin": "GENERATED",
-                "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
-                "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:31",
-                "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.375,
-                "energy": 0.25
-              }
-            }
-          ]
-        },
-        {
-          "id": "88bc0fe4fecf",
-          "startTimeSeconds": 14.320861678004535,
-          "endTimeSeconds": 14.720861678004535,
-          "events": [
-            {
-              "id": "bffda8e5dc4a",
-              "timeSeconds": 14.320861678004535,
-              "type": "ANIMATION",
-              "parameters": {
-                "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
-                "phraseTargetCount": 1,
-                "phraseAtomic": true,
-                "durationSeconds": 0.4,
-                "actionMode": "ANIMATE",
-                "choreographyPhraseId": "mid",
-                "choreographyLayer": "ACCENT",
-                "animationType": "Pulse",
-                "eventOrigin": "GENERATED",
-                "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
-                "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:32",
-                "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
-                "height": 0.3125,
-                "energy": 0.25
-              }
-            }
-          ]
-        },
-        {
-          "id": "b531320a76c2",
-          "startTimeSeconds": 14.519999551391606,
-          "endTimeSeconds": 14.919999551391607,
-          "events": [
-            {
-              "id": "d96523e50734",
-              "timeSeconds": 14.519999551391606,
-              "type": "ANIMATION",
-              "parameters": {
-                "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
-                "phraseTargetCount": 1,
-                "phraseAtomic": true,
-                "durationSeconds": 0.4,
-                "actionMode": "ANIMATE",
-                "choreographyPhraseId": "low",
-                "choreographyLayer": "ACCENT",
-                "animationType": "Pulse",
-                "eventOrigin": "GENERATED",
-                "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
-                "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:33",
-                "phraseIndex": 1,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.2628921,
                 "energy": 0.1752614
               }
@@ -2195,33 +2067,31 @@
           ]
         },
         {
-          "id": "96dfe705589f",
-          "startTimeSeconds": 14.619999538574223,
-          "endTimeSeconds": 15.569999538574223,
+          "id": "74636e0854db",
+          "startTimeSeconds": 15.119999538574223,
+          "endTimeSeconds": 15.469999538574223,
           "events": [
             {
-              "id": "fbc0f855b7fd",
-              "timeSeconds": 14.619999538574223,
+              "id": "8128e9ea3ce0",
+              "timeSeconds": 15.119999538574223,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:34",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:30",
                 "phraseIndex": 1,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.268089,
                 "energy": 0.178726
               }
@@ -2229,33 +2099,31 @@
           ]
         },
         {
-          "id": "29593f4a5973",
-          "startTimeSeconds": 15.189999525756841,
-          "endTimeSeconds": 15.939999525756841,
+          "id": "4609301d7f51",
+          "startTimeSeconds": 15.53999952575684,
+          "endTimeSeconds": 15.839999525756841,
           "events": [
             {
-              "id": "89e03db8669d",
-              "timeSeconds": 15.189999525756841,
+              "id": "30f7eb377cb2",
+              "timeSeconds": 15.53999952575684,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.75,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:35",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:31",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.34999999999999964,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -2263,33 +2131,31 @@
           ]
         },
         {
-          "id": "a6cba0ab1fd7",
-          "startTimeSeconds": 15.779999512939458,
-          "endTimeSeconds": 16.179999512939457,
+          "id": "5a64c61b3682",
+          "startTimeSeconds": 15.959999512939458,
+          "endTimeSeconds": 16.30999951293946,
           "events": [
             {
-              "id": "a17cb48210b0",
-              "timeSeconds": 15.779999512939458,
+              "id": "e0f6fbce0b0c",
+              "timeSeconds": 15.959999512939458,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:36",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:32",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.375,
                 "energy": 0.25
               }
@@ -2297,33 +2163,31 @@
           ]
         },
         {
-          "id": "c2093ca2f0b5",
-          "startTimeSeconds": 16.299999487304692,
-          "endTimeSeconds": 17.24999948730469,
+          "id": "45203bdd7109",
+          "startTimeSeconds": 16.799999487304692,
+          "endTimeSeconds": 17.149999487304694,
           "events": [
             {
-              "id": "9be0c094059a",
-              "timeSeconds": 16.299999487304692,
+              "id": "06e17be5935f",
+              "timeSeconds": 16.799999487304692,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:37",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:33",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23184377,
                 "energy": 0.15456252
               }
@@ -2331,33 +2195,31 @@
           ]
         },
         {
-          "id": "68884e3da38c",
-          "startTimeSeconds": 17.652925170068027,
-          "endTimeSeconds": 18.052925170068026,
+          "id": "03cd52f58004",
+          "startTimeSeconds": 17.832925170068027,
+          "endTimeSeconds": 18.182925170068028,
           "events": [
             {
-              "id": "3b875551a555",
-              "timeSeconds": 17.652925170068027,
+              "id": "00a04a385d6a",
+              "timeSeconds": 17.832925170068027,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:38",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:34",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23524624,
                 "energy": 0.15683083
               }
@@ -2365,33 +2227,31 @@
           ]
         },
         {
-          "id": "69ec1fd6b676",
-          "startTimeSeconds": 17.97999943603516,
-          "endTimeSeconds": 18.92999943603516,
+          "id": "ed009a169cc7",
+          "startTimeSeconds": 18.47999943603516,
+          "endTimeSeconds": 18.829999436035163,
           "events": [
             {
-              "id": "204d6ad6ead5",
-              "timeSeconds": 17.97999943603516,
+              "id": "888d36d96f94",
+              "timeSeconds": 18.47999943603516,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:39",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:35",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.24284215,
                 "energy": 0.16189477
               }
@@ -2399,33 +2259,31 @@
           ]
         },
         {
-          "id": "1f04d23eebe7",
-          "startTimeSeconds": 19.139999410400396,
-          "endTimeSeconds": 19.539999410400394,
+          "id": "feba1c4df7fa",
+          "startTimeSeconds": 19.319999410400396,
+          "endTimeSeconds": 19.669999410400397,
           "events": [
             {
-              "id": "be9bdbca4670",
-              "timeSeconds": 19.139999410400396,
+              "id": "509df0fbe606",
+              "timeSeconds": 19.319999410400396,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:40",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:36",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.21639968,
                 "energy": 0.14426646
               }
@@ -2433,33 +2291,31 @@
           ]
         },
         {
-          "id": "7d15ee6e8566",
-          "startTimeSeconds": 19.31315192743764,
-          "endTimeSeconds": 19.71315192743764,
+          "id": "8e8fc8e596bf",
+          "startTimeSeconds": 19.49315192743764,
+          "endTimeSeconds": 19.79315192743764,
           "events": [
             {
-              "id": "d94ff63b9f64",
-              "timeSeconds": 19.31315192743764,
+              "id": "38601ea6e496",
+              "timeSeconds": 19.49315192743764,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:41",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:37",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -2467,33 +2323,31 @@
           ]
         },
         {
-          "id": "6cdb0cb378e4",
-          "startTimeSeconds": 19.65999938476563,
-          "endTimeSeconds": 20.60999938476563,
+          "id": "f4948e35e1e1",
+          "startTimeSeconds": 20.15999938476563,
+          "endTimeSeconds": 20.50999938476563,
           "events": [
             {
-              "id": "060b5b57699b",
-              "timeSeconds": 19.65999938476563,
+              "id": "62c527eaf7be",
+              "timeSeconds": 20.15999938476563,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:42",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:38",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23746066,
                 "energy": 0.1583071
               }
@@ -2501,33 +2355,31 @@
           ]
         },
         {
-          "id": "fa0a0f03c9f9",
-          "startTimeSeconds": 20.311609977324263,
-          "endTimeSeconds": 20.71160997732426,
+          "id": "59ebc4c55375",
+          "startTimeSeconds": 20.491609977324263,
+          "endTimeSeconds": 20.791609977324264,
           "events": [
             {
-              "id": "bd18ff23d3f7",
-              "timeSeconds": 20.311609977324263,
+              "id": "3e89231d01f7",
+              "timeSeconds": 20.491609977324263,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:43",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:39",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -2535,33 +2387,31 @@
           ]
         },
         {
-          "id": "51d4df459d1e",
-          "startTimeSeconds": 20.499999359130864,
-          "endTimeSeconds": 21.449999359130864,
+          "id": "887b8c850629",
+          "startTimeSeconds": 20.999999359130864,
+          "endTimeSeconds": 21.349999359130866,
           "events": [
             {
-              "id": "408ae17b0030",
-              "timeSeconds": 20.499999359130864,
+              "id": "e412b5eaa88e",
+              "timeSeconds": 20.999999359130864,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:44",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:40",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.375,
                 "energy": 0.25
               }
@@ -2569,33 +2419,31 @@
           ]
         },
         {
-          "id": "ea55f5685171",
-          "startTimeSeconds": 21.762857142857143,
-          "endTimeSeconds": 22.162857142857142,
+          "id": "97bd3271f682",
+          "startTimeSeconds": 21.942857142857143,
+          "endTimeSeconds": 22.292857142857144,
           "events": [
             {
-              "id": "ee923e236058",
-              "timeSeconds": 21.762857142857143,
+              "id": "452273fa8fe3",
+              "timeSeconds": 21.942857142857143,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:45",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:41",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.23184377,
                 "energy": 0.15456252
               }
@@ -2603,33 +2451,31 @@
           ]
         },
         {
-          "id": "d9cb3757cb91",
-          "startTimeSeconds": 22.32013605442177,
-          "endTimeSeconds": 22.72013605442177,
+          "id": "7b18bc91d874",
+          "startTimeSeconds": 22.50013605442177,
+          "endTimeSeconds": 22.80013605442177,
           "events": [
             {
-              "id": "ce4309a4e891",
-              "timeSeconds": 22.32013605442177,
+              "id": "7f590005101f",
+              "timeSeconds": 22.50013605442177,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:46",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:42",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.3125,
                 "energy": 0.25
               }
@@ -2637,33 +2483,31 @@
           ]
         },
         {
-          "id": "729c3e152152",
-          "startTimeSeconds": 22.499999307861334,
-          "endTimeSeconds": 22.899999307861332,
+          "id": "8abda7945d02",
+          "startTimeSeconds": 22.679999307861333,
+          "endTimeSeconds": 23.029999307861335,
           "events": [
             {
-              "id": "681bae3a7fb2",
-              "timeSeconds": 22.499999307861334,
+              "id": "4e6272b17754",
+              "timeSeconds": 22.679999307861333,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:47",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:43",
                 "phraseIndex": 2,
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "height": 0.1965433,
                 "energy": 0.13102888
               }
@@ -2671,32 +2515,30 @@
           ]
         },
         {
-          "id": "c86ee9d6273f",
-          "startTimeSeconds": 23.019999282226568,
-          "endTimeSeconds": 23.969999282226567,
+          "id": "6649dda7c91f",
+          "startTimeSeconds": 23.519999282226568,
+          "endTimeSeconds": 23.81999928222657,
           "events": [
             {
-              "id": "2a3390d089d7",
-              "timeSeconds": 23.019999282226568,
+              "id": "7c161d4f5475",
+              "timeSeconds": 23.519999282226568,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-mid",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Treble_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.95,
+                "durationSeconds": 0.3,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "mid",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:48",
-                "impactOffsetSeconds": 0.5,
-                "impactAnchorMode": "MUSICAL_IMPACT",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:44",
                 "height": 0.28104228,
                 "energy": 0.22483382
               }
@@ -2704,32 +2546,30 @@
           ]
         },
         {
-          "id": "593762cb7157",
-          "startTimeSeconds": 23.492743764172335,
-          "endTimeSeconds": 23.892743764172334,
+          "id": "dcaa93b9f0dd",
+          "startTimeSeconds": 23.672743764172335,
+          "endTimeSeconds": 24.022743764172336,
           "events": [
             {
-              "id": "d80e22e7e390",
-              "timeSeconds": 23.492743764172335,
+              "id": "ee70132b6aac",
+              "timeSeconds": 23.672743764172335,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
-                "targetObject": "stage-low",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
+                "targetObject": "Bass_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
-                "durationSeconds": 0.4,
+                "durationSeconds": 0.35,
                 "actionMode": "ANIMATE",
                 "choreographyPhraseId": "low",
                 "choreographyLayer": "ACCENT",
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
-                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "generatorId": "smart-automap",
-                "phraseInstanceId": "accent:49",
-                "impactOffsetSeconds": 0.17999999999999972,
-                "impactAnchorMode": "MUSICAL_IMPACT",
+                "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
+                "phraseInstanceId": "accent:45",
                 "height": 0.27420586,
                 "energy": 0.18280391
               }
@@ -2742,17 +2582,17 @@
       "trackId": "camera",
       "clips": [
         {
-          "id": "4549dcef281c",
+          "id": "24b3f00ce9a9",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 12.0,
           "events": [
             {
-              "id": "d0763444e97f",
+              "id": "2f510f109881",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
                 "bakedTargetY": 64.0,
@@ -2768,7 +2608,7 @@
               }
             },
             {
-              "id": "7c1912cddf74",
+              "id": "82a00df4ec58",
               "timeSeconds": 0.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -2776,7 +2616,7 @@
                 "pitchDeg": -14.0,
                 "ease": "SMOOTH",
                 "generatorId": "smart-automap",
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
                 "sourcePlanId": "ae23-ae23-rhythm-dialogue-baseline",
                 "phraseIndex": 0,
                 "x": 0.5,
@@ -2789,17 +2629,17 @@
           ]
         },
         {
-          "id": "70e8ce29c040",
+          "id": "189e4a3893cb",
           "startTimeSeconds": 12.179999628295908,
           "endTimeSeconds": 24.17999962829591,
           "events": [
             {
-              "id": "a6e8cce71386",
+              "id": "6c3222472ce8",
               "timeSeconds": 12.179999628295908,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96",
+                "generationId": "gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa",
                 "pitchDeg": -12.0,
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
@@ -2828,9 +2668,9 @@
     }
   ],
   "clipMetadata": {
-    "audioRootClipId": "a97c9eb2434b",
-    "clipAudioPath_a97c9eb2434b": "synthetic://ae14/rhythm-dialogue.wav",
-    "clipAudioSourceStartSeconds_a97c9eb2434b": "0.0"
+    "clipAudioSourceStartSeconds_ba9db9902838": "0.0",
+    "audioRootClipId": "ba9db9902838",
+    "clipAudioPath_ba9db9902838": "synthetic://ae14/rhythm-dialogue.wav"
   },
   "choreography": {
     "plan": {
@@ -2848,15 +2688,15 @@
       "stageRoles": [
         {
           "normalizedFeatureKey": "mid",
-          "targetObjectId": "stage-mid"
-        },
-        {
-          "normalizedFeatureKey": "low",
-          "targetObjectId": "stage-low"
+          "targetObjectId": "Treble_0"
         },
         {
           "normalizedFeatureKey": "high",
-          "targetObjectId": "stage-high"
+          "targetObjectId": "TuttiSlab"
+        },
+        {
+          "normalizedFeatureKey": "low",
+          "targetObjectId": "Bass_0"
         }
       ],
       "motionPhrases": [
@@ -3470,9 +3310,9 @@
             "interval": 8
           },
           "targets": [
-            "stage-mid",
-            "stage-low",
-            "stage-high"
+            "Treble_0",
+            "TuttiSlab",
+            "Bass_0"
           ],
           "spatial": {
             "pattern": "GATHER",
@@ -3733,11 +3573,11 @@
             "confidence": 0.75,
             "source": "energy",
             "labels": [
-              "DOWNBEAT",
-              "PHRASE_START",
-              "ACCENT",
               "SECTION_START",
-              "NORMAL_BEAT"
+              "PHRASE_START",
+              "NORMAL_BEAT",
+              "DOWNBEAT",
+              "ACCENT"
             ]
           },
           {
@@ -3773,8 +3613,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3810,8 +3650,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3847,8 +3687,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3884,8 +3724,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3904,8 +3744,8 @@
             "source": "beat",
             "labels": [
               "NORMAL_BEAT",
-              "PHRASE_END",
-              "PHRASE_START"
+              "PHRASE_START",
+              "PHRASE_END"
             ]
           },
           {
@@ -3923,8 +3763,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3960,8 +3800,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3970,8 +3810,8 @@
             "confidence": 0.6,
             "source": "energy",
             "labels": [
-              "NORMAL_BEAT",
-              "ACCENT"
+              "ACCENT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -3998,8 +3838,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4035,8 +3875,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4072,8 +3912,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4083,8 +3923,8 @@
             "source": "beat",
             "labels": [
               "NORMAL_BEAT",
-              "PHRASE_END",
-              "PHRASE_START"
+              "PHRASE_START",
+              "PHRASE_END"
             ]
           },
           {
@@ -4111,8 +3951,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4148,8 +3988,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4185,8 +4025,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4204,8 +4044,8 @@
             "confidence": 0.6,
             "source": "energy",
             "labels": [
-              "NORMAL_BEAT",
-              "ACCENT"
+              "ACCENT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4223,8 +4063,8 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "NORMAL_BEAT",
-              "DOWNBEAT"
+              "DOWNBEAT",
+              "NORMAL_BEAT"
             ]
           },
           {
@@ -4260,9 +4100,9 @@
             "confidence": 0.75,
             "source": "downbeat",
             "labels": [
-              "DOWNBEAT",
               "NORMAL_BEAT",
-              "PHRASE_END"
+              "PHRASE_END",
+              "DOWNBEAT"
             ]
           },
           {
@@ -4327,11 +4167,11 @@
         }
       ],
       "targetByNormalizedFeature": {
-        "mid": "stage-mid",
-        "low": "stage-low",
-        "high": "stage-high"
+        "mid": "Treble_0",
+        "high": "TuttiSlab",
+        "low": "Bass_0"
       }
     }
   },
-  "phraseCompileTraces": "[{\"instanceId\":\"grammar:unbound:0\",\"sourcePhraseId\":\"GATHER\",\"motifId\":\"GATHER\",\"triggerTimeSeconds\":0.0,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":3,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"noTriggersOrTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:9\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.85297052154195,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:10\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:23\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.499999679565434,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:22\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.16253968253968254,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3003c558925f\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":0.5108390022675737,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f8f9b6f658a5\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.7430385487528345,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"03f1d4d9f1d9\"]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":1.4628571428571429,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"98060cfbe5f6\"]},{\"instanceId\":\"accent:4\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.182675736961451,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a2f8a84193dc\"]},{\"instanceId\":\"accent:5\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.8328344671201813,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e689befe2802\"]},{\"instanceId\":\"accent:6\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":3.4829931972789114,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"edb98d6e1a79\"]},{\"instanceId\":\"accent:7\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.199999871826176,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3e6b04fe739e\"]},{\"instanceId\":\"accent:8\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":4.493061224489796,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"5aac0299e135\"]},{\"instanceId\":\"accent:10\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":5.03999984619141,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7411f142a4e9\"]},{\"instanceId\":\"accent:11\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":5.459999833374027,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"199ad1b1c45a\"]},{\"instanceId\":\"accent:12\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":5.6540589569161,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"296cfaf6d896\"]},{\"instanceId\":\"accent:13\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.222947845804988,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"76289bcf3e66\"]},{\"instanceId\":\"accent:14\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.719999794921879,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"5a070a1e1bfb\"]},{\"instanceId\":\"accent:15\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.233015873015873,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"48fab203de4c\"]},{\"instanceId\":\"accent:16\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":7.5599997692871135,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"5fb8e6744baf\"]},{\"instanceId\":\"accent:17\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.979999756469731,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e10d95ae9490\"]},{\"instanceId\":\"accent:18\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.399999743652348,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"579f0d7c477e\"]},{\"instanceId\":\"accent:19\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":8.510113378684807,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"866adce328e8\"]},{\"instanceId\":\"accent:20\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.962902494331066,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"5704ea84e1ea\"]},{\"instanceId\":\"accent:21\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":9.6599997052002,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6ffce8b87511\"]},{\"instanceId\":\"accent:22\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.332879818594105,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ae4eb54bb43b\"]},{\"instanceId\":\"accent:24\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.983038548752834,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4f76a7903c51\"]},{\"instanceId\":\"accent:25\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":11.759999641113286,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"55185f2f2529\"]},{\"instanceId\":\"accent:26\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":12.353015873015874,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e01463e0467e\"]},{\"instanceId\":\"accent:27\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":12.49233560090703,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6ea3a483242e\"]},{\"instanceId\":\"accent:28\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.019999602661137,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f659c48b7a46\"]},{\"instanceId\":\"accent:30\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":13.439999589843755,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ad74e0dedbbd\"]},{\"instanceId\":\"accent:29\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.439999589843755,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"af87dc8cbc68\"]},{\"instanceId\":\"accent:31\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.990022675736961,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"49397a2c5bc1\"]},{\"instanceId\":\"accent:32\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":14.500861678004535,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bffda8e5dc4a\"]},{\"instanceId\":\"accent:33\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":14.699999551391606,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d96523e50734\"]},{\"instanceId\":\"accent:34\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.119999538574223,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"fbc0f855b7fd\"]},{\"instanceId\":\"accent:35\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":15.53999952575684,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"89e03db8669d\"]},{\"instanceId\":\"accent:36\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.959999512939458,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a17cb48210b0\"]},{\"instanceId\":\"accent:37\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":16.799999487304692,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9be0c094059a\"]},{\"instanceId\":\"accent:38\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":17.832925170068027,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3b875551a555\"]},{\"instanceId\":\"accent:39\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":18.47999943603516,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"204d6ad6ead5\"]},{\"instanceId\":\"accent:40\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":19.319999410400396,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"be9bdbca4670\"]},{\"instanceId\":\"accent:41\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":19.49315192743764,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d94ff63b9f64\"]},{\"instanceId\":\"accent:42\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":20.15999938476563,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"060b5b57699b\"]},{\"instanceId\":\"accent:43\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":20.491609977324263,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bd18ff23d3f7\"]},{\"instanceId\":\"accent:44\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":20.999999359130864,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"408ae17b0030\"]},{\"instanceId\":\"accent:45\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":21.942857142857143,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ee923e236058\"]},{\"instanceId\":\"accent:46\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":22.50013605442177,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ce4309a4e891\"]},{\"instanceId\":\"accent:47\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":22.679999307861333,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"681bae3a7fb2\"]},{\"instanceId\":\"accent:48\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":23.519999282226568,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2a3390d089d7\"]},{\"instanceId\":\"accent:49\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":23.672743764172335,\"sectionIndex\":0,\"generationId\":\"gen-4330eb1d-9aa1-465b-903a-d6ab3a4cfd96\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d80e22e7e390\"]}]"
+  "phraseCompileTraces": "[{\"instanceId\":\"accent:gap:4.992290249433107\",\"sourcePhraseId\":\"low\",\"triggerTimeSeconds\":4.992290249433107,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":0,\"acceptedTargetCount\":0,\"status\":\"GAP_FILTERED\",\"reason\":\"minGapSeconds\u003d0.08\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:gap:8.382403628117913\",\"sourcePhraseId\":\"low\",\"triggerTimeSeconds\":8.382403628117913,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":0,\"acceptedTargetCount\":0,\"status\":\"GAP_FILTERED\",\"reason\":\"minGapSeconds\u003d0.08\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:gap:10.47219954648526\",\"sourcePhraseId\":\"low\",\"triggerTimeSeconds\":10.47219954648526,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":0,\"acceptedTargetCount\":0,\"status\":\"GAP_FILTERED\",\"reason\":\"minGapSeconds\u003d0.08\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:gap:13.432743764172336\",\"sourcePhraseId\":\"low\",\"triggerTimeSeconds\":13.432743764172336,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":0,\"acceptedTargetCount\":0,\"status\":\"GAP_FILTERED\",\"reason\":\"minGapSeconds\u003d0.08\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:unbound:0\",\"sourcePhraseId\":\"GATHER\",\"motifId\":\"GATHER\",\"triggerTimeSeconds\":0.0,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":3,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"noTriggersOrTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.16253968253968254,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"45b55a5b13fc\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":0.5108390022675737,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2099744f449f\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.7430385487528345,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f16f3d5cfb16\"]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":1.4628571428571429,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bb1a5bb29a74\"]},{\"instanceId\":\"accent:4\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.182675736961451,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d0c46a5ad507\"]},{\"instanceId\":\"accent:5\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.8328344671201813,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"17cfcd91b7df\"]},{\"instanceId\":\"accent:6\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":3.4829931972789114,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4307a6dcfb33\"]},{\"instanceId\":\"accent:7\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.199999871826176,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"97b8fd129e46\"]},{\"instanceId\":\"accent:8\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":4.493061224489796,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"0ea12b81f389\"]},{\"instanceId\":\"accent:9\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.85297052154195,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3a9778de9085\"]},{\"instanceId\":\"accent:10\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":5.459999833374027,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6cb6351bc74c\"]},{\"instanceId\":\"accent:11\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":5.6540589569161,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9df0fbd48615\"]},{\"instanceId\":\"accent:12\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.222947845804988,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"242cf1c96f06\"]},{\"instanceId\":\"accent:13\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.719999794921879,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"60e43fb5f6fe\"]},{\"instanceId\":\"accent:14\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.233015873015873,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"c847beadd7b5\"]},{\"instanceId\":\"accent:15\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":7.5599997692871135,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7348bb22bff8\"]},{\"instanceId\":\"accent:16\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.979999756469731,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4a63f35fc475\"]},{\"instanceId\":\"accent:17\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":8.510113378684807,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a997c00df3ed\"]},{\"instanceId\":\"accent:18\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.962902494331066,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9765c2f20658\"]},{\"instanceId\":\"accent:19\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":9.6599997052002,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"cd5d74129634\"]},{\"instanceId\":\"accent:20\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.332879818594105,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"27547af99e67\"]},{\"instanceId\":\"accent:21\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.983038548752834,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7ddf7a75cae5\"]},{\"instanceId\":\"accent:22\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":11.759999641113286,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"00c44cddebcd\"]},{\"instanceId\":\"accent:23\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":12.353015873015874,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7980185213d5\"]},{\"instanceId\":\"accent:24\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":12.49233560090703,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bb8dd0ff03e9\"]},{\"instanceId\":\"accent:25\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.019999602661137,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"0fa4f28ff94e\"]},{\"instanceId\":\"accent:26\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":13.439999589843755,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"dd623f69ccf0\"]},{\"instanceId\":\"accent:27\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.990022675736961,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d5e9f507e890\"]},{\"instanceId\":\"accent:28\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":14.500861678004535,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e5e917b669b5\"]},{\"instanceId\":\"accent:29\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":14.699999551391606,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"248b626fd721\"]},{\"instanceId\":\"accent:30\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.119999538574223,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"8128e9ea3ce0\"]},{\"instanceId\":\"accent:31\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":15.53999952575684,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"30f7eb377cb2\"]},{\"instanceId\":\"accent:32\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.959999512939458,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e0f6fbce0b0c\"]},{\"instanceId\":\"accent:33\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":16.799999487304692,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"06e17be5935f\"]},{\"instanceId\":\"accent:34\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":17.832925170068027,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"00a04a385d6a\"]},{\"instanceId\":\"accent:35\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":18.47999943603516,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"888d36d96f94\"]},{\"instanceId\":\"accent:36\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":19.319999410400396,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"509df0fbe606\"]},{\"instanceId\":\"accent:37\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":19.49315192743764,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"38601ea6e496\"]},{\"instanceId\":\"accent:38\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":20.15999938476563,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"62c527eaf7be\"]},{\"instanceId\":\"accent:39\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":20.491609977324263,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3e89231d01f7\"]},{\"instanceId\":\"accent:40\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":20.999999359130864,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e412b5eaa88e\"]},{\"instanceId\":\"accent:41\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":21.942857142857143,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"452273fa8fe3\"]},{\"instanceId\":\"accent:42\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":22.50013605442177,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7f590005101f\"]},{\"instanceId\":\"accent:43\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":22.679999307861333,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4e6272b17754\"]},{\"instanceId\":\"accent:44\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":23.519999282226568,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7c161d4f5475\"]},{\"instanceId\":\"accent:45\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":23.672743764172335,\"sectionIndex\":0,\"generationId\":\"gen-ccf7673d-b786-42ba-9a77-ad6fc588d2fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ee70132b6aac\"]}]"
 }

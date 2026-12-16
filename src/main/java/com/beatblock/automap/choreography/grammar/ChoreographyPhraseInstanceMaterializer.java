@@ -115,7 +115,10 @@ public final class ChoreographyPhraseInstanceMaterializer {
 			targetId,
 			motion,
 			phrase.energy(),
-			phrase.timingSnap() != null ? phrase.timingSnap() : ChoreographyTimingSnap.BEAT
+			phrase.timingSnap() != null ? phrase.timingSnap() : ChoreographyTimingSnap.BEAT,
+			phrase.impactMode(),
+			phrase.anticipationSeconds(),
+			phrase.pulseMotionStyle()
 		);
 	}
 }
