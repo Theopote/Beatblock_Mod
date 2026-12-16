@@ -669,28 +669,57 @@ public final class ChoreographyPlanCompiler {
 				));
 				continue;
 			}
-				// Compile-time stagger needs coords for unbound IDs; production resolve stays strict (BB-404).
-				SpatialMotifLayout layout = SpatialMotifLayoutResolver.resolveAllowingSynthetic(
+				// BB-410: production uses real stage centers only — no silent synthetic layout.
+				var detailed = SpatialMotifLayoutResolver.resolveDetailed(
 					instance.targetIds(),
 					instance.spatial().resolvedAxis(),
 					animationEngine
 				);
-			List<PhraseGrammarExpander.ExpandedPhraseEvent> expanded =
-				PhraseGrammarExpander.expand(instance, layout);
-			if (expanded.isEmpty()) {
-				traces.add(PhraseCompileTrace.rejected(
-					PhraseCompileTrace.Status.EXPAND_EMPTY,
-					instance.instanceId(),
-					instance.sourcePhraseId(),
-					instance.sourcePhraseId(),
-					instance.triggerTime(),
-					instance.sectionIndex(),
-					generationId,
-					instance.targetIds().size(),
-					"expandProducedZeroEvents"
-				));
-				continue;
-			}
+				if (detailed.hasMissing()) {
+					traces.add(PhraseCompileTrace.rejected(
+						PhraseCompileTrace.Status.UNBOUND,
+						instance.instanceId(),
+						instance.sourcePhraseId(),
+						instance.sourcePhraseId(),
+						instance.triggerTime(),
+						instance.sectionIndex(),
+						generationId,
+						instance.targetIds().size(),
+						"missingTargets=" + detailed.missingIds()
+					));
+					continue;
+				}
+				SpatialMotifLayout layout = detailed.layout();
+				if (instance.isAtomicSpatial() && layout.centers().size() < 2) {
+					traces.add(PhraseCompileTrace.rejected(
+						PhraseCompileTrace.Status.UNBOUND,
+						instance.instanceId(),
+						instance.sourcePhraseId(),
+						instance.sourcePhraseId(),
+						instance.triggerTime(),
+						instance.sectionIndex(),
+						generationId,
+						instance.targetIds().size(),
+						"atomicSpatialRequiresTwoResolvedTargets"
+					));
+					continue;
+				}
+				List<PhraseGrammarExpander.ExpandedPhraseEvent> expanded =
+					PhraseGrammarExpander.expand(instance, layout);
+				if (expanded.isEmpty()) {
+					traces.add(PhraseCompileTrace.rejected(
+						PhraseCompileTrace.Status.EXPAND_EMPTY,
+						instance.instanceId(),
+						instance.sourcePhraseId(),
+						instance.sourcePhraseId(),
+						instance.triggerTime(),
+						instance.sectionIndex(),
+						generationId,
+						instance.targetIds().size(),
+						"expandProducedZeroEvents"
+					));
+					continue;
+				}
 			expandable.add(instance);
 			int targetCount = Math.max(1, expanded.size());
 			for (PhraseGrammarExpander.ExpandedPhraseEvent event : expanded) {
@@ -738,18 +767,23 @@ public final class ChoreographyPlanCompiler {
 	) {
 		Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
 		String anim = animationTypeId != null ? animationTypeId : "";
-		boolean accentLayer = instance != null && instance.layer() == ChoreographyLayer.ACCENT;
-		PulseMotionStyle pulseStyle = instance != null ? instance.pulseMotionStyle() : null;
-		if (pulseStyle != null && ImpactAnchorTiming.isSupportedAnimationType(anim)
-			&& anim.equalsIgnoreCase("Pulse")) {
-			mutable.put(PulseMotionStyle.KEY, pulseStyle.name());
-		}
+			PulseMotionStyle pulseStyle = instance != null ? instance.pulseMotionStyle() : null;
+			if (pulseStyle != null && ImpactAnchorTiming.isSupportedAnimationType(anim)
+				&& anim.equalsIgnoreCase("Pulse")) {
+				mutable.put(PulseMotionStyle.KEY, pulseStyle.name());
+			}
 
-		boolean musical = semanticEnabled
-			&& accentLayer
-			&& instance != null
-			&& instance.impactMode() == ImpactAnchorMode.MUSICAL_IMPACT
-			&& ImpactAnchorTiming.isSupportedAnimationType(anim);
+			// BB-411: Musical Impact for ACCENT and for PHRASE/HERO when animation type supports it.
+			boolean layerAllowsMusical = instance != null && (
+				instance.layer() == ChoreographyLayer.ACCENT
+					|| instance.layer() == ChoreographyLayer.PHRASE
+					|| instance.layer() == ChoreographyLayer.HERO
+			);
+			boolean musical = semanticEnabled
+				&& layerAllowsMusical
+				&& instance != null
+				&& instance.impactMode() == ImpactAnchorMode.MUSICAL_IMPACT
+				&& ImpactAnchorTiming.isSupportedAnimationType(anim);
 		if (!musical) {
 			return new TimelineAnimationEvent(
 				"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);

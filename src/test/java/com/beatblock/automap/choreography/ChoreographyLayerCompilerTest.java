@@ -1,9 +1,13 @@
 package com.beatblock.automap.choreography;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,6 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
 class ChoreographyLayerCompilerTest {
+
+	@BeforeEach
+	void registerStageObjects() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.clear();
+		system.register(StageObjectSystem.fromBlocks("Tower_A", "A", List.of(new BlockPos(0, 64, 0))));
+		system.register(StageObjectSystem.fromBlocks("Tower_B", "B", List.of(new BlockPos(4, 64, 0))));
+	}
 
 	@Test
 	void compilesAccentAndPhraseLayersWithDifferentDefaultIntensity() {

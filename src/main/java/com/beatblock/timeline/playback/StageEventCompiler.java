@@ -1,5 +1,6 @@
 package com.beatblock.timeline.playback;
 
+import com.beatblock.automap.spatial.EffectiveTiming;
 import com.beatblock.client.camera.TimelineCameraEvaluator;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.BlockBuildOrder;
@@ -280,8 +281,10 @@ final class StageEventCompiler {
 					}
 				}
 			}
+			// BB-406: bake effective interval into compiled event duration when params carry it.
+			TimelineAnimationEvent baked = EffectiveTiming.bakeEventDuration(event);
 			compiled.add(new CompiledStageEvent(
-				event, definition, target, sequence++, frozenLayer, orderedBlocks));
+				baked, definition, target, sequence++, frozenLayer, orderedBlocks));
 		}
 		return List.copyOf(compiled);
 	}

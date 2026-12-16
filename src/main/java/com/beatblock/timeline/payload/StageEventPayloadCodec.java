@@ -31,6 +31,7 @@ public final class StageEventPayloadCodec {
 			ImpactAnchorTiming.KEY_MODE, ImpactAnchorTiming.KEY_OFFSET,
 			// animate
 			"dispatchModel", "inheritGroupSpatial", "spatialMode", "sequentialDelaySeconds",
+			"spatialReverse", "propagationSpanSeconds", "impactAlign",
 			"pacingMode", "distancePaceSecondsPerBlock", "distancePaceMinGapSeconds", "blocksPerBeat",
 			"stepStartMode", "stepCompletionMode", "cameraAdaptiveStep", "cameraFrustumGating", "cameraEdgePriority",
 			"usePhaseAnimation", "entryDurationPercent", "idleDurationPercent", "exitDurationPercent",

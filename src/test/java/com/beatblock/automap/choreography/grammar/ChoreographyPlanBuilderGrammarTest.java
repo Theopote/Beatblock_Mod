@@ -1,14 +1,17 @@
 package com.beatblock.automap.choreography.grammar;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.AutoMapConfig;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanBuilder;
 import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.engine.SectionType;
 import com.beatblock.automap.engine.StructuralSection;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.test.WithBeatBlockContext;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -47,6 +50,10 @@ class ChoreographyPlanBuilderGrammarTest {
 	@Test
 	@WithBeatBlockContext
 	void timelinePathCompilesBuilderGrammarPhrases() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.register(StageObjectSystem.fromBlocks("tower-a", "A", List.of(new BlockPos(0, 64, 0))));
+		system.register(StageObjectSystem.fromBlocks("tower-b", "B", List.of(new BlockPos(4, 64, 0))));
+
 		Timeline timeline = Timeline.createDefault();
 		for (int i = 0; i < 8; i++) {
 			timeline.addFeatureEvent("kick", new FeatureEvent(i, 0.9f));

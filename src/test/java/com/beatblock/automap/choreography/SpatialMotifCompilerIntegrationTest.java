@@ -29,6 +29,7 @@ class SpatialMotifCompilerIntegrationTest {
 
 	@Test
 	void compilesSpatialMotifPhraseIntoStaggeredAnimationEvents() {
+		registerTowers("tower-a", "tower-b", "tower-c");
 		Timeline timeline = Timeline.createDefault();
 		ChoreographyPlan plan = new ChoreographyPlan(
 			List.of(new ChoreographyPlan.SectionPlan(0, 16, SectionType.BUILD, "build")),
@@ -108,6 +109,15 @@ class SpatialMotifCompilerIntegrationTest {
 		assertEquals("tower-b", timeline.getAutoAnimationEvents().get(0).getTargetObjectId());
 		assertEquals("tower-a", timeline.getAutoAnimationEvents().get(1).getTargetObjectId());
 		assertEquals("tower-c", timeline.getAutoAnimationEvents().get(2).getTargetObjectId());
+	}
+
+	private void registerTowers(String... ids) {
+		int x = 0;
+		for (String id : ids) {
+			engine.getStageObjectSystem().register(StageObjectSystem.fromBlocks(
+				id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
 	}
 
 	@Test

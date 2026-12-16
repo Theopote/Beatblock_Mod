@@ -1,5 +1,6 @@
 package com.beatblock.ui.presenter;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.AutoMapConfig;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
@@ -8,10 +9,12 @@ import com.beatblock.automap.choreography.SectionEditProfile;
 import com.beatblock.automap.choreography.SpatialMotifId;
 import com.beatblock.automap.choreography.SpatialMotifPhrase;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -22,6 +25,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
 class TimelineSectionEditPresenterTest {
+
+	private static void registerGrammarTowers() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.register(StageObjectSystem.fromBlocks("tower-a", "A", List.of(new BlockPos(0, 64, 0))));
+		system.register(StageObjectSystem.fromBlocks("tower-b", "B", List.of(new BlockPos(4, 64, 0))));
+	}
 
 	@Test
 	void unavailableWithoutStoredPlan() {
@@ -115,6 +124,7 @@ class TimelineSectionEditPresenterTest {
 
 	@Test
 	void appliesGrammarPhraseOverrideToSection() {
+		registerGrammarTowers();
 		Timeline timeline = Timeline.createDefault();
 		for (int i = 0; i < 8; i++) {
 			timeline.addFeatureEvent("kick", new com.beatblock.timeline.FeatureEvent(i, 0.9f));
@@ -178,6 +188,7 @@ class TimelineSectionEditPresenterTest {
 
 	@Test
 	void listSectionsGroupsAccentAndPhraseCounts() {
+		registerGrammarTowers();
 		Timeline timeline = Timeline.createDefault();
 		ChoreographyPlan plan = new ChoreographyPlan(
 			List.of(new ChoreographyPlan.SectionPlan(0, 12, SectionType.CHORUS, "chorus")),

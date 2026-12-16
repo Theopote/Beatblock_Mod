@@ -15,6 +15,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.camera.CameraTrackFactory;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 import com.beatblock.timeline.playback.GlobalEventPayloadCodec;
+import com.beatblock.BeatBlock;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.project.golden.GoldenProjectEventCounts;
 import com.beatblock.timeline.generation.PacingMode;
@@ -29,6 +30,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @WithBeatBlockContext
 class ChoreographyPlanCompilerTest {
+
+	private static void registerTargets(String... ids) {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		int x = 0;
+		for (String id : ids) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
+	}
 
 	@Test
 	void compileAllThreadsLayerManagerIntoBuildCompilation() {
@@ -53,6 +63,7 @@ class ChoreographyPlanCompilerTest {
 
 	@Test
 	void compilesPerFeatureTargetsFromPlanStageRoles() {
+		registerTargets("stage-kick", "stage-snare");
 		Timeline timeline = Timeline.createDefault();
 		timeline.addFeatureEvent("kick", new FeatureEvent(1.0, 0.6f));
 		timeline.addFeatureEvent("snare", new FeatureEvent(1.1, 0.5f));
@@ -76,6 +87,7 @@ class ChoreographyPlanCompilerTest {
 
 	@Test
 	void samePlanCompilesSameTargetsWithoutAutoMapConfig() {
+		registerTargets("stage-kick", "stage-snare");
 		ChoreographyPlan plan = new ChoreographyPlan(
 			List.of(new ChoreographyPlan.SectionPlan(0, 16, SectionType.INTRO, "intro")),
 			List.of(

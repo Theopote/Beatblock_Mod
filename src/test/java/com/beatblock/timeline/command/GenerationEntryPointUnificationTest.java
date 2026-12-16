@@ -135,6 +135,8 @@ class GenerationEntryPointUnificationTest {
 			.blockAnimationEngine(engine)
 			.build();
 		BeatBlock.installContext(context);
+		// BB-410: stages must live on the installed engine (register before swap is lost).
+		registerStages(goldenLayers);
 
 		TimelineSectionEditPresenter presenter = new TimelineSectionEditPresenter(() -> context);
 		AddTimelineAnimationEventCommand.armRefuseNthExecuteForTest(2);

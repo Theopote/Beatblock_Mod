@@ -62,43 +62,53 @@ public final class SpatialPropagator {
 		if (request.reverse()) {
 			ordered = reversed(ordered);
 		}
-		double step = request.usesExplicitStep()
-			? request.stepSeconds()
-			: (participants.size() <= 1 ? 0.0 : request.spanSeconds() / Math.max(1, participants.size() - 1));
 
 		List<SpatialOffset> offsets = new ArrayList<>(ordered.size());
 		double maxDelta = 0.0;
-		if (request.kind() == PropagationKind.ALTERNATE) {
-			for (int i = 0; i < ordered.size(); i++) {
-				double delta = (i & 1) == 0 ? 0.0 : step;
-				maxDelta = Math.max(maxDelta, delta);
-				double key = SpatialFieldStats.projection(ordered.get(i).center(), stats.center(), request);
-				offsets.add(new SpatialOffset(ordered.get(i).id(), delta, quantize(key), i));
-			}
-		} else if (request.preserveInputOrder()) {
+		if (request.preserveInputOrder()) {
+			double step = request.usesExplicitStep()
+				? request.stepSeconds()
+				: (ordered.size() <= 1 ? 0.0 : request.spanSeconds() / Math.max(1, ordered.size() - 1));
 			for (int i = 0; i < ordered.size(); i++) {
 				SpatialParticipant p = ordered.get(i);
 				double delta = i * step;
 				maxDelta = Math.max(maxDelta, delta);
 				offsets.add(new SpatialOffset(p.id(), delta, i, i));
 			}
-		} else {
-			// Equal-key sync: same projection shares rank bucket (column wavefront).
-			Map<Long, Integer> keyToRank = new LinkedHashMap<>();
-			int nextRank = 0;
-			for (int i = 0; i < ordered.size(); i++) {
-				SpatialParticipant p = ordered.get(i);
-				double key = SpatialFieldStats.projection(p.center(), stats.center(), request);
-				long q = quantizeLong(key);
-				Integer rank = keyToRank.get(q);
-				if (rank == null) {
-					rank = nextRank++;
-					keyToRank.put(q, rank);
-				}
-				double delta = rank * step;
-				maxDelta = Math.max(maxDelta, delta);
-				offsets.add(new SpatialOffset(p.id(), delta, key, i));
+			return new SpatialOffsetTable(offsets, maxDelta, stats.center(), request);
+		}
+
+		// Equal-key sync: same projection / mirror key shares rank bucket (column wavefront).
+		Map<Long, Integer> keyToRank = new LinkedHashMap<>();
+		int nextRank = 0;
+		List<Long> keys = new ArrayList<>(ordered.size());
+		List<Double> rawKeys = new ArrayList<>(ordered.size());
+		for (SpatialParticipant p : ordered) {
+			double key = orderKey(p, request, stats);
+			long q = quantizeLong(key);
+			keys.add(q);
+			rawKeys.add(key);
+			if (!keyToRank.containsKey(q)) {
+				keyToRank.put(q, nextRank++);
 			}
+		}
+		int rankCount = Math.max(1, keyToRank.size());
+		// BB-409: span divides by effective rank buckets, not raw N.
+		double step = request.usesExplicitStep()
+			? request.stepSeconds()
+			: (rankCount <= 1 ? 0.0 : request.spanSeconds() / Math.max(1, rankCount - 1));
+
+		for (int i = 0; i < ordered.size(); i++) {
+			int rank = keyToRank.get(keys.get(i));
+			double delta;
+			if (request.kind() == PropagationKind.ALTERNATE) {
+				// Alternate by spatial rank group (even groups first wave, odd delayed).
+				delta = (rank & 1) == 0 ? 0.0 : step;
+			} else {
+				delta = rank * step;
+			}
+			maxDelta = Math.max(maxDelta, delta);
+			offsets.add(new SpatialOffset(ordered.get(i).id(), delta, rawKeys.get(i), i));
 		}
 		return new SpatialOffsetTable(offsets, maxDelta, stats.center(), request);
 	}
@@ -112,16 +122,22 @@ public final class SpatialPropagator {
 		List<Scored> scored = new ArrayList<>(participants.size());
 		for (SpatialParticipant p : participants) {
 			double raw = SpatialFieldStats.projection(p.center(), stats.center(), request);
+			double rawSpan = request.kind() == PropagationKind.RADIAL
+				? (stats.maxRadius() - stats.minRadius())
+				: (stats.maxProjection() - stats.minProjection());
 			double normalized;
-			if (request.kind() == PropagationKind.RADIAL) {
-				normalized = (raw - stats.minRadius()) / stats.radialSpan();
+			if (rawSpan <= 1e-9) {
+				// Equal-radius / collapsed axis: stay at 0 so reverse does not shift to full span (BB-409).
+				normalized = 0.0;
+			} else if (request.kind() == PropagationKind.RADIAL) {
+				normalized = (raw - stats.minRadius()) / rawSpan;
 			} else {
-				normalized = (raw - stats.minProjection()) / stats.projectionSpan();
+				normalized = (raw - stats.minProjection()) / rawSpan;
 			}
-			if (request.kind() == PropagationKind.MIRROR) {
+			if (request.kind() == PropagationKind.MIRROR && rawSpan > 1e-9) {
 				normalized = Math.abs(normalized * 2.0 - 1.0);
 			}
-			if (request.reverse()) {
+			if (request.reverse() && rawSpan > 1e-9) {
 				normalized = 1.0 - normalized;
 			}
 			normalized = clamp01(normalized);
@@ -131,8 +147,9 @@ public final class SpatialPropagator {
 			.comparingDouble(Scored::normalized)
 			.thenComparing(s -> s.participant().id()));
 
-		// Equal-key sync: bucket by quantized raw projection before normalizing to span.
 		Map<Long, Double> keyToDelta = new LinkedHashMap<>();
+		Map<Long, Integer> keyToGroup = new LinkedHashMap<>();
+		int nextGroup = 0;
 		List<SpatialOffset> offsets = new ArrayList<>(scored.size());
 		double maxDelta = 0.0;
 		int order = 0;
@@ -140,26 +157,31 @@ public final class SpatialPropagator {
 			long q = quantizeLong(s.raw());
 			Double delta = keyToDelta.get(q);
 			if (delta == null) {
-				delta = s.normalized() * span;
+				if (request.kind() == PropagationKind.ALTERNATE) {
+					int group = nextGroup++;
+					keyToGroup.put(q, group);
+					delta = (group & 1) == 0 ? 0.0 : span;
+				} else {
+					delta = s.normalized() * span;
+				}
 				keyToDelta.put(q, delta);
 			}
 			maxDelta = Math.max(maxDelta, delta);
 			offsets.add(new SpatialOffset(s.participant().id(), delta, s.raw(), order++));
 		}
-		if (request.kind() == PropagationKind.ALTERNATE) {
-			// Re-stamp alternate on ordered list while preserving distance groups.
-			List<SpatialOffset> alt = new ArrayList<>(offsets.size());
-			double step = span;
-			maxDelta = 0.0;
-			for (int i = 0; i < offsets.size(); i++) {
-				SpatialOffset o = offsets.get(i);
-				double delta = (i & 1) == 0 ? 0.0 : step;
-				maxDelta = Math.max(maxDelta, delta);
-				alt.add(new SpatialOffset(o.participantId(), delta, o.syncKey(), i));
-			}
-			offsets = alt;
-		}
 		return new SpatialOffsetTable(offsets, maxDelta, stats.center(), request);
+	}
+
+	private static double orderKey(SpatialParticipant p, PropagationRequest request, SpatialFieldStats stats) {
+		double proj = SpatialFieldStats.projection(p.center(), stats.center(), request);
+		if (request.kind() == PropagationKind.MIRROR) {
+			double mid = (stats.minProjection() + stats.maxProjection()) * 0.5;
+			return Math.abs(proj - mid);
+		}
+		if (request.kind() == PropagationKind.RADIAL) {
+			return SpatialFieldStats.radius(p.center(), stats.center(), request.distanceMetric());
+		}
+		return proj;
 	}
 
 	private static List<SpatialParticipant> sortForOrder(
@@ -173,7 +195,10 @@ public final class SpatialPropagator {
 				.comparingDouble((SpatialParticipant p) ->
 					SpatialFieldStats.radius(p.center(), stats.center(), request.distanceMetric()))
 				.thenComparing(SpatialParticipant::id);
-			case LINEAR, MIRROR, ALTERNATE, SIMULTANEOUS -> Comparator
+			case MIRROR -> Comparator
+				.comparingDouble((SpatialParticipant p) -> orderKey(p, request, stats))
+				.thenComparing(SpatialParticipant::id);
+			case LINEAR, ALTERNATE, SIMULTANEOUS -> Comparator
 				.comparingDouble((SpatialParticipant p) ->
 					SpatialFieldStats.projection(p.center(), stats.center(), request))
 				.thenComparing(SpatialParticipant::id);

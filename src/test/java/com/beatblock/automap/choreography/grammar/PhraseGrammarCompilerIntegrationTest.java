@@ -1,13 +1,17 @@
 package com.beatblock.automap.choreography.grammar;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.choreography.ChoreographyPlan;
 import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.DensityCurve;
 import com.beatblock.automap.choreography.ReplaceMode;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -17,6 +21,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
 class PhraseGrammarCompilerIntegrationTest {
+
+	@BeforeEach
+	void registerStageObjects() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.clear();
+		int x = 0;
+		for (String id : List.of("Tower_A", "Tower_B", "Tower_C", "Tower_D")) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
+	}
 
 	@Test
 	void compilesChoreographyPhraseGrammarToTimelineEvents() {

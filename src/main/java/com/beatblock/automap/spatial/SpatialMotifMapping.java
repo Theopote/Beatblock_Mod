@@ -49,10 +49,9 @@ public final class SpatialMotifMapping {
 		MotifAxisKind axisKind = MotifAxisKind.fromMotifAxis(axis);
 		DistanceMetric metric = distanceMetricOf(motifId);
 		double step = Math.max(0.0, propagationDelaySeconds);
-		// CONVERGE/GATHER: outer→center (reverse of increasing radius).
-		boolean effectiveReverse = reverse
-			|| motifId == SpatialMotifId.CONVERGE
-			|| motifId == SpatialMotifId.GATHER;
+			// CONVERGE/GATHER default to outer→center; user reverse XOR flips to explode outward (BB-409).
+			boolean inwardDefault = motifId == SpatialMotifId.CONVERGE || motifId == SpatialMotifId.GATHER;
+			boolean effectiveReverse = inwardDefault ^ reverse;
 		boolean preserve = motifId == SpatialMotifId.SPIRAL
 			|| motifId == SpatialMotifId.CHASE
 			|| motifId == SpatialMotifId.ECHO;
@@ -88,30 +87,54 @@ public final class SpatialMotifMapping {
 		return base;
 	}
 
-	public static PropagationRequest fromDispatchMode(
-		@Nullable SpatialDispatchMode mode,
-		@Nullable MotifAxisKind axis,
-		double stepOrSpanSeconds,
-		boolean reverse,
-		boolean treatAsTotalSpan
-	) {
-		SpatialDispatchMode resolved = mode != null ? mode : SpatialDispatchMode.SEQUENTIAL;
-		return switch (resolved) {
-			case ALL -> new PropagationRequest(
-				PropagationMode.BY_ORDER, PropagationKind.SIMULTANEOUS,
-				axis != null ? axis : MotifAxisKind.X, DistanceMetric.HORIZONTAL,
-				0.0, 0.0, reverse, ImpactAlign.FIRST, null, false);
-			case SEQUENTIAL -> treatAsTotalSpan
-				? PropagationRequest.byDistanceSpan(
-					PropagationKind.LINEAR, axis != null ? axis : MotifAxisKind.X,
-					DistanceMetric.HORIZONTAL, stepOrSpanSeconds, reverse)
-				: PropagationRequest.byOrderStep(
-					stepOrSpanSeconds, axis != null ? axis : MotifAxisKind.X, reverse);
-			case RADIAL -> PropagationRequest.byDistanceSpan(
-				PropagationKind.RADIAL, MotifAxisKind.RADIAL, DistanceMetric.HORIZONTAL,
-				Math.max(0.0, stepOrSpanSeconds), reverse);
-			case SPIRAL -> PropagationRequest.byOrderPreserving(stepOrSpanSeconds, reverse);
-			case RANDOM -> PropagationRequest.byOrderPreserving(stepOrSpanSeconds, reverse);
-		};
+		public static PropagationRequest fromDispatchMode(
+			@Nullable SpatialDispatchMode mode,
+			@Nullable MotifAxisKind axis,
+			double stepOrSpanSeconds,
+			boolean reverse,
+			boolean treatAsTotalSpan
+		) {
+			return fromDispatchMode(mode, axis, stepOrSpanSeconds, reverse, treatAsTotalSpan, ImpactAlign.FIRST);
+		}
+
+		public static PropagationRequest fromDispatchMode(
+			@Nullable SpatialDispatchMode mode,
+			@Nullable MotifAxisKind axis,
+			double stepOrSpanSeconds,
+			boolean reverse,
+			boolean treatAsTotalSpan,
+			@Nullable ImpactAlign impactAlign
+		) {
+			ImpactAlign align = impactAlign != null ? impactAlign : ImpactAlign.FIRST;
+			SpatialDispatchMode resolved = mode != null ? mode : SpatialDispatchMode.SEQUENTIAL;
+			double safe = Double.isFinite(stepOrSpanSeconds) ? Math.max(0.0, stepOrSpanSeconds) : 0.0;
+			MotifAxisKind axisKind = axis != null ? axis : MotifAxisKind.X;
+			return switch (resolved) {
+				case ALL -> new PropagationRequest(
+					PropagationMode.BY_ORDER, PropagationKind.SIMULTANEOUS,
+					axisKind, DistanceMetric.HORIZONTAL,
+					0.0, 0.0, reverse, align, null, false);
+				case SEQUENTIAL -> treatAsTotalSpan
+					? new PropagationRequest(
+						PropagationMode.BY_DISTANCE, PropagationKind.LINEAR,
+						axisKind, DistanceMetric.HORIZONTAL,
+						safe, -1.0, reverse, align, null, false)
+					: new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+						axisKind, DistanceMetric.HORIZONTAL,
+						0.0, safe, reverse, align, null, false);
+				case RADIAL -> new PropagationRequest(
+					PropagationMode.BY_DISTANCE, PropagationKind.RADIAL,
+					MotifAxisKind.RADIAL, DistanceMetric.HORIZONTAL,
+					safe, -1.0, reverse, align, null, false);
+				case SPIRAL -> new PropagationRequest(
+					PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+					MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+					0.0, safe, reverse, align, null, true);
+				case RANDOM -> new PropagationRequest(
+					PropagationMode.BY_ORDER, PropagationKind.LINEAR,
+					MotifAxisKind.X, DistanceMetric.HORIZONTAL,
+					0.0, safe, reverse, align, null, true);
+			};
+		}
 	}
-}

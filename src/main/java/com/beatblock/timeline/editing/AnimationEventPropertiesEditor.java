@@ -1,5 +1,6 @@
 package com.beatblock.timeline.editing;
 
+import com.beatblock.automap.spatial.ImpactAlign;
 import com.beatblock.engine.influence.BlockInfluencePreset;
 import com.beatblock.engine.influence.BlockInfluencePresets;
 import com.beatblock.engine.influence.InfluenceDimension;
@@ -195,7 +196,10 @@ public final class AnimationEventPropertiesEditor {
 		boolean inherit = input.inheritGroupSpatial();
 		SpatialDispatchMode mode = SpatialDispatchMode.fromValue(input.spatialMode());
 		double delay = inherit ? -1.0 : Math.max(0.0, input.spatialDelaySeconds());
-		return new SpatialParams(inherit, mode, delay);
+		boolean reverse = input.spatialReverse();
+		double span = input.propagationSpanSeconds();
+		ImpactAlign align = ImpactAlign.fromValue(input.impactAlign());
+		return new SpatialParams(inherit, mode, delay, reverse, span, align);
 	}
 
 	private static StepParams stepFromInput(AnimationEventFormInput input) {

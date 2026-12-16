@@ -1,6 +1,9 @@
 package com.beatblock.automap.choreography;
 
+import com.beatblock.automap.spatial.EffectiveTiming;
+import com.beatblock.automap.spatial.ImpactAlign;
 import com.beatblock.automap.spatial.PropagationRequest;
+import com.beatblock.automap.spatial.SpatialIntensity;
 import com.beatblock.automap.spatial.SpatialMotifMapping;
 import com.beatblock.automap.spatial.SpatialOffset;
 import com.beatblock.automap.spatial.SpatialOffsetTable;
@@ -74,32 +77,35 @@ public final class SpatialMotifCompiler {
 			phrase.motifId(), phrase.axis(), phrase.propagationDelaySeconds(), reverse);
 		SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
 
-		// Stable output order follows propagator offsets.
-		List<ExpandedEvent> out = new ArrayList<>(table.offsets().size());
-		int index = 0;
-		for (SpatialOffset offset : table.offsets()) {
-			double delay = offset.deltaSeconds();
-			String primitive = resolvePrimitive(phrase, index);
-			float energy = resolveEnergy(phrase, index, table.offsets().size());
-			Map<String, Object> params = baseParams(phrase, energy);
-			params.put("spatialMotifId", phrase.motifId().name());
-			params.put("spatialMotifIndex", index);
-			params.put("propagationDeltaSeconds", delay);
-			params.put("propagationMaxDeltaSeconds", table.maxDeltaSeconds());
-			params.put("propagationSpanSeconds", table.maxDeltaSeconds());
-			params.put("effectiveDurationSeconds", table.effectiveDurationSeconds(phrase.durationSeconds()));
-			out.add(new ExpandedEvent(
-				offset.participantId(),
-				phrase.timeSeconds() + delay,
-				primitive,
-				energy,
-				phrase.durationSeconds(),
-				params
-			));
-			index++;
+			// Cross-object Motif: each event keeps local motion duration (no span double-count).
+			List<ExpandedEvent> out = new ArrayList<>(table.offsets().size());
+			int index = 0;
+			int n = table.offsets().size();
+			SpatialIntensity intensity = SpatialIntensity.UNIFORM;
+			for (SpatialOffset offset : table.offsets()) {
+				double delay = offset.deltaSeconds();
+				String primitive = resolvePrimitive(phrase, index);
+				float energy = intensity.scale(
+					resolveEnergy(phrase, index, n), index, n, delay, table.maxDeltaSeconds());
+				Map<String, Object> params = baseParams(phrase, energy);
+				params.put("spatialMotifId", phrase.motifId().name());
+				params.put("spatialMotifIndex", index);
+				params.put("propagationDeltaSeconds", delay);
+				EffectiveTiming.writeInto(
+					params, phrase.durationSeconds(), table.maxDeltaSeconds(), ImpactAlign.FIRST);
+				params.put("propagationSpanSeconds", table.maxDeltaSeconds());
+				out.add(new ExpandedEvent(
+					offset.participantId(),
+					phrase.timeSeconds() + delay,
+					primitive,
+					energy,
+					phrase.durationSeconds(),
+					params
+				));
+				index++;
+			}
+			return List.copyOf(out);
 		}
-		return List.copyOf(out);
-	}
 
 	private static Map<String, Object> baseParams(SpatialMotifPhrase phrase, float energy) {
 		Map<String, Object> params = new HashMap<>();

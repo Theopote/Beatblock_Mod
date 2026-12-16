@@ -1,5 +1,6 @@
 package com.beatblock.timeline.playback;
 
+import com.beatblock.automap.spatial.EffectiveTiming;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import org.jspecify.annotations.Nullable;
 
@@ -206,13 +207,15 @@ public final class PlaybackEngine {
 				stageCursor++;
 				continue;
 			}
-			if (event.getTimeSeconds() > target) break;
-			// RECONSTRUCT_STATE: non-TRANSIENT + TRANSIENT still active at target (BB-341 pose).
-			// EXPORT_RECONSTRUCT: also TRANSIENT intersecting (previous, current] (BB-343).
-			boolean activeAtTarget = event.getTimeSeconds() <= target + EVENT_EPSILON
-				&& event.getEndTimeSeconds() > target;
-			boolean intersectsExportSample = event.getTimeSeconds() < target + EVENT_EPSILON
-				&& event.getEndTimeSeconds() > previousSample;
+				if (event.getTimeSeconds() > target) break;
+				// BB-406: prefer effective duration (motion + propagation span) for Seek/Export windows.
+				double eventEnd = EffectiveTiming.endTimeSeconds(event);
+				// RECONSTRUCT_STATE: non-TRANSIENT + TRANSIENT still active at target (BB-341 pose).
+				// EXPORT_RECONSTRUCT: also TRANSIENT intersecting (previous, current] (BB-343).
+				boolean activeAtTarget = event.getTimeSeconds() <= target + EVENT_EPSILON
+					&& eventEnd > target;
+				boolean intersectsExportSample = event.getTimeSeconds() < target + EVENT_EPSILON
+					&& eventEnd > previousSample;
 			boolean nonTransient = compiled.semantics() != PlaybackSemantics.TRANSIENT;
 			boolean replay = effectiveMode == SeekMode.REPLAY_ALL
 				|| (effectiveMode == SeekMode.RECONSTRUCT_STATE && (nonTransient || activeAtTarget))
