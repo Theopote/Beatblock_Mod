@@ -1,12 +1,18 @@
 package com.beatblock.automap.choreography;
 
+import com.beatblock.audio.analysis.accent.CallResponseCandidate;
+import com.beatblock.audio.analysis.accent.MusicalAccentEvent;
+import com.beatblock.audio.analysis.accent.MusicalAccentLabel;
 import com.beatblock.automap.engine.SectionType;
 
 import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 重分析时合并音乐结构：保留 {@link SectionPlanSource#USER_EDITED} 与 {@link SectionPlanSource#LOCKED} 段落，
@@ -105,11 +111,17 @@ public final class ChoreographyStructureMerger {
 			existingSections,
 			mergedSections
 		);
-		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(phrases);
+		Map<Integer, Integer> analyzedToMerged = phraseIndexMapByOverlap(analyzedMusic.phrases(), phrases);
+		List<ChoreographyPlan.MusicalPhrasePlan> withAnchors = remapRepeatAnchors(phrases, analyzedMusic.phrases(), analyzedToMerged);
+		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(withAnchors);
 		List<ChoreographyPlan.RepeatGroup> repeats = RepeatGroupBuilder.buildFromAnnotated(annotated);
+		List<CallResponseCandidate> callResponse = remapCallResponse(
+			analyzedMusic.callResponseCandidates(), analyzedToMerged);
+		List<MusicalAccentEvent> accents = reconcileAccents(
+			analyzedMusic.accents(), annotated, mergedSections);
 		return new ChoreographyPlan.MusicalStructure(
 			bars, annotated, repeats, analyzedMusic.beatTimes(),
-			analyzedMusic.accents(), analyzedMusic.callResponseCandidates());
+			accents, callResponse);
 	}
 
 	private static ChoreographyPlan.MusicalStructure rebindMusicalStructure(
@@ -121,11 +133,155 @@ public final class ChoreographyStructureMerger {
 		}
 		List<ChoreographyPlan.BarPlan> bars = rebindBars(structure.bars(), mergedSections);
 		List<ChoreographyPlan.MusicalPhrasePlan> phrases = rebindMusicalPhrases(structure.phrases(), mergedSections);
-		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(phrases);
+		Map<Integer, Integer> selfMap = phraseIndexMapByOverlap(structure.phrases(), phrases);
+		List<ChoreographyPlan.MusicalPhrasePlan> withAnchors = remapRepeatAnchors(phrases, structure.phrases(), selfMap);
+		List<ChoreographyPlan.MusicalPhrasePlan> annotated = RepeatGroupBuilder.annotateRepeatAnchors(withAnchors);
 		List<ChoreographyPlan.RepeatGroup> repeats = RepeatGroupBuilder.buildFromAnnotated(annotated);
+		List<CallResponseCandidate> callResponse = remapCallResponse(structure.callResponseCandidates(), selfMap);
+		List<MusicalAccentEvent> accents = reconcileAccents(structure.accents(), annotated, mergedSections);
 		return new ChoreographyPlan.MusicalStructure(
 			bars, annotated, repeats, structure.beatTimes(),
-			structure.accents(), structure.callResponseCandidates());
+			accents, callResponse);
+	}
+
+	/** Map prior phraseIndex → merged list index by maximum time-overlap (BB-389). */
+	static Map<Integer, Integer> phraseIndexMapByOverlap(
+		List<ChoreographyPlan.MusicalPhrasePlan> prior,
+		List<ChoreographyPlan.MusicalPhrasePlan> merged
+	) {
+		Map<Integer, Integer> map = new HashMap<>();
+		if (prior == null || merged == null || prior.isEmpty() || merged.isEmpty()) return map;
+		for (ChoreographyPlan.MusicalPhrasePlan oldPhrase : prior) {
+			if (oldPhrase == null) continue;
+			int best = -1;
+			double bestOverlap = 0;
+			for (int i = 0; i < merged.size(); i++) {
+				ChoreographyPlan.MusicalPhrasePlan neu = merged.get(i);
+				double overlap = intervalOverlap(
+					oldPhrase.startSeconds(), oldPhrase.endSeconds(),
+					neu.startSeconds(), neu.endSeconds());
+				if (overlap > bestOverlap) {
+					bestOverlap = overlap;
+					best = i;
+				}
+			}
+			if (best >= 0 && bestOverlap > 1e-6) {
+				map.put(oldPhrase.phraseIndex(), best);
+			}
+		}
+		return map;
+	}
+
+	private static double intervalOverlap(double a0, double a1, double b0, double b1) {
+		double start = Math.max(a0, b0);
+		double end = Math.min(a1, b1);
+		return Math.max(0.0, end - start);
+	}
+
+	static List<ChoreographyPlan.MusicalPhrasePlan> remapRepeatAnchors(
+		List<ChoreographyPlan.MusicalPhrasePlan> merged,
+		List<ChoreographyPlan.MusicalPhrasePlan> prior,
+		Map<Integer, Integer> priorToMerged
+	) {
+		if (merged == null || merged.isEmpty()) return List.of();
+		Map<Integer, Integer> byOldIndex = priorToMerged != null ? priorToMerged : Map.of();
+		Map<Integer, Integer> priorAnchor = new HashMap<>();
+		if (prior != null) {
+			for (ChoreographyPlan.MusicalPhrasePlan p : prior) {
+				if (p != null && p.repeatAnchorPhraseIndex() >= 0) {
+					priorAnchor.put(p.phraseIndex(), p.repeatAnchorPhraseIndex());
+				}
+			}
+		}
+		List<ChoreographyPlan.MusicalPhrasePlan> out = new ArrayList<>(merged.size());
+		for (int i = 0; i < merged.size(); i++) {
+			ChoreographyPlan.MusicalPhrasePlan phrase = merged.get(i);
+			int remappedAnchor = phrase.repeatAnchorPhraseIndex();
+			// Prefer remapping from prior identity when available.
+			for (Map.Entry<Integer, Integer> e : byOldIndex.entrySet()) {
+				if (e.getValue() != i) continue;
+				Integer oldAnchor = priorAnchor.get(e.getKey());
+				if (oldAnchor == null) break;
+				Integer newAnchor = byOldIndex.get(oldAnchor);
+				remappedAnchor = newAnchor != null ? newAnchor : -1;
+				break;
+			}
+			out.add(new ChoreographyPlan.MusicalPhrasePlan(
+				phrase.startSeconds(),
+				phrase.endSeconds(),
+				i,
+				phrase.sectionIndex(),
+				phrase.repetitionScore(),
+				remappedAnchor,
+				phrase.development()
+			));
+		}
+		return out;
+	}
+
+	static List<CallResponseCandidate> remapCallResponse(
+		List<CallResponseCandidate> candidates,
+		Map<Integer, Integer> priorToMerged
+	) {
+		if (candidates == null || candidates.isEmpty()) return List.of();
+		if (priorToMerged == null || priorToMerged.isEmpty()) return List.of();
+		List<CallResponseCandidate> out = new ArrayList<>();
+		for (CallResponseCandidate c : candidates) {
+			if (c == null) continue;
+			Integer call = priorToMerged.get(c.callPhraseIndex());
+			Integer response = priorToMerged.get(c.responsePhraseIndex());
+			if (call == null || response == null || call.equals(response)) continue;
+			out.add(new CallResponseCandidate(call, response, c.score(), c.rationale()));
+		}
+		return List.copyOf(out);
+	}
+
+	/**
+	 * Keep beat/accent times; refresh PHRASE_/SECTION_ boundary labels to merged structure (BB-389).
+	 */
+	static List<MusicalAccentEvent> reconcileAccents(
+		List<MusicalAccentEvent> analyzedAccents,
+		List<ChoreographyPlan.MusicalPhrasePlan> phrases,
+		List<ChoreographyPlan.SectionPlan> sections
+	) {
+		List<MusicalAccentEvent> out = new ArrayList<>();
+		if (analyzedAccents != null) {
+			for (MusicalAccentEvent accent : analyzedAccents) {
+				if (accent == null) continue;
+				EnumSet<MusicalAccentLabel> keep = EnumSet.noneOf(MusicalAccentLabel.class);
+				for (MusicalAccentLabel label : accent.labels()) {
+					if (label == MusicalAccentLabel.PHRASE_START
+						|| label == MusicalAccentLabel.PHRASE_END
+						|| label == MusicalAccentLabel.SECTION_START
+						|| label == MusicalAccentLabel.SECTION_END) {
+						continue;
+					}
+					keep.add(label);
+				}
+				if (!keep.isEmpty()) {
+					out.add(new MusicalAccentEvent(
+						accent.timeSeconds(), keep, accent.strength(), accent.source(), accent.confidence()));
+				}
+			}
+		}
+		if (phrases != null) {
+			for (ChoreographyPlan.MusicalPhrasePlan phrase : phrases) {
+				out.add(MusicalAccentEvent.of(
+					phrase.startSeconds(), MusicalAccentLabel.PHRASE_START, 0.65, "merge", 0.7));
+				out.add(MusicalAccentEvent.of(
+					phrase.endSeconds(), MusicalAccentLabel.PHRASE_END, 0.55, "merge", 0.65));
+			}
+		}
+		if (sections != null) {
+			for (ChoreographyPlan.SectionPlan section : sections) {
+				out.add(MusicalAccentEvent.of(
+					section.startSeconds(), MusicalAccentLabel.SECTION_START, 0.75, "merge", 0.7));
+				out.add(MusicalAccentEvent.of(
+					section.endSeconds(), MusicalAccentLabel.SECTION_END, 0.6, "merge", 0.65));
+			}
+		}
+		out.sort(Comparator.comparingDouble(MusicalAccentEvent::timeSeconds));
+		return List.copyOf(out);
 	}
 
 	private static List<ChoreographyPlan.BarPlan> rebindBars(

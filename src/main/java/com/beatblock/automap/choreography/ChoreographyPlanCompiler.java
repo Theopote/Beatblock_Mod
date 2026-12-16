@@ -13,12 +13,16 @@ import com.beatblock.automap.camera.CameraContinuityPlanner;
 import com.beatblock.automap.camera.CameraShot;
 import com.beatblock.automap.camera.CameraShotCodec;
 import com.beatblock.automap.camera.CameraShotTimelineWriter;
+import com.beatblock.automap.semantic.SemanticMotionDecision;
+import com.beatblock.automap.semantic.SemanticMotionPolicy;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.generation.ContentReplacePolicy;
 import com.beatblock.timeline.generation.GenerationSession;
 import com.beatblock.timeline.generation.TimelineDraftWriter;
 import com.beatblock.timeline.generation.TimelineGenerationMetadata;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
+import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.playback.GlobalEventPayload;
 
 import org.jspecify.annotations.Nullable;
@@ -671,19 +675,73 @@ public final class ChoreographyPlanCompiler {
 					instance.sourcePhraseId(),
 					targetCount
 				);
-				TimelineAnimationEvent timelineEvent = new TimelineAnimationEvent(
-					"",
+				TimelineAnimationEvent timelineEvent = applyMusicalImpactIfSupported(
+					plan,
 					event.timeSeconds(),
 					event.durationSeconds(),
 					event.primitiveId(),
 					event.targetObjectId(),
 					event.energy(),
-					params
+					params,
+					instance.layer() == ChoreographyLayer.ACCENT
 				);
 				draft.add(withLayerMetadata(timelineEvent, metadata, instance.layer()));
 			}
 		}
 		return new ExpandOutcome(draft, expandable);
+	}
+
+	/**
+	 * AE.2.3 Phase B: for Pulse / RhythmDrop, treat trigger time as musical Impact and
+	 * back-date start via Anticipation using {@link ImpactAnchorTiming}.
+	 */
+	private static TimelineAnimationEvent applyMusicalImpactIfSupported(
+		ChoreographyPlan plan,
+		double impactTimeSeconds,
+		double fallbackDuration,
+		String animationTypeId,
+		String targetObjectId,
+		float energy,
+		Map<String, Object> params,
+		boolean accentLayer
+	) {
+		Map<String, Object> mutable = new HashMap<>(params != null ? params : Map.of());
+		String anim = animationTypeId != null ? animationTypeId : "";
+		if (!accentLayer || !ImpactAnchorTiming.isSupportedAnimationType(anim)) {
+			return new TimelineAnimationEvent(
+				"", impactTimeSeconds, Math.max(0.05, fallbackDuration), anim, targetObjectId, energy, mutable);
+		}
+		SemanticMotionDecision decision = SemanticMotionPolicy.decide(
+			impactTimeSeconds,
+			null,
+			energy,
+			plan != null ? plan.musicalStructure() : null,
+			true
+		);
+		double anticipation = decision.anticipationSeconds();
+		double release = Math.max(0.05, decision.releaseSeconds());
+		double duration = Math.max(0.05, anticipation + release);
+		// Clamp: impact must stay in [0, duration) → positive release (no True Zero Release).
+		if (anticipation >= duration) {
+			anticipation = Math.max(0.0, duration - 0.05);
+		}
+		double start = Math.max(0.0, impactTimeSeconds - anticipation);
+		// If clamped to timeline start, shrink anticipation so impact still lands on the beat.
+		double offset = impactTimeSeconds - start;
+		if (offset >= duration) {
+			offset = Math.max(0.0, duration - 0.05);
+		}
+		try {
+			ImpactAnchorTiming.writeInto(
+				mutable, anim, duration, ImpactAnchorMode.MUSICAL_IMPACT, offset);
+		} catch (RuntimeException ignored) {
+			mutable.put(ImpactAnchorTiming.KEY_MODE, ImpactAnchorMode.LEGACY_START.name());
+			mutable.remove(ImpactAnchorTiming.KEY_OFFSET);
+			start = impactTimeSeconds;
+			duration = Math.max(0.05, fallbackDuration);
+		}
+		return new TimelineAnimationEvent(
+			"", start, duration, anim, targetObjectId, energy, mutable);
 	}
 
 	private static TimelineAnimationEvent withLayerMetadata(

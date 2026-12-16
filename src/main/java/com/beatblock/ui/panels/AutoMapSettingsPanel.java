@@ -102,6 +102,14 @@ public final class AutoMapSettingsPanel {
 		if (ImGui.checkbox(BBTexts.get("beatblock.automap.particles"), part)) settings.setParticlesEnabled(!part);
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.particles.tooltip"));
 
+		boolean semantic = settings.isSemanticChoreographyEnabled();
+		if (ImGui.checkbox(BBTexts.get("beatblock.automap.semantic"), semantic)) {
+			settings.setSemanticChoreographyEnabled(!semantic);
+		}
+		if (ImGui.isItemHovered()) {
+			ImGui.setTooltip(BBTexts.get("beatblock.automap.semantic.tooltip"));
+		}
+
 		ImGui.spacing();
 		ImGui.separator();
 		ImGui.spacing();

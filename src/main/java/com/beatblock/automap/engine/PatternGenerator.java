@@ -173,23 +173,24 @@ public final class PatternGenerator {
 		List<RhythmEvent> sorted = new ArrayList<>(events);
 		sorted.sort(Comparator.comparingDouble(RhythmEvent::getTimeSeconds));
 
-		boolean sectionAware = structure != null && !structure.sections().isEmpty();
-		Map<String, Double> lastTimeByFeature = new HashMap<>();
-		List<RhythmEvent> out = new ArrayList<>(sorted.size());
-		for (RhythmEvent event : sorted) {
-			if (event.getType() == RhythmType.UNKNOWN) continue;
-			double activity = 1.0;
-			float energyFloor = minEnergy;
-			if (sectionAware) {
-				double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
-				activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
-				energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
-			}
-			boolean accentBoost = isDownbeatOrAccent(accents, event.getTimeSeconds());
-			if (accentBoost) {
-				energyFloor *= 0.85f;
-				activity = Math.max(activity, 1.15);
-			}
+			boolean sectionAware = structure != null && !structure.sections().isEmpty();
+			AccentIndex accentIndex = AccentIndex.build(accents);
+			Map<String, Double> lastTimeByFeature = new HashMap<>();
+			List<RhythmEvent> out = new ArrayList<>(sorted.size());
+			for (RhythmEvent event : sorted) {
+				if (event.getType() == RhythmType.UNKNOWN) continue;
+				double activity = 1.0;
+				float energyFloor = minEnergy;
+				if (sectionAware) {
+					double sectionAct = SectionActivity.sectionActivityAt(structure, event.getTimeSeconds());
+					activity = SectionActivity.effectiveAt(structure, event.getTimeSeconds());
+					energyFloor = minEnergy + SectionActivity.energyLift(sectionAct);
+				}
+				boolean accentBoost = accentIndex.isDownbeatOrAccent(event.getTimeSeconds());
+				if (accentBoost) {
+					energyFloor *= 0.85f;
+					activity = Math.max(activity, 1.15);
+				}
 			if (event.getEnergy() < energyFloor) continue;
 			String feature = AutoMapGenerator.normalizedFeatureKey(event.getType());
 			double baseGap = minGapForFeature(feature, gaps);
@@ -205,18 +206,33 @@ public final class PatternGenerator {
 		return out;
 	}
 
-	private static boolean isDownbeatOrAccent(
-		@Nullable List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents,
-		double timeSeconds
-	) {
-		if (accents == null || accents.isEmpty()) return false;
-		for (var accent : accents) {
-			if (Math.abs(accent.timeSeconds() - timeSeconds) > 0.05) continue;
-			if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.DOWNBEAT)
-				|| accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.ACCENT)) {
-				return true;
+	/** Sorted accent times for O(log n) lookup (BB-392). */
+	private record AccentIndex(double[] times, boolean[] boost) {
+		static AccentIndex build(
+			@Nullable List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accents
+		) {
+			if (accents == null || accents.isEmpty()) {
+				return new AccentIndex(new double[0], new boolean[0]);
 			}
+			List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> sorted = new ArrayList<>(accents);
+			sorted.sort(Comparator.comparingDouble(
+				com.beatblock.audio.analysis.accent.MusicalAccentEvent::timeSeconds));
+			double[] times = new double[sorted.size()];
+			boolean[] boost = new boolean[sorted.size()];
+			for (int i = 0; i < sorted.size(); i++) {
+				var accent = sorted.get(i);
+				times[i] = accent.timeSeconds();
+				boost[i] = accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.DOWNBEAT)
+					|| accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.ACCENT);
+			}
+			return new AccentIndex(times, boost);
 		}
-		return false;
+
+		boolean isDownbeatOrAccent(double timeSeconds) {
+			if (times.length == 0) return false;
+			int index = com.beatblock.audio.analysis.structure.StructureFeatureExtractor.nearestIndex(
+				times, timeSeconds, 0.05);
+			return index >= 0 && boost[index];
+		}
 	}
 }

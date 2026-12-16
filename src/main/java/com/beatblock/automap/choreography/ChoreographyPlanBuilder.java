@@ -17,6 +17,9 @@ import com.beatblock.automap.cast.StageCast;
 import com.beatblock.automap.engine.ParticleEvent;
 import com.beatblock.automap.engine.RhythmEvent;
 import com.beatblock.automap.engine.StructuralSection;
+import com.beatblock.automap.semantic.RepeatMotifSupport;
+import com.beatblock.automap.semantic.SemanticMotionDecision;
+import com.beatblock.automap.semantic.SemanticMotionPolicy;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.FeatureTrack;
 import com.beatblock.timeline.Timeline;
@@ -80,7 +83,8 @@ public final class ChoreographyPlanBuilder {
 			List.of(),
 			ChoreographyPlan.MusicalStructure.empty(),
 			List.of(),
-			buildChoreographyPhrases(sectionPlans, roles)
+			buildChoreographyPhrases(
+				sectionPlans, roles, ChoreographyPlan.MusicalStructure.empty(), false)
 		);
 	}
 
@@ -96,7 +100,7 @@ public final class ChoreographyPlanBuilder {
 		AutoMapConfig config
 	) {
 		return fromMusicStructure(
-			musicStructure, rhythmEvents, cameraShots, particleEvents, style, config, null);
+			musicStructure, rhythmEvents, cameraShots, particleEvents, style, config, null, true);
 	}
 
 	public static ChoreographyPlan fromMusicStructure(
@@ -108,8 +112,24 @@ public final class ChoreographyPlanBuilder {
 		AutoMapConfig config,
 		@Nullable AudioFeatureTimeline featureTimeline
 	) {
+		return fromMusicStructure(
+			musicStructure, rhythmEvents, cameraShots, particleEvents, style, config, featureTimeline, true);
+	}
+
+	public static ChoreographyPlan fromMusicStructure(
+		MusicStructure musicStructure,
+		List<RhythmEvent> rhythmEvents,
+		@Nullable List<CameraShot> cameraShots,
+		@Nullable List<ParticleEvent> particleEvents,
+		AutoMapStyle style,
+		AutoMapConfig config,
+		@Nullable AudioFeatureTimeline featureTimeline,
+		boolean semanticChoreographyEnabled
+	) {
 		if (musicStructure == null) {
-			return fromRhythmAnalysis(rhythmEvents, null, cameraShots, particleEvents, style, config);
+			return fromRhythmAnalysis(
+				rhythmEvents, null, cameraShots, particleEvents, style, config,
+				null, null, semanticChoreographyEnabled);
 		}
 		return fromRhythmAnalysis(
 			rhythmEvents,
@@ -119,7 +139,8 @@ public final class ChoreographyPlanBuilder {
 			style,
 			config,
 			musicStructure,
-			featureTimeline
+			featureTimeline,
+			semanticChoreographyEnabled
 		);
 	}
 
@@ -135,7 +156,7 @@ public final class ChoreographyPlanBuilder {
 		AutoMapConfig config
 	) {
 		return fromRhythmAnalysis(
-			rhythmEvents, sections, cameraShots, particleEvents, style, config, null);
+			rhythmEvents, sections, cameraShots, particleEvents, style, config, null, null, true);
 	}
 
 	private static ChoreographyPlan fromRhythmAnalysis(
@@ -148,7 +169,7 @@ public final class ChoreographyPlanBuilder {
 		@Nullable MusicStructure musicStructure
 	) {
 		return fromRhythmAnalysis(
-			rhythmEvents, sections, cameraShots, particleEvents, style, config, musicStructure, null);
+			rhythmEvents, sections, cameraShots, particleEvents, style, config, musicStructure, null, true);
 	}
 
 	private static ChoreographyPlan fromRhythmAnalysis(
@@ -159,7 +180,8 @@ public final class ChoreographyPlanBuilder {
 		AutoMapStyle style,
 		AutoMapConfig config,
 		@Nullable MusicStructure musicStructure,
-		@Nullable AudioFeatureTimeline featureTimeline
+		@Nullable AudioFeatureTimeline featureTimeline,
+		boolean semanticChoreographyEnabled
 	) {
 		if (rhythmEvents == null) rhythmEvents = List.of();
 		if (config == null) config = AutoMapConfig.createDefault();
@@ -171,33 +193,75 @@ public final class ChoreographyPlanBuilder {
 
 		Map<String, AutoMapRule> ruleByFeature = indexRules(config);
 		List<ChoreographyPlan.SectionPlan> sectionPlans = toSectionPlans(sections);
+
+		// Musical structure first so SemanticMotionPolicy can consult accents / development.
+		ChoreographyPlan.MusicalStructure musical;
+		if (musicStructure != null) {
+			musical = MusicalStructureMapper.fromAnalysis(musicStructure, sectionPlans, featureTimeline);
+		} else {
+			musical = ChoreographyPlan.MusicalStructure.empty();
+		}
+		DensityCurve density = buildDensityCurve(sectionPlans, musical);
+
 		List<ChoreographyPlan.MotionPhrase> motions = new ArrayList<>(rhythmEvents.size());
 		for (RhythmEvent event : rhythmEvents) {
 			String normalized = AutoMapGenerator.normalizedFeatureKey(event.getType());
 			String trackKey = event.getType().name().toLowerCase();
 			AutoMapRule rule = ruleByFeature.get(normalized);
-			boolean useHeight = rule != null ? rule.isUseEnergyForHeight() : true;
-			float heightMult = rule != null ? rule.getHeightMultiplier() : config.getDefaultHeightMultiplier();
-			// Accent 层：有 rule 用 rule；否则默认轻量 pulse（风格化大动作留给 Phrase 层）。
-			String accentAnimation = rule != null
-				? rule.getAnimationTypeId()
-				: ChoreographyLayer.defaultAccentPrimitiveId();
-			double accentDuration = rule != null
-				? rule.getDurationSeconds()
-				: Math.min(0.35, AnimationMapper.getDurationSeconds(event.getType(), style));
-			motions.add(new ChoreographyPlan.MotionPhrase(
+
+			SemanticMotionDecision decision = SemanticMotionPolicy.decide(
 				event.getTimeSeconds(),
-				trackKey,
 				normalized,
 				event.getEnergy(),
-				accentAnimation,
-				accentDuration,
-				useHeight,
-				heightMult,
-				rule != null ? rule.getMinGapSeconds() : 0.0,
-				resolveSectionIndex(sectionPlans, event.getTimeSeconds()),
-				rule != null ? rule.resolveTimingSnap() : TimingSnapDefaults.forFeatureKey(normalized)
-			));
+				musical,
+				semanticChoreographyEnabled
+			);
+			decision = SemanticMotionPolicy.withRepeatVariation(
+				decision,
+				RepeatMotifSupport.isRepeatPhrase(musical, event.getTimeSeconds()),
+				RepeatMotifSupport.shouldIntensify(musical, event.getTimeSeconds())
+			);
+				if (decision.skipMotion()) {
+					continue; // REST leave blank (Phase C)
+				}
+
+				// Semantic choreography owns accent primitive / height / duration when enabled.
+				// AutoMapRule still supplies minGap / timingSnap / useEnergyForHeight (and
+				// fully owns animation when semantic is off). Locked / USER_EDITED phrases
+				// remain protected by ChoreographyStructureMerger.
+				boolean useHeight = rule != null ? rule.isUseEnergyForHeight() : true;
+				float heightMult;
+				String accentAnimation;
+				double accentDuration;
+				if (semanticChoreographyEnabled) {
+					heightMult = decision.heightMultiplier();
+					accentAnimation = decision.animationTypeId();
+					accentDuration = decision.totalDurationSeconds();
+				} else if (rule != null) {
+					heightMult = rule.getHeightMultiplier();
+					accentAnimation = rule.getAnimationTypeId();
+					accentDuration = rule.getDurationSeconds();
+				} else {
+					heightMult = config.getDefaultHeightMultiplier();
+					accentAnimation = ChoreographyLayer.defaultAccentPrimitiveId();
+					accentDuration = Math.min(0.35, AnimationMapper.getDurationSeconds(event.getType(), style));
+				}
+				float energy = semanticChoreographyEnabled
+					? Math.max(event.getEnergy(), decision.energyScale())
+					: event.getEnergy();
+				motions.add(new ChoreographyPlan.MotionPhrase(
+					event.getTimeSeconds(),
+					trackKey,
+					normalized,
+					energy,
+					accentAnimation,
+					accentDuration,
+					useHeight,
+					heightMult,
+					rule != null ? rule.getMinGapSeconds() : 0.0,
+					resolveSectionIndex(sectionPlans, event.getTimeSeconds()),
+					rule != null ? rule.resolveTimingSnap() : TimingSnapDefaults.forFeatureKey(normalized)
+				));
 		}
 
 		List<ChoreographyPlan.CameraPhrase> cameras = new ArrayList<>();
@@ -221,16 +285,6 @@ public final class ChoreographyPlanBuilder {
 			}
 		}
 
-		DensityCurve density;
-		ChoreographyPlan.MusicalStructure musical;
-		if (musicStructure != null) {
-			musical = MusicalStructureMapper.fromAnalysis(musicStructure, sectionPlans, featureTimeline);
-			density = buildDensityCurve(sectionPlans, musical);
-		} else {
-			musical = ChoreographyPlan.MusicalStructure.empty();
-			density = buildDensityCurve(sectionPlans, musical);
-		}
-
 		return new ChoreographyPlan(
 			sectionPlans,
 			roles,
@@ -241,13 +295,15 @@ public final class ChoreographyPlanBuilder {
 			List.of(),
 			musical,
 			List.of(),
-			buildChoreographyPhrases(sectionPlans, roles)
+			buildChoreographyPhrases(sectionPlans, roles, musical, semanticChoreographyEnabled)
 		);
 	}
 
 	private static List<ChoreographyPhrase> buildChoreographyPhrases(
 		List<ChoreographyPlan.SectionPlan> sections,
-		List<ChoreographyPlan.StageRoleAssignment> roles
+		List<ChoreographyPlan.StageRoleAssignment> roles,
+		ChoreographyPlan.MusicalStructure musical,
+		boolean semanticChoreographyEnabled
 	) {
 		List<String> allIds = uniqueParticipantIds(roles);
 		StageCast cast = StageCast.fromTargetIds(allIds);
@@ -269,13 +325,36 @@ public final class ChoreographyPlanBuilder {
 		List<ChoreographyPhrase> phrases = new ArrayList<>(sections.size());
 		for (int i = 0; i < sections.size(); i++) {
 			ChoreographyPlan.SectionPlan section = sections.get(i);
+			com.beatblock.automap.choreography.grammar.IntensityEnvelope intensity =
+				ChoreographyGrammarSelection.intensity(section.sectionType());
+			var motion = ChoreographyGrammarSelection.motion(section.sectionType());
+			if (semanticChoreographyEnabled && musical != null) {
+				double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
+				var development = musical.developmentAt(mid);
+				if (development == com.beatblock.audio.analysis.accent.PhraseDevelopment.REST) {
+					continue; // leave phrase-layer blank for REST sections
+				}
+				float scale = switch (development) {
+					case CLIMAX -> 1.25f;
+					case BUILD_UP -> 1.1f;
+					case RELEASE -> 0.7f;
+					default -> 1f;
+				};
+				if (Math.abs(scale - 1f) > 1e-3f) {
+					intensity = new com.beatblock.automap.choreography.grammar.IntensityEnvelope(
+						Math.min(1f, intensity.startEnergy() * scale),
+						Math.min(1f, intensity.endEnergy() * scale),
+						intensity.curve()
+					);
+				}
+			}
 			phrases.add(new ChoreographyPhrase(
 				ChoreographyGrammarSelection.defaultTrigger(section.sectionType()),
 				phraseTargets,
 				ChoreographyGrammarSelection.spatialPattern(section.sectionType()),
-				ChoreographyGrammarSelection.motion(section.sectionType()),
+				motion,
 				ChoreographyGrammarSelection.timing(section.sectionType()),
-				ChoreographyGrammarSelection.intensity(section.sectionType()),
+				intensity,
 				ChoreographyGrammarSelection.variation(section.sectionType()),
 				i
 			));

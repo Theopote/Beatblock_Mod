@@ -1,0 +1,3533 @@
+{
+  "format": "beatblock.osc",
+  "schemaVersion": 5,
+  "projectId": "ae23-ae23-pulse-semantic",
+  "projectPath": "",
+  "timelineName": "AE14 Pulse",
+  "audioPath": "pulse.wav",
+  "durationSeconds": 18.139999461669937,
+  "bpm": 120.0,
+  "markers": [
+    {
+      "id": "soft",
+      "timeSeconds": 2.0,
+      "name": "Soft",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "punch",
+      "timeSeconds": 7.0,
+      "name": "Punch",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "elastic",
+      "timeSeconds": 12.0,
+      "name": "Elastic",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "sync",
+      "timeSeconds": 16.0,
+      "name": "Style Sync",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    }
+  ],
+  "buildLayers": [
+    {
+      "id": "layer-ground",
+      "name": "Ground",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Ground",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-SoftCube",
+      "name": "SoftCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "SoftCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-PunchCube",
+      "name": "PunchCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "PunchCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:orange_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-ElasticCube",
+      "name": "ElasticCube",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "ElasticCube",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:lime_concrete"
+          }
+        }
+      ]
+    }
+  ],
+  "buildLayerGroups": [],
+  "stageObjects": [
+    {
+      "id": "Ground",
+      "name": "Ground",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "SoftCube",
+      "name": "SoftCube",
+      "blocks": [
+        {
+          "x": 0,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "PunchCube",
+      "name": "PunchCube",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "ElasticCube",
+      "name": "ElasticCube",
+      "blocks": [
+        {
+          "x": 4,
+          "y": 64,
+          "z": 0
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    }
+  ],
+  "animationTracks": [
+    {
+      "trackId": "audio",
+      "clips": [
+        {
+          "id": "1a2ad4ed63be",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 18.0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "trackId": "animation_auto",
+      "clips": [
+        {
+          "id": "08cbae4145f3",
+          "startTimeSeconds": 0.29399998718261755,
+          "endTimeSeconds": 0.6069999871826175,
+          "events": [
+            {
+              "id": "1c6625773266",
+              "timeSeconds": 0.29399998718261755,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:0",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.126,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.34296477,
+                "energy": 0.16331656
+              }
+            }
+          ]
+        },
+        {
+          "id": "2b24bedef728",
+          "startTimeSeconds": 0.3848390022675737,
+          "endTimeSeconds": 0.6978390022675738,
+          "events": [
+            {
+              "id": "780b9ee39526",
+              "timeSeconds": 0.3848390022675737,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:1",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.126,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.42706567,
+                "energy": 0.20336461
+              }
+            }
+          ]
+        },
+        {
+          "id": "39c4033b59aa",
+          "startTimeSeconds": 0.7139999743652351,
+          "endTimeSeconds": 1.0269999743652352,
+          "events": [
+            {
+              "id": "93593446403e",
+              "timeSeconds": 0.7139999743652351,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:2",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.126,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.279205,
+                "energy": 0.13295476
+              }
+            }
+          ]
+        },
+        {
+          "id": "e2ad5e655ed3",
+          "startTimeSeconds": 0.8840680272108844,
+          "endTimeSeconds": 1.1970680272108845,
+          "events": [
+            {
+              "id": "1432019ada17",
+              "timeSeconds": 0.8840680272108844,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:3",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.126,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.525,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "210fa6ed2939",
+          "startTimeSeconds": 1.3368571428571427,
+          "endTimeSeconds": 1.6498571428571427,
+          "events": [
+            {
+              "id": "a5bcddffb4cc",
+              "timeSeconds": 1.3368571428571427,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:4",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.1260000000000001,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.32458127,
+                "energy": 0.15456252
+              }
+            }
+          ]
+        },
+        {
+          "id": "c1a8ae359f63",
+          "startTimeSeconds": 2.0566757369614512,
+          "endTimeSeconds": 2.3696757369614514,
+          "events": [
+            {
+              "id": "c9db548025a8",
+              "timeSeconds": 2.0566757369614512,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:5",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.1259999999999999,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.31156608,
+                "energy": 0.14836481
+              }
+            }
+          ]
+        },
+        {
+          "id": "ee837ad9d79d",
+          "startTimeSeconds": 2.7068344671201814,
+          "endTimeSeconds": 3.0198344671201816,
+          "events": [
+            {
+              "id": "fd5ef6261e80",
+              "timeSeconds": 2.7068344671201814,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:6",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.1259999999999999,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.32306033,
+                "energy": 0.15383826
+              }
+            }
+          ]
+        },
+        {
+          "id": "33362068f0d9",
+          "startTimeSeconds": 3.3569931972789115,
+          "endTimeSeconds": 3.6699931972789117,
+          "events": [
+            {
+              "id": "72ae8be94639",
+              "timeSeconds": 3.3569931972789115,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:7",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.1259999999999999,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.3339256,
+                "energy": 0.1590122
+              }
+            }
+          ]
+        },
+        {
+          "id": "b30710d197a1",
+          "startTimeSeconds": 4.073999871826175,
+          "endTimeSeconds": 4.386999871826175,
+          "events": [
+            {
+              "id": "96d4400f5165",
+              "timeSeconds": 4.073999871826175,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:8",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.32138452,
+                "energy": 0.15304026
+              }
+            }
+          ]
+        },
+        {
+          "id": "c3b59107273b",
+          "startTimeSeconds": 4.367061224489795,
+          "endTimeSeconds": 4.680061224489795,
+          "events": [
+            {
+              "id": "3df14d8d1f5d",
+              "timeSeconds": 4.367061224489795,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:9",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.525,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "ddee933af6cc",
+          "startTimeSeconds": 4.72697052154195,
+          "endTimeSeconds": 5.0399705215419495,
+          "events": [
+            {
+              "id": "22776b4562ae",
+              "timeSeconds": 4.72697052154195,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:10",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.33244485,
+                "energy": 0.15830708
+              }
+            }
+          ]
+        },
+        {
+          "id": "c6b7409cac91",
+          "startTimeSeconds": 4.6899998461914105,
+          "endTimeSeconds": 5.4224998461914105,
+          "events": [
+            {
+              "id": "f1604cae16c6",
+              "timeSeconds": 4.6899998461914105,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.7324999999999999,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:11",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.34999999999999964,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.6125,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "e4635ae8a696",
+          "startTimeSeconds": 5.753999820556644,
+          "endTimeSeconds": 6.066999820556644,
+          "events": [
+            {
+              "id": "deab26a09ca5",
+              "timeSeconds": 5.753999820556644,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:13",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.33699498,
+                "energy": 0.16047381
+              }
+            }
+          ]
+        },
+        {
+          "id": "927923d59ca3",
+          "startTimeSeconds": 6.363977324263038,
+          "endTimeSeconds": 6.676977324263038,
+          "events": [
+            {
+              "id": "170644901ec1",
+              "timeSeconds": 6.363977324263038,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:14",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.525,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "71229a9fb88e",
+          "startTimeSeconds": 6.8748163265306115,
+          "endTimeSeconds": 7.187816326530611,
+          "events": [
+            {
+              "id": "a15c8e0db38e",
+              "timeSeconds": 6.8748163265306115,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:16",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.525,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "4e41a3a90de2",
+          "startTimeSeconds": 7.107015873015873,
+          "endTimeSeconds": 7.420015873015872,
+          "events": [
+            {
+              "id": "e54cd12d153c",
+              "timeSeconds": 7.107015873015873,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.313,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:17",
+                "phraseIndex": 0,
+                "impactOffsetSeconds": 0.12600000000000033,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.33549678,
+                "energy": 0.15976039
+              }
+            }
+          ]
+        },
+        {
+          "id": "2fc0509a91e0",
+          "startTimeSeconds": 7.209999769287114,
+          "endTimeSeconds": 7.959999769287114,
+          "events": [
+            {
+              "id": "6681c914469b",
+              "timeSeconds": 7.209999769287114,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.75,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:18",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.34999999999999964,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 1.125,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "d15ad2b74896",
+          "startTimeSeconds": 7.799999756469731,
+          "endTimeSeconds": 8.199999756469731,
+          "events": [
+            {
+              "id": "ae98126eab63",
+              "timeSeconds": 7.799999756469731,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:19",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.46151477,
+                "energy": 0.15383826
+              }
+            }
+          ]
+        },
+        {
+          "id": "8777783997a4",
+          "startTimeSeconds": 7.899999743652348,
+          "endTimeSeconds": 8.849999743652347,
+          "events": [
+            {
+              "id": "9714587cffa1",
+              "timeSeconds": 7.899999743652348,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:21",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.9625,
+                "energy": 0.175
+              }
+            }
+          ]
+        },
+        {
+          "id": "d239e9e46ed5",
+          "startTimeSeconds": 8.330113378684807,
+          "endTimeSeconds": 8.730113378684807,
+          "events": [
+            {
+              "id": "fb453c01bbcf",
+              "timeSeconds": 8.330113378684807,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:22",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.75,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "cab735e83300",
+          "startTimeSeconds": 9.4799997052002,
+          "endTimeSeconds": 9.8799997052002,
+          "events": [
+            {
+              "id": "23d99c6ba70d",
+              "timeSeconds": 9.4799997052002,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:24",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.44984856,
+                "energy": 0.14994952
+              }
+            }
+          ]
+        },
+        {
+          "id": "1a94544e63fa",
+          "startTimeSeconds": 9.999999679565434,
+          "endTimeSeconds": 10.949999679565433,
+          "events": [
+            {
+              "id": "f0f57284f1a1",
+              "timeSeconds": 9.999999679565434,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:26",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.9625,
+                "energy": 0.175
+              }
+            }
+          ]
+        },
+        {
+          "id": "a253df7b29cc",
+          "startTimeSeconds": 11.259999641113286,
+          "endTimeSeconds": 12.209999641113285,
+          "events": [
+            {
+              "id": "cc903dd9af28",
+              "timeSeconds": 11.259999641113286,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:28",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.9625,
+                "energy": 0.175
+              }
+            }
+          ]
+        },
+        {
+          "id": "406455df637c",
+          "startTimeSeconds": 12.31233560090703,
+          "endTimeSeconds": 12.71233560090703,
+          "events": [
+            {
+              "id": "a3c0082947a3",
+              "timeSeconds": 12.31233560090703,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:30",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.75,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "00ab7b1e1d4c",
+          "startTimeSeconds": 12.839999602661138,
+          "endTimeSeconds": 13.239999602661138,
+          "events": [
+            {
+              "id": "b18bbb7efcb2",
+              "timeSeconds": 12.839999602661138,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:31",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.75,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "665f2506e4b6",
+          "startTimeSeconds": 13.183083900226757,
+          "endTimeSeconds": 13.583083900226757,
+          "events": [
+            {
+              "id": "b7c9cb55e028",
+              "timeSeconds": 13.183083900226757,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:32",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.48568434,
+                "energy": 0.16189478
+              }
+            }
+          ]
+        },
+        {
+          "id": "4b68e2f0d283",
+          "startTimeSeconds": 12.939999589843755,
+          "endTimeSeconds": 13.889999589843754,
+          "events": [
+            {
+              "id": "740ed5df32cd",
+              "timeSeconds": 12.939999589843755,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:33",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.875,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "e1a0daf59ba8",
+          "startTimeSeconds": 13.679999577026372,
+          "endTimeSeconds": 14.079999577026372,
+          "events": [
+            {
+              "id": "a9457f1b1c99",
+              "timeSeconds": 13.679999577026372,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:34",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.3867355,
+                "energy": 0.12891184
+              }
+            }
+          ]
+        },
+        {
+          "id": "7c6c288e8581",
+          "startTimeSeconds": 14.193151927437642,
+          "endTimeSeconds": 14.593151927437642,
+          "events": [
+            {
+              "id": "d7cd6b799e75",
+              "timeSeconds": 14.193151927437642,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:35",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.49208635,
+                "energy": 0.16402878
+              }
+            }
+          ]
+        },
+        {
+          "id": "079a6dbd88e0",
+          "startTimeSeconds": 14.320861678004535,
+          "endTimeSeconds": 14.720861678004535,
+          "events": [
+            {
+              "id": "589ee2ffd1c6",
+              "timeSeconds": 14.320861678004535,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:36",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.75,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "97f646c93d7e",
+          "startTimeSeconds": 14.820090702947846,
+          "endTimeSeconds": 15.220090702947846,
+          "events": [
+            {
+              "id": "bba2a3b998f1",
+              "timeSeconds": 14.820090702947846,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:38",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.75,
+                "energy": 0.25
+              }
+            }
+          ]
+        },
+        {
+          "id": "d39bcdebda96",
+          "startTimeSeconds": 14.619999538574223,
+          "endTimeSeconds": 15.569999538574223,
+          "events": [
+            {
+              "id": "2ae7f8b6b3f6",
+              "timeSeconds": 14.619999538574223,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:39",
+                "phraseIndex": 1,
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.9625,
+                "energy": 0.175
+              }
+            }
+          ]
+        },
+        {
+          "id": "34589913df84",
+          "startTimeSeconds": 15.359999525756841,
+          "endTimeSeconds": 15.759999525756841,
+          "events": [
+            {
+              "id": "2a423bf3efab",
+              "timeSeconds": 15.359999525756841,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:40",
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.6082886,
+                "energy": 0.20276286
+              }
+            }
+          ]
+        },
+        {
+          "id": "565d1b616bf1",
+          "startTimeSeconds": 15.779999512939458,
+          "endTimeSeconds": 16.179999512939457,
+          "events": [
+            {
+              "id": "e7517fa7684a",
+              "timeSeconds": 15.779999512939458,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-mid",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "mid",
+                "choreographyLayer": "ACCENT",
+                "animationType": "Pulse",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:42",
+                "impactOffsetSeconds": 0.17999999999999972,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.720308,
+                "energy": 0.24010266
+              }
+            }
+          ]
+        },
+        {
+          "id": "bf61c570c1fd",
+          "startTimeSeconds": 16.299999487304692,
+          "endTimeSeconds": 17.24999948730469,
+          "events": [
+            {
+              "id": "442498c8fa8d",
+              "timeSeconds": 16.299999487304692,
+              "type": "ANIMATION",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "targetObject": "stage-low",
+                "phraseTargetCount": 1,
+                "phraseAtomic": true,
+                "durationSeconds": 0.95,
+                "actionMode": "ANIMATE",
+                "choreographyPhraseId": "low",
+                "choreographyLayer": "ACCENT",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "GENERATED",
+                "mode": "ANIMATE",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "generatorId": "smart-automap",
+                "phraseInstanceId": "accent:44",
+                "impactOffsetSeconds": 0.5,
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "height": 0.9625,
+                "energy": 0.175
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "camera",
+      "clips": [
+        {
+          "id": "c9af897bdea8",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 7.559999769287116,
+          "events": [
+            {
+              "id": "ac637e138432",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 64.0,
+                "kind": "PATH",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "ALL_STAGE_OBJECTS",
+                "transition": "CUT",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "phraseIndex": 0,
+                "collisionPolicy": "AVOID_BLOCKS"
+              }
+            },
+            {
+              "id": "01d7f82a17a6",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_KEYFRAME",
+              "parameters": {
+                "sectionIndex": 0,
+                "pitchDeg": -14.0,
+                "ease": "SMOOTH",
+                "generatorId": "smart-automap",
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "phraseIndex": 0,
+                "x": 0.5,
+                "y": 66.49462402274544,
+                "z": 8.5,
+                "yawDeg": 180.0,
+                "eventOrigin": "GENERATED"
+              }
+            }
+          ]
+        },
+        {
+          "id": "f58ba4340e04",
+          "startTimeSeconds": 7.559999769287116,
+          "endTimeSeconds": 15.119999538574232,
+          "events": [
+            {
+              "id": "b3ee695e691c",
+              "timeSeconds": 7.559999769287116,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 0,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "pitchDeg": -12.0,
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 64.0,
+                "kind": "CRANE",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "ALL_STAGE_OBJECTS",
+                "transition": "SMOOTH_MOVE",
+                "eventOrigin": "GENERATED",
+                "endZ": 6.5,
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "endY": 68.27533937002013,
+                "endX": 0.5,
+                "phraseIndex": 1,
+                "startZ": 6.5,
+                "collisionPolicy": "AVOID_BLOCKS",
+                "startY": 65.77533937002013,
+                "startX": 0.5,
+                "yawDeg": 180.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "bcbd6b0defdb",
+          "startTimeSeconds": 15.119999538574234,
+          "endTimeSeconds": 18.0,
+          "events": [
+            {
+              "id": "2330ea5032ba",
+              "timeSeconds": 15.119999538574234,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "pitchDeg": -12.0,
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 64.0,
+                "kind": "CRANE",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "ALL_STAGE_OBJECTS",
+                "transition": "SMOOTH_MOVE",
+                "eventOrigin": "GENERATED",
+                "endZ": 6.5,
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "endY": 68.27533937002013,
+                "endX": 0.5,
+                "phraseIndex": 1,
+                "startZ": 6.5,
+                "collisionPolicy": "AVOID_BLOCKS",
+                "startY": 65.77533937002013,
+                "startX": 0.5,
+                "yawDeg": 180.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "0bdfcbffe78a",
+          "startTimeSeconds": 17.639999461669937,
+          "endTimeSeconds": 18.139999461669937,
+          "events": [
+            {
+              "id": "b9b6d4c9a193",
+              "timeSeconds": 17.639999461669937,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "sectionIndex": 1,
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "ease": "SMOOTH",
+                "bakedTargetX": 0.5,
+                "bakedTargetY": 64.0,
+                "kind": "PATH",
+                "bakedTargetZ": 0.5,
+                "followSubjectKind": "ALL_STAGE_OBJECTS",
+                "transition": "SMOOTH_MOVE",
+                "eventOrigin": "GENERATED",
+                "generatorId": "smart-automap",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "collisionPolicy": "AVOID_BLOCKS"
+              }
+            },
+            {
+              "id": "dfcd4d5b9e4e",
+              "timeSeconds": 17.639999461669937,
+              "type": "CAMERA_KEYFRAME",
+              "parameters": {
+                "sectionIndex": 1,
+                "pitchDeg": -14.0,
+                "ease": "SMOOTH",
+                "generatorId": "smart-automap",
+                "generationId": "gen-b4f8506b-0325-44f2-bf67-ebc073717838",
+                "sourcePlanId": "ae23-ae23-pulse-semantic",
+                "x": 0.5,
+                "y": 66.49462402274544,
+                "z": 8.5,
+                "yawDeg": 180.0,
+                "eventOrigin": "GENERATED"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clipMetadata": {
+    "clipAudioSourceStartSeconds_1a2ad4ed63be": "0.0",
+    "clipAudioPath_1a2ad4ed63be": "synthetic://ae14/pulse.wav",
+    "audioRootClipId": "1a2ad4ed63be"
+  },
+  "choreography": {
+    "plan": {
+      "structureVersion": 2,
+      "sections": [
+        {
+          "startSeconds": 0.0,
+          "endSeconds": 15.119999538574232,
+          "sectionType": "INTRO",
+          "label": "intro",
+          "confidence": 0.550642095655203,
+          "source": "ANALYZED"
+        },
+        {
+          "startSeconds": 15.119999538574232,
+          "endSeconds": 18.0,
+          "sectionType": "OUTRO",
+          "label": "outro",
+          "confidence": 1.0,
+          "source": "ANALYZED"
+        }
+      ],
+      "stageRoles": [
+        {
+          "normalizedFeatureKey": "mid",
+          "targetObjectId": "stage-mid"
+        },
+        {
+          "normalizedFeatureKey": "low",
+          "targetObjectId": "stage-low"
+        },
+        {
+          "normalizedFeatureKey": "high",
+          "targetObjectId": "stage-high"
+        }
+      ],
+      "motionPhrases": [
+        {
+          "timeSeconds": 0.3831292517006803,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.65326625,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 0.5108390022675737,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 0.81345844,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 0.8823582766439909,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.53181905,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 1.0100680272108844,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 1.4628571428571429,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6182501,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 2.182675736961451,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.59345925,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 2.8328344671201813,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.61535305,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 3.4829931972789114,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6360488,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 4.20281179138322,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.61216104,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 4.493061224489796,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 4.85297052154195,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6332283,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 4.992290249433107,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.468,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.45,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 5.491519274376417,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 5.863038548752835,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.64189523,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 6.489977324263038,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 6.722176870748299,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.45499998,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.7324999999999999,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.85,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 7.000816326530612,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 7.233015873015873,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.63904154,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.313,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 2.1,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 7.500045351473923,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.75,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.5,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 7.952834467120182,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.61535305,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 8.010884353741497,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 0.89975816,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 8.382403628117913,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.7,
+          "animationTypeId": "RhythmDrop",
+          "durationSeconds": 0.95,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 5.5,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 8.510113378684807,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 8.962902494331066,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6242165,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 9.682721088435374,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.5997981,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 10.332879818594105,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6214105,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 10.47219954648526,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.7,
+          "animationTypeId": "RhythmDrop",
+          "durationSeconds": 0.95,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 5.5,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 10.983038548752834,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6418951,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 11.702857142857143,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.7,
+          "animationTypeId": "RhythmDrop",
+          "durationSeconds": 0.95,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 5.5,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 12.353015873015874,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.63904154,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 12.49233560090703,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 12.99156462585034,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 13.363083900226757,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.64757913,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 13.49079365079365,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.6000000000000001,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.5,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 13.862312925170068,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.51564735,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 14.373151927437641,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6561151,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 14.500861678004535,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 14.872380952380952,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.5401163,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 15.000090702947846,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 1.0,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 0
+        },
+        {
+          "timeSeconds": 15.162630385487528,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.7,
+          "animationTypeId": "RhythmDrop",
+          "durationSeconds": 0.95,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 5.5,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 15.51092970521542,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 0.8110514,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 15.81278911564626,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6092773,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 16.01015873015873,
+          "trackKey": "snare",
+          "normalizedFeatureKey": "mid",
+          "energy": 0.96041065,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.08,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 16.46294784580499,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6301084,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 16.822857142857142,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.7,
+          "animationTypeId": "RhythmDrop",
+          "durationSeconds": 0.95,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 5.5,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 1
+        },
+        {
+          "timeSeconds": 17.47301587301587,
+          "trackKey": "kick",
+          "normalizedFeatureKey": "low",
+          "energy": 0.6390414,
+          "animationTypeId": "Pulse",
+          "durationSeconds": 0.4,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 3.0,
+          "minGapSeconds": 0.12,
+          "sectionIndex": 1
+        }
+      ],
+      "spatialMotifPhrases": [],
+      "choreographyPhrases": [
+        {
+          "trigger": {
+            "type": "every_n_feature_hits",
+            "featureKey": "kick",
+            "interval": 8
+          },
+          "targets": [
+            "stage-mid",
+            "stage-low",
+            "stage-high"
+          ],
+          "spatial": {
+            "pattern": "GATHER",
+            "axis": "RADIAL"
+          },
+          "motionPreset": "pulse",
+          "motionDurationSeconds": 0.5,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.0,
+          "staggerSeconds": 0.06,
+          "intensityStart": 0.5,
+          "intensityEnd": 0.5,
+          "intensityCurve": "FLAT",
+          "variationKind": "NONE",
+          "variationAmount": 0.0,
+          "sectionIndex": 0
+        },
+        {
+          "trigger": {
+            "type": "every_n_feature_hits",
+            "featureKey": "kick",
+            "interval": 8
+          },
+          "targets": [
+            "stage-mid",
+            "stage-low",
+            "stage-high"
+          ],
+          "spatial": {
+            "pattern": "GATHER",
+            "axis": "RADIAL"
+          },
+          "motionPreset": "pulse",
+          "motionDurationSeconds": 0.5,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 4.0,
+          "staggerSeconds": 0.06,
+          "intensityStart": 0.5,
+          "intensityEnd": 0.5,
+          "intensityCurve": "FLAT",
+          "variationKind": "NONE",
+          "variationAmount": 0.0,
+          "sectionIndex": 1
+        }
+      ],
+      "cameraPhrases": [
+        {
+          "timeSeconds": 0.0,
+          "action": "HOLD(All)",
+          "sectionIndex": 0,
+          "subjectKind": "ALL_STAGE_OBJECTS",
+          "durationSeconds": 7.559999769287116,
+          "framing": "OVERVIEW",
+          "movement": "HOLD",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "timingSnap": "PHRASE"
+        },
+        {
+          "timeSeconds": 7.559999769287116,
+          "action": "PAN(All)",
+          "sectionIndex": 0,
+          "subjectKind": "ALL_STAGE_OBJECTS",
+          "durationSeconds": 7.559999769287116,
+          "framing": "WIDE",
+          "movement": "PAN",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "transition": "SMOOTH_MOVE"
+        },
+        {
+          "timeSeconds": 15.119999538574232,
+          "action": "PAN(All)",
+          "sectionIndex": 1,
+          "subjectKind": "ALL_STAGE_OBJECTS",
+          "durationSeconds": 2.8800004614257677,
+          "framing": "WIDE",
+          "movement": "PAN",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "transition": "SMOOTH_MOVE"
+        },
+        {
+          "timeSeconds": 17.639999461669937,
+          "action": "HOLD(All)",
+          "sectionIndex": 1,
+          "subjectKind": "ALL_STAGE_OBJECTS",
+          "durationSeconds": 0.5,
+          "framing": "OVERVIEW",
+          "movement": "HOLD",
+          "easing": "SMOOTH",
+          "beatAligned": true,
+          "timingSnap": "PHRASE",
+          "transition": "SMOOTH_MOVE"
+        }
+      ],
+      "vfxPhrases": [],
+      "densityCurve": [
+        {
+          "timeSeconds": 0.0,
+          "density": 0.25
+        },
+        {
+          "timeSeconds": 3.75,
+          "density": 0.35759920597076417
+        },
+        {
+          "timeSeconds": 11.5,
+          "density": 0.33197089831034343
+        },
+        {
+          "timeSeconds": 15.119999538574232,
+          "density": 0.2
+        }
+      ],
+      "sectionEdits": [],
+      "musicalStructure": {
+        "bars": [
+          {
+            "startSeconds": 0.0,
+            "endSeconds": 1.6799999487304702,
+            "barIndex": 0,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 1.6799999487304702,
+            "endSeconds": 3.3599998974609404,
+            "barIndex": 1,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 3.3599998974609404,
+            "endSeconds": 5.03999984619141,
+            "barIndex": 2,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 5.03999984619141,
+            "endSeconds": 6.719999794921881,
+            "barIndex": 3,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 6.719999794921881,
+            "endSeconds": 8.399999743652351,
+            "barIndex": 4,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 8.399999743652351,
+            "endSeconds": 10.079999692382822,
+            "barIndex": 5,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 10.079999692382822,
+            "endSeconds": 11.759999641113293,
+            "barIndex": 6,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 11.759999641113293,
+            "endSeconds": 13.439999589843763,
+            "barIndex": 7,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 13.439999589843763,
+            "endSeconds": 15.119999538574234,
+            "barIndex": 8,
+            "sectionIndex": 0
+          },
+          {
+            "startSeconds": 15.119999538574234,
+            "endSeconds": 16.799999487304703,
+            "barIndex": 9,
+            "sectionIndex": 1
+          },
+          {
+            "startSeconds": 16.799999487304703,
+            "endSeconds": 18.0,
+            "barIndex": 10,
+            "sectionIndex": 1
+          }
+        ],
+        "phrases": [
+          {
+            "startSeconds": 0.0,
+            "endSeconds": 7.5,
+            "phraseIndex": 0,
+            "sectionIndex": 0,
+            "repetitionScore": 0.0,
+            "development": "RELEASE"
+          },
+          {
+            "startSeconds": 7.5,
+            "endSeconds": 15.5,
+            "phraseIndex": 1,
+            "sectionIndex": 0,
+            "repetitionScore": 0.0
+          }
+        ],
+        "repeats": [],
+        "beatTimes": [
+          0.0,
+          0.41999998718261755,
+          0.8399999743652351,
+          1.2599999615478525,
+          1.6799999487304702,
+          2.099999935913088,
+          2.5199999230957055,
+          2.939999910278323,
+          3.359999897460941,
+          3.7799998846435585,
+          4.199999871826176,
+          4.619999859008793,
+          5.03999984619141,
+          5.459999833374027,
+          5.879999820556645,
+          6.299999807739262,
+          6.719999794921879,
+          7.139999782104496,
+          7.5599997692871135,
+          7.979999756469731,
+          8.399999743652348,
+          8.819999730834965,
+          9.239999718017582,
+          9.6599997052002,
+          10.079999692382817,
+          10.499999679565434,
+          10.919999666748051,
+          11.339999653930668,
+          11.759999641113286,
+          12.179999628295903,
+          12.59999961547852,
+          13.019999602661137,
+          13.439999589843755,
+          13.859999577026372,
+          14.279999564208989,
+          14.699999551391606,
+          15.119999538574223,
+          15.53999952575684,
+          15.959999512939458,
+          16.379999500122075,
+          16.799999487304692,
+          17.21999947448731,
+          17.639999461669927
+        ],
+        "accents": [
+          {
+            "timeSeconds": 0.0,
+            "strength": 0.75,
+            "confidence": 0.75,
+            "source": "energy",
+            "labels": [
+              "DOWNBEAT",
+              "PHRASE_START",
+              "ACCENT",
+              "SECTION_START",
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 0.41999998718261755,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 0.8399999743652351,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 1.2599999615478525,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 1.6799999487304702,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 2.099999935913088,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 2.5199999230957055,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 2.939999910278323,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 3.359999897460941,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 3.7799998846435585,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 4.199999871826176,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 4.619999859008793,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 5.03999984619141,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 5.459999833374027,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 5.879999820556645,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 6.299999807739262,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 6.719999794921879,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 7.139999782104496,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 7.5599997692871135,
+            "strength": 0.65,
+            "confidence": 0.7,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT",
+              "PHRASE_END",
+              "PHRASE_START"
+            ]
+          },
+          {
+            "timeSeconds": 7.979999756469731,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 8.399999743652348,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 8.819999730834965,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 9.239999718017582,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 9.6599997052002,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 10.079999692382817,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 10.499999679565434,
+            "strength": 0.35,
+            "confidence": 0.6,
+            "source": "energy",
+            "labels": [
+              "NORMAL_BEAT",
+              "ACCENT"
+            ]
+          },
+          {
+            "timeSeconds": 10.919999666748051,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 11.339999653930668,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 11.759999641113286,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 12.179999628295903,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 12.59999961547852,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 13.019999602661137,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 13.439999589843755,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 13.859999577026372,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 14.279999564208989,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 14.699999551391606,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 15.119999538574223,
+            "strength": 0.75,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "SECTION_START",
+              "SECTION_END",
+              "DOWNBEAT",
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 15.53999952575684,
+            "strength": 0.55,
+            "confidence": 0.65,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT",
+              "PHRASE_END"
+            ]
+          },
+          {
+            "timeSeconds": 15.959999512939458,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 16.379999500122075,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 16.799999487304692,
+            "strength": 0.7,
+            "confidence": 0.75,
+            "source": "downbeat",
+            "labels": [
+              "NORMAL_BEAT",
+              "DOWNBEAT"
+            ]
+          },
+          {
+            "timeSeconds": 17.21999947448731,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 17.639999461669927,
+            "strength": 0.35,
+            "confidence": 0.55,
+            "source": "beat",
+            "labels": [
+              "NORMAL_BEAT"
+            ]
+          },
+          {
+            "timeSeconds": 18.0,
+            "strength": 0.6,
+            "confidence": 0.65,
+            "source": "section",
+            "labels": [
+              "SECTION_END"
+            ]
+          }
+        ]
+      }
+    },
+    "config": {
+      "defaultHeightMultiplier": 1.5,
+      "minGapSeconds": 0.12,
+      "rules": [
+        {
+          "featureKey": "low",
+          "minEnergy": 0.15,
+          "animationTypeId": "pulse",
+          "durationSeconds": 0.35,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 1.5,
+          "minGapSeconds": 0.12
+        },
+        {
+          "featureKey": "mid",
+          "minEnergy": 0.2,
+          "animationTypeId": "pulse",
+          "durationSeconds": 0.3,
+          "useEnergyForHeight": true,
+          "heightMultiplier": 1.25,
+          "minGapSeconds": 0.08
+        },
+        {
+          "featureKey": "high",
+          "minEnergy": 0.15,
+          "animationTypeId": "pulse",
+          "durationSeconds": 0.25,
+          "useEnergyForHeight": false,
+          "heightMultiplier": 1.0,
+          "minGapSeconds": 0.04
+        }
+      ],
+      "targetByNormalizedFeature": {
+        "mid": "stage-mid",
+        "low": "stage-low",
+        "high": "stage-high"
+      }
+    }
+  },
+  "phraseCompileTraces": "[{\"instanceId\":\"grammar:unbound:0\",\"sourcePhraseId\":\"GATHER\",\"motifId\":\"GATHER\",\"triggerTimeSeconds\":0.0,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":3,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"noTriggersOrTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:unbound:1\",\"sourcePhraseId\":\"GATHER\",\"motifId\":\"GATHER\",\"triggerTimeSeconds\":0.0,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":3,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"noTriggersOrTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:12\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":5.459999833374027,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:11\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:20\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":7.979999756469731,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:18\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:27\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.983038548752834,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:26\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:29\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":12.353015873015874,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:28\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:45\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":17.47301587301587,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:44\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:43\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":16.46294784580499,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:44\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:23\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.962902494331066,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:21\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:25\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.332879818594105,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:26\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:41\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.81278911564626,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:39\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:37\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":14.872380952380952,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:39\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:15\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.719999794921879,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003daccent:14\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.41999998718261755,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"1c6625773266\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":0.5108390022675737,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"780b9ee39526\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":0.8399999743652351,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"93593446403e\"]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":1.0100680272108844,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"1432019ada17\"]},{\"instanceId\":\"accent:4\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":1.4628571428571429,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a5bcddffb4cc\"]},{\"instanceId\":\"accent:5\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.182675736961451,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"c9db548025a8\"]},{\"instanceId\":\"accent:6\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.8328344671201813,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"fd5ef6261e80\"]},{\"instanceId\":\"accent:7\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":3.4829931972789114,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"72ae8be94639\"]},{\"instanceId\":\"accent:8\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.199999871826176,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"96d4400f5165\"]},{\"instanceId\":\"accent:9\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":4.493061224489796,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3df14d8d1f5d\"]},{\"instanceId\":\"accent:10\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":4.85297052154195,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"22776b4562ae\"]},{\"instanceId\":\"accent:11\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":5.03999984619141,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f1604cae16c6\"]},{\"instanceId\":\"accent:13\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":5.879999820556645,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"deab26a09ca5\"]},{\"instanceId\":\"accent:14\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":6.489977324263038,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"170644901ec1\"]},{\"instanceId\":\"accent:16\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":7.000816326530612,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a15c8e0db38e\"]},{\"instanceId\":\"accent:17\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.233015873015873,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e54cd12d153c\"]},{\"instanceId\":\"accent:18\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":7.5599997692871135,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6681c914469b\"]},{\"instanceId\":\"accent:19\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":7.979999756469731,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ae98126eab63\"]},{\"instanceId\":\"accent:21\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.399999743652348,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9714587cffa1\"]},{\"instanceId\":\"accent:22\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":8.510113378684807,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"fb453c01bbcf\"]},{\"instanceId\":\"accent:24\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":9.6599997052002,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"23d99c6ba70d\"]},{\"instanceId\":\"accent:26\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":10.499999679565434,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f0f57284f1a1\"]},{\"instanceId\":\"accent:28\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":11.759999641113286,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"cc903dd9af28\"]},{\"instanceId\":\"accent:30\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":12.49233560090703,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a3c0082947a3\"]},{\"instanceId\":\"accent:31\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":13.019999602661137,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"b18bbb7efcb2\"]},{\"instanceId\":\"accent:32\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.363083900226757,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"b7c9cb55e028\"]},{\"instanceId\":\"accent:33\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":13.439999589843755,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"740ed5df32cd\"]},{\"instanceId\":\"accent:34\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":13.859999577026372,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a9457f1b1c99\"]},{\"instanceId\":\"accent:35\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":14.373151927437641,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d7cd6b799e75\"]},{\"instanceId\":\"accent:36\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":14.500861678004535,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"589ee2ffd1c6\"]},{\"instanceId\":\"accent:38\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":15.000090702947846,\"sectionIndex\":0,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bba2a3b998f1\"]},{\"instanceId\":\"accent:39\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":15.119999538574223,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2ae7f8b6b3f6\"]},{\"instanceId\":\"accent:40\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":15.53999952575684,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2a423bf3efab\"]},{\"instanceId\":\"accent:42\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":15.959999512939458,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e7517fa7684a\"]},{\"instanceId\":\"accent:44\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":16.799999487304692,\"sectionIndex\":1,\"generationId\":\"gen-b4f8506b-0325-44f2-bf67-ebc073717838\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"442498c8fa8d\"]}]"
+}

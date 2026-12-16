@@ -24,5 +24,6 @@ public final class AutoMapSettingsStore {
 		CURRENT.setMinGapLow(fresh.getMinGapLow());
 		CURRENT.setMinGapMid(fresh.getMinGapMid());
 		CURRENT.setMinGapHigh(fresh.getMinGapHigh());
+		CURRENT.setSemanticChoreographyEnabled(fresh.isSemanticChoreographyEnabled());
 	}
 }

@@ -141,6 +141,11 @@ tasks.withType(Test).configureEach {
 	if (writeAe14) {
 		systemProperty 'beatblock.writeAe14Resources', writeAe14
 	}
+	// Forward AE.2.3 compare OSC writer gate into the test JVM.
+	def writeAe23 = System.getProperty('beatblock.writeAe23Resources', '')
+	if (writeAe23) {
+		systemProperty 'beatblock.writeAe23Resources', writeAe23
+	}
 }
 
 tasks.register('verifyBundledDependencies') {

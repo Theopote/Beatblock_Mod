@@ -146,7 +146,8 @@ public class AudioLoader {
 		}
 		Timeline timeline = ctx().timeline();
 		if (timeline != null) {
-			applyAnalysis(timeline, prepared.analysis());
+			applyAnalysisFeatures(timeline, prepared.analysis());
+			applyImportDurationPolicy(timeline, prepared.analysis().durationSeconds());
 		}
 		loadedPath = prepared.path();
 		LOGGER.info("BeatBlock: 已准备并绑定工程音频 {} ({}s)", prepared.path(), prepared.analysisAudio().getDurationSeconds());
@@ -250,15 +251,19 @@ public class AudioLoader {
 				if (existingProjectPath == null || String.valueOf(existingProjectPath).isBlank()) {
 					timeline.setMetadata("projectPath", resolved.toString());
 				}
-				applyAnalysis(timeline, analysis);
-				// BB-384: formal playback needs an audio-track clip schedule, not only audioPath.
+				// BB-388: features always; duration never truncates authored shows.
+				applyAnalysisFeatures(timeline, analysis);
+				applyImportDurationPolicy(timeline, analysis.durationSeconds());
 				AudioAsset asset = AudioAssetManager.getInstance().addFromPath(resolved.toString());
 				if (asset != null) {
+					if (asset.getDurationSeconds() <= 0 && analysis.durationSeconds() > 0) {
+						asset.setDurationSeconds(analysis.durationSeconds());
+					}
 					TimelineAudioBindingSupport.ensureMainAudioClip(
 						timeline, asset, resolved.toString(), true);
 				} else {
 					TimelineAudioBindingSupport.ensureLegacyRootAudioClip(
-						timeline, null, resolved.toString(), true);
+						timeline, null, resolved.toString(), true, analysis.durationSeconds());
 				}
 			}
 			var editor = ctx().timelineEditor();
@@ -285,12 +290,15 @@ public class AudioLoader {
 			timeline.setMetadata("audioPath", "(decoded)");
 			timeline.setMetadata("projectId", "decoded");
 			timeline.setMetadata(AudioPathPolicy.EXPLICIT_AUDIO_IMPORT_METADATA, null);
-			applyAnalysis(timeline, analysis);
+			applyAnalysisFeatures(timeline, analysis);
+			applyImportDurationPolicy(timeline, analysis.durationSeconds());
 		}
 		var musicPlayer = ctx().musicPlayer();
 		if (musicPlayer != null) {
 			musicPlayer.clearAudio();
-			musicPlayer.setDurationSeconds(audio.getDurationSeconds());
+			musicPlayer.setDurationSeconds(Math.max(
+				musicPlayer.getDurationSeconds(),
+				audio.getDurationSeconds()));
 			musicPlayer.setCurrentTimeSeconds(0);
 		}
 		var editor = ctx().timelineEditor();
@@ -339,8 +347,8 @@ public class AudioLoader {
 		);
 	}
 
-	private void applyAnalysis(Timeline timeline, AnalysisSnapshot analysis) {
-		timeline.setDurationSeconds(analysis.durationSeconds());
+	/** Waveform / features / BPM only — does not change project duration (BB-388). */
+	private void applyAnalysisFeatures(Timeline timeline, AnalysisSnapshot analysis) {
 		timeline.setWaveform(analysis.waveform());
 		timeline.clearFeatureTracks();
 		for (FeatureTrack track : analysis.featureTracks().values()) {
@@ -352,5 +360,31 @@ public class AudioLoader {
 		if (analysis.bpm() != null) timeline.setMetadata("bpm", analysis.bpm());
 		if (analysis.beatCount() != null) timeline.setMetadata("beatCount", analysis.beatCount());
 		timeline.sortAll();
+	}
+
+	/**
+	 * BB-388 duration policy:
+	 * empty / new document → adopt media length;
+	 * authored show (animation events present) → never shrink below existing duration.
+	 */
+	static void applyImportDurationPolicy(Timeline timeline, double mediaDurationSeconds) {
+		if (timeline == null) return;
+		double media = Math.max(0.1, mediaDurationSeconds);
+		if (hasAuthoredTimelineContent(timeline)) {
+			timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), media));
+		} else {
+			timeline.setDurationSeconds(media);
+		}
+	}
+
+	static boolean hasAuthoredTimelineContent(@Nullable Timeline timeline) {
+		if (timeline == null) return false;
+		if (!timeline.getAutoAnimationEvents().isEmpty()) return true;
+		for (var track : timeline.getTracks()) {
+			if (track == null || Timeline.TRACK_ID_AUDIO.equals(track.getId())) continue;
+			if (!track.getClips().isEmpty()) return true;
+			if (!timeline.getAnimationEvents(track.getId()).isEmpty()) return true;
+		}
+		return false;
 	}
 }

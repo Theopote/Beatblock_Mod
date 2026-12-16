@@ -25,6 +25,8 @@ public final class AutoMapSettings {
 	private double minGapLow;
 	private double minGapMid;
 	private double minGapHigh;
+	/** AE.2.3: map accents / phrase development into motion choices (default on). */
+	private boolean semanticChoreographyEnabled;
 
 	public AutoMapSettings() {
 		this.style = AutoMapStyle.EDM;
@@ -38,6 +40,7 @@ public final class AutoMapSettings {
 		this.minGapLow = 0.0;
 		this.minGapMid = 0.0;
 		this.minGapHigh = 0.0;
+		this.semanticChoreographyEnabled = true;
 	}
 
 	public AutoMapStyle getStyle() { return style; }
@@ -93,5 +96,13 @@ public final class AutoMapSettings {
 
 	public double resolveMinGapHigh(double defaultValue) {
 		return minGapHigh > 0 ? minGapHigh : defaultValue;
+	}
+
+	public boolean isSemanticChoreographyEnabled() {
+		return semanticChoreographyEnabled;
+	}
+
+	public void setSemanticChoreographyEnabled(boolean semanticChoreographyEnabled) {
+		this.semanticChoreographyEnabled = semanticChoreographyEnabled;
 	}
 }

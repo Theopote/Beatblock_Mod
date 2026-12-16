@@ -123,7 +123,8 @@ public final class SmartAutoMapEngine {
 				particleEvents,
 				settings.getStyle(),
 				config,
-				featureTimeline
+				featureTimeline,
+				settings.isSemanticChoreographyEnabled()
 			);
 		analyzed = settings.getLayerProfile().apply(analyzed);
 		analyzed = VfxPlanner.apply(analyzed, bands, settings);

@@ -883,6 +883,8 @@
   "beatblock.automap.camera.tooltip": "Auto-insert camera keyframes by section",
   "beatblock.automap.particles": "Particles",
   "beatblock.automap.particles.tooltip": "Generate particle events from high-frequency energy",
+  "beatblock.automap.semantic": "Semantic Choreography",
+  "beatblock.automap.semantic.tooltip": "Use musical accents and phrase development to choose Pulse / Weighted Drop, Impact timing, and rest silence",
   "beatblock.automap.generate": "Generate",
   "beatblock.automap.generate_no_changes": "Timeline already matches this generate — nothing to undo.",
   "beatblock.automap.generate_refused": "Generate could not be committed to edit history.",

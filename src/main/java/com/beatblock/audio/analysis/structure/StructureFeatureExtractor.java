@@ -143,9 +143,9 @@ public final class StructureFeatureExtractor {
 
 	/**
 	 * Binary-search nearest index within {@code maxDistance}; −1 if none.
-	 * Assumes {@code times} is sorted ascending.
+	 * Assumes {@code times} is sorted ascending. Public for accent / pattern reuse (BB-392).
 	 */
-	static int nearestIndex(double[] times, double time, double maxDistance) {
+	public static int nearestIndex(double[] times, double time, double maxDistance) {
 		if (times == null || times.length == 0 || maxDistance < 0) return -1;
 		int lo = 0;
 		int hi = times.length - 1;

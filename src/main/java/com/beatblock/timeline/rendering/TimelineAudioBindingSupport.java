@@ -467,10 +467,13 @@ public final class TimelineAudioBindingSupport {
 			: (asset.getPath() != null ? asset.getPath().toString() : null);
 		if (path == null || path.isBlank()) return null;
 		clearAudioClipsUserCleared(timeline);
-		Clip existing = ensureLegacyRootAudioClip(timeline, asset, path, explicitImport);
-		if (existing != null) {
-			bindMainAudio(timeline, asset, path, existing.getId(), explicitImport);
-			return existing;
+		double mediaDuration = asset.getDurationSeconds() > 0
+			? asset.getDurationSeconds()
+			: Math.max(0.1, timeline.getDurationSeconds());
+		Clip created = ensureLegacyRootAudioClip(timeline, asset, path, explicitImport, mediaDuration);
+		if (created != null) {
+			bindMainAudio(timeline, asset, path, created.getId(), explicitImport);
+			return created;
 		}
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
 		if (audioTrack == null) return null;
@@ -478,6 +481,7 @@ public final class TimelineAudioBindingSupport {
 		if (rootIdObj != null) {
 			Clip root = audioTrack.getClip(String.valueOf(rootIdObj));
 			if (root != null) {
+				clampRootClipToMedia(timeline, root, mediaDuration);
 				bindClipAudio(timeline, root.getId(), asset, path, explicitImport);
 				bindMainAudio(timeline, asset, path, root.getId(), explicitImport);
 				return root;
@@ -486,6 +490,10 @@ public final class TimelineAudioBindingSupport {
 		if (!audioTrack.getClips().isEmpty()) {
 			Clip first = audioTrack.getClips().getFirst();
 			if (first != null) {
+				// Multi-clip edits: rebind path only; do not wipe sibling clips (BB-388).
+				if (audioTrack.getClips().size() == 1) {
+					clampRootClipToMedia(timeline, first, mediaDuration);
+				}
 				bindClipAudio(timeline, first.getId(), asset, path, explicitImport);
 				bindMainAudio(timeline, asset, path, first.getId(), explicitImport);
 				return first;
@@ -495,7 +503,7 @@ public final class TimelineAudioBindingSupport {
 	}
 
 	/**
-	 * Create a single full-duration root clip when {@link #needsLegacyRootAudioClip(Timeline)}.
+	 * Create a root clip spanning media length when {@link #needsLegacyRootAudioClip(Timeline)}.
 	 * No-op when clips already exist or the user cleared them.
 	 */
 	public static @Nullable Clip ensureLegacyRootAudioClip(
@@ -503,6 +511,22 @@ public final class TimelineAudioBindingSupport {
 		@Nullable AudioAsset asset,
 		@Nullable String rawPath,
 		boolean explicitImport
+	) {
+		double mediaHint = asset != null && asset.getDurationSeconds() > 0
+			? asset.getDurationSeconds()
+			: -1;
+		return ensureLegacyRootAudioClip(timeline, asset, rawPath, explicitImport, mediaHint);
+	}
+
+	/**
+	 * @param mediaDurationSeconds media length when known (&gt;0); otherwise falls back carefully
+	 */
+	public static @Nullable Clip ensureLegacyRootAudioClip(
+		@Nullable Timeline timeline,
+		@Nullable AudioAsset asset,
+		@Nullable String rawPath,
+		boolean explicitImport,
+		double mediaDurationSeconds
 	) {
 		if (!needsLegacyRootAudioClip(timeline) || timeline == null) return null;
 		Track audioTrack = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
@@ -514,13 +538,20 @@ public final class TimelineAudioBindingSupport {
 		}
 		if (path.isBlank()) return null;
 
-		double duration = Math.max(0.1, timeline.getDurationSeconds());
-		if (asset != null && asset.getDurationSeconds() > 0) {
-			duration = Math.max(duration, asset.getDurationSeconds());
-		}
-		Clip rootClip = com.beatblock.timeline.TimelineOperations.addClip(audioTrack, 0.0, duration);
+		// BB-388: clip schedule follows media length, not the whole project duration.
+		double media = mediaDurationSeconds > 0
+			? mediaDurationSeconds
+			: (asset != null && asset.getDurationSeconds() > 0
+				? asset.getDurationSeconds()
+				: Math.max(0.1, timeline.getDurationSeconds()));
+		double clipDuration = Math.max(0.1, media);
+		Clip rootClip = com.beatblock.timeline.TimelineOperations.addClip(audioTrack, 0.0, clipDuration);
 		if (rootClip == null) return null;
-		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), duration));
+		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), clipDuration));
+		timeline.setMetadata(
+			CLIP_AUDIO_SOURCE_START_PREFIX + rootClip.getId(),
+			0.0
+		);
 		if (asset != null) {
 			String label = null;
 			if (asset.getPath() != null) {
@@ -547,6 +578,18 @@ public final class TimelineAudioBindingSupport {
 			);
 		}
 		return rootClip;
+	}
+
+	/** Shrink/grow a single root clip's timeline window to the media length (BB-388). */
+	private static void clampRootClipToMedia(
+		@Nullable Timeline timeline,
+		@Nullable Clip root,
+		double mediaDurationSeconds
+	) {
+		if (timeline == null || root == null || !(mediaDurationSeconds > 0)) return;
+		double end = root.getStartTimeSeconds() + mediaDurationSeconds;
+		root.setEndTimeSeconds(end);
+		timeline.setDurationSeconds(Math.max(timeline.getDurationSeconds(), end));
 	}
 
 	/**
