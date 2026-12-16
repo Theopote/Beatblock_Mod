@@ -1,16 +1,30 @@
 package com.beatblock.automap;
 
+import com.beatblock.BeatBlock;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.Test;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithBeatBlockContext
 class AutoMapGeneratorTest {
+
+	private static void registerTargets(String... ids) {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		int x = 0;
+		for (String id : ids) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
+	}
 
 	@Test
 	void returnsZeroWhenTimelineNull() {
@@ -129,6 +143,7 @@ class AutoMapGeneratorTest {
 
 	@Test
 	void assignsPerFeatureTargetsFromConfig() {
+		registerTargets("stage-low", "stage-mid");
 		Timeline timeline = Timeline.createDefault();
 		timeline.addFeatureEvent("kick", new FeatureEvent(1.0, 0.8f));
 		timeline.addFeatureEvent("snare", new FeatureEvent(2.0, 0.8f));

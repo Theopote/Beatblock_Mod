@@ -1,5 +1,6 @@
 package com.beatblock.automap.engine;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.audio.analysis.AudioFeatureTimeline;
 import com.beatblock.audio.analysis.DetectedBeat;
@@ -21,8 +22,18 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @WithBeatBlockContext
 class SmartAutoMapEngineTest {
 
+	private static void registerTargets(String... ids) {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		int x = 0;
+		for (String id : ids) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
+	}
+
 	@Test
 	void generatesAnimationAndCameraEventsFromFeatureTimeline() {
+		registerTargets("stage-main");
 		Timeline timeline = Timeline.createDefault();
 		AutoMapSettings settings = new AutoMapSettings();
 		settings.setStyle(AutoMapStyle.EDM);
@@ -70,6 +81,7 @@ class SmartAutoMapEngineTest {
 
 	@Test
 	void assignsPerFeatureTargetsWhenSettingsProvideThreeIds() {
+		registerTargets("stage-kick", "stage-snare", "stage-hat");
 		Timeline timeline = Timeline.createDefault();
 		AutoMapSettings settings = new AutoMapSettings();
 		settings.setCameraEnabled(false);

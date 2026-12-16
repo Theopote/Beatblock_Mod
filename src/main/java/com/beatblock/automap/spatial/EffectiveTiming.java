@@ -41,12 +41,16 @@ public final class EffectiveTiming {
 		}
 	}
 
-	public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
-		if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
-			return Math.max(0.05, n.doubleValue());
+		/**
+		 * Local motion length. Does not raise short TRANSIENT durations to the 0.05 group floor —
+		 * that floor applies only when baking {@link #effectiveDuration}.
+		 */
+		public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
+			if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
+				return Math.max(0.0, n.doubleValue());
+			}
+			return Math.max(0.0, fallback);
 		}
-		return Math.max(0.05, fallback);
-	}
 
 	public static double maxDeltaOf(@Nullable Map<String, Object> params) {
 		if (params != null && params.get(KEY_PROPAGATION_MAX_DELTA) instanceof Number n) {
@@ -62,12 +66,19 @@ public final class EffectiveTiming {
 		return Math.max(0.05, fallback);
 	}
 
-	/** Seek / Export window end: prefer baked effective duration over nominal duration. */
-	public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
-		if (event == null) return 0.0;
-		double duration = effectiveDurationOf(event.getParameters(), event.getDurationSeconds());
-		return event.getTimeSeconds() + duration;
-	}
+		/**
+		 * Seek / Export window end: prefer baked {@link #KEY_EFFECTIVE_DURATION} when present.
+		 * Without a baked key, use the event's nominal duration as-is (do not clamp short
+		 * TRANSIENT Impacts up to the 0.05 motion floor — that broke BB-343 export crossing).
+		 */
+		public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
+			if (event == null) return 0.0;
+			Map<String, Object> params = event.getParameters();
+			if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
+				return event.getTimeSeconds() + Math.max(0.05, n.doubleValue());
+			}
+			return event.getTimeSeconds() + Math.max(0.0, event.getDurationSeconds());
+		}
 
 	/**
 	 * Bake effective duration into the timeline event when params already carry max-delta,

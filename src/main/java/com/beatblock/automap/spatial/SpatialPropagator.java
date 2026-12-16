@@ -147,25 +147,23 @@ public final class SpatialPropagator {
 			.comparingDouble(Scored::normalized)
 			.thenComparing(s -> s.participant().id()));
 
-		Map<Long, Double> keyToDelta = new LinkedHashMap<>();
-		Map<Long, Integer> keyToGroup = new LinkedHashMap<>();
-		int nextGroup = 0;
-		List<SpatialOffset> offsets = new ArrayList<>(scored.size());
-		double maxDelta = 0.0;
-		int order = 0;
-		for (Scored s : scored) {
-			long q = quantizeLong(s.raw());
-			Double delta = keyToDelta.get(q);
-			if (delta == null) {
-				if (request.kind() == PropagationKind.ALTERNATE) {
-					int group = nextGroup++;
-					keyToGroup.put(q, group);
-					delta = (group & 1) == 0 ? 0.0 : span;
-				} else {
-					delta = s.normalized() * span;
+			Map<Long, Double> keyToDelta = new LinkedHashMap<>();
+			int nextGroup = 0;
+			List<SpatialOffset> offsets = new ArrayList<>(scored.size());
+			double maxDelta = 0.0;
+			int order = 0;
+			for (Scored s : scored) {
+				long q = quantizeLong(s.raw());
+				Double delta = keyToDelta.get(q);
+				if (delta == null) {
+					if (request.kind() == PropagationKind.ALTERNATE) {
+						int group = nextGroup++;
+						delta = (group & 1) == 0 ? 0.0 : span;
+					} else {
+						delta = s.normalized() * span;
+					}
+					keyToDelta.put(q, delta);
 				}
-				keyToDelta.put(q, delta);
-			}
 			maxDelta = Math.max(maxDelta, delta);
 			offsets.add(new SpatialOffset(s.participant().id(), delta, s.raw(), order++));
 		}

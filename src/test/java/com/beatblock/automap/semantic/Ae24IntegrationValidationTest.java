@@ -19,8 +19,10 @@ import com.beatblock.automap.engine.Complexity;
 import com.beatblock.automap.engine.RhythmEvent;
 import com.beatblock.automap.engine.RhythmType;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.engine.SmartAutoMapEngine;
 import com.beatblock.automap.engine.StructuralSection;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.engine.influence.PulseMotionStyle;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.test.WithBeatBlockContext;
@@ -32,7 +34,9 @@ import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.project.OscProjectStore;
 import com.beatblock.timeline.project.golden.Ae14ArtisticReferenceFixtures;
 import com.beatblock.timeline.project.golden.GoldenProjectContext;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.file.Files;
@@ -56,6 +60,19 @@ class Ae24IntegrationValidationTest {
 	@BeforeAll
 	static void bootstrap() {
 		MinecraftTestBootstrap.ensureInitialized();
+	}
+
+	@BeforeEach
+	void registerSemanticStages() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		int x = 0;
+		for (String id : List.of(
+			"SoftCube", "PunchCube", "ElasticCube",
+			"Bass_0", "Treble_0", "TuttiSlab"
+		)) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
 	}
 
 	@Test

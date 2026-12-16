@@ -10,7 +10,9 @@ import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.engine.AutoMapSettings;
 import com.beatblock.automap.engine.AutoMapStyle;
 import com.beatblock.automap.engine.Complexity;
+import com.beatblock.BeatBlock;
 import com.beatblock.automap.engine.SmartAutoMapEngine;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.Timeline;
@@ -19,7 +21,9 @@ import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.project.OscProjectStore;
 import com.google.gson.JsonObject;
+import net.minecraft.util.math.BlockPos;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -42,6 +46,16 @@ class Ae23SemanticCompareReferenceTest {
 	@BeforeAll
 	static void bootstrap() {
 		MinecraftTestBootstrap.ensureInitialized();
+	}
+
+	@BeforeEach
+	void registerBandStages() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		int x = 0;
+		for (String id : List.of("stage-low", "stage-mid", "stage-high")) {
+			system.register(StageObjectSystem.fromBlocks(id, id, List.of(new BlockPos(x, 64, 0))));
+			x += 4;
+		}
 	}
 
 	@Test

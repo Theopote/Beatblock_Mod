@@ -1,5 +1,6 @@
 package com.beatblock.timeline.interaction;
 
+import com.beatblock.BeatBlock;
 import com.beatblock.audio.MusicPlayer;
 import com.beatblock.automap.choreography.ChoreographyCompileOptions;
 import com.beatblock.automap.choreography.ChoreographyPlan;
@@ -7,6 +8,8 @@ import com.beatblock.automap.choreography.ChoreographyPlanCompiler;
 import com.beatblock.automap.choreography.ChoreographyPlanStore;
 import com.beatblock.automap.choreography.DensityCurve;
 import com.beatblock.automap.engine.SectionType;
+import com.beatblock.engine.StageObjectSystem;
+import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.timeline.MarkerType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
@@ -18,6 +21,8 @@ import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.generation.GenerationDocumentSnapshot;
 import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
+import net.minecraft.util.math.BlockPos;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -29,7 +34,15 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@WithBeatBlockContext
 class TimelineInteractionHandlersTest {
+
+	@BeforeEach
+	void registerStageKick() {
+		BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem()
+			.register(StageObjectSystem.fromBlocks(
+				"stage-kick", "Kick", List.of(new BlockPos(0, 64, 0))));
+	}
 
 	private static TimelineLayout sampleLayout() {
 		TimelineLayout layout = new TimelineLayout();
