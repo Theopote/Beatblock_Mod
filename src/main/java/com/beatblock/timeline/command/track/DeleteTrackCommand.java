@@ -30,7 +30,9 @@ public final class DeleteTrackCommand implements Command, AppliedCommand {
 
 		Track track = timeline.getTrack(trackId);
 		if (track == null) {
-			absent = true;
+			return;
+		}
+		if (absent) {
 			return;
 		}
 

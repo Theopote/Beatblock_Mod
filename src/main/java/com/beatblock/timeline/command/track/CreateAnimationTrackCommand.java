@@ -35,9 +35,15 @@ public final class CreateAnimationTrackCommand implements Command, AppliedComman
 		if (createdTrackId == null) {
 			createdTrackId = DynamicAnimationTrackSupport.nextTrackId();
 		}
-		if (present && createdTrackId != null && timeline.getTrack(createdTrackId) != null) {
-			lastExecuteApplied = true;
+		Track existing = timeline.getTrack(createdTrackId);
+		if (existing != null) {
+			if (present && DynamicAnimationTrackSupport.isDynamicAnimationTrack(existing)) {
+				return;
+			}
 			return;
+		}
+		if (present) {
+			present = false;
 		}
 		String name = createdTrackName != null && !createdTrackName.isBlank()
 			? createdTrackName.trim()

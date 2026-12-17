@@ -43,6 +43,7 @@ public final class TimelineUiStateStore {
 	/** 初始化时读取并恢复状态。 */
 	public void loadTrackListState(Timeline timeline, TimelineTrackListState state) {
 		if (state == null) return;
+		state.cancelEditingSession();
 		currentProjectKey = resolveProjectKey(timeline);
 		loadStateForProjectKey(state, currentProjectKey);
 
@@ -57,6 +58,7 @@ public final class TimelineUiStateStore {
 		if (state == null) return;
 		String key = resolveProjectKey(timeline);
 		if (!key.equals(currentProjectKey)) {
+			state.cancelEditingSession();
 			currentProjectKey = key;
 			// 切换项目时先加载该项目对应 UI 状态，避免把上个项目状态覆盖过来。
 			loadStateForProjectKey(state, currentProjectKey);

@@ -97,6 +97,16 @@ public class Timeline {
 		/** EE.1: replace entire track list order (undoable reorder). */
 		public void replaceTrackList(@NonNull List<Track> orderedTracks) {
 			requireClientThread();
+			java.util.HashSet<String> seen = new java.util.HashSet<>();
+			for (Track track : orderedTracks) {
+				if (track == null) {
+					return;
+				}
+				String id = track.getId();
+				if (id == null || id.isBlank() || !seen.add(id)) {
+					return;
+				}
+			}
 			tracks.clear();
 			tracks.addAll(orderedTracks);
 			markAnimationEventsDirty();

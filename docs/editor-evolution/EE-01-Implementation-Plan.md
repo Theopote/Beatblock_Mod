@@ -127,3 +127,16 @@ Make tracks **first-class, document-backed, undoable, persistable** objects that
 ### EE.1 transitional limit (EE-112)
 
 Dynamic animation tracks are capped at **32** (`DynamicAnimationTrackSupport.MAX_TRACKS` / `TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS`) using fixed UI row slots. This is intentional for EE.1; **EE.2** must move to a document-driven visible-row layout instead of enlarging the fixed slot constant.
+
+### EE.1 closure status (EE.1.6–EE.1.7)
+
+| Area | Status |
+|------|--------|
+| Document-backed dynamic ANIMATION tracks (create / persist / compile / undo) | **Closed for EE.1** |
+| Project load authoritative dynamic track set (EE-109) | **Closed** |
+| Command history stability (create/delete/reorder, AppliedCommand) | **Closed** (EE-110, EE-115, EE-117) |
+| Rename UI bound to track id (EE-116) | **Closed** for dynamic rows |
+| Fixed 32-row UI bridge | **Transitional** — EE.2 removes slot ceiling |
+| Full row-index → track-id UI state for all track kinds | **Deferred to EE.2** |
+
+**Next phase:** EE.2 open multi-track timeline — document-driven visible rows, no fixed `MAX_DYNAMIC_ANIMATION_ROWS` growth pattern.

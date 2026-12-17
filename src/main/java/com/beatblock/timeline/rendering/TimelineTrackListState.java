@@ -33,6 +33,8 @@ public final class TimelineTrackListState {
 	private final Map<Integer, String> customNames = new HashMap<>();
 	/** 正在编辑名称的行，-1 表示未在编辑 */
 	private int editingRowIndex = -1;
+	/** EE-116: document-backed rename target; null for row-index custom names. */
+	private @Nullable String editingTrackId;
 	private final ImString renameBuffer = new ImString(RENAME_BUFFER_SIZE);
 
 	/** 轨道头区域宽度（可拖动分割线调整），像素 */
@@ -77,6 +79,9 @@ public final class TimelineTrackListState {
 	public void beginDocumentFrame(@Nullable Timeline timeline, @Nullable List<TrackDefinition> dynamicTracks) {
 		if (timeline == null || dynamicTracks == null || dynamicTracks.isEmpty()) {
 			frameDynamicRows = List.of();
+			if (editingTrackId != null) {
+				cancelEditingSession();
+			}
 			return;
 		}
 		List<DynamicRowBinding> bindings = new ArrayList<>();
@@ -90,11 +95,28 @@ public final class TimelineTrackListState {
 				track.getId(), track.isEnabled(), track.isMuted(), track.isSoloed(), track.isLocked()));
 		}
 		frameDynamicRows = List.copyOf(bindings);
-		if (editingRowIndex >= 0
-			&& TimelineTrackMeta.isDynamicAnimationSubRow(editingRowIndex)
-			&& bindingForDynamicRow(editingRowIndex) == null) {
-			finishEditing(false);
+		if (editingTrackId != null && !isEditingTrackStillBound()) {
+			cancelEditingSession();
 		}
+	}
+
+	/** Project switch / empty timeline: drop rename UI without renaming. */
+	public void cancelEditingSession() {
+		editingRowIndex = -1;
+		editingTrackId = null;
+		renameBuffer.set("");
+	}
+
+	private boolean isEditingTrackStillBound() {
+		if (editingTrackId == null) {
+			return editingRowIndex >= 0;
+		}
+		boolean onTimeline = frameDynamicRows.stream().anyMatch(b -> editingTrackId.equals(b.trackId()));
+		if (!onTimeline) {
+			return false;
+		}
+		DynamicRowBinding atRow = bindingForDynamicRow(editingRowIndex);
+		return atRow != null && editingTrackId.equals(atRow.trackId());
 	}
 
 	private @Nullable DynamicRowBinding bindingForDynamicRow(int rowIndex) {
@@ -215,6 +237,11 @@ public final class TimelineTrackListState {
 
 	/** 是否存在任何一条轨道处于 Solo 状态。 */
 	public boolean hasAnySolo() {
+		for (DynamicRowBinding binding : frameDynamicRows) {
+			if (binding.soloed()) {
+				return true;
+			}
+		}
 		for (boolean s : soloed) { if (s) return true; }
 		return false;
 	}
@@ -264,21 +291,29 @@ public final class TimelineTrackListState {
 	public void startEditing(int rowIndex) {
 		if (rowIndex < 0 || rowIndex >= TimelineLayout.CONTENT_ROW_COUNT) return;
 		editingRowIndex = rowIndex;
+		editingTrackId = null;
+		if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+			DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+			editingTrackId = binding != null ? binding.trackId() : null;
+		}
 		renameBuffer.set(getDisplayName(rowIndex));
 	}
 
 	public void finishEditing(boolean save) {
 		if (save && editingRowIndex >= 0 && editingRowIndex < TimelineLayout.CONTENT_ROW_COUNT) {
+			if (editingTrackId != null && !isEditingTrackStillBound()) {
+				cancelEditingSession();
+				return;
+			}
 			String s = renameBuffer.get();
 			String trimmed = s == null ? "" : s.trim();
-			DynamicRowBinding binding = bindingForDynamicRow(editingRowIndex);
-			if (binding != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
-				documentTrackRenameHandler.rename(binding.trackId(), trimmed);
-			} else {
+			if (editingTrackId != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
+				documentTrackRenameHandler.rename(editingTrackId, trimmed);
+			} else if (editingTrackId == null) {
 				setCustomName(editingRowIndex, s == null ? "" : s);
 			}
 		}
-		editingRowIndex = -1;
+		cancelEditingSession();
 	}
 
 	public ImString getRenameBuffer() { return renameBuffer; }

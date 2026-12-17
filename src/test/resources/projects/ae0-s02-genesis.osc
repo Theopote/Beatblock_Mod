@@ -1637,17 +1637,17 @@
       "locked": false,
       "clips": [
         {
-          "id": "015079001e31",
+          "id": "b26556de1590",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.4,
           "events": [
             {
-              "id": "27cba6ce775a",
+              "id": "03fb59d43d7f",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "targetObject": "Roads",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -1668,17 +1668,17 @@
           ]
         },
         {
-          "id": "9cfbfa88ebba",
+          "id": "2719b66e2774",
           "startTimeSeconds": 20.0,
           "endTimeSeconds": 20.4,
           "events": [
             {
-              "id": "68a712f422a7",
+              "id": "a547d618b97b",
               "timeSeconds": 20.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "targetObject": "Support_A",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -1699,12 +1699,12 @@
           ]
         },
         {
-          "id": "65b92e237b08",
+          "id": "88d94d72132f",
           "startTimeSeconds": 25.091,
           "endTimeSeconds": 25.591,
           "events": [
             {
-              "id": "0e6a710e0918",
+              "id": "9baccfe50817",
               "timeSeconds": 25.091,
               "type": "ANIMATION",
               "parameters": {
@@ -1725,7 +1725,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1740,12 +1740,12 @@
           ]
         },
         {
-          "id": "9ef4e77ce128",
+          "id": "4a1b3ba1d7da",
           "startTimeSeconds": 25.171,
           "endTimeSeconds": 25.671,
           "events": [
             {
-              "id": "5f6c2829f0c3",
+              "id": "e7517f35e3be",
               "timeSeconds": 25.171,
               "type": "ANIMATION",
               "parameters": {
@@ -1766,7 +1766,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1781,12 +1781,12 @@
           ]
         },
         {
-          "id": "5dee6f048d8c",
+          "id": "4f2f8486d022",
           "startTimeSeconds": 25.171,
           "endTimeSeconds": 25.671,
           "events": [
             {
-              "id": "1ce07affb390",
+              "id": "58e150381d45",
               "timeSeconds": 25.171,
               "type": "ANIMATION",
               "parameters": {
@@ -1807,7 +1807,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1822,12 +1822,12 @@
           ]
         },
         {
-          "id": "6861c64507d8",
+          "id": "f5a43fbe294d",
           "startTimeSeconds": 25.251,
           "endTimeSeconds": 25.751,
           "events": [
             {
-              "id": "b46bfbd57670",
+              "id": "92290fcb6bab",
               "timeSeconds": 25.251,
               "type": "ANIMATION",
               "parameters": {
@@ -1848,7 +1848,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1863,12 +1863,12 @@
           ]
         },
         {
-          "id": "47c1cf9f32dd",
+          "id": "cd36745b77bc",
           "startTimeSeconds": 25.251,
           "endTimeSeconds": 25.751,
           "events": [
             {
-              "id": "fc827ac78129",
+              "id": "a6e8a97137db",
               "timeSeconds": 25.251,
               "type": "ANIMATION",
               "parameters": {
@@ -1889,7 +1889,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1904,12 +1904,12 @@
           ]
         },
         {
-          "id": "8ec5b8f16ef7",
+          "id": "18f28de8ecc7",
           "startTimeSeconds": 25.331,
           "endTimeSeconds": 25.831,
           "events": [
             {
-              "id": "a182f3296c47",
+              "id": "d223114c8683",
               "timeSeconds": 25.331,
               "type": "ANIMATION",
               "parameters": {
@@ -1930,7 +1930,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1945,12 +1945,12 @@
           ]
         },
         {
-          "id": "581393c952e9",
+          "id": "f9ba67872cdc",
           "startTimeSeconds": 27.273,
           "endTimeSeconds": 27.773,
           "events": [
             {
-              "id": "ceb2b1fc78e6",
+              "id": "0b604a23465f",
               "timeSeconds": 27.273,
               "type": "ANIMATION",
               "parameters": {
@@ -1971,7 +1971,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -1986,12 +1986,12 @@
           ]
         },
         {
-          "id": "d978bf13d30c",
+          "id": "e4bcaf0ea66f",
           "startTimeSeconds": 27.352999999999998,
           "endTimeSeconds": 27.852999999999998,
           "events": [
             {
-              "id": "4ab941834f2d",
+              "id": "e033deedc5fd",
               "timeSeconds": 27.352999999999998,
               "type": "ANIMATION",
               "parameters": {
@@ -2012,7 +2012,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2027,12 +2027,12 @@
           ]
         },
         {
-          "id": "8c6718a6eea9",
+          "id": "22b820e3f23f",
           "startTimeSeconds": 27.352999999999998,
           "endTimeSeconds": 27.852999999999998,
           "events": [
             {
-              "id": "239cb69e277f",
+              "id": "b4fb78ae0e76",
               "timeSeconds": 27.352999999999998,
               "type": "ANIMATION",
               "parameters": {
@@ -2053,7 +2053,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2068,12 +2068,12 @@
           ]
         },
         {
-          "id": "c31f7095730d",
+          "id": "0dc8af4f37f2",
           "startTimeSeconds": 27.433,
           "endTimeSeconds": 27.933,
           "events": [
             {
-              "id": "d3a604a83729",
+              "id": "155dcaf35cae",
               "timeSeconds": 27.433,
               "type": "ANIMATION",
               "parameters": {
@@ -2094,7 +2094,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2109,12 +2109,12 @@
           ]
         },
         {
-          "id": "82f358cfb943",
+          "id": "88c07976b68c",
           "startTimeSeconds": 27.433,
           "endTimeSeconds": 27.933,
           "events": [
             {
-              "id": "d4d82c5037cd",
+              "id": "4c7701e621fc",
               "timeSeconds": 27.433,
               "type": "ANIMATION",
               "parameters": {
@@ -2135,7 +2135,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2150,12 +2150,12 @@
           ]
         },
         {
-          "id": "c271850c3863",
+          "id": "fef435a72134",
           "startTimeSeconds": 27.512999999999998,
           "endTimeSeconds": 28.012999999999998,
           "events": [
             {
-              "id": "af0f22037263",
+              "id": "08b264778116",
               "timeSeconds": 27.512999999999998,
               "type": "ANIMATION",
               "parameters": {
@@ -2176,7 +2176,7 @@
                 "height": 1.0725,
                 "energy": 0.268125,
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2191,12 +2191,12 @@
           ]
         },
         {
-          "id": "23503feef061",
+          "id": "50284bcfdf44",
           "startTimeSeconds": 28.364,
           "endTimeSeconds": 28.814,
           "events": [
             {
-              "id": "482ca418dde9",
+              "id": "00fb8d52d63d",
               "timeSeconds": 28.364,
               "type": "ANIMATION",
               "parameters": {
@@ -2217,7 +2217,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2232,12 +2232,12 @@
           ]
         },
         {
-          "id": "a860304505c3",
+          "id": "8bdb4e15e287",
           "startTimeSeconds": 28.364,
           "endTimeSeconds": 28.814,
           "events": [
             {
-              "id": "cfbad309f670",
+              "id": "f65249a519fb",
               "timeSeconds": 28.364,
               "type": "ANIMATION",
               "parameters": {
@@ -2258,7 +2258,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2273,12 +2273,12 @@
           ]
         },
         {
-          "id": "037d49ae0d4e",
+          "id": "9c59adca8f98",
           "startTimeSeconds": 28.514,
           "endTimeSeconds": 28.964,
           "events": [
             {
-              "id": "64ac4ca37262",
+              "id": "a60238aba1c4",
               "timeSeconds": 28.514,
               "type": "ANIMATION",
               "parameters": {
@@ -2299,7 +2299,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2314,12 +2314,12 @@
           ]
         },
         {
-          "id": "d2fb5dbbd57d",
+          "id": "44a676dcafad",
           "startTimeSeconds": 28.514,
           "endTimeSeconds": 28.964,
           "events": [
             {
-              "id": "3115c2268b3e",
+              "id": "5058f4628a04",
               "timeSeconds": 28.514,
               "type": "ANIMATION",
               "parameters": {
@@ -2340,7 +2340,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2355,12 +2355,12 @@
           ]
         },
         {
-          "id": "89c81ba4ea1b",
+          "id": "5ed2b28de079",
           "startTimeSeconds": 28.664,
           "endTimeSeconds": 29.114,
           "events": [
             {
-              "id": "3635c5dc8d3d",
+              "id": "0be0abb0c55b",
               "timeSeconds": 28.664,
               "type": "ANIMATION",
               "parameters": {
@@ -2381,7 +2381,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2396,12 +2396,12 @@
           ]
         },
         {
-          "id": "2cc7dd107583",
+          "id": "97beb6051589",
           "startTimeSeconds": 28.664,
           "endTimeSeconds": 29.114,
           "events": [
             {
-              "id": "9209892c5eba",
+              "id": "88d6c5679991",
               "timeSeconds": 28.664,
               "type": "ANIMATION",
               "parameters": {
@@ -2422,7 +2422,7 @@
                 "height": 0.84375,
                 "energy": 0.28125,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2437,12 +2437,12 @@
           ]
         },
         {
-          "id": "87e65ec1e849",
+          "id": "ba68d5c8df0e",
           "startTimeSeconds": 30.545,
           "endTimeSeconds": 30.995,
           "events": [
             {
-              "id": "ad5fc891d182",
+              "id": "63db3142c925",
               "timeSeconds": 30.545,
               "type": "ANIMATION",
               "parameters": {
@@ -2463,7 +2463,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2478,12 +2478,12 @@
           ]
         },
         {
-          "id": "1d62f8e65733",
+          "id": "9640486086df",
           "startTimeSeconds": 30.545,
           "endTimeSeconds": 30.995,
           "events": [
             {
-              "id": "007e90cb9bc7",
+              "id": "7b08b0bd1aa3",
               "timeSeconds": 30.545,
               "type": "ANIMATION",
               "parameters": {
@@ -2504,7 +2504,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2519,12 +2519,12 @@
           ]
         },
         {
-          "id": "687b2e76abcd",
+          "id": "8e785f85b60e",
           "startTimeSeconds": 30.695,
           "endTimeSeconds": 31.145,
           "events": [
             {
-              "id": "0a9f0e05407e",
+              "id": "1e779c67b957",
               "timeSeconds": 30.695,
               "type": "ANIMATION",
               "parameters": {
@@ -2545,7 +2545,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2560,12 +2560,12 @@
           ]
         },
         {
-          "id": "040fa2e29fe6",
+          "id": "e2caada6ba86",
           "startTimeSeconds": 30.695,
           "endTimeSeconds": 31.145,
           "events": [
             {
-              "id": "d6f2b06aa16d",
+              "id": "0e2f99e4fad6",
               "timeSeconds": 30.695,
               "type": "ANIMATION",
               "parameters": {
@@ -2586,7 +2586,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2601,12 +2601,12 @@
           ]
         },
         {
-          "id": "a367a1b7d560",
+          "id": "c22442242aad",
           "startTimeSeconds": 30.845000000000002,
           "endTimeSeconds": 31.295,
           "events": [
             {
-              "id": "3136d6401fcc",
+              "id": "04d2a7210bf1",
               "timeSeconds": 30.845000000000002,
               "type": "ANIMATION",
               "parameters": {
@@ -2627,7 +2627,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2642,12 +2642,12 @@
           ]
         },
         {
-          "id": "3b6754d496a3",
+          "id": "e1aacaf0ce7d",
           "startTimeSeconds": 30.845000000000002,
           "endTimeSeconds": 31.295,
           "events": [
             {
-              "id": "511346bb3d1e",
+              "id": "94b6cb0180f3",
               "timeSeconds": 30.845000000000002,
               "type": "ANIMATION",
               "parameters": {
@@ -2668,7 +2668,7 @@
                 "height": 0.928125,
                 "energy": 0.30937502,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2683,12 +2683,12 @@
           ]
         },
         {
-          "id": "7ecf18271048",
+          "id": "7e1560ee329f",
           "startTimeSeconds": 32.727,
           "endTimeSeconds": 33.177,
           "events": [
             {
-              "id": "690da2f3ee00",
+              "id": "1659c45e06c2",
               "timeSeconds": 32.727,
               "type": "ANIMATION",
               "parameters": {
@@ -2709,7 +2709,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2724,12 +2724,12 @@
           ]
         },
         {
-          "id": "7f290a93cd5f",
+          "id": "e44c388a0212",
           "startTimeSeconds": 32.727,
           "endTimeSeconds": 33.177,
           "events": [
             {
-              "id": "b129780d2b9c",
+              "id": "57405a8bf9f4",
               "timeSeconds": 32.727,
               "type": "ANIMATION",
               "parameters": {
@@ -2750,7 +2750,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2765,12 +2765,12 @@
           ]
         },
         {
-          "id": "4770bb129599",
+          "id": "834e7fefa608",
           "startTimeSeconds": 32.876999999999995,
           "endTimeSeconds": 33.327,
           "events": [
             {
-              "id": "f7d04b1436d8",
+              "id": "3c53ae2f8269",
               "timeSeconds": 32.876999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -2791,7 +2791,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2806,12 +2806,12 @@
           ]
         },
         {
-          "id": "65290f9d21e7",
+          "id": "be9f472c280d",
           "startTimeSeconds": 32.876999999999995,
           "endTimeSeconds": 33.327,
           "events": [
             {
-              "id": "e796b3792abe",
+              "id": "0faeec289f52",
               "timeSeconds": 32.876999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -2832,7 +2832,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2847,12 +2847,12 @@
           ]
         },
         {
-          "id": "393dd438cfbb",
+          "id": "dad078d2a66c",
           "startTimeSeconds": 33.026999999999994,
           "endTimeSeconds": 33.477,
           "events": [
             {
-              "id": "31593ccce852",
+              "id": "61120d698309",
               "timeSeconds": 33.026999999999994,
               "type": "ANIMATION",
               "parameters": {
@@ -2873,7 +2873,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2888,12 +2888,12 @@
           ]
         },
         {
-          "id": "bd1d02b72e8c",
+          "id": "099414f60c44",
           "startTimeSeconds": 33.026999999999994,
           "endTimeSeconds": 33.477,
           "events": [
             {
-              "id": "2de26fd74042",
+              "id": "2ccdc2be58bc",
               "timeSeconds": 33.026999999999994,
               "type": "ANIMATION",
               "parameters": {
@@ -2914,7 +2914,7 @@
                 "height": 1.0125,
                 "energy": 0.3375,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2929,12 +2929,12 @@
           ]
         },
         {
-          "id": "858494d90017",
+          "id": "f76ac25d2bb9",
           "startTimeSeconds": 34.909,
           "endTimeSeconds": 35.359,
           "events": [
             {
-              "id": "d73de1b64873",
+              "id": "22a5aedb9411",
               "timeSeconds": 34.909,
               "type": "ANIMATION",
               "parameters": {
@@ -2955,7 +2955,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -2970,12 +2970,12 @@
           ]
         },
         {
-          "id": "abaeeb42f54d",
+          "id": "9d72b9879044",
           "startTimeSeconds": 34.909,
           "endTimeSeconds": 35.359,
           "events": [
             {
-              "id": "6a08b07fa88d",
+              "id": "f8fc7bafd298",
               "timeSeconds": 34.909,
               "type": "ANIMATION",
               "parameters": {
@@ -2996,7 +2996,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3011,12 +3011,12 @@
           ]
         },
         {
-          "id": "64c8fea875d9",
+          "id": "ba26295b49ef",
           "startTimeSeconds": 35.059,
           "endTimeSeconds": 35.509,
           "events": [
             {
-              "id": "b0ba586fce24",
+              "id": "603e7fb42dd1",
               "timeSeconds": 35.059,
               "type": "ANIMATION",
               "parameters": {
@@ -3037,7 +3037,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3052,12 +3052,12 @@
           ]
         },
         {
-          "id": "513ee84343f8",
+          "id": "5f0569fc7d06",
           "startTimeSeconds": 35.059,
           "endTimeSeconds": 35.509,
           "events": [
             {
-              "id": "e4338da344c7",
+              "id": "90983679f076",
               "timeSeconds": 35.059,
               "type": "ANIMATION",
               "parameters": {
@@ -3078,7 +3078,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3093,12 +3093,12 @@
           ]
         },
         {
-          "id": "c65f19dc57ae",
+          "id": "5ef6dc033930",
           "startTimeSeconds": 35.208999999999996,
           "endTimeSeconds": 35.659,
           "events": [
             {
-              "id": "06e184018bc4",
+              "id": "4210413bd0f9",
               "timeSeconds": 35.208999999999996,
               "type": "ANIMATION",
               "parameters": {
@@ -3119,7 +3119,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3134,12 +3134,12 @@
           ]
         },
         {
-          "id": "4bea77e86e64",
+          "id": "af4a7ce741a8",
           "startTimeSeconds": 35.208999999999996,
           "endTimeSeconds": 35.659,
           "events": [
             {
-              "id": "d559d8f732ee",
+              "id": "b618cb9b8e0f",
               "timeSeconds": 35.208999999999996,
               "type": "ANIMATION",
               "parameters": {
@@ -3160,7 +3160,7 @@
                 "height": 1.096875,
                 "energy": 0.365625,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3175,12 +3175,12 @@
           ]
         },
         {
-          "id": "41baabf6d86d",
+          "id": "aab35a784d4f",
           "startTimeSeconds": 37.091,
           "endTimeSeconds": 37.541000000000004,
           "events": [
             {
-              "id": "d42ecfa8f161",
+              "id": "a04c4a8fa3f4",
               "timeSeconds": 37.091,
               "type": "ANIMATION",
               "parameters": {
@@ -3201,7 +3201,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3216,12 +3216,12 @@
           ]
         },
         {
-          "id": "219567011673",
+          "id": "c17fce470872",
           "startTimeSeconds": 37.091,
           "endTimeSeconds": 37.541000000000004,
           "events": [
             {
-              "id": "4fc45e161851",
+              "id": "3d4f9fccdf3a",
               "timeSeconds": 37.091,
               "type": "ANIMATION",
               "parameters": {
@@ -3242,7 +3242,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3257,12 +3257,12 @@
           ]
         },
         {
-          "id": "a18d990b3314",
+          "id": "bcbaa1e229bd",
           "startTimeSeconds": 37.241,
           "endTimeSeconds": 37.691,
           "events": [
             {
-              "id": "b34e69e9eacc",
+              "id": "44d71a101b9e",
               "timeSeconds": 37.241,
               "type": "ANIMATION",
               "parameters": {
@@ -3283,7 +3283,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3298,12 +3298,12 @@
           ]
         },
         {
-          "id": "da4405268b05",
+          "id": "ad9562af17ec",
           "startTimeSeconds": 37.241,
           "endTimeSeconds": 37.691,
           "events": [
             {
-              "id": "715b18ff6adf",
+              "id": "70a325fe9e55",
               "timeSeconds": 37.241,
               "type": "ANIMATION",
               "parameters": {
@@ -3324,7 +3324,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3339,12 +3339,12 @@
           ]
         },
         {
-          "id": "9f5014535177",
+          "id": "c9463531e1c5",
           "startTimeSeconds": 37.391,
           "endTimeSeconds": 37.841,
           "events": [
             {
-              "id": "2d3ae8a09014",
+              "id": "c8d4590aa3b6",
               "timeSeconds": 37.391,
               "type": "ANIMATION",
               "parameters": {
@@ -3365,7 +3365,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3380,12 +3380,12 @@
           ]
         },
         {
-          "id": "f53dd5aa348d",
+          "id": "d361db71d3ef",
           "startTimeSeconds": 37.391,
           "endTimeSeconds": 37.841,
           "events": [
             {
-              "id": "ee638a92264c",
+              "id": "0bd84fc01129",
               "timeSeconds": 37.391,
               "type": "ANIMATION",
               "parameters": {
@@ -3406,7 +3406,7 @@
                 "height": 1.18125,
                 "energy": 0.39374998,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3421,12 +3421,12 @@
           ]
         },
         {
-          "id": "87962010d456",
+          "id": "d84d78e8d656",
           "startTimeSeconds": 39.273,
           "endTimeSeconds": 39.723000000000006,
           "events": [
             {
-              "id": "6d07c964671e",
+              "id": "83f346754e71",
               "timeSeconds": 39.273,
               "type": "ANIMATION",
               "parameters": {
@@ -3447,7 +3447,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3462,12 +3462,12 @@
           ]
         },
         {
-          "id": "2c218aef6cf7",
+          "id": "99cb48b29c53",
           "startTimeSeconds": 39.273,
           "endTimeSeconds": 39.723000000000006,
           "events": [
             {
-              "id": "b99772322504",
+              "id": "8128126e93e5",
               "timeSeconds": 39.273,
               "type": "ANIMATION",
               "parameters": {
@@ -3488,7 +3488,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3503,12 +3503,12 @@
           ]
         },
         {
-          "id": "d2f10e9f18fb",
+          "id": "907996fda027",
           "startTimeSeconds": 39.423,
           "endTimeSeconds": 39.873000000000005,
           "events": [
             {
-              "id": "75c1787936ff",
+              "id": "54be593285a1",
               "timeSeconds": 39.423,
               "type": "ANIMATION",
               "parameters": {
@@ -3529,7 +3529,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3544,12 +3544,12 @@
           ]
         },
         {
-          "id": "51a39fa2238e",
+          "id": "2d5939a54964",
           "startTimeSeconds": 39.423,
           "endTimeSeconds": 39.873000000000005,
           "events": [
             {
-              "id": "fc062fd37202",
+              "id": "7a5019de68f0",
               "timeSeconds": 39.423,
               "type": "ANIMATION",
               "parameters": {
@@ -3570,7 +3570,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3585,12 +3585,12 @@
           ]
         },
         {
-          "id": "f95bfcd6840f",
+          "id": "fdcbcfa00b2f",
           "startTimeSeconds": 39.573,
           "endTimeSeconds": 40.023,
           "events": [
             {
-              "id": "5169e199ee5f",
+              "id": "021d4facb5e2",
               "timeSeconds": 39.573,
               "type": "ANIMATION",
               "parameters": {
@@ -3611,7 +3611,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3626,12 +3626,12 @@
           ]
         },
         {
-          "id": "0fd7d4da848f",
+          "id": "865da5770622",
           "startTimeSeconds": 39.573,
           "endTimeSeconds": 40.023,
           "events": [
             {
-              "id": "1fa2dc8e836a",
+              "id": "bba2c75c525a",
               "timeSeconds": 39.573,
               "type": "ANIMATION",
               "parameters": {
@@ -3652,7 +3652,7 @@
                 "height": 1.265625,
                 "energy": 0.421875,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3667,17 +3667,17 @@
           ]
         },
         {
-          "id": "bb08832e9751",
+          "id": "5746b8b404fe",
           "startTimeSeconds": 40.0,
           "endTimeSeconds": 40.5,
           "events": [
             {
-              "id": "f6ec3a31e974",
+              "id": "da72b4748d86",
               "timeSeconds": 40.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "targetObject": "Hero_Structure",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -3698,12 +3698,12 @@
           ]
         },
         {
-          "id": "809269856012",
+          "id": "90664363e3c0",
           "startTimeSeconds": 41.455,
           "endTimeSeconds": 41.905,
           "events": [
             {
-              "id": "29bb3bcae6c7",
+              "id": "cd0c4a95c121",
               "timeSeconds": 41.455,
               "type": "ANIMATION",
               "parameters": {
@@ -3724,7 +3724,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3739,12 +3739,12 @@
           ]
         },
         {
-          "id": "0b99d93c443e",
+          "id": "64f06049a8d4",
           "startTimeSeconds": 41.455,
           "endTimeSeconds": 41.905,
           "events": [
             {
-              "id": "a24045bd311a",
+              "id": "e1d965c3e807",
               "timeSeconds": 41.455,
               "type": "ANIMATION",
               "parameters": {
@@ -3765,7 +3765,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3780,12 +3780,12 @@
           ]
         },
         {
-          "id": "782269ee5b57",
+          "id": "045e7667b355",
           "startTimeSeconds": 41.605,
           "endTimeSeconds": 42.055,
           "events": [
             {
-              "id": "f92c6394383c",
+              "id": "e04ffd4d1c9b",
               "timeSeconds": 41.605,
               "type": "ANIMATION",
               "parameters": {
@@ -3806,7 +3806,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3821,12 +3821,12 @@
           ]
         },
         {
-          "id": "b58f8268f502",
+          "id": "9af178c64b22",
           "startTimeSeconds": 41.605,
           "endTimeSeconds": 42.055,
           "events": [
             {
-              "id": "277d663c2ae1",
+              "id": "9fafd547af49",
               "timeSeconds": 41.605,
               "type": "ANIMATION",
               "parameters": {
@@ -3847,7 +3847,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3862,12 +3862,12 @@
           ]
         },
         {
-          "id": "333faaf2ed3f",
+          "id": "bbc2a35d0fe1",
           "startTimeSeconds": 41.754999999999995,
           "endTimeSeconds": 42.205,
           "events": [
             {
-              "id": "fc8786bc684b",
+              "id": "0a95f861d7c6",
               "timeSeconds": 41.754999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -3888,7 +3888,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3903,12 +3903,12 @@
           ]
         },
         {
-          "id": "291549100254",
+          "id": "e641c4b1b4d9",
           "startTimeSeconds": 41.754999999999995,
           "endTimeSeconds": 42.205,
           "events": [
             {
-              "id": "1e07b6d118a7",
+              "id": "31bcab14fca0",
               "timeSeconds": 41.754999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -3929,7 +3929,7 @@
                 "height": 1.3499999,
                 "energy": 0.45,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3944,12 +3944,12 @@
           ]
         },
         {
-          "id": "7f4a307de83e",
+          "id": "e092374b5b0f",
           "startTimeSeconds": 43.636,
           "endTimeSeconds": 44.086000000000006,
           "events": [
             {
-              "id": "b61121e29f04",
+              "id": "2688609749fe",
               "timeSeconds": 43.636,
               "type": "ANIMATION",
               "parameters": {
@@ -3970,7 +3970,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -3985,12 +3985,12 @@
           ]
         },
         {
-          "id": "c1e0a6adab9b",
+          "id": "4df0880c4206",
           "startTimeSeconds": 43.636,
           "endTimeSeconds": 44.086000000000006,
           "events": [
             {
-              "id": "2da60feacdbf",
+              "id": "11d80cbbbebb",
               "timeSeconds": 43.636,
               "type": "ANIMATION",
               "parameters": {
@@ -4011,7 +4011,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4026,12 +4026,12 @@
           ]
         },
         {
-          "id": "8fd951847666",
+          "id": "b1ef0149cbc7",
           "startTimeSeconds": 43.786,
           "endTimeSeconds": 44.236000000000004,
           "events": [
             {
-              "id": "76f9ade0894e",
+              "id": "8a4b66aa3f9f",
               "timeSeconds": 43.786,
               "type": "ANIMATION",
               "parameters": {
@@ -4052,7 +4052,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4067,12 +4067,12 @@
           ]
         },
         {
-          "id": "92071d9dd588",
+          "id": "387621411637",
           "startTimeSeconds": 43.786,
           "endTimeSeconds": 44.236000000000004,
           "events": [
             {
-              "id": "e416b13d6902",
+              "id": "7a1fe0631325",
               "timeSeconds": 43.786,
               "type": "ANIMATION",
               "parameters": {
@@ -4093,7 +4093,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4108,12 +4108,12 @@
           ]
         },
         {
-          "id": "0fc96f4a3c7f",
+          "id": "fa556a11e60b",
           "startTimeSeconds": 43.936,
           "endTimeSeconds": 44.386,
           "events": [
             {
-              "id": "45f47ac90065",
+              "id": "832113337224",
               "timeSeconds": 43.936,
               "type": "ANIMATION",
               "parameters": {
@@ -4134,7 +4134,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4149,12 +4149,12 @@
           ]
         },
         {
-          "id": "617d6fe36e77",
+          "id": "aeabe312cb48",
           "startTimeSeconds": 43.936,
           "endTimeSeconds": 44.386,
           "events": [
             {
-              "id": "760da228b4a5",
+              "id": "475d656ba39a",
               "timeSeconds": 43.936,
               "type": "ANIMATION",
               "parameters": {
@@ -4175,7 +4175,7 @@
                 "height": 1.4343749,
                 "energy": 0.47812498,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4190,12 +4190,12 @@
           ]
         },
         {
-          "id": "0d46f7966d77",
+          "id": "9d81664bd273",
           "startTimeSeconds": 45.818,
           "endTimeSeconds": 46.268,
           "events": [
             {
-              "id": "bcbd4ac47468",
+              "id": "0ac4d671fae9",
               "timeSeconds": 45.818,
               "type": "ANIMATION",
               "parameters": {
@@ -4216,7 +4216,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4231,12 +4231,12 @@
           ]
         },
         {
-          "id": "0f549e121638",
+          "id": "d8d1d75b1398",
           "startTimeSeconds": 45.818,
           "endTimeSeconds": 46.268,
           "events": [
             {
-              "id": "b17d921fb51b",
+              "id": "bbb91f368970",
               "timeSeconds": 45.818,
               "type": "ANIMATION",
               "parameters": {
@@ -4257,7 +4257,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4272,12 +4272,12 @@
           ]
         },
         {
-          "id": "12edbcaccfd2",
+          "id": "dd9ae7352581",
           "startTimeSeconds": 45.967999999999996,
           "endTimeSeconds": 46.418,
           "events": [
             {
-              "id": "4921090515ee",
+              "id": "1ac60ffe84b0",
               "timeSeconds": 45.967999999999996,
               "type": "ANIMATION",
               "parameters": {
@@ -4298,7 +4298,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4313,12 +4313,12 @@
           ]
         },
         {
-          "id": "f615059571d0",
+          "id": "4702a96bb7a9",
           "startTimeSeconds": 45.967999999999996,
           "endTimeSeconds": 46.418,
           "events": [
             {
-              "id": "29b2f738365f",
+              "id": "3674c4be7849",
               "timeSeconds": 45.967999999999996,
               "type": "ANIMATION",
               "parameters": {
@@ -4339,7 +4339,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4354,12 +4354,12 @@
           ]
         },
         {
-          "id": "2834070ac7e6",
+          "id": "7ecb7d53e7c4",
           "startTimeSeconds": 46.117999999999995,
           "endTimeSeconds": 46.568,
           "events": [
             {
-              "id": "85ccf951adb2",
+              "id": "dc2c1dff5e0f",
               "timeSeconds": 46.117999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -4380,7 +4380,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4395,12 +4395,12 @@
           ]
         },
         {
-          "id": "f329adab4a7d",
+          "id": "c3304cc5201e",
           "startTimeSeconds": 46.117999999999995,
           "endTimeSeconds": 46.568,
           "events": [
             {
-              "id": "c17dad1b0bc3",
+              "id": "6698693e9493",
               "timeSeconds": 46.117999999999995,
               "type": "ANIMATION",
               "parameters": {
@@ -4421,7 +4421,7 @@
                 "height": 1.51875,
                 "energy": 0.50624996,
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 6,
                 "actionMode": "ANIMATE",
@@ -4436,12 +4436,12 @@
           ]
         },
         {
-          "id": "316093fac786",
+          "id": "bec8c80b64d0",
           "startTimeSeconds": 48.0,
           "endTimeSeconds": 48.55,
           "events": [
             {
-              "id": "eb41c3ef738c",
+              "id": "92bdf05038d8",
               "timeSeconds": 48.0,
               "type": "ANIMATION",
               "parameters": {
@@ -4462,7 +4462,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4477,12 +4477,12 @@
           ]
         },
         {
-          "id": "038a2c119e9b",
+          "id": "1b99218a0400",
           "startTimeSeconds": 48.0,
           "endTimeSeconds": 48.55,
           "events": [
             {
-              "id": "7630398d0e0a",
+              "id": "359a8ef63280",
               "timeSeconds": 48.0,
               "type": "ANIMATION",
               "parameters": {
@@ -4503,7 +4503,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 0,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4518,12 +4518,12 @@
           ]
         },
         {
-          "id": "47c28d056c28",
+          "id": "ae8b6b56fa7f",
           "startTimeSeconds": 49.091,
           "endTimeSeconds": 49.641,
           "events": [
             {
-              "id": "ca2a334197d9",
+              "id": "e6ac56eb4211",
               "timeSeconds": 49.091,
               "type": "ANIMATION",
               "parameters": {
@@ -4544,7 +4544,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4559,12 +4559,12 @@
           ]
         },
         {
-          "id": "9bab62b91aa8",
+          "id": "c7f7844a5893",
           "startTimeSeconds": 49.091,
           "endTimeSeconds": 49.641,
           "events": [
             {
-              "id": "9a3c933a4ec0",
+              "id": "bcb029508c13",
               "timeSeconds": 49.091,
               "type": "ANIMATION",
               "parameters": {
@@ -4585,7 +4585,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 1,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4600,12 +4600,12 @@
           ]
         },
         {
-          "id": "a051baeb6299",
+          "id": "ae019761d269",
           "startTimeSeconds": 50.182,
           "endTimeSeconds": 50.732,
           "events": [
             {
-              "id": "07c4214069d1",
+              "id": "5dce0c7a4b77",
               "timeSeconds": 50.182,
               "type": "ANIMATION",
               "parameters": {
@@ -4626,7 +4626,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4641,12 +4641,12 @@
           ]
         },
         {
-          "id": "3d0184ce97db",
+          "id": "ac5f70af0669",
           "startTimeSeconds": 50.182,
           "endTimeSeconds": 50.732,
           "events": [
             {
-              "id": "3abd060d2609",
+              "id": "3dd229733c49",
               "timeSeconds": 50.182,
               "type": "ANIMATION",
               "parameters": {
@@ -4667,7 +4667,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 2,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4682,12 +4682,12 @@
           ]
         },
         {
-          "id": "69ae9af9d693",
+          "id": "e401793cae49",
           "startTimeSeconds": 51.273,
           "endTimeSeconds": 51.823,
           "events": [
             {
-              "id": "fb22350d3b4b",
+              "id": "9da9739cf456",
               "timeSeconds": 51.273,
               "type": "ANIMATION",
               "parameters": {
@@ -4708,7 +4708,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4723,12 +4723,12 @@
           ]
         },
         {
-          "id": "b34509493c69",
+          "id": "94f3cc6be510",
           "startTimeSeconds": 51.273,
           "endTimeSeconds": 51.823,
           "events": [
             {
-              "id": "80e928fd5b16",
+              "id": "75e0d4b8ec6c",
               "timeSeconds": 51.273,
               "type": "ANIMATION",
               "parameters": {
@@ -4749,7 +4749,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 3,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4764,12 +4764,12 @@
           ]
         },
         {
-          "id": "32ec8e122b4f",
+          "id": "b033bd6eb4d7",
           "startTimeSeconds": 52.364,
           "endTimeSeconds": 52.913999999999994,
           "events": [
             {
-              "id": "f5e049ee0fa5",
+              "id": "f74b7f482fa5",
               "timeSeconds": 52.364,
               "type": "ANIMATION",
               "parameters": {
@@ -4790,7 +4790,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4805,12 +4805,12 @@
           ]
         },
         {
-          "id": "33b49c721891",
+          "id": "355f2a7730ac",
           "startTimeSeconds": 52.364,
           "endTimeSeconds": 52.913999999999994,
           "events": [
             {
-              "id": "f45b17990d90",
+              "id": "a3cfe6faff43",
               "timeSeconds": 52.364,
               "type": "ANIMATION",
               "parameters": {
@@ -4831,7 +4831,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 4,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4846,12 +4846,12 @@
           ]
         },
         {
-          "id": "b66898ee6f66",
+          "id": "80d3e72c3da0",
           "startTimeSeconds": 53.455,
           "endTimeSeconds": 54.004999999999995,
           "events": [
             {
-              "id": "4f7575fe289a",
+              "id": "7e4a85042190",
               "timeSeconds": 53.455,
               "type": "ANIMATION",
               "parameters": {
@@ -4872,7 +4872,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4887,12 +4887,12 @@
           ]
         },
         {
-          "id": "b9fabd4b0ad4",
+          "id": "b8ab21a65f27",
           "startTimeSeconds": 53.455,
           "endTimeSeconds": 54.004999999999995,
           "events": [
             {
-              "id": "4f6e6057e740",
+              "id": "7c420d107c86",
               "timeSeconds": 53.455,
               "type": "ANIMATION",
               "parameters": {
@@ -4913,7 +4913,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 5,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4928,12 +4928,12 @@
           ]
         },
         {
-          "id": "e0ebd86c5c09",
+          "id": "549d1c2224b6",
           "startTimeSeconds": 54.545,
           "endTimeSeconds": 55.095,
           "events": [
             {
-              "id": "1c716bd52e4d",
+              "id": "a543fc96a0d9",
               "timeSeconds": 54.545,
               "type": "ANIMATION",
               "parameters": {
@@ -4954,7 +4954,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -4969,12 +4969,12 @@
           ]
         },
         {
-          "id": "8168f608941a",
+          "id": "b5042a2699de",
           "startTimeSeconds": 54.545,
           "endTimeSeconds": 55.095,
           "events": [
             {
-              "id": "611d4f0a9267",
+              "id": "c7b4a4404ef6",
               "timeSeconds": 54.545,
               "type": "ANIMATION",
               "parameters": {
@@ -4995,7 +4995,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 6,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5010,12 +5010,12 @@
           ]
         },
         {
-          "id": "3478431e4656",
+          "id": "bb1412a44d3f",
           "startTimeSeconds": 55.636,
           "endTimeSeconds": 56.186,
           "events": [
             {
-              "id": "ce13722fe7cd",
+              "id": "57e6b14b2d55",
               "timeSeconds": 55.636,
               "type": "ANIMATION",
               "parameters": {
@@ -5036,7 +5036,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5051,12 +5051,12 @@
           ]
         },
         {
-          "id": "67ccb8cafdc2",
+          "id": "f6a49c001339",
           "startTimeSeconds": 55.636,
           "endTimeSeconds": 56.186,
           "events": [
             {
-              "id": "607c90bf6223",
+              "id": "a323726e95f1",
               "timeSeconds": 55.636,
               "type": "ANIMATION",
               "parameters": {
@@ -5077,7 +5077,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 7,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5092,12 +5092,12 @@
           ]
         },
         {
-          "id": "f8c02aa533b2",
+          "id": "a30ef1303b83",
           "startTimeSeconds": 56.727,
           "endTimeSeconds": 57.276999999999994,
           "events": [
             {
-              "id": "3b5bae514884",
+              "id": "8e320433999b",
               "timeSeconds": 56.727,
               "type": "ANIMATION",
               "parameters": {
@@ -5118,7 +5118,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5133,12 +5133,12 @@
           ]
         },
         {
-          "id": "b0f64e01dbdc",
+          "id": "a75b8a8f8d16",
           "startTimeSeconds": 56.727,
           "endTimeSeconds": 57.276999999999994,
           "events": [
             {
-              "id": "805f082b1e1d",
+              "id": "f0ea51febe45",
               "timeSeconds": 56.727,
               "type": "ANIMATION",
               "parameters": {
@@ -5159,7 +5159,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 8,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5174,12 +5174,12 @@
           ]
         },
         {
-          "id": "26eea91df310",
+          "id": "81d3a877fc66",
           "startTimeSeconds": 57.818,
           "endTimeSeconds": 58.367999999999995,
           "events": [
             {
-              "id": "c6ca3910e74b",
+              "id": "ce068ce887d4",
               "timeSeconds": 57.818,
               "type": "ANIMATION",
               "parameters": {
@@ -5200,7 +5200,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 9,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5215,12 +5215,12 @@
           ]
         },
         {
-          "id": "647856ced4fa",
+          "id": "572f8214b9db",
           "startTimeSeconds": 57.818,
           "endTimeSeconds": 58.367999999999995,
           "events": [
             {
-              "id": "0cdd63e1d154",
+              "id": "1035c41319a5",
               "timeSeconds": 57.818,
               "type": "ANIMATION",
               "parameters": {
@@ -5241,7 +5241,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 9,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5256,12 +5256,12 @@
           ]
         },
         {
-          "id": "72fa2e3e6aa1",
+          "id": "dc6de8289053",
           "startTimeSeconds": 58.909,
           "endTimeSeconds": 59.458999999999996,
           "events": [
             {
-              "id": "3b99875cec73",
+              "id": "6ec2cd746b6f",
               "timeSeconds": 58.909,
               "type": "ANIMATION",
               "parameters": {
@@ -5282,7 +5282,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 10,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5297,12 +5297,12 @@
           ]
         },
         {
-          "id": "df8f76acdf1f",
+          "id": "dc9923797769",
           "startTimeSeconds": 58.909,
           "endTimeSeconds": 59.458999999999996,
           "events": [
             {
-              "id": "e0c2ac044104",
+              "id": "38df88d38f78",
               "timeSeconds": 58.909,
               "type": "ANIMATION",
               "parameters": {
@@ -5323,7 +5323,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 10,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5338,12 +5338,12 @@
           ]
         },
         {
-          "id": "173da64caa0e",
+          "id": "f8dd874cbe8d",
           "startTimeSeconds": 60.0,
           "endTimeSeconds": 60.55,
           "events": [
             {
-              "id": "3cc34cc52b44",
+              "id": "b62eeb4e7d00",
               "timeSeconds": 60.0,
               "type": "ANIMATION",
               "parameters": {
@@ -5364,7 +5364,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 11,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5379,12 +5379,12 @@
           ]
         },
         {
-          "id": "65fd33b0fc31",
+          "id": "3d2d15981e26",
           "startTimeSeconds": 60.0,
           "endTimeSeconds": 60.55,
           "events": [
             {
-              "id": "55ce7fc0b9f0",
+              "id": "85bfa6ba3563",
               "timeSeconds": 60.0,
               "type": "ANIMATION",
               "parameters": {
@@ -5405,7 +5405,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 11,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5420,12 +5420,12 @@
           ]
         },
         {
-          "id": "ea2785032a25",
+          "id": "15e34bf03ea4",
           "startTimeSeconds": 61.091,
           "endTimeSeconds": 61.641,
           "events": [
             {
-              "id": "fe8d16e5ec47",
+              "id": "37f0435014a0",
               "timeSeconds": 61.091,
               "type": "ANIMATION",
               "parameters": {
@@ -5446,7 +5446,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 12,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5461,12 +5461,12 @@
           ]
         },
         {
-          "id": "d47d649db941",
+          "id": "677ad75e97d3",
           "startTimeSeconds": 61.091,
           "endTimeSeconds": 61.641,
           "events": [
             {
-              "id": "708a394ad58b",
+              "id": "5645358a1ff2",
               "timeSeconds": 61.091,
               "type": "ANIMATION",
               "parameters": {
@@ -5487,7 +5487,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 12,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5502,12 +5502,12 @@
           ]
         },
         {
-          "id": "08330e6ad55b",
+          "id": "bf63fd6fca37",
           "startTimeSeconds": 62.182,
           "endTimeSeconds": 62.732,
           "events": [
             {
-              "id": "8c89491bc51b",
+              "id": "9461dd306506",
               "timeSeconds": 62.182,
               "type": "ANIMATION",
               "parameters": {
@@ -5528,7 +5528,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 13,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5543,12 +5543,12 @@
           ]
         },
         {
-          "id": "6a263731ee1b",
+          "id": "3870139263cb",
           "startTimeSeconds": 62.182,
           "endTimeSeconds": 62.732,
           "events": [
             {
-              "id": "5b214cec61df",
+              "id": "e13a756464cf",
               "timeSeconds": 62.182,
               "type": "ANIMATION",
               "parameters": {
@@ -5569,7 +5569,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 13,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5584,12 +5584,12 @@
           ]
         },
         {
-          "id": "55d19fa0b305",
+          "id": "a720053b2997",
           "startTimeSeconds": 63.273,
           "endTimeSeconds": 63.823,
           "events": [
             {
-              "id": "8513226946b2",
+              "id": "4bf94605433b",
               "timeSeconds": 63.273,
               "type": "ANIMATION",
               "parameters": {
@@ -5610,7 +5610,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 14,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5625,12 +5625,12 @@
           ]
         },
         {
-          "id": "b74c9eff6d16",
+          "id": "014e54e8d891",
           "startTimeSeconds": 63.273,
           "endTimeSeconds": 63.823,
           "events": [
             {
-              "id": "133319da09ff",
+              "id": "831ee0346d8c",
               "timeSeconds": 63.273,
               "type": "ANIMATION",
               "parameters": {
@@ -5651,7 +5651,7 @@
                 "height": 2.5649998,
                 "energy": 0.64124995,
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "triggerSequenceIndex": 14,
                 "phraseTargetCount": 2,
                 "actionMode": "ANIMATE",
@@ -5666,7 +5666,7 @@
           ]
         },
         {
-          "id": "589058905f06",
+          "id": "5c31f4422bb6",
           "startTimeSeconds": 30.0,
           "endTimeSeconds": 30.5,
           "events": [
@@ -5699,17 +5699,17 @@
       "locked": false,
       "clips": [
         {
-          "id": "f772fae813e4",
+          "id": "1ae07540917d",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 12.0,
           "events": [
             {
-              "id": "1759d3bcaebe",
+              "id": "ebe524a73519",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
                 "bakedTargetY": 67.5,
@@ -5725,7 +5725,7 @@
               }
             },
             {
-              "id": "f3e6ec154651",
+              "id": "c06ddb638237",
               "timeSeconds": 0.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -5733,7 +5733,7 @@
                 "pitchDeg": -12.0,
                 "ease": "SMOOTH",
                 "generatorId": "smart-automap",
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "sourcePlanId": "ae0-s02-genesis",
                 "x": 0.5,
                 "y": 71.87885071499277,
@@ -5745,17 +5745,17 @@
           ]
         },
         {
-          "id": "1de5e6403bd8",
+          "id": "80a6a2489403",
           "startTimeSeconds": 12.0,
           "endTimeSeconds": 28.0,
           "events": [
             {
-              "id": "5c10269a7efd",
+              "id": "da95e83844aa",
               "timeSeconds": 12.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "yawStartDeg": 0.0,
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
@@ -5780,17 +5780,17 @@
           ]
         },
         {
-          "id": "4cab4940b381",
+          "id": "2549043dac84",
           "startTimeSeconds": 28.0,
           "endTimeSeconds": 48.0,
           "events": [
             {
-              "id": "1dd0a031fe3a",
+              "id": "a69b5bbf7b7a",
               "timeSeconds": 28.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "ease": "EASE_OUT",
                 "bakedTargetX": 0.5,
                 "bakedTargetY": 67.5,
@@ -5806,7 +5806,7 @@
               }
             },
             {
-              "id": "31fe4ef1506b",
+              "id": "9565ae0c681e",
               "timeSeconds": 28.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -5814,7 +5814,7 @@
                 "pitchDeg": -8.0,
                 "ease": "EASE_OUT",
                 "generatorId": "smart-automap",
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "sourcePlanId": "ae0-s02-genesis",
                 "x": 0.5,
                 "y": 69.18066537027114,
@@ -5826,17 +5826,17 @@
           ]
         },
         {
-          "id": "71a214bc5f32",
+          "id": "2d5e4684c792",
           "startTimeSeconds": 48.0,
           "endTimeSeconds": 64.0,
           "events": [
             {
-              "id": "7450f68f9a86",
+              "id": "fafc32e6bc82",
               "timeSeconds": 48.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "yawStartDeg": 0.0,
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
@@ -5872,19 +5872,19 @@
       "locked": false,
       "clips": [
         {
-          "id": "31fb93b52c27",
+          "id": "85b6e0f2d071",
           "startTimeSeconds": 48.5,
           "endTimeSeconds": 48.6,
           "events": [
             {
-              "id": "eba374af039c",
+              "id": "7b5118006f6c",
               "timeSeconds": 48.5,
               "type": "GLOBAL",
               "parameters": {
                 "intensity": 0.25,
                 "sectionIndex": 3,
                 "generatorId": "smart-automap",
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "sourcePlanId": "ae0-s02-genesis",
                 "r": 0.55,
                 "b": 1.0,
@@ -5898,17 +5898,17 @@
           ]
         },
         {
-          "id": "fd3c4129a22b",
+          "id": "08dc9c990bc4",
           "startTimeSeconds": 50.0,
           "endTimeSeconds": 50.1,
           "events": [
             {
-              "id": "d3d53fd9ee69",
+              "id": "41d598b9e5c7",
               "timeSeconds": 50.0,
               "type": "GLOBAL",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d",
+                "generationId": "gen-511ac444-fea6-41bf-8005-6cfff1db4df5",
                 "count": 20,
                 "type": "PARTICLE_BURST",
                 "speed": 0.05,
@@ -5916,8 +5916,8 @@
                 "eventOrigin": "GENERATED",
                 "generatorId": "smart-automap",
                 "sourcePlanId": "ae0-s02-genesis",
-                "x": 0.5,
                 "name": "Genesis Spark",
+                "x": 0.5,
                 "y": 68.8,
                 "z": 0.5,
                 "particleType": "minecraft:firework"
@@ -5953,9 +5953,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -5977,9 +5977,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6001,9 +6001,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6025,9 +6025,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6049,9 +6049,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6073,9 +6073,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6097,9 +6097,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6121,9 +6121,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6145,9 +6145,9 @@
                 "actionMode": "BUILD",
                 "buildMode": "WALL",
                 "buildDissolve": "false",
+                "energy": 1.0,
                 "animationType": "Pulse",
-                "eventOrigin": "MANUAL",
-                "energy": 1.0
+                "eventOrigin": "MANUAL"
               }
             }
           ]
@@ -6572,5 +6572,5 @@
       }
     }
   },
-  "phraseCompileTraces": "[{\"instanceId\":\"grammar:0:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":14.182,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":16.364,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":18.545,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":20.727,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":22.909,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":52.0,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003dgrammar:2:t4\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":0,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"27cba6ce775a\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":20.0,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"68a712f422a7\"]},{\"instanceId\":\"grammar:0:t6\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":25.091,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"0e6a710e0918\",\"5f6c2829f0c3\",\"1ce07affb390\",\"b46bfbd57670\",\"fc827ac78129\",\"a182f3296c47\"]},{\"instanceId\":\"grammar:0:t7\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":27.273,\"sectionIndex\":1,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ceb2b1fc78e6\",\"4ab941834f2d\",\"239cb69e277f\",\"d3a604a83729\",\"d4d82c5037cd\",\"af0f22037263\"]},{\"instanceId\":\"grammar:1:t0\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":28.364,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"482ca418dde9\",\"cfbad309f670\",\"64ac4ca37262\",\"3115c2268b3e\",\"3635c5dc8d3d\",\"9209892c5eba\"]},{\"instanceId\":\"grammar:1:t1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":30.545,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ad5fc891d182\",\"007e90cb9bc7\",\"0a9f0e05407e\",\"d6f2b06aa16d\",\"3136d6401fcc\",\"511346bb3d1e\"]},{\"instanceId\":\"grammar:1:t2\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":32.727,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"690da2f3ee00\",\"b129780d2b9c\",\"f7d04b1436d8\",\"e796b3792abe\",\"31593ccce852\",\"2de26fd74042\"]},{\"instanceId\":\"grammar:1:t3\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":34.909,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d73de1b64873\",\"6a08b07fa88d\",\"b0ba586fce24\",\"e4338da344c7\",\"06e184018bc4\",\"d559d8f732ee\"]},{\"instanceId\":\"grammar:1:t4\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":37.091,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d42ecfa8f161\",\"4fc45e161851\",\"b34e69e9eacc\",\"715b18ff6adf\",\"2d3ae8a09014\",\"ee638a92264c\"]},{\"instanceId\":\"grammar:1:t5\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":39.273,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6d07c964671e\",\"b99772322504\",\"75c1787936ff\",\"fc062fd37202\",\"5169e199ee5f\",\"1fa2dc8e836a\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":40.0,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f6ec3a31e974\"]},{\"instanceId\":\"grammar:1:t6\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":41.455,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"29bb3bcae6c7\",\"a24045bd311a\",\"f92c6394383c\",\"277d663c2ae1\",\"fc8786bc684b\",\"1e07b6d118a7\"]},{\"instanceId\":\"grammar:1:t7\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":43.636,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"b61121e29f04\",\"2da60feacdbf\",\"76f9ade0894e\",\"e416b13d6902\",\"45f47ac90065\",\"760da228b4a5\"]},{\"instanceId\":\"grammar:1:t8\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":45.818,\"sectionIndex\":2,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"bcbd4ac47468\",\"b17d921fb51b\",\"4921090515ee\",\"29b2f738365f\",\"85ccf951adb2\",\"c17dad1b0bc3\"]},{\"instanceId\":\"grammar:2:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":48.0,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"eb41c3ef738c\",\"7630398d0e0a\"]},{\"instanceId\":\"grammar:2:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":49.091,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ca2a334197d9\",\"9a3c933a4ec0\"]},{\"instanceId\":\"grammar:2:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":50.182,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"07c4214069d1\",\"3abd060d2609\"]},{\"instanceId\":\"grammar:2:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":51.273,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"fb22350d3b4b\",\"80e928fd5b16\"]},{\"instanceId\":\"grammar:2:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":52.364,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f5e049ee0fa5\",\"f45b17990d90\"]},{\"instanceId\":\"grammar:2:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":53.455,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4f7575fe289a\",\"4f6e6057e740\"]},{\"instanceId\":\"grammar:2:t6\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":54.545,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"1c716bd52e4d\",\"611d4f0a9267\"]},{\"instanceId\":\"grammar:2:t7\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":55.636,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ce13722fe7cd\",\"607c90bf6223\"]},{\"instanceId\":\"grammar:2:t8\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":56.727,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3b5bae514884\",\"805f082b1e1d\"]},{\"instanceId\":\"grammar:2:t9\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":57.818,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"c6ca3910e74b\",\"0cdd63e1d154\"]},{\"instanceId\":\"grammar:2:t10\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":58.909,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3b99875cec73\",\"e0c2ac044104\"]},{\"instanceId\":\"grammar:2:t11\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":60.0,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"3cc34cc52b44\",\"55ce7fc0b9f0\"]},{\"instanceId\":\"grammar:2:t12\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":61.091,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"fe8d16e5ec47\",\"708a394ad58b\"]},{\"instanceId\":\"grammar:2:t13\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":62.182,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"8c89491bc51b\",\"5b214cec61df\"]},{\"instanceId\":\"grammar:2:t14\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":63.273,\"sectionIndex\":3,\"generationId\":\"gen-b2f4ee06-e0ca-4fdd-8d6b-2cce160b9e4d\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"8513226946b2\",\"133319da09ff\"]}]"
+  "phraseCompileTraces": "[{\"instanceId\":\"grammar:0:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":14.182,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":16.364,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":18.545,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":20.727,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":22.909,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d6\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":52.0,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"CONFLICT_REJECTED\",\"reason\":\"suppressedBy\u003dgrammar:2:t4\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":0,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"03fb59d43d7f\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":20.0,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a547d618b97b\"]},{\"instanceId\":\"grammar:0:t6\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":25.091,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9baccfe50817\",\"e7517f35e3be\",\"58e150381d45\",\"92290fcb6bab\",\"a6e8a97137db\",\"d223114c8683\"]},{\"instanceId\":\"grammar:0:t7\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":27.273,\"sectionIndex\":1,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"0b604a23465f\",\"e033deedc5fd\",\"b4fb78ae0e76\",\"155dcaf35cae\",\"4c7701e621fc\",\"08b264778116\"]},{\"instanceId\":\"grammar:1:t0\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":28.364,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"00fb8d52d63d\",\"f65249a519fb\",\"a60238aba1c4\",\"5058f4628a04\",\"0be0abb0c55b\",\"88d6c5679991\"]},{\"instanceId\":\"grammar:1:t1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":30.545,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"63db3142c925\",\"7b08b0bd1aa3\",\"1e779c67b957\",\"0e2f99e4fad6\",\"04d2a7210bf1\",\"94b6cb0180f3\"]},{\"instanceId\":\"grammar:1:t2\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":32.727,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"1659c45e06c2\",\"57405a8bf9f4\",\"3c53ae2f8269\",\"0faeec289f52\",\"61120d698309\",\"2ccdc2be58bc\"]},{\"instanceId\":\"grammar:1:t3\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":34.909,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"22a5aedb9411\",\"f8fc7bafd298\",\"603e7fb42dd1\",\"90983679f076\",\"4210413bd0f9\",\"b618cb9b8e0f\"]},{\"instanceId\":\"grammar:1:t4\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":37.091,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a04c4a8fa3f4\",\"3d4f9fccdf3a\",\"44d71a101b9e\",\"70a325fe9e55\",\"c8d4590aa3b6\",\"0bd84fc01129\"]},{\"instanceId\":\"grammar:1:t5\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":39.273,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"83f346754e71\",\"8128126e93e5\",\"54be593285a1\",\"7a5019de68f0\",\"021d4facb5e2\",\"bba2c75c525a\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":40.0,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"da72b4748d86\"]},{\"instanceId\":\"grammar:1:t6\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":41.455,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"cd0c4a95c121\",\"e1d965c3e807\",\"e04ffd4d1c9b\",\"9fafd547af49\",\"0a95f861d7c6\",\"31bcab14fca0\"]},{\"instanceId\":\"grammar:1:t7\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":43.636,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2688609749fe\",\"11d80cbbbebb\",\"8a4b66aa3f9f\",\"7a1fe0631325\",\"832113337224\",\"475d656ba39a\"]},{\"instanceId\":\"grammar:1:t8\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":45.818,\"sectionIndex\":2,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":6,\"acceptedTargetCount\":6,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"0ac4d671fae9\",\"bbb91f368970\",\"1ac60ffe84b0\",\"3674c4be7849\",\"dc2c1dff5e0f\",\"6698693e9493\"]},{\"instanceId\":\"grammar:2:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":48.0,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"92bdf05038d8\",\"359a8ef63280\"]},{\"instanceId\":\"grammar:2:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":49.091,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e6ac56eb4211\",\"bcb029508c13\"]},{\"instanceId\":\"grammar:2:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":50.182,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"5dce0c7a4b77\",\"3dd229733c49\"]},{\"instanceId\":\"grammar:2:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":51.273,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9da9739cf456\",\"75e0d4b8ec6c\"]},{\"instanceId\":\"grammar:2:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":52.364,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f74b7f482fa5\",\"a3cfe6faff43\"]},{\"instanceId\":\"grammar:2:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":53.455,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"7e4a85042190\",\"7c420d107c86\"]},{\"instanceId\":\"grammar:2:t6\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":54.545,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"a543fc96a0d9\",\"c7b4a4404ef6\"]},{\"instanceId\":\"grammar:2:t7\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":55.636,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"57e6b14b2d55\",\"a323726e95f1\"]},{\"instanceId\":\"grammar:2:t8\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":56.727,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"8e320433999b\",\"f0ea51febe45\"]},{\"instanceId\":\"grammar:2:t9\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":57.818,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"ce068ce887d4\",\"1035c41319a5\"]},{\"instanceId\":\"grammar:2:t10\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":58.909,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"6ec2cd746b6f\",\"38df88d38f78\"]},{\"instanceId\":\"grammar:2:t11\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":60.0,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"b62eeb4e7d00\",\"85bfa6ba3563\"]},{\"instanceId\":\"grammar:2:t12\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":61.091,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"37f0435014a0\",\"5645358a1ff2\"]},{\"instanceId\":\"grammar:2:t13\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":62.182,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"9461dd306506\",\"e13a756464cf\"]},{\"instanceId\":\"grammar:2:t14\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":63.273,\"sectionIndex\":3,\"generationId\":\"gen-511ac444-fea6-41bf-8005-6cfff1db4df5\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":2,\"acceptedTargetCount\":2,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4bf94605433b\",\"831ee0346d8c\"]}]"
 }
