@@ -479,6 +479,36 @@ public final class TimelineLayout {
 		return row.rowHeightPx();
 	}
 
+	/** Screen geometry for hit-test / draw on legacy or visible-row-only lanes (EE.2.4). */
+	public record ContentRowGeometry(float screenY, float height, boolean visible) {}
+
+	public ContentRowGeometry contentGeometryForSlot(
+		int legacyRowIndex,
+		int visibleRowIndex,
+		@org.jspecify.annotations.Nullable String rowId,
+		@org.jspecify.annotations.Nullable TimelineTrackListState state
+	) {
+		if (visibleRowIndex >= 0 && legacyRowIndex < 0) {
+			if (state != null && rowId != null && !state.isRowVisibleById(rowId, -1)) {
+				return new ContentRowGeometry(-1f, ROW_HEIGHT, false);
+			}
+			float sy = getVisibleRowScreenY(visibleRowIndex);
+			float h = getVisibleRowHeight(visibleRowIndex);
+			return new ContentRowGeometry(sy, h, sy >= 0f);
+		}
+		if (legacyRowIndex < 0 || legacyRowIndex >= CONTENT_ROW_COUNT) {
+			return new ContentRowGeometry(-1f, ROW_HEIGHT, false);
+		}
+		if (state != null && !state.isVisible(legacyRowIndex)) {
+			return new ContentRowGeometry(-1f, ROW_HEIGHT, false);
+		}
+		boolean vis = isRowVisible(legacyRowIndex);
+		return new ContentRowGeometry(
+			getRowScreenY(legacyRowIndex),
+			getRowHeight(legacyRowIndex),
+			vis);
+	}
+
 	/** 第 i 个可交互轨道的屏幕 Y（与 INTERACTIVE_TRACK_IDS[i] 对应） */
 	public float getInteractiveRowScreenY(int interactiveIndex) {
 		if (interactiveIndex < 0 || interactiveIndex >= INTERACTIVE_ROW_INDICES.length) return contentTop;

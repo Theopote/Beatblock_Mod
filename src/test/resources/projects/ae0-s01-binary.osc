@@ -2754,17 +2754,17 @@
       "locked": false,
       "clips": [
         {
-          "id": "4a508f9d283f",
+          "id": "3bf952d2bd8f",
           "startTimeSeconds": 2.0,
           "endTimeSeconds": 2.35,
           "events": [
             {
-              "id": "62dba34d4ce0",
+              "id": "73debad2c613",
               "timeSeconds": 2.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "targetObject": "Cube_0",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -2785,12 +2785,12 @@
           ]
         },
         {
-          "id": "b97701fd223d",
+          "id": "8e056a7767eb",
           "startTimeSeconds": 6.0,
           "endTimeSeconds": 6.5,
           "events": [
             {
-              "id": "c15dcb281f86",
+              "id": "d7dd6195fe24",
               "timeSeconds": 6.0,
               "type": "ANIMATION",
               "parameters": {
@@ -2800,8 +2800,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 0,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -2812,7 +2812,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -2826,12 +2826,12 @@
           ]
         },
         {
-          "id": "b8e13d5f8111",
+          "id": "a2b9c8c40775",
           "startTimeSeconds": 6.05,
           "endTimeSeconds": 6.55,
           "events": [
             {
-              "id": "5cfbcec158ad",
+              "id": "95bf608c54d4",
               "timeSeconds": 6.05,
               "type": "ANIMATION",
               "parameters": {
@@ -2841,8 +2841,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 1,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -2853,7 +2853,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -2867,12 +2867,12 @@
           ]
         },
         {
-          "id": "38a0ee2fc550",
+          "id": "be6e4338d31a",
           "startTimeSeconds": 6.0,
           "endTimeSeconds": 6.5,
           "events": [
             {
-              "id": "1d5bc590e148",
+              "id": "9c8c10c2ae4d",
               "timeSeconds": 6.0,
               "type": "ANIMATION",
               "parameters": {
@@ -2882,8 +2882,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 2,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -2894,7 +2894,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -2908,12 +2908,12 @@
           ]
         },
         {
-          "id": "311e6fc20e9b",
+          "id": "0b8ddfdb0fa2",
           "startTimeSeconds": 6.05,
           "endTimeSeconds": 6.55,
           "events": [
             {
-              "id": "b3b408a3261e",
+              "id": "f0560a5d29a4",
               "timeSeconds": 6.05,
               "type": "ANIMATION",
               "parameters": {
@@ -2923,8 +2923,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 3,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -2935,7 +2935,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -2949,12 +2949,12 @@
           ]
         },
         {
-          "id": "d7077faeb141",
+          "id": "fc520832f95c",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.5,
           "events": [
             {
-              "id": "07caa1c398ba",
+              "id": "402916b43578",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
@@ -2964,8 +2964,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 0,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -2976,7 +2976,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 1,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -2990,12 +2990,12 @@
           ]
         },
         {
-          "id": "9df7192fb973",
+          "id": "c77b26ed2c77",
           "startTimeSeconds": 8.05,
           "endTimeSeconds": 8.55,
           "events": [
             {
-              "id": "192ef473adde",
+              "id": "a1206d76e9af",
               "timeSeconds": 8.05,
               "type": "ANIMATION",
               "parameters": {
@@ -3005,8 +3005,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 1,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3017,7 +3017,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 1,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3031,12 +3031,12 @@
           ]
         },
         {
-          "id": "3416bbff84ad",
+          "id": "f279c79bc0de",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.5,
           "events": [
             {
-              "id": "0b71fa411902",
+              "id": "ebdd3f9b79ce",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
@@ -3046,8 +3046,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 2,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3058,7 +3058,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 1,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3072,12 +3072,12 @@
           ]
         },
         {
-          "id": "18c291870212",
+          "id": "08c936374b73",
           "startTimeSeconds": 8.05,
           "endTimeSeconds": 8.55,
           "events": [
             {
-              "id": "b021aa9d616a",
+              "id": "9cc5b8c3fc7a",
               "timeSeconds": 8.05,
               "type": "ANIMATION",
               "parameters": {
@@ -3087,8 +3087,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 3,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3099,7 +3099,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 1,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3113,17 +3113,17 @@
           ]
         },
         {
-          "id": "e1c9c6b15a1d",
+          "id": "15ced73d3665",
           "startTimeSeconds": 8.0,
           "endTimeSeconds": 8.35,
           "events": [
             {
-              "id": "467068bd0f6c",
+              "id": "59ebd1de76ff",
               "timeSeconds": 8.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 1,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "targetObject": "Accent",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -3144,12 +3144,12 @@
           ]
         },
         {
-          "id": "c1066d1886ed",
+          "id": "41435efca1be",
           "startTimeSeconds": 10.0,
           "endTimeSeconds": 10.5,
           "events": [
             {
-              "id": "2c34653ab039",
+              "id": "d35f6f91f153",
               "timeSeconds": 10.0,
               "type": "ANIMATION",
               "parameters": {
@@ -3159,8 +3159,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 0,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3171,7 +3171,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 2,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3185,12 +3185,12 @@
           ]
         },
         {
-          "id": "bb9e081285ad",
+          "id": "54f46e115213",
           "startTimeSeconds": 10.05,
           "endTimeSeconds": 10.55,
           "events": [
             {
-              "id": "4a9c3067b177",
+              "id": "f300367e2411",
               "timeSeconds": 10.05,
               "type": "ANIMATION",
               "parameters": {
@@ -3200,8 +3200,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 1,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3212,7 +3212,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 2,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3226,12 +3226,12 @@
           ]
         },
         {
-          "id": "7d04733f9d37",
+          "id": "b02ce687163c",
           "startTimeSeconds": 10.0,
           "endTimeSeconds": 10.5,
           "events": [
             {
-              "id": "22a6600ebc33",
+              "id": "395435271961",
               "timeSeconds": 10.0,
               "type": "ANIMATION",
               "parameters": {
@@ -3241,8 +3241,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 2,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3253,7 +3253,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 2,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3267,12 +3267,12 @@
           ]
         },
         {
-          "id": "e930887cc60a",
+          "id": "dba7641610fb",
           "startTimeSeconds": 10.05,
           "endTimeSeconds": 10.55,
           "events": [
             {
-              "id": "54e7666dabec",
+              "id": "7e49467fac1e",
               "timeSeconds": 10.05,
               "type": "ANIMATION",
               "parameters": {
@@ -3282,8 +3282,8 @@
                 "durationSeconds": 0.5,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 3,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "ALTERNATE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3294,7 +3294,7 @@
                 "energy": 0.36749998,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 2,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "ALTERNATE",
@@ -3308,12 +3308,12 @@
           ]
         },
         {
-          "id": "19d4d51db336",
+          "id": "f2b91fc85a3f",
           "startTimeSeconds": 12.0,
           "endTimeSeconds": 12.4,
           "events": [
             {
-              "id": "514a40d43fa3",
+              "id": "486fd8db31c8",
               "timeSeconds": 12.0,
               "type": "ANIMATION",
               "parameters": {
@@ -3323,8 +3323,8 @@
                 "durationSeconds": 0.4,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 0,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "WAVE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3335,7 +3335,7 @@
                 "energy": 0.41999996,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 3,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -3349,12 +3349,12 @@
           ]
         },
         {
-          "id": "72c97ca4c344",
+          "id": "454ccba7a11f",
           "startTimeSeconds": 12.04,
           "endTimeSeconds": 12.44,
           "events": [
             {
-              "id": "fa9f7c99d6ac",
+              "id": "7924a5608486",
               "timeSeconds": 12.04,
               "type": "ANIMATION",
               "parameters": {
@@ -3364,8 +3364,8 @@
                 "durationSeconds": 0.4,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 1,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "WAVE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3376,7 +3376,7 @@
                 "energy": 0.41999996,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 3,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -3390,12 +3390,12 @@
           ]
         },
         {
-          "id": "b6a65e7ddc59",
+          "id": "063c37e49ac9",
           "startTimeSeconds": 12.08,
           "endTimeSeconds": 12.48,
           "events": [
             {
-              "id": "5ac1dc535164",
+              "id": "05c8126ecbe8",
               "timeSeconds": 12.08,
               "type": "ANIMATION",
               "parameters": {
@@ -3405,8 +3405,8 @@
                 "durationSeconds": 0.4,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 2,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "WAVE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3417,7 +3417,7 @@
                 "energy": 0.41999996,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 3,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -3431,12 +3431,12 @@
           ]
         },
         {
-          "id": "1b276fb94125",
+          "id": "1272614c7e27",
           "startTimeSeconds": 12.12,
           "endTimeSeconds": 12.52,
           "events": [
             {
-              "id": "d3a03dfb2577",
+              "id": "bdc0aea950ca",
               "timeSeconds": 12.12,
               "type": "ANIMATION",
               "parameters": {
@@ -3446,8 +3446,8 @@
                 "durationSeconds": 0.4,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 3,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "WAVE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3458,7 +3458,7 @@
                 "energy": 0.41999996,
                 "sectionIndex": 1,
                 "triggerSequenceIndex": 3,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 4,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "WAVE",
@@ -3472,17 +3472,17 @@
           ]
         },
         {
-          "id": "f8bfe18b549a",
+          "id": "70a64e501073",
           "startTimeSeconds": 18.0,
           "endTimeSeconds": 18.3,
           "events": [
             {
-              "id": "2ebce9a7b3dc",
+              "id": "4ba4ad49d268",
               "timeSeconds": 18.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 2,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "targetObject": "Accent",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -3503,12 +3503,12 @@
           ]
         },
         {
-          "id": "52b4910d2275",
+          "id": "e6a643b6a859",
           "startTimeSeconds": 22.0,
           "endTimeSeconds": 22.55,
           "events": [
             {
-              "id": "b71ceb91ff09",
+              "id": "f885b07c5149",
               "timeSeconds": 22.0,
               "type": "ANIMATION",
               "parameters": {
@@ -3518,8 +3518,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 0,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3530,7 +3530,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3544,12 +3544,12 @@
           ]
         },
         {
-          "id": "77e7c54ec928",
+          "id": "d66c10bf7866",
           "startTimeSeconds": 22.03,
           "endTimeSeconds": 22.580000000000002,
           "events": [
             {
-              "id": "c8c314b21a14",
+              "id": "e79a8344a021",
               "timeSeconds": 22.03,
               "type": "ANIMATION",
               "parameters": {
@@ -3559,8 +3559,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 1,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3571,7 +3571,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3585,12 +3585,12 @@
           ]
         },
         {
-          "id": "01699bf0f645",
+          "id": "545fa28f57a9",
           "startTimeSeconds": 22.06,
           "endTimeSeconds": 22.61,
           "events": [
             {
-              "id": "5b56c65c0d28",
+              "id": "61b68e1772c6",
               "timeSeconds": 22.06,
               "type": "ANIMATION",
               "parameters": {
@@ -3600,8 +3600,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 2,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3612,7 +3612,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3626,12 +3626,12 @@
           ]
         },
         {
-          "id": "e5483e326208",
+          "id": "c6b4511fb456",
           "startTimeSeconds": 22.09,
           "endTimeSeconds": 22.64,
           "events": [
             {
-              "id": "e0cb694a36ec",
+              "id": "bfa6dfa6a91c",
               "timeSeconds": 22.09,
               "type": "ANIMATION",
               "parameters": {
@@ -3641,8 +3641,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 3,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3653,7 +3653,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3667,12 +3667,12 @@
           ]
         },
         {
-          "id": "f7798748f95b",
+          "id": "a75909aadd4d",
           "startTimeSeconds": 22.12,
           "endTimeSeconds": 22.67,
           "events": [
             {
-              "id": "1254e7546a22",
+              "id": "587eacee78cc",
               "timeSeconds": 22.12,
               "type": "ANIMATION",
               "parameters": {
@@ -3682,8 +3682,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 4,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3694,7 +3694,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3708,12 +3708,12 @@
           ]
         },
         {
-          "id": "80339f35d0dc",
+          "id": "a081bd1e4107",
           "startTimeSeconds": 22.15,
           "endTimeSeconds": 22.7,
           "events": [
             {
-              "id": "bc5621883480",
+              "id": "1d77944a6df0",
               "timeSeconds": 22.15,
               "type": "ANIMATION",
               "parameters": {
@@ -3723,8 +3723,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 5,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3735,7 +3735,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3749,12 +3749,12 @@
           ]
         },
         {
-          "id": "46acf44d383e",
+          "id": "d35b0b34387a",
           "startTimeSeconds": 22.18,
           "endTimeSeconds": 22.73,
           "events": [
             {
-              "id": "8a39f68ea825",
+              "id": "c4ed838decfa",
               "timeSeconds": 22.18,
               "type": "ANIMATION",
               "parameters": {
@@ -3764,8 +3764,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 6,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3776,7 +3776,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3790,12 +3790,12 @@
           ]
         },
         {
-          "id": "b0dd5e9a1d55",
+          "id": "e9e14fd3dff9",
           "startTimeSeconds": 22.21,
           "endTimeSeconds": 22.76,
           "events": [
             {
-              "id": "57a44dfbde94",
+              "id": "0f473f0e4b3d",
               "timeSeconds": 22.21,
               "type": "ANIMATION",
               "parameters": {
@@ -3805,8 +3805,8 @@
                 "durationSeconds": 0.55,
                 "impactAlign": "FIRST",
                 "spatialMotifIndex": 7,
-                "propagationMaxDeltaSeconds": 0.0,
                 "choreographyPhraseId": "CASCADE",
+                "propagationMaxDeltaSeconds": 0.0,
                 "animationType": "Pulse",
                 "eventOrigin": "GENERATED",
                 "mode": "ANIMATE",
@@ -3817,7 +3817,7 @@
                 "energy": 0.676875,
                 "sectionIndex": 3,
                 "triggerSequenceIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "phraseTargetCount": 8,
                 "actionMode": "ANIMATE",
                 "spatialMotifId": "CASCADE",
@@ -3831,17 +3831,17 @@
           ]
         },
         {
-          "id": "1b6a45078bc9",
+          "id": "810e673ec62d",
           "startTimeSeconds": 24.0,
           "endTimeSeconds": 24.5,
           "events": [
             {
-              "id": "e4e3bb31ed6c",
+              "id": "f1b4d914ab16",
               "timeSeconds": 24.0,
               "type": "ANIMATION",
               "parameters": {
                 "sectionIndex": 3,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "targetObject": "Cube_7",
                 "phraseTargetCount": 1,
                 "phraseAtomic": true,
@@ -3862,7 +3862,7 @@
           ]
         },
         {
-          "id": "0444397454e5",
+          "id": "3f81451bd63c",
           "startTimeSeconds": 12.0,
           "endTimeSeconds": 12.5,
           "events": [
@@ -3895,17 +3895,17 @@
       "locked": false,
       "clips": [
         {
-          "id": "1b696fd3de7d",
+          "id": "4c50385726e8",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 32.0,
           "events": [
             {
-              "id": "653393d3cfe9",
+              "id": "d913b37d326b",
               "timeSeconds": 0.0,
               "type": "CAMERA_SEGMENT",
               "parameters": {
                 "sectionIndex": 0,
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "ease": "SMOOTH",
                 "bakedTargetX": 0.5,
                 "bakedTargetY": 65.5,
@@ -3921,7 +3921,7 @@
               }
             },
             {
-              "id": "e244a7a97292",
+              "id": "96800217b30b",
               "timeSeconds": 0.0,
               "type": "CAMERA_KEYFRAME",
               "parameters": {
@@ -3929,7 +3929,7 @@
                 "pitchDeg": -12.0,
                 "ease": "SMOOTH",
                 "generatorId": "smart-automap",
-                "generationId": "gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3",
+                "generationId": "gen-1075d8dc-6c65-4d78-9289-69e0afd265fa",
                 "sourcePlanId": "ae0-s01-binary",
                 "x": 0.5,
                 "y": 67.27533937002013,
@@ -4396,5 +4396,5 @@
       }
     }
   },
-  "phraseCompileTraces": "[{\"instanceId\":\"grammar:1:t1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":4.0,\"sectionIndex\":0,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t2\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:2\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t4\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t4\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t0\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":6.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t3\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":23.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d7; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":25.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":26.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":27.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:2:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":16.0,\"sectionIndex\":2,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"atomicSpatialRequiresTwoResolvedTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:2:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":20.0,\"sectionIndex\":2,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"atomicSpatialRequiresTwoResolvedTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.0,\"sectionIndex\":0,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"62dba34d4ce0\"]},{\"instanceId\":\"grammar:0:t0\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":6.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"c15dcb281f86\",\"5cfbcec158ad\",\"1d5bc590e148\",\"b3b408a3261e\"]},{\"instanceId\":\"grammar:0:t1\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"07caa1c398ba\",\"192ef473adde\",\"0b71fa411902\",\"b021aa9d616a\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"467068bd0f6c\"]},{\"instanceId\":\"grammar:0:t2\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2c34653ab039\",\"4a9c3067b177\",\"22a6600ebc33\",\"54e7666dabec\"]},{\"instanceId\":\"grammar:1:t3\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"514a40d43fa3\",\"fa9f7c99d6ac\",\"5ac1dc535164\",\"d3a03dfb2577\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":18.0,\"sectionIndex\":2,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"2ebce9a7b3dc\"]},{\"instanceId\":\"grammar:3:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":22.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":8,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"b71ceb91ff09\",\"c8c314b21a14\",\"5b56c65c0d28\",\"e0cb694a36ec\",\"1254e7546a22\",\"bc5621883480\",\"8a39f68ea825\",\"57a44dfbde94\"]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-0a762f31-75b6-4c1c-9cd8-ec2a6dd856d3\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"e4e3bb31ed6c\"]}]"
+  "phraseCompileTraces": "[{\"instanceId\":\"grammar:1:t1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t2\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":4.0,\"sectionIndex\":0,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:1\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t2\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"spatial:2\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t4\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t4\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":14.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d3; acceptedTargets\u003d0; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:1:t0\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":6.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:0:t3\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d4; requested\u003d4\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":23.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d7; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t3\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":25.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d6; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t4\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":26.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d5; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:3:t5\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":27.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":0,\"status\":\"BUDGET_REJECTED\",\"reason\":\"maxConcurrentStageObjects\u003d4; acceptedTargets\u003d0; requested\u003d8\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:2:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":16.0,\"sectionIndex\":2,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"atomicSpatialRequiresTwoResolvedTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"grammar:2:t1\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":20.0,\"sectionIndex\":2,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":0,\"status\":\"UNBOUND\",\"reason\":\"atomicSpatialRequiresTwoResolvedTargets\",\"acceptedEventIds\":[]},{\"instanceId\":\"accent:0\",\"sourcePhraseId\":\"low\",\"motifId\":\"low\",\"triggerTimeSeconds\":2.0,\"sectionIndex\":0,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"73debad2c613\"]},{\"instanceId\":\"grammar:0:t0\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":6.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d7dd6195fe24\",\"95bf608c54d4\",\"9c8c10c2ae4d\",\"f0560a5d29a4\"]},{\"instanceId\":\"grammar:0:t1\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"402916b43578\",\"a1206d76e9af\",\"ebdd3f9b79ce\",\"9cc5b8c3fc7a\"]},{\"instanceId\":\"accent:1\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":8.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"59ebd1de76ff\"]},{\"instanceId\":\"grammar:0:t2\",\"sourcePhraseId\":\"ALTERNATE\",\"motifId\":\"ALTERNATE\",\"triggerTimeSeconds\":10.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"d35f6f91f153\",\"f300367e2411\",\"395435271961\",\"7e49467fac1e\"]},{\"instanceId\":\"grammar:1:t3\",\"sourcePhraseId\":\"WAVE\",\"motifId\":\"WAVE\",\"triggerTimeSeconds\":12.0,\"sectionIndex\":1,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":4,\"acceptedTargetCount\":4,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"486fd8db31c8\",\"7924a5608486\",\"05c8126ecbe8\",\"bdc0aea950ca\"]},{\"instanceId\":\"accent:2\",\"sourcePhraseId\":\"mid\",\"motifId\":\"mid\",\"triggerTimeSeconds\":18.0,\"sectionIndex\":2,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"4ba4ad49d268\"]},{\"instanceId\":\"grammar:3:t0\",\"sourcePhraseId\":\"CASCADE\",\"motifId\":\"CASCADE\",\"triggerTimeSeconds\":22.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":8,\"acceptedTargetCount\":8,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f885b07c5149\",\"e79a8344a021\",\"61b68e1772c6\",\"bfa6dfa6a91c\",\"587eacee78cc\",\"1d77944a6df0\",\"c4ed838decfa\",\"0f473f0e4b3d\"]},{\"instanceId\":\"accent:3\",\"sourcePhraseId\":\"high\",\"motifId\":\"high\",\"triggerTimeSeconds\":24.0,\"sectionIndex\":3,\"generationId\":\"gen-1075d8dc-6c65-4d78-9289-69e0afd265fa\",\"generatorId\":\"smart-automap\",\"candidateTargetCount\":1,\"acceptedTargetCount\":1,\"status\":\"ACCEPTED\",\"reason\":\"\",\"acceptedEventIds\":[\"f1b4d914ab16\"]}]"
 }

@@ -11,8 +11,7 @@ import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.rendering.TimelineLayout;
 
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.build;
+import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.buildForLayout;
 
 /** 内容区框选：按下、拖动、释放选中事件。 */
 public final class TimelineBoxSelectHandler {
@@ -65,11 +64,14 @@ public final class TimelineBoxSelectHandler {
 		float boxMinY = selectionBox.getMinY();
 		float boxMaxY = selectionBox.getMaxY();
 
-		for (InteractiveTrackSlot slot : build(timeline)) {
-			int logicalRow = slot.rowIndex();
-			if (!layout.isRowVisible(logicalRow)) continue;
-			float rowTopY = layout.getRowScreenY(logicalRow);
-			float rowBottomY = rowTopY + layout.getRowHeight(logicalRow);
+		for (var slot : buildForLayout(timeline, layout)) {
+			var geom = layout.contentGeometryForSlot(
+				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), null);
+			if (!geom.visible()) {
+				continue;
+			}
+			float rowTopY = geom.screenY();
+			float rowBottomY = rowTopY + geom.height();
 			if (rowBottomY < boxMinY || rowTopY > boxMaxY) continue;
 
 			Track track = timeline.getTrack(slot.trackId());

@@ -110,16 +110,44 @@ public final class TimelineAudioDropHandler {
 		SelectionState selectionState
 	) {
 		float screenY = layout.getRowScreenY(rowIndex);
-		if (screenY < 0) return;
+		renderAnimationTrackDropTargetAtScreen(
+			host, rowIndex, null, null, screenY, rowHeight, timeline, layout,
+			viewState, toolbarState, interactionState, selectionState);
+	}
+
+	/** EE.2.4: visible-row extension lanes (no legacy row index). */
+	public static void renderAnimationTrackDropTargetAtScreen(
+		TimelineAudioDropHost host,
+		int legacyRowIndexOrMinusOne,
+		@Nullable String dropTargetTrackId,
+		@Nullable String stableRowId,
+		float screenY,
+		float rowHeight,
+		Timeline timeline,
+		TimelineLayout layout,
+		TimelineViewState viewState,
+		TimelineToolbarState toolbarState,
+		InteractionState interactionState,
+		SelectionState selectionState
+	) {
+		if (screenY < 0) {
+			return;
+		}
+		String imguiId = stableRowId != null && !stableRowId.isBlank()
+			? stableRowId
+			: String.valueOf(legacyRowIndexOrMinusOne);
 		ImGui.setCursorScreenPos(layout.contentLeft, screenY);
-		ImGui.invisibleButton("##AnimDropTarget_" + rowIndex, layout.contentWidth, rowHeight);
-		acceptDrops(host, timeline, rowIndex, layout, viewState, toolbarState, interactionState, selectionState);
+		ImGui.invisibleButton("##AnimDropTarget_" + imguiId, layout.contentWidth, rowHeight);
+		String trackId = dropTargetTrackId != null ? dropTargetTrackId : resolveTrackIdFromRowId(stableRowId);
+		acceptDrops(host, timeline, legacyRowIndexOrMinusOne, trackId, layout,
+			viewState, toolbarState, interactionState, selectionState);
 	}
 
 	private static void acceptDrops(
 		TimelineAudioDropHost host,
 		Timeline timeline,
 		int dropTargetRowIndex,
+		@Nullable String dropTargetTrackId,
 		TimelineLayout layout,
 		TimelineViewState viewState,
 		TimelineToolbarState toolbarState,
@@ -153,6 +181,7 @@ public final class TimelineAudioDropHandler {
 							host,
 							timeline,
 							dropTargetRowIndex,
+							dropTargetTrackId,
 							layout,
 							viewState,
 							toolbarState,
@@ -210,6 +239,7 @@ public final class TimelineAudioDropHandler {
 		TimelineAudioDropHost host,
 		Timeline timeline,
 		int dropTargetRowIndex,
+		@Nullable String dropTargetTrackId,
 		TimelineLayout layout,
 		TimelineViewState viewState,
 		TimelineToolbarState toolbarState,
@@ -225,7 +255,9 @@ public final class TimelineAudioDropHandler {
 			ToastNotificationSystem.showError(BBTexts.get("beatblock.animation_library.preset_missing"));
 			return;
 		}
-		String trackId = resolveTrackIdForRow(timeline, dropTargetRowIndex);
+		String trackId = dropTargetTrackId != null
+			? dropTargetTrackId
+			: resolveTrackIdForRow(timeline, dropTargetRowIndex);
 		if (trackId == null) {
 			return;
 		}
@@ -271,6 +303,14 @@ public final class TimelineAudioDropHandler {
 			host.syncClockDuration();
 		}
 		AnimationPresetEventWriter.toastWriteResult(preset.getDisplayName(), result);
+	}
+
+	private static @Nullable String resolveTrackIdFromRowId(@Nullable String stableRowId) {
+		if (stableRowId != null && stableRowId.startsWith("doc:")) {
+			String id = stableRowId.substring(4);
+			return id.isBlank() ? null : id;
+		}
+		return null;
 	}
 
 	private static @Nullable String resolveTrackIdForRow(@Nullable Timeline timeline, int rowIndex) {

@@ -76,6 +76,10 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 - `Ee23TrackManagementAndUiStateTest` — visibility persist helpers, delete prune, swap undo, 64 cap.
 - `Ee119ReplaceTrackListGuardTest` — subset replace rejected.
 
-## Next (EE.2.4)
+## EE.2.4 clip path (in progress)
 
-Migrate clip draw and interaction to visible-row / track-id paths so extension tracks are fully editable.
+See [EE-03-Clip-Visible-Row-Migration.md](EE-03-Clip-Visible-Row-Migration.md).
+
+## Next (EE.2.5 / EE.3)
+
+Retire remaining `findRowAtScreenY` call sites; unify legacy dynamic slots where safe.

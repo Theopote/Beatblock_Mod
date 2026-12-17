@@ -39,12 +39,6 @@ final class TimelineToolbarDynamicAnimationTrackControls {
 				ImGui.textDisabled(BBTexts.get("beatblock.timeline.add_animation_track.limit",
 					DynamicAnimationTrackSupport.MAX_TRACKS));
 			}
-			int dynCount = DynamicAnimationTrackSupport.listTracks(timeline).size();
-			if (dynCount > DynamicAnimationTrackSupport.LEGACY_CLIP_CONTENT_SLOTS) {
-				ImGui.separator();
-				ImGui.textDisabled(BBTexts.get("beatblock.timeline.clip_slots_transitional_notice",
-					DynamicAnimationTrackSupport.LEGACY_CLIP_CONTENT_SLOTS));
-			}
 			ImGui.endPopup();
 		}
 	}

@@ -8,8 +8,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.Vec3d;
 
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.build;
+import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.buildForLayout;
 
 /** 内容区命中测试与相机默认参数采样。 */
 public final class TimelineContentHitTest {
@@ -23,11 +22,14 @@ public final class TimelineContentHitTest {
 		float mx,
 		float my
 	) {
-		for (InteractiveTrackSlot slot : build(timeline)) {
-			int logicalRow = slot.rowIndex();
-			if (!layout.isRowVisible(logicalRow)) continue;
-			float rowScreenY = layout.getRowScreenY(logicalRow);
-			float rowH = layout.getRowHeight(logicalRow);
+		for (var slot : buildForLayout(timeline, layout)) {
+			var geom = layout.contentGeometryForSlot(
+				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), null);
+			if (!geom.visible()) {
+				continue;
+			}
+			float rowScreenY = geom.screenY();
+			float rowH = geom.height();
 			HitResult hit = HitTestSystem.hitTestTrackContent(
 				timeline,
 				slot.trackId(),

@@ -30,7 +30,7 @@ import static com.beatblock.timeline.interaction.TimelineInteractionConstants.CA
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_DELETE_CONFIRM;
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_EVENT_CONTEXT;
 import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.build;
+import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.buildForLayout;
 
 /**
  * Track content area interaction handler: clip drag, event drag, camera clip edge resize,
@@ -384,12 +384,17 @@ final class TimelineContentInteraction {
 				return;
 			}
 		}
-		for (InteractiveTrackSlot slot : build(timeline)) {
-			int logicalRow = slot.rowIndex();
-			if (!layout.isRowVisible(logicalRow)) continue;
-			if (trackListState != null && trackListState.isLocked(logicalRow)) continue;
-			float rowScreenY = layout.getRowScreenY(logicalRow);
-			float rowH = layout.getRowHeight(logicalRow);
+		for (InteractiveTrackSlot slot : buildForLayout(timeline, layout)) {
+			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, slot.trackId())) {
+				continue;
+			}
+			var geom = layout.contentGeometryForSlot(
+				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
+			if (!geom.visible()) {
+				continue;
+			}
+			float rowScreenY = geom.screenY();
+			float rowH = geom.height();
 			HitResult hit = HitTestSystem.hitTestTrackContent(
 				timeline, slot.trackId(), mx, my,
 				layout.contentLeft, rowScreenY, rowH, layout.contentWidth, viewState

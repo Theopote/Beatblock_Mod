@@ -233,6 +233,23 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 						this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
 						toolbarState, interactionState,
 						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				} else if (row.trackId() != null
+					&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
+					float rowScreenY = layout.getVisibleRowScreenY(vis);
+					rowContentRenderer.drawDocumentDynamicAnimationRow(
+						this,
+						row.trackId(),
+						row.rowId(),
+						rowY,
+						rowHeight,
+						rowScreenY,
+						timeline,
+						viewState,
+						selectionState,
+						layout,
+						trackListState,
+						toolbarState,
+						interactionState);
 				}
 			}
 		} else {

@@ -3,6 +3,7 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.creator.timeline.CreatorTimelineProjection;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
@@ -160,6 +161,55 @@ public final class TimelineRowContentRenderer {
 		} else if (rowIndex == TimelineTrackMeta.ROW_GLOBAL_EVENT) {
 			eventRenderer.renderGlobalEventRow(rowY, timeline.getGlobalEvents(), layout, viewState);
 		}
+		ImGui.popClipRect();
+	}
+
+	/**
+	 * EE.2.4: dynamic animation document tracks without a legacy row slot (33+).
+	 */
+	public void drawDocumentDynamicAnimationRow(
+		TimelineAudioDropHost dropHost,
+		String trackId,
+		String stableRowId,
+		float rowCursorY,
+		float rowHeight,
+		float rowScreenY,
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		TimelineLayout layout,
+		TimelineTrackListState trackListState,
+		TimelineToolbarState toolbarState,
+		InteractionState interactionState
+	) {
+		if (trackId == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
+			return;
+		}
+		if (trackListState != null && stableRowId != null && !trackListState.isRowVisibleById(stableRowId, -1)) {
+			return;
+		}
+		TimelineAudioDropHandler.renderAnimationTrackDropTargetAtScreen(
+			dropHost,
+			-1,
+			trackId,
+			stableRowId,
+			rowScreenY,
+			rowHeight,
+			timeline,
+			layout,
+			viewState,
+			toolbarState,
+			interactionState,
+			selectionState);
+		ImGui.pushClipRect(layout.contentLeft, rowScreenY, layout.contentLeft + layout.contentWidth,
+			rowScreenY + rowHeight, true);
+		eventRenderer.renderAnimationEventBlocks(
+			rowCursorY,
+			timeline.getAnimationEvents(trackId),
+			layout,
+			viewState,
+			selectionState,
+			ANIMATION_CLIP_DEFAULT_COLOR);
 		ImGui.popClipRect();
 	}
 

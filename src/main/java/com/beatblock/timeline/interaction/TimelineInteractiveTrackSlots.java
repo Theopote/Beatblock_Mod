@@ -1,26 +1,84 @@
 package com.beatblock.timeline.interaction;
 
 import com.beatblock.creator.timeline.CreatorTimelineProjection;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 import com.beatblock.timeline.rendering.TimelineTrackMeta;
 import com.beatblock.timeline.rendering.TimelineTrackRowBindings;
 import com.beatblock.timeline.rendering.TrackDefinition;
 import com.beatblock.timeline.rendering.TrackRegistry;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowModel;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** 交互轨道槽位与锁定状态查询。 */
 public final class TimelineInteractiveTrackSlots {
 
 	private TimelineInteractiveTrackSlots() {}
 
-	public record InteractiveTrackSlot(String trackId, int rowIndex) {}
+	/**
+	 * @param rowIndex legacy content row ({@code CONTENT_ROW_COUNT} slot), or {@code -1} when using visible row geometry
+	 * @param visibleRowIndex index into {@link TimelineLayout#getVisibleRowScreenY(int)}, or {@code -1}
+	 * @param rowId stable UI id for ImGui / visibility ({@code doc:…} etc.)
+	 */
+	public record InteractiveTrackSlot(String trackId, int rowIndex, int visibleRowIndex, String rowId) {
+
+		public InteractiveTrackSlot(String trackId, int rowIndex) {
+			this(trackId, rowIndex, -1, null);
+		}
+
+		public boolean usesVisibleRowGeometry() {
+			return rowIndex < 0 && visibleRowIndex >= 0;
+		}
+	}
 
 	public static List<InteractiveTrackSlot> build(Timeline timeline) {
 		return build(timeline, TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline));
+	}
+
+	/** EE.2.4: legacy slots plus extension dynamic animation rows from the visible row model. */
+	public static List<InteractiveTrackSlot> buildForLayout(Timeline timeline, TimelineLayout layout) {
+		List<TrackDefinition> dynamic = TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline);
+		List<InteractiveTrackSlot> slots = new ArrayList<>(build(timeline, dynamic));
+		if (layout == null || timeline == null) {
+			return slots;
+		}
+		TimelineVisibleRowModel model = layout.visibleRowModel();
+		if (model == null || model.visibleRowCount() <= 0) {
+			return slots;
+		}
+		Set<String> seen = new HashSet<>();
+		for (InteractiveTrackSlot slot : slots) {
+			if (slot.trackId() != null) {
+				seen.add(slot.trackId());
+			}
+		}
+		for (int vis = 0; vis < model.visibleRowCount(); vis++) {
+			int logical = model.layout().logicalIndexForVisible(vis);
+			if (logical < 0 || logical >= model.rowsInOrder().size()) {
+				continue;
+			}
+			TimelineVisibleRow row = model.rowsInOrder().get(logical);
+			String trackId = row.trackId();
+			if (trackId == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
+				continue;
+			}
+			if (row.hasLegacyRowIndex()) {
+				continue;
+			}
+			if (!seen.add(trackId)) {
+				continue;
+			}
+			slots.add(new InteractiveTrackSlot(trackId, -1, vis, row.rowId()));
+		}
+		return slots;
 	}
 
 	public static List<InteractiveTrackSlot> build(
