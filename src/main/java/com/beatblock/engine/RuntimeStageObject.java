@@ -25,6 +25,11 @@ public final class RuntimeStageObject {
 	private final List<BlockPos> blocks;
 	private final Vec3d center;
 	private final GroupSpec groupSpec;
+	/**
+	 * BB-433: full-geometry content stamp (xor+sum of all block longs). Replaces sparse sampling
+	 * for spatial-preview / compile freshness when the object instance is replaced.
+	 */
+	private final long geometryRevision;
 	/** 排序结果缓存：策略 → 排序后的方块列表 */
 	private final Map<GroupSortingStrategy, List<BlockPos>> sortedBlocksCache = new ConcurrentHashMap<>();
 
@@ -38,6 +43,25 @@ public final class RuntimeStageObject {
 		this.blocks = blocks != null ? new ArrayList<>(blocks) : new ArrayList<>();
 		this.center = center != null ? center : computeCenter(this.blocks);
 		this.groupSpec = groupSpec != null ? groupSpec : GroupSpec.manualSnapshot();
+		this.geometryRevision = computeGeometryRevision(this.blocks);
+	}
+
+	/** Full-layout revision for cache keys (BB-433); not a sparse sample. */
+	public static long computeGeometryRevision(List<BlockPos> blocks) {
+		if (blocks == null || blocks.isEmpty()) {
+			return 0L;
+		}
+		long xorHash = blocks.size();
+		long sumHash = 0L;
+		for (BlockPos p : blocks) {
+			if (p == null) continue;
+			long key = p.asLong();
+			long mixed = key ^ (key >>> 33);
+			mixed *= 0xff51afd7ed558ccdL;
+			xorHash ^= mixed;
+			sumHash += mixed;
+		}
+		return xorHash ^ (sumHash * 0x9E3779B185EBCA87L);
 	}
 
 	private static Vec3d computeCenter(List<BlockPos> blocks) {
@@ -62,6 +86,11 @@ public final class RuntimeStageObject {
 
 	public List<BlockPos> getBlocks() {
 		return Collections.unmodifiableList(blocks);
+	}
+
+	/** BB-433: geometry content stamp used by spatial preview / schedule cache keys. */
+	public long getGeometryRevision() {
+		return geometryRevision;
 	}
 
 	/**

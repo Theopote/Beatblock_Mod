@@ -11,6 +11,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -21,6 +22,7 @@ import java.nio.file.Paths;
 public final class WavDecoder {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(WavDecoder.class);
+	private static final int MAX_PCM_BYTES = 512 * 1024 * 1024;
 
 	/**
 	 * 从文件路径加载 WAV，返回解码后的音频；失败返回 null。
@@ -32,10 +34,26 @@ public final class WavDecoder {
 			LOGGER.warn("BeatBlock: 非文件或不存在: {}", path);
 			return null;
 		}
-		try (AudioInputStream ais = AudioSystem.getAudioInputStream(p.toFile())) {
+		// Prefer stream + mark support: AudioSystem.getAudioInputStream(File) fails on some
+		// JDKs / Fabric test classpaths for otherwise-valid PCM WAVs (BB-438).
+		try (InputStream raw = Files.newInputStream(p);
+			 InputStream in = raw.markSupported() ? raw : new java.io.BufferedInputStream(raw);
+			 AudioInputStream ais = AudioSystem.getAudioInputStream(in)) {
 			return decodeToMonoFloat(ais);
-		} catch (Exception e) {
-			LOGGER.warn("BeatBlock: 无法加载 WAV: {}", path, e);
+		} catch (Exception audioSystemFailure) {
+			// Fabric/Loom test classpaths often lack JavaSound SPI; parse standard PCM RIFF directly.
+			try {
+				DecodedAudio pcm = decodePcmWaveFile(p);
+				if (pcm != null) {
+					LOGGER.debug(
+						"BeatBlock: PCM RIFF fallback decoded {} after AudioSystem: {}",
+						p.getFileName(), audioSystemFailure.toString());
+					return pcm;
+				}
+			} catch (Exception fallbackFailure) {
+				LOGGER.warn("BeatBlock: PCM RIFF fallback failed: {}", path, fallbackFailure);
+			}
+			LOGGER.warn("BeatBlock: 无法加载 WAV: {}", path, audioSystemFailure);
 			return null;
 		}
 	}
@@ -53,6 +71,77 @@ public final class WavDecoder {
 		}
 	}
 
+	/**
+	 * BB-438: decode canonical little-endian PCM WAVE (fmt + data chunks) without JavaSound SPI.
+	 */
+	static @Nullable DecodedAudio decodePcmWaveFile(Path path) throws IOException {
+		byte[] file = Files.readAllBytes(path);
+		if (file.length < 44) return null;
+		ByteBuffer bb = ByteBuffer.wrap(file).order(ByteOrder.LITTLE_ENDIAN);
+		if (!"RIFF".equals(readFourCc(bb))) return null;
+		bb.getInt(); // riff size
+		if (!"WAVE".equals(readFourCc(bb))) return null;
+
+		int audioFormat = -1;
+		int channels = -1;
+		int sampleRate = -1;
+		int bits = -1;
+		int dataOffset = -1;
+		int dataBytes = -1;
+
+		while (bb.remaining() >= 8) {
+			String chunkId = readFourCc(bb);
+			int chunkSize = bb.getInt();
+			if (chunkSize < 0 || chunkSize > bb.remaining()) {
+				return null;
+			}
+			int chunkStart = bb.position();
+			if ("fmt ".equals(chunkId)) {
+				if (chunkSize < 16) return null;
+				audioFormat = bb.getShort() & 0xFFFF;
+				channels = bb.getShort() & 0xFFFF;
+				sampleRate = bb.getInt();
+				bb.getInt(); // byte rate
+				bb.getShort(); // block align
+				bits = bb.getShort() & 0xFFFF;
+			} else if ("data".equals(chunkId)) {
+				dataOffset = chunkStart;
+				dataBytes = chunkSize;
+				break;
+			}
+			bb.position(chunkStart + chunkSize + (chunkSize & 1)); // word-align
+		}
+
+		if (audioFormat != 1 || channels < 1 || sampleRate < 1 || bits != 16 || dataOffset < 0 || dataBytes < 2) {
+			return null;
+		}
+		if (dataBytes > MAX_PCM_BYTES) {
+			LOGGER.warn("BeatBlock: PCM data too large: {}", dataBytes);
+			return null;
+		}
+		int frameSize = channels * 2;
+		int frames = dataBytes / frameSize;
+		if (frames <= 0 || frames > 60L * 60L * sampleRate) {
+			return null;
+		}
+		ByteBuffer pcm = ByteBuffer.wrap(file, dataOffset, frames * frameSize).order(ByteOrder.LITTLE_ENDIAN);
+		float[] mono = new float[frames];
+		for (int i = 0; i < frames; i++) {
+			float sum = 0f;
+			for (int c = 0; c < channels; c++) {
+				sum += pcm.getShort() / 32768f;
+			}
+			mono[i] = sum / channels;
+		}
+		return new DecodedAudio(mono, sampleRate, frames / (double) sampleRate);
+	}
+
+	private static String readFourCc(ByteBuffer bb) {
+		byte[] four = new byte[4];
+		bb.get(four);
+		return new String(four, StandardCharsets.US_ASCII);
+	}
+
 	private static @Nullable DecodedAudio decodeToMonoFloat(AudioInputStream ais) throws IOException {
 		AudioFormat fmt = ais.getFormat();
 		int sampleRate = (int) fmt.getSampleRate();
@@ -66,7 +155,7 @@ public final class WavDecoder {
 			return null;
 		}
 		int bytesPerFrame = fmt.getFrameSize();
-		byte[] raw = new byte[(int) Math.min(frameCount * bytesPerFrame, 512 * 1024 * 1024)];
+		byte[] raw = new byte[(int) Math.min(frameCount * bytesPerFrame, MAX_PCM_BYTES)];
 		int totalRead = 0;
 		int r;
 		while (totalRead < raw.length && (r = ais.read(raw, totalRead, raw.length - totalRead)) != -1) {

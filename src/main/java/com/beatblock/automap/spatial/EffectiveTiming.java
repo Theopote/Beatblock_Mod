@@ -10,56 +10,78 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * AE.3.1/3.2: shared effective interval keys for Seek / Export / conflict.
+ * AE.3.1/3.2 / AE.3.4.2 BB-432: shared timing contract for bake / display / Seek / Export.
  * <p>
- * {@code T_effective = T_motion + max(Δt_i)}.
- * Group (intra-object) events bake {@code durationSeconds = T_effective} at compile time;
- * local motion curves still read {@link #KEY_MOTION_DURATION}.
+ * Three distinct lengths (do not conflate):
+ * <ul>
+ *   <li><b>Local motion</b> — visual curve length; floor {@link #MIN_LOCAL_MOTION_SECONDS} (0.01).</li>
+ *   <li><b>Event effective interval</b> — {@code T_motion + max(Δt_i)}; stored as
+ *       {@link #KEY_EFFECTIVE_DURATION} and event {@code durationSeconds}. Short Pulses are
+ *       <em>not</em> raised to 0.05.</li>
+ *   <li><b>Runtime retention window</b> — Seek/Export hold floor {@link #MIN_EFFECTIVE_MOTION_SECONDS}
+ *       (0.05); applied only via {@link #retentionWindowDuration} / {@link #endTimeSeconds}.</li>
+ * </ul>
  */
-	public final class EffectiveTiming {
+public final class EffectiveTiming {
 
-		public static final String KEY_MOTION_DURATION = "motionDurationSeconds";
-		public static final String KEY_PROPAGATION_MAX_DELTA = "propagationMaxDeltaSeconds";
-		public static final String KEY_EFFECTIVE_DURATION = "effectiveDurationSeconds";
-		public static final String KEY_IMPACT_ALIGN = "impactAlign";
+	public static final String KEY_MOTION_DURATION = "motionDurationSeconds";
+	public static final String KEY_PROPAGATION_MAX_DELTA = "propagationMaxDeltaSeconds";
+	public static final String KEY_EFFECTIVE_DURATION = "effectiveDurationSeconds";
+	public static final String KEY_IMPACT_ALIGN = "impactAlign";
 
-		/** Shared local-motion floor (bake / display / engine). Group effective floor stays {@link #MIN_EFFECTIVE_MOTION_SECONDS}. */
-		public static final double MIN_LOCAL_MOTION_SECONDS = 0.01;
-		/** Group effective-duration motion floor (BB-343 / Seek·Export windows). */
-		public static final double MIN_EFFECTIVE_MOTION_SECONDS = 0.05;
+	/** Shared local-motion floor (bake / display / engine). */
+	public static final double MIN_LOCAL_MOTION_SECONDS = 0.01;
+	/** Runtime retention floor for Seek·Export windows only (BB-343 / BB-432). */
+	public static final double MIN_EFFECTIVE_MOTION_SECONDS = 0.05;
 
-		private EffectiveTiming() {}
+	private EffectiveTiming() {}
 
-		public static double effectiveDuration(double motionDurationSeconds, double maxDeltaSeconds) {
-			return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, motionDurationSeconds) + Math.max(0.0, maxDeltaSeconds);
+	/**
+	 * Authoritative event effective interval: floored local motion + propagation span.
+	 * Does not apply the 0.05 retention floor (BB-432).
+	 */
+	public static double effectiveDuration(double motionDurationSeconds, double maxDeltaSeconds) {
+		return eventIntervalDuration(motionDurationSeconds, maxDeltaSeconds);
+	}
+
+	/** Same as {@link #effectiveDuration}; named for call sites that want the BB-432 vocabulary. */
+	public static double eventIntervalDuration(double motionDurationSeconds, double maxDeltaSeconds) {
+		return Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds) + Math.max(0.0, maxDeltaSeconds);
+	}
+
+	/**
+	 * Seek / Export retention hold: at least {@link #MIN_EFFECTIVE_MOTION_SECONDS}, without rewriting
+	 * the authored or baked event interval.
+	 */
+	public static double retentionWindowDuration(double eventIntervalSeconds) {
+		return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, Math.max(0.0, eventIntervalSeconds));
+	}
+
+	public static void writeInto(
+		Map<String, Object> params,
+		double motionDurationSeconds,
+		double maxDeltaSeconds,
+		ImpactAlign align
+	) {
+		if (params == null) return;
+		double motion = Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds);
+		params.put(KEY_MOTION_DURATION, motion);
+		params.put(KEY_PROPAGATION_MAX_DELTA, Math.max(0.0, maxDeltaSeconds));
+		params.put(KEY_EFFECTIVE_DURATION, eventIntervalDuration(motion, maxDeltaSeconds));
+		if (align != null) {
+			params.put(KEY_IMPACT_ALIGN, align.name());
 		}
+	}
 
-		public static void writeInto(
-			Map<String, Object> params,
-			double motionDurationSeconds,
-			double maxDeltaSeconds,
-			ImpactAlign align
-		) {
-			if (params == null) return;
-			// BB-425: store local motion with the shared 0.01 floor; effectiveDuration still uses 0.05.
-			params.put(KEY_MOTION_DURATION, Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds));
-			params.put(KEY_PROPAGATION_MAX_DELTA, Math.max(0.0, maxDeltaSeconds));
-			params.put(KEY_EFFECTIVE_DURATION, effectiveDuration(motionDurationSeconds, maxDeltaSeconds));
-			if (align != null) {
-				params.put(KEY_IMPACT_ALIGN, align.name());
-			}
+	/**
+	 * Local motion length. Does not raise short TRANSIENT durations to the 0.05 retention floor.
+	 */
+	public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
+		if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
+			return Math.max(0.0, n.doubleValue());
 		}
-
-			/**
-			 * Local motion length. Does not raise short TRANSIENT durations to the 0.05 group floor —
-			 * that floor applies only when baking {@link #effectiveDuration}.
-			 */
-			public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
-				if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
-					return Math.max(0.0, n.doubleValue());
-				}
-				return Math.max(0.0, fallback);
-			}
+		return Math.max(0.0, fallback);
+	}
 
 	public static double maxDeltaOf(@Nullable Map<String, Object> params) {
 		if (params != null && params.get(KEY_PROPAGATION_MAX_DELTA) instanceof Number n) {
@@ -68,26 +90,29 @@ import java.util.Map;
 		return 0.0;
 	}
 
-		public static double effectiveDurationOf(@Nullable Map<String, Object> params, double fallback) {
-			if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
-				return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, n.doubleValue());
-			}
-			return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, fallback);
+	/**
+	 * Read stored / fallback event interval. Does not apply retention floor (BB-432).
+	 */
+	public static double effectiveDurationOf(@Nullable Map<String, Object> params, double fallback) {
+		if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
+			return Math.max(0.0, n.doubleValue());
 		}
+		return Math.max(0.0, fallback);
+	}
 
-			/**
-			 * Seek / Export window end: prefer baked {@link #KEY_EFFECTIVE_DURATION} when present.
-			 * Without a baked key, use the event's nominal duration as-is (do not clamp short
-			 * TRANSIENT Impacts up to the 0.05 motion floor — that broke BB-343 export crossing).
-			 */
-			public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
-				if (event == null) return 0.0;
-				Map<String, Object> params = event.getParameters();
-				if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
-					return event.getTimeSeconds() + Math.max(MIN_EFFECTIVE_MOTION_SECONDS, n.doubleValue());
-				}
-				return event.getTimeSeconds() + Math.max(0.0, event.getDurationSeconds());
-			}
+	/**
+	 * Seek / Export window end: prefer baked {@link #KEY_EFFECTIVE_DURATION} with retention floor.
+	 * Without a baked key, use the event's nominal duration as-is (do not clamp short
+	 * TRANSIENT Impacts up to the 0.05 motion floor — that broke BB-343 export crossing).
+	 */
+	public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
+		if (event == null) return 0.0;
+		Map<String, Object> params = event.getParameters();
+		if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
+			return event.getTimeSeconds() + retentionWindowDuration(n.doubleValue());
+		}
+		return event.getTimeSeconds() + Math.max(0.0, event.getDurationSeconds());
+	}
 
 	/**
 	 * Bake effective duration into the timeline event when params already carry max-delta,
@@ -131,7 +156,7 @@ import java.util.Map;
 		if (event == null) return null;
 		double motion = Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds);
 		double maxDelta = table != null ? table.maxDeltaSeconds() : 0.0;
-		double effective = effectiveDuration(motion, maxDelta);
+		double effective = eventIntervalDuration(motion, maxDelta);
 		Map<String, Object> mutable = new HashMap<>(event.getParameters());
 		writeInto(mutable, motion, maxDelta, align != null ? align : ImpactAlign.FIRST);
 		return new TimelineAnimationEvent(
@@ -191,7 +216,7 @@ import java.util.Map;
 			case LAST -> maxDelta;
 		};
 		double start = Math.max(0.0, musicImpact - anticipation - alignDelta);
-		double end = start + Math.max(MIN_LOCAL_MOTION_SECONDS, motion) + Math.max(0.0, maxDelta);
+		double end = start + eventIntervalDuration(motion, maxDelta);
 		return new DisplayInterval(start, end, musicImpact);
 	}
 

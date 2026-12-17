@@ -6,6 +6,7 @@ import com.beatblock.automap.spatial.IntraObjectSpatialBake;
 import com.beatblock.automap.spatial.SpatialOffset;
 import com.beatblock.automap.spatial.SpatialOffsetTable;
 import com.beatblock.engine.RuntimeStageObject;
+import com.beatblock.engine.StageObjectSystem;
 import com.beatblock.timeline.AnimationEventParams;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.TimelineAnimationEvent;
@@ -29,7 +30,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * AE.3.4 / AE.3.4.1 BB-422/428: light 2D spatial preview from the same bake schedule as compile.
+ * AE.3.4 / AE.3.4.2 BB-433/434/435: light 2D spatial preview from the same bake schedule as compile.
+ * Schedule cache is independent of XZ/XY/YZ projection (plane switches do not rebake).
  */
 public final class SpatialPreviewSection implements EventPropertySection {
 
@@ -40,16 +42,23 @@ public final class SpatialPreviewSection implements EventPropertySection {
 	private final ImFloat scrub = new ImFloat(0f);
 	private final ImInt planeIndex = new ImInt(0);
 
-	private String cachedFingerprint = "";
+	/** Level-1: spatial schedule fingerprint (no plane). */
+	private String cachedScheduleFingerprint = "";
 	private @Nullable SpatialOffsetTable cachedTable;
-	private List<BlockPos> cachedBlocks = List.of();
+	private List<BlockPos> cachedDrawBlocks = List.of();
+	private List<BlockPos> cachedBoundsBlocks = List.of();
 	private Map<String, SpatialOffset> cachedOffsetById = Map.of();
+	private double cachedMotion = 0.5;
+	private double cachedMaxDelta = 0.0;
+	private int cachedTotalBlockCount;
+	private int cachedDrawBlockCount;
+
+	/** Level-2: projection plane bounds. */
+	private int cachedProjectionPlane = -1;
 	private float cachedMinU;
 	private float cachedMaxU;
 	private float cachedMinV;
 	private float cachedMaxV;
-	private double cachedMotion = 0.5;
-	private double cachedMaxDelta = 0.0;
 
 	@Override
 	public Tab tab() {
@@ -77,9 +86,12 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		}
 		AnimationEventParams animParams = AnimationEventParams.fromParameterMap(raw.getParameters());
 		RuntimeStageObject source = null;
+		long systemRevision = 0L;
 		var bb = BeatBlock.getContext();
 		if (bb != null && bb.blockAnimationEngine() != null) {
-			source = bb.blockAnimationEngine().getStageObjectSystem().get(animParams.targetObject());
+			StageObjectSystem system = bb.blockAnimationEngine().getStageObjectSystem();
+			source = system.get(animParams.targetObject());
+			systemRevision = system.getContentRevision();
 		}
 		if (source == null || source.getBlocks() == null || source.getBlocks().isEmpty()) {
 			ImGui.textDisabled(BBTexts.get("beatblock.event.spatial.preview.missing"));
@@ -101,20 +113,24 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			? context.selectedAnimationId()
 			: animParams.animationType();
 		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(raw.getParameters(), Math.max(0.01, motion));
-		String layoutVersion = layoutFingerprint(source.getBlocks());
-		String fingerprint = fingerprint(
+		String spatialAxis = resolveSpatialAxis(raw, context);
+		String scheduleFingerprint = scheduleFingerprint(
 			raw.getId(),
 			raw.getTimeSeconds(),
 			animationType,
 			target.id(),
-			layoutVersion,
+			systemRevision,
+			source.getGeometryRevision(),
 			spatial,
+			spatialAxis,
 			motion,
-			anticipation,
-			planeIndex.get()
+			anticipation
 		);
-		if (!fingerprint.equals(cachedFingerprint) || cachedTable == null) {
-			TimelineAnimationEvent previewEvent = buildPreviewEvent(raw, animParams, spatial, motion, animationType);
+
+		// BB-434: scrub / plane must not rebake; only scheduleFingerprint invalidates bake.
+		if (!scheduleFingerprint.equals(cachedScheduleFingerprint)) {
+			TimelineAnimationEvent previewEvent = buildPreviewEvent(
+				raw, animParams, spatial, motion, animationType, spatialAxis);
 			IntraObjectSpatialBake.BakeResult baked = IntraObjectSpatialBake.bake(previewEvent, target);
 			CompiledSpatialSchedule schedule = baked.schedule();
 			SpatialOffsetTable table = schedule != null ? schedule.table() : null;
@@ -127,11 +143,15 @@ public final class SpatialPreviewSection implements EventPropertySection {
 				cachedMaxDelta = 0.0;
 				cachedMotion = motion;
 			}
-			List<BlockPos> sampled = sampleBlocks(source.getBlocks());
-			cachedBlocks = sampled;
+			List<BlockPos> allBlocks = source.getBlocks();
+			cachedTotalBlockCount = allBlocks.size();
+			// BB-435: bounds from full object; draw list may be sampled.
+			cachedBoundsBlocks = List.copyOf(allBlocks);
+			cachedDrawBlocks = sampleBlocks(allBlocks);
+			cachedDrawBlockCount = cachedDrawBlocks.size();
 			cachedOffsetById = indexOffsets(cachedTable);
-			cacheProjectionBounds(sampled, planeIndex.get());
-			cachedFingerprint = fingerprint;
+			cachedScheduleFingerprint = scheduleFingerprint;
+			cachedProjectionPlane = -1; // force same-frame projection refresh
 		}
 
 		SpatialOffsetTable previewTable = cachedTable;
@@ -142,12 +162,16 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			return;
 		}
 
-		if (ImGui.combo("##spatialPreviewPlane", planeIndex, PLANE_LABELS)) {
-			// Plane change needs new projection bounds; force rebuild next frame via fingerprint.
-			cachedFingerprint = "";
-		}
+		ImGui.combo("##spatialPreviewPlane", planeIndex, PLANE_LABELS);
 		ImGui.sameLine();
 		ImGui.textDisabled(planeIndex.get() == 0 ? "顶视图" : "立面");
+
+		int plane = planeIndex.get();
+		if (plane != cachedProjectionPlane) {
+			// BB-434: same-frame bounds update — no schedule rebake.
+			cacheProjectionBounds(cachedBoundsBlocks, plane);
+			cachedProjectionPlane = plane;
+		}
 
 		ImGui.sliderFloat(
 			BBTexts.get("beatblock.event.spatial.preview.scrub") + "##spatialPreviewScrub",
@@ -155,10 +179,15 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		);
 		double span = cachedMotion + Math.max(0.0, cachedMaxDelta);
 		double t = scrub.get() * Math.max(1e-6, span);
-		drawPlane(cachedBlocks, cachedOffsetById, t, cachedMotion, planeIndex.get());
+		drawPlane(cachedDrawBlocks, cachedOffsetById, t, cachedMotion, plane);
+
+		// BB-435: restore sample-count hint.
+		String sampleHint = cachedDrawBlockCount < cachedTotalBlockCount
+			? String.format("sampled %d/%d", cachedDrawBlockCount, cachedTotalBlockCount)
+			: String.format("n=%d", cachedTotalBlockCount);
 		ImGui.textDisabled(String.format(
-			"n=%d  maxΔ=%.3fs  motion=%.3fs  %d%%",
-			previewTable.offsets().size(),
+			"%s  maxΔ=%.3fs  motion=%.3fs  %d%%",
+			sampleHint,
 			cachedMaxDelta,
 			cachedMotion,
 			Math.round(scrub.get() * 100f)
@@ -206,34 +235,45 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		float scale = usable / Math.max(spanU, spanV);
 		float ox = x0 + pad + (usable - spanU * scale) * 0.5f;
 		float oy = y0 + pad + (usable - spanV * scale) * 0.5f;
+		boolean yUp = planeUsesWorldYUp(plane);
 
 		for (BlockPos b : blocks) {
 			String id = b.getX() + "," + b.getY() + "," + b.getZ();
 			SpatialOffset offset = byId.get(id);
 			double delta = offset != null ? offset.deltaSeconds() : 0.0;
 			boolean active = t >= delta && t <= delta + motion;
-			float cx = ox + (planeU(b, plane) - cachedMinU + 0.5f) * scale;
-			float cy = oy + (planeV(b, plane) - cachedMinV + 0.5f) * scale;
+			float u = planeU(b, plane);
+			float v = planeV(b, plane);
+			float cx = ox + (u - cachedMinU + 0.5f) * scale;
+			// BB-435: world Y up → invert screen V for elevation planes (ImGui Y grows down).
+			float cy = yUp
+				? oy + (cachedMaxV - v + 0.5f) * scale
+				: oy + (v - cachedMinV + 0.5f) * scale;
 			float r = Math.max(2.5f, scale * 0.35f);
 			int color = active ? 0xFF3DDC97 : 0xFF6B7380;
 			dl.addCircleFilled(cx, cy, r, color, 8);
 		}
 	}
 
-	private static float planeU(BlockPos b, int plane) {
+	/** BB-435 projection axes: XZ top (X/Z), XY front (X/Y), YZ side (Z/Y). */
+	public static float planeU(BlockPos b, int plane) {
 		return switch (plane) {
 			case 1 -> b.getX(); // XY
-			case 2 -> b.getY(); // YZ
+			case 2 -> b.getZ(); // YZ horizontal = Z
 			default -> b.getX(); // XZ
 		};
 	}
 
-	private static float planeV(BlockPos b, int plane) {
+	public static float planeV(BlockPos b, int plane) {
 		return switch (plane) {
-			case 1 -> b.getY(); // XY
-			case 2 -> b.getZ(); // YZ
+			case 1 -> b.getY(); // XY vertical = Y
+			case 2 -> b.getY(); // YZ vertical = Y
 			default -> b.getZ(); // XZ
 		};
+	}
+
+	public static boolean planeUsesWorldYUp(int plane) {
+		return plane == 1 || plane == 2;
 	}
 
 	private static List<BlockPos> sampleBlocks(List<BlockPos> blocks) {
@@ -264,11 +304,8 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			return SpatialParams.fromMap(raw.getParameters());
 		}
 		boolean step = context.stepDispatch.get();
-		String[] modes = step
-			? AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES
-			: AnimationPropertyEditor.SPATIAL_MODE_VALUES;
-		SpatialDispatchMode mode = SpatialDispatchMode.fromValue(
-			modes[Math.max(0, Math.min(context.spatialModeIndex.get(), modes.length - 1))]);
+		SpatialDispatchMode mode = AnimationPropertyEditor.resolveSpatialModeForUi(
+			step, context.spatialModeIndex.get());
 		double delay = parseDouble(context.editorHost().spatialDelayBuffer.get(), -1.0);
 		double span = parseDouble(context.editorHost().propagationSpanBuffer.get(), -1.0);
 		return new SpatialParams(
@@ -284,16 +321,28 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		);
 	}
 
+	private static String resolveSpatialAxis(TimelineEvent raw, EventEditContext context) {
+		Object fromParams = raw.getParameters().get("spatialAxis");
+		if (fromParams != null) {
+			return String.valueOf(fromParams);
+		}
+		return "X";
+	}
+
 	private static TimelineAnimationEvent buildPreviewEvent(
 		TimelineEvent raw,
 		AnimationEventParams animParams,
 		SpatialParams spatial,
 		double motion,
-		String animationType
+		String animationType,
+		String spatialAxis
 	) {
 		Map<String, Object> params = new HashMap<>(raw.getParameters());
 		params.put("durationSeconds", motion);
 		spatial.writeInto(params);
+		if (spatialAxis != null && !spatialAxis.isBlank()) {
+			params.put("spatialAxis", spatialAxis);
+		}
 		if (!spatial.inheritGroupSpatial() && spatial.reverse()) {
 			params.put("spatialReverse", true);
 		} else if (!spatial.reverse()) {
@@ -313,40 +362,29 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		);
 	}
 
-	private static String layoutFingerprint(List<BlockPos> blocks) {
-		long hash = blocks.size() * 31L;
-		int step = Math.max(1, blocks.size() / 32);
-		for (int i = 0; i < blocks.size(); i += step) {
-			BlockPos b = blocks.get(i);
-			hash = 31 * hash + b.getX();
-			hash = 31 * hash + b.getY();
-			hash = 31 * hash + b.getZ();
-		}
-		if (!blocks.isEmpty()) {
-			BlockPos last = blocks.get(blocks.size() - 1);
-			hash = 31 * hash + last.getX();
-			hash = 31 * hash + last.getY();
-			hash = 31 * hash + last.getZ();
-		}
-		return Long.toHexString(hash);
-	}
-
-	private static String fingerprint(
+	/**
+	 * BB-433/434: schedule cache key — StageObject id + geometry/system revision + spatial params + axis.
+	 * Plane is intentionally excluded.
+	 */
+	public static String scheduleFingerprint(
 		String eventId,
 		double eventTime,
 		String animationType,
 		String targetId,
-		String layoutVersion,
+		long systemRevision,
+		long geometryRevision,
 		SpatialParams spatial,
+		String spatialAxis,
 		double motion,
-		double anticipation,
-		int plane
+		double anticipation
 	) {
-		return eventId + "|" + eventTime + "|" + animationType + "|" + targetId + "|" + layoutVersion
+		return eventId + "|" + eventTime + "|" + animationType + "|" + targetId
+			+ "|sys" + systemRevision + "|geo" + geometryRevision
 			+ "|" + spatial.inheritGroupSpatial() + "|" + spatial.mode()
 			+ "|" + spatial.reverse() + "|" + spatial.sequentialDelaySeconds()
 			+ "|" + spatial.propagationSpanSeconds() + "|" + spatial.impactAlign()
-			+ "|" + motion + "|" + anticipation + "|" + plane;
+			+ "|axis=" + (spatialAxis != null ? spatialAxis : "X")
+			+ "|" + motion + "|" + anticipation;
 	}
 
 	private static double parseDouble(String raw, double fallback) {

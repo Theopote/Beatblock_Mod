@@ -36,7 +36,13 @@ public final class EventEditContext {
 	final ImInt targetIndex;
 	final ImBoolean vfxEnabled;
 	final ImBoolean inheritGroupSpatial;
+	/** Always indexed against {@link AnimationPropertyEditor#SPATIAL_MODE_VALUES} (BB-436). */
 	final ImInt spatialModeIndex;
+	/**
+	 * STEP combo display index against {@link AnimationPropertyEditor#STEP_SPATIAL_MODE_VALUES}.
+	 * Does not replace {@link #spatialModeIndex} when the preferred mode is MIRROR/ALTERNATE.
+	 */
+	final ImInt stepSpatialModeIndex;
 	final ImBoolean spatialReverse;
 	final ImInt impactAlignIndex;
 	final ImBoolean stepDispatch;
@@ -80,6 +86,8 @@ public final class EventEditContext {
 		this.vfxEnabled = new ImBoolean(viewState.vfxEnabled());
 		this.inheritGroupSpatial = new ImBoolean(viewState.inheritGroupSpatial());
 		this.spatialModeIndex = new ImInt(AnimationPropertyEditor.indexOfValue(AnimationPropertyEditor.SPATIAL_MODE_VALUES, viewState.spatialMode()));
+		this.stepSpatialModeIndex = new ImInt(
+			AnimationPropertyEditor.stepDisplayIndexForPreferred(this.spatialModeIndex.get()));
 		this.spatialReverse = new ImBoolean(viewState.spatialReverse());
 		this.impactAlignIndex = new ImInt(AnimationPropertyEditor.indexOfValue(
 			AnimationPropertyEditor.IMPACT_ALIGN_VALUES, viewState.impactAlign()));
@@ -91,6 +99,7 @@ public final class EventEditContext {
 		this.cameraFrustumGating = new ImBoolean(viewState.cameraFrustumGating());
 		this.usePhaseAnimation = new ImBoolean(viewState.usePhaseAnimation());
 		ensureInRange(this.spatialModeIndex, AnimationPropertyEditor.SPATIAL_MODE_VALUES.length);
+		ensureInRange(this.stepSpatialModeIndex, AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES.length);
 		ensureInRange(this.impactAlignIndex, AnimationPropertyEditor.IMPACT_ALIGN_VALUES.length);
 		ensureInRange(this.pacingModeIndex, AnimationPropertyEditor.PACING_MODE_VALUES.length);
 		ensureInRange(this.stepStartModeIndex, AnimationPropertyEditor.STEP_START_MODE_VALUES.length);

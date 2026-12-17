@@ -115,8 +115,9 @@ public final class IntraObjectSpatialBake {
 				anticipation = musicImpactTime;
 				effectiveStart = 0.0;
 			}
-			double effectiveDuration = motion + maxDelta;
-			double effectiveEnd = effectiveStart + effectiveDuration;
+				// BB-432: event interval = local motion + span (not retention 0.05 floor).
+				double effectiveDuration = EffectiveTiming.eventIntervalDuration(motion, maxDelta);
+				double effectiveEnd = effectiveStart + effectiveDuration;
 
 		Map<String, Object> mutable = new HashMap<>(event.getParameters());
 		mutable.remove(EffectiveTiming.KEY_EFFECTIVE_DURATION);

@@ -176,20 +176,31 @@ public record ChoreographyPlan(
 				&& accents.isEmpty() && callResponseCandidates.isEmpty();
 		}
 
-		/** Accents within {@code [time - radius, time + radius]} seconds. */
-		public List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accentsNear(
-			double timeSeconds,
-			double radiusSeconds
-		) {
-			double r = Math.max(0.0, radiusSeconds);
-			List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> out = new java.util.ArrayList<>();
-			for (var accent : accents) {
-				if (Math.abs(accent.timeSeconds() - timeSeconds) <= r) {
-					out.add(accent);
-				}
+			/** Accents within {@code [time - radius, time + radius]} seconds. */
+			public List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accentsNear(
+				double timeSeconds,
+				double radiusSeconds
+			) {
+				double r = Math.max(0.0, radiusSeconds);
+				return accentsInRange(timeSeconds - r, timeSeconds + r);
 			}
-			return List.copyOf(out);
-		}
+
+			/** BB-437: accents in {@code [startSeconds, endSeconds]} inclusive. */
+			public List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> accentsInRange(
+				double startSeconds,
+				double endSeconds
+			) {
+				double lo = Math.min(startSeconds, endSeconds);
+				double hi = Math.max(startSeconds, endSeconds);
+				List<com.beatblock.audio.analysis.accent.MusicalAccentEvent> out = new java.util.ArrayList<>();
+				for (var accent : accents) {
+					double t = accent.timeSeconds();
+					if (t >= lo && t <= hi) {
+						out.add(accent);
+					}
+				}
+				return List.copyOf(out);
+			}
 
 		public com.beatblock.audio.analysis.accent.PhraseDevelopment developmentAt(double timeSeconds) {
 			for (MusicalPhrasePlan phrase : phrases) {

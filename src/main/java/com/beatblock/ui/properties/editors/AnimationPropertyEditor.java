@@ -8,6 +8,7 @@ import com.beatblock.runtime.BeatBlockContext;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.binding.SpatialDispatchMode;
 import com.beatblock.timeline.editing.AnimationEventFormInput;
 import com.beatblock.timeline.editing.AnimationEventPropertiesEditor;
 import com.beatblock.timeline.editing.ImpactAnchorEventParamsEditor;
@@ -152,7 +153,7 @@ public final class AnimationPropertyEditor {
 		"LAST"
 	};
 
-		static final String[] SPATIAL_MODE_VALUES = {
+	public static final String[] SPATIAL_MODE_VALUES = {
 			"ALL",
 			"SEQUENTIAL",
 			"RADIAL",
@@ -162,13 +163,43 @@ public final class AnimationPropertyEditor {
 			"ALTERNATE"
 		};
 		/** BB-427: STEP expand only sorts these modes; MIRROR/ALTERNATE stay BURST-only. */
-		static final String[] STEP_SPATIAL_MODE_VALUES = {
+	public static final String[] STEP_SPATIAL_MODE_VALUES = {
 			"ALL",
 			"SEQUENTIAL",
 			"RADIAL",
 			"RANDOM",
 			"SPIRAL"
 		};
+
+	/** BB-436: MIRROR/ALTERNATE are not STEP-expandable; coerce without wiping BURST intent in UI. */
+	public static boolean isStepCompatibleSpatialMode(String mode) {
+		if (mode == null || mode.isBlank()) return true;
+		String needle = mode.trim();
+		for (String allowed : STEP_SPATIAL_MODE_VALUES) {
+			if (allowed.equalsIgnoreCase(needle)) return true;
+		}
+		return false;
+	}
+
+	public static String coerceStepCompatibleSpatialMode(String mode) {
+		return isStepCompatibleSpatialMode(mode) ? mode : "ALL";
+	}
+
+	public static SpatialDispatchMode resolveSpatialModeForUi(boolean stepDispatch, int spatialModeIndex) {
+		int idx = Math.max(0, Math.min(spatialModeIndex, SPATIAL_MODE_VALUES.length - 1));
+		String mode = SPATIAL_MODE_VALUES[idx];
+		if (stepDispatch) {
+			mode = coerceStepCompatibleSpatialMode(mode);
+		}
+		return SpatialDispatchMode.fromValue(mode);
+	}
+
+	public static int stepDisplayIndexForPreferred(int fullSpatialModeIndex) {
+		int idx = Math.max(0, Math.min(fullSpatialModeIndex, SPATIAL_MODE_VALUES.length - 1));
+		String preferred = SPATIAL_MODE_VALUES[idx];
+		int stepIdx = indexOfValue(STEP_SPATIAL_MODE_VALUES, preferred);
+		return stepIdx >= 0 ? stepIdx : 0;
+	}
 	static final String[] STEP_START_MODE_VALUES = {
 		"NEXT_BEAT",
 		"IMMEDIATE"
@@ -527,8 +558,9 @@ public final class AnimationPropertyEditor {
 		String targetObjectId = ctx.selectedTargetId();
 		boolean inheritGroupSpatial = ctx.inheritGroupSpatial.get();
 			boolean stepDispatch = ctx.stepDispatch.get();
-			String[] spatialModes = stepDispatch ? STEP_SPATIAL_MODE_VALUES : SPATIAL_MODE_VALUES;
-			String spatialMode = spatialModes[Math.max(0, Math.min(ctx.spatialModeIndex.get(), spatialModes.length - 1))];
+			// BB-436: always persist full BURST-table intent; STEP coerce happens at compiler entry.
+			String spatialMode = SPATIAL_MODE_VALUES[Math.max(0, Math.min(
+				ctx.spatialModeIndex.get(), SPATIAL_MODE_VALUES.length - 1))];
 		String stepStartMode = STEP_START_MODE_VALUES[Math.max(0, Math.min(ctx.stepStartModeIndex.get(), STEP_START_MODE_VALUES.length - 1))];
 		String stepCompletionMode = STEP_COMPLETION_VALUES[Math.max(0, Math.min(ctx.stepCompletionIndex.get(), STEP_COMPLETION_VALUES.length - 1))];
 		String pacingMode = PACING_MODE_VALUES[Math.max(0, Math.min(ctx.pacingModeIndex.get(), PACING_MODE_VALUES.length - 1))];
@@ -753,7 +785,7 @@ public final class AnimationPropertyEditor {
 		return labels;
 	}
 
-	static int indexOfValue(String[] values, String target) {
+	public static int indexOfValue(String[] values, String target) {
 		if (values == null || values.length == 0) return 0;
 		if (target == null) return 0;
 		for (int i = 0; i < values.length; i++) {

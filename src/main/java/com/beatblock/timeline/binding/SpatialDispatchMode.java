@@ -24,4 +24,19 @@ public enum SpatialDispatchMode {
 			return ALL;
 		}
 	}
+
+	/**
+	 * BB-436: STEP expand does not support MIRROR/ALTERNATE — coerce at compiler entry
+	 * without requiring the UI to erase the authored BURST preference.
+	 */
+	public static SpatialDispatchMode coerceForStep(SpatialDispatchMode mode) {
+		if (mode == MIRROR || mode == ALTERNATE) {
+			return ALL;
+		}
+		return mode != null ? mode : ALL;
+	}
+
+	public static boolean isStepCompatible(SpatialDispatchMode mode) {
+		return mode != MIRROR && mode != ALTERNATE;
+	}
 }

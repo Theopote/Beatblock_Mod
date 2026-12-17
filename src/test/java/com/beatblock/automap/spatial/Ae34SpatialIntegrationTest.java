@@ -9,6 +9,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationActionMode;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.playback.CompiledStageEvent;
+import com.beatblock.timeline.playback.CompiledStageTarget;
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
 import com.beatblock.timeline.playback.TimelineCompiler;
 import net.minecraft.util.math.BlockPos;
@@ -160,6 +161,76 @@ class Ae34SpatialIntegrationTest {
 		}
 		assertTrue(sawB, "B (effective ~2s) must remain visible in 1.5–2.5 viewport");
 		assertEquals(2.0, EffectiveTiming.displayInterval(authored.get(1)).startSeconds(), 1e-6);
+	}
+
+	@Test
+	void bb432ShortMotionKeepsEventIntervalWithoutRetentionFloor() {
+		double[] motions = {0.01, 0.02, 0.049, 0.05};
+		double span = 0.1;
+		for (double motion : motions) {
+			double interval = EffectiveTiming.eventIntervalDuration(motion, span);
+			assertEquals(motion + span, interval, 1e-9,
+				"event interval must be motion+span, not raised to 0.05");
+			assertEquals(interval, EffectiveTiming.effectiveDuration(motion, span), 1e-9);
+
+			Map<String, Object> params = new HashMap<>();
+			EffectiveTiming.writeInto(params, motion, span, ImpactAlign.FIRST);
+			assertEquals(motion, EffectiveTiming.motionDurationOf(params, -1), 1e-9);
+			assertEquals(interval, EffectiveTiming.effectiveDurationOf(params, -1), 1e-9);
+			assertEquals(Math.max(EffectiveTiming.MIN_EFFECTIVE_MOTION_SECONDS, interval),
+				EffectiveTiming.retentionWindowDuration(interval), 1e-9);
+		}
+	}
+
+	@Test
+	void bb432BakeAndDisplayAgreeOnShortPulseAcrossAligns() {
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		CompiledStageTarget target = new CompiledStageTarget(
+			"wave4", "Wave4", system.get("wave4").getBlocks(),
+			system.get("wave4").getCenter(), null, 0.0);
+
+		for (ImpactAlign align : ImpactAlign.values()) {
+			for (double motion : List.of(0.01, 0.02, 0.049, 0.05)) {
+				Map<String, Object> params = new HashMap<>();
+				params.put("actionMode", TimelineAnimationActionMode.ANIMATE.name());
+				params.put("dispatchModel", "BURST");
+				params.put("inheritGroupSpatial", false);
+				params.put("spatialMode", "SEQUENTIAL");
+				params.put("propagationSpanSeconds", 0.1);
+				params.put("impactAlign", align.name());
+				params.put(EffectiveTiming.KEY_MOTION_DURATION, motion);
+				params.put("durationSeconds", motion);
+				TimelineAnimationEvent event = new TimelineAnimationEvent(
+					"short-" + align + "-" + motion, 2.0, motion, "Pulse", "wave4", 1f, params);
+
+				IntraObjectSpatialBake.BakeResult baked = IntraObjectSpatialBake.bake(event, target);
+				assertNotNull(baked.event());
+				double bakedDur = baked.event().getDurationSeconds();
+				double stored = EffectiveTiming.effectiveDurationOf(baked.event().getParameters(), -1);
+				assertEquals(stored, bakedDur, 1e-9);
+				assertEquals(
+					EffectiveTiming.eventIntervalDuration(
+						EffectiveTiming.motionDurationOf(baked.event().getParameters(), motion),
+						EffectiveTiming.maxDeltaOf(baked.event().getParameters())),
+					bakedDur,
+					1e-9
+				);
+				EffectiveTiming.DisplayInterval display = EffectiveTiming.displayInterval(baked.event());
+				assertEquals(bakedDur, display.durationSeconds(), 1e-9);
+			}
+		}
+
+		// Zero span at t=0: interval equals local motion (no 0.05 inflate).
+		Map<String, Object> zeroParams = midSpan(2.0);
+		zeroParams.put(EffectiveTiming.KEY_MOTION_DURATION, 0.02);
+		zeroParams.put("durationSeconds", 0.02);
+		TimelineAnimationEvent zeroEvent = new TimelineAnimationEvent(
+			"zero-short", 0.0, 0.02, "Pulse", "wave4", 1f, zeroParams);
+		IntraObjectSpatialBake.BakeResult zeroBaked = IntraObjectSpatialBake.bake(zeroEvent, target);
+		assertEquals(0.0, zeroBaked.schedule().table().maxDeltaSeconds(), 1e-9);
+		assertEquals(0.02, zeroBaked.event().getDurationSeconds(), 1e-9);
+		assertEquals(0.02, EffectiveTiming.effectiveDurationOf(zeroBaked.event().getParameters(), -1), 1e-9);
+		assertEquals(0.05, EffectiveTiming.retentionWindowDuration(0.02), 1e-9);
 	}
 
 	private static Map<String, Object> lastSpan(double span) {

@@ -72,16 +72,34 @@ public final class SpatialDispatchSection implements EventPropertySection {
 		}
 		if (!context.inheritGroupSpatial.get()) {
 			boolean step = context.stepDispatch.get();
-			String[] modeValues = step
-				? AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES
-				: AnimationPropertyEditor.SPATIAL_MODE_VALUES;
-			if (context.spatialModeIndex.get() >= modeValues.length) {
-				context.spatialModeIndex.set(0);
-			}
-			if (ImGui.combo(
+			if (step) {
+				// BB-436: show STEP-compatible combo without silently wiping BURST MIRROR/ALTERNATE intent.
+				context.stepSpatialModeIndex.set(
+					AnimationPropertyEditor.stepDisplayIndexForPreferred(context.spatialModeIndex.get()));
+				if (ImGui.combo(
+					BBTexts.get("beatblock.event.spatial_mode") + "##eventSpatialMode",
+					context.stepSpatialModeIndex,
+					spatialModeLabels(true)
+				)) {
+					int stepIdx = Math.max(0, Math.min(
+						context.stepSpatialModeIndex.get(),
+						AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES.length - 1));
+					String chosen = AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES[stepIdx];
+					context.spatialModeIndex.set(
+						AnimationPropertyEditor.indexOfValue(
+							AnimationPropertyEditor.SPATIAL_MODE_VALUES, chosen));
+					host.validationError = null;
+				}
+				if (!AnimationPropertyEditor.isStepCompatibleSpatialMode(
+					AnimationPropertyEditor.SPATIAL_MODE_VALUES[
+						Math.max(0, Math.min(context.spatialModeIndex.get(),
+							AnimationPropertyEditor.SPATIAL_MODE_VALUES.length - 1))])) {
+					ImGui.textDisabled("STEP uses ALL until mode is changed (BURST MIRROR/ALTERNATE kept)");
+				}
+			} else if (ImGui.combo(
 				BBTexts.get("beatblock.event.spatial_mode") + "##eventSpatialMode",
 				context.spatialModeIndex,
-				spatialModeLabels(step)
+				spatialModeLabels(false)
 			)) {
 				host.validationError = null;
 			}

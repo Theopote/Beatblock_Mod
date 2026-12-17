@@ -367,27 +367,27 @@ public final class ChoreographyPlanBuilder {
 			}
 			var timing = ChoreographyGrammarSelection.timing(section.sectionType());
 			var spatial = ChoreographyGrammarSelection.spatialPattern(section.sectionType());
-			if (semanticChoreographyEnabled && musical != null) {
-				// AE.3.4 BB-424 / AE.3.4.1 BB-429: accents + development drive spatial policy.
-				double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
-				var near = musical.accentsNear(mid, 0.4);
-				boolean strongAccent = false;
-				boolean downbeat = false;
-				for (var accent : near) {
-					if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.DOWNBEAT)) {
-						downbeat = true;
-						strongAccent = true;
+				if (semanticChoreographyEnabled && musical != null) {
+					// AE.3.4.2 BB-437: section-range accent stats (not mid±0.4s only).
+					double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
+					var inSection = musical.accentsInRange(section.startSeconds(), section.endSeconds());
+					boolean strongAccent = false;
+					boolean downbeat = false;
+					for (var accent : inSection) {
+						if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.DOWNBEAT)) {
+							downbeat = true;
+							strongAccent = true;
+						}
+						if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.ACCENT)) {
+							strongAccent = true;
+						}
 					}
-					if (accent.has(com.beatblock.audio.analysis.accent.MusicalAccentLabel.ACCENT)) {
-						strongAccent = true;
-					}
-				}
-				var suggestion = com.beatblock.automap.spatial.SpatialAutoMapPolicy.suggest(
-					strongAccent,
-					downbeat,
-					musical.developmentAt(mid),
-					intensity.endEnergy()
-				);
+					var suggestion = com.beatblock.automap.spatial.SpatialAutoMapPolicy.suggest(
+						strongAccent,
+						downbeat,
+						musical.developmentAt(mid),
+						intensity.endEnergy()
+					);
 				if (!"rest-blank".equals(suggestion.reason())) {
 					spatial = com.beatblock.automap.spatial.SpatialAutoMapPolicy
 						.toSpatialPattern(suggestion.spatial());

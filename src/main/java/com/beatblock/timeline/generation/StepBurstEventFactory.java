@@ -146,15 +146,19 @@ public final class StepBurstEventFactory {
 	}
 
 	private static SpatialDispatchMode resolveSpatialMode(Map<String, Object> params, RuntimeStageObject target) {
+		SpatialDispatchMode mode;
 		if (params != null && params.containsKey("spatialMode")) {
-			return SpatialDispatchMode.fromValue(params.get("spatialMode"));
+			mode = SpatialDispatchMode.fromValue(params.get("spatialMode"));
+		} else if (!readBoolean(params != null ? params.get("inheritGroupSpatial") : null, true)) {
+			mode = SpatialDispatchMode.ALL;
+		} else {
+			GroupSpec groupSpec = target.getGroupSpec();
+			mode = groupSpec == null
+				? SpatialDispatchMode.ALL
+				: groupSpec.getSortingStrategy().toSpatialDispatchMode();
 		}
-		if (!readBoolean(params != null ? params.get("inheritGroupSpatial") : null, true)) {
-			return SpatialDispatchMode.ALL;
-		}
-		GroupSpec groupSpec = target.getGroupSpec();
-		if (groupSpec == null) return SpatialDispatchMode.ALL;
-		return groupSpec.getSortingStrategy().toSpatialDispatchMode();
+		// BB-436: validate unsupported STEP combinations at expand entry.
+		return SpatialDispatchMode.coerceForStep(mode);
 	}
 
 	private static List<BlockPos> sortBlocksForSpatialMode(

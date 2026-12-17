@@ -154,6 +154,19 @@ class Ae34ProductionChainTest {
 			assertEquals(n, instances, "exact instance count for n=" + n);
 			assertTrue(compileNs < 2_000_000_000L, "compile too slow for n=" + n + ": " + compileNs);
 			assertTrue(scheduleNs < 2_000_000_000L, "schedule too slow for n=" + n + ": " + scheduleNs);
+
+			// BB-439: JVM baseline (compile / first schedule / seek / clear). Log for docs; soft ceiling only.
+			PlaybackEngine playback = new PlaybackEngine();
+			playback.load(snap);
+			t0 = System.nanoTime();
+			playback.seek(0.5, SeekMode.RECONSTRUCT_STATE, (c, e) -> { }, null);
+			long seekNs = System.nanoTime() - t0;
+			engine.clear();
+			assertEquals(0, engine.getAnimationPlayer().getActiveInstances().size());
+			System.out.printf(
+				"BB-439 JVM baseline n=%d compileMs=%.2f scheduleMs=%.2f seekMs=%.2f%n",
+				n, compileNs / 1e6, scheduleNs / 1e6, seekNs / 1e6);
+			assertTrue(seekNs < 2_000_000_000L, "seek too slow for n=" + n);
 		}
 	}
 
@@ -198,15 +211,29 @@ class Ae34ProductionChainTest {
 
 		Timeline timeline = Timeline.createDefault();
 		timeline.addAutoAnimationEvent(pulse("p10k", 1.0, "perf10k", firstSpan(1.5)));
+		long t0 = System.nanoTime();
 		CompiledTimelineSnapshot snap = TimelineCompiler.compileForPlayback(
 			timeline, BeatBlock.getContext().blockAnimationEngine(), null);
+		long compileNs = System.nanoTime() - t0;
 		CompiledStageEvent stage = snap.compiledStageEvents().getFirst();
 		BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
 		engine.clear();
+		t0 = System.nanoTime();
 		engine.scheduleTimelineEvent(stage, snap.referenceBeatTimesSeconds(), snap.bpm());
+		long scheduleNs = System.nanoTime() - t0;
 		assertEquals(n, engine.getAnimationPlayer().getActiveInstances().size());
+
+		PlaybackEngine playback = new PlaybackEngine();
+		playback.load(snap);
+		t0 = System.nanoTime();
+		playback.seek(1.0, SeekMode.RECONSTRUCT_STATE, (c, e) -> { }, null);
+		long seekNs = System.nanoTime() - t0;
+
 		engine.clear();
 		assertEquals(0, engine.getAnimationPlayer().getActiveInstances().size());
+		System.out.printf(
+			"BB-439 JVM baseline n=%d compileMs=%.2f scheduleMs=%.2f seekMs=%.2f cleared=0%n",
+			n, compileNs / 1e6, scheduleNs / 1e6, seekNs / 1e6);
 	}
 
 	private static void registerStages(BuildLayerManager layers) {

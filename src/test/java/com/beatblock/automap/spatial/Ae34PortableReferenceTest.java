@@ -1,6 +1,8 @@
 package com.beatblock.automap.spatial;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.audio.DecodedAudio;
+import com.beatblock.audio.WavDecoder;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.test.WithBeatBlockContext;
@@ -22,6 +24,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Map;
 
@@ -127,18 +130,82 @@ class Ae34PortableReferenceTest {
 		OscProjectStore.load(osc, layers, timeline);
 		assertNotNull(timeline.getMetadata("projectId"));
 		assertEquals(expectedDuration, timeline.getDurationSeconds(), 1e-3);
+		assertEquals(120.0, ((Number) timeline.getMetadata("bpm")).doubleValue(), 1e-6);
 		assertFalse(timeline.getAnimationEvents(Timeline.TRACK_ID_ANIMATION_BLOCK).isEmpty()
 			|| !timeline.getAutoAnimationEvents().isEmpty());
 		assertTrue(layers.getAll().size() >= 2);
 		Path wav = osc.getParent().resolve(stem + ".wav");
 		assertTrue(Files.isRegularFile(wav), "missing wav beside " + osc);
-		Object clipPath = timeline.getMetadata().entrySet().stream()
-			.filter(e -> e.getKey().startsWith("clipAudioPath_"))
-			.map(Map.Entry::getValue)
-			.findFirst()
-			.orElse(null);
-		if (clipPath != null) {
-			assertFalse(String.valueOf(clipPath).contains("synthetic://"), "clip audio path: " + clipPath);
+
+		// BB-438: decode WAV — sample rate, frames, duration (hard fail, no assumeTrue).
+		DecodedAudio decoded = WavDecoder.loadFromPath(wav.toAbsolutePath().toString());
+		assertNotNull(decoded, "WAV must decode: " + wav);
+		assertTrue(decoded.getSampleRate() >= 8000, "sampleRate=" + decoded.getSampleRate());
+		assertTrue(decoded.getSampleCount() > 0, "empty PCM");
+		assertEquals(expectedDuration, decoded.getDurationSeconds(), 0.15,
+			"decoded duration vs pack");
+
+		Path beats = osc.getParent().resolve(stem + ".beats.txt");
+		assertTrue(Files.isRegularFile(beats), "missing beats: " + beats);
+		String beatsHeader = Files.readAllLines(beats).getFirst();
+		assertTrue(beatsHeader.contains("bpm=120"), "beats BPM header: " + beatsHeader);
+		assertTrue(beatsHeader.contains(String.format("duration=%.3f", expectedDuration)),
+			"beats duration header: " + beatsHeader);
+
+		Object audioPath = timeline.getMetadata("audioPath");
+		assertNotNull(audioPath);
+		assertFalse(String.valueOf(audioPath).contains("synthetic://"));
+		assertFalse(Path.of(String.valueOf(audioPath)).isAbsolute(), "audioPath must be relative: " + audioPath);
+		assertTrue(Files.isRegularFile(osc.getParent().resolve(String.valueOf(audioPath))));
+
+		int clipBindings = 0;
+		for (Map.Entry<String, Object> e : timeline.getMetadata().entrySet()) {
+			if (!e.getKey().startsWith("clipAudioPath_")) continue;
+			clipBindings++;
+			String rel = String.valueOf(e.getValue());
+			assertFalse(rel.contains("synthetic://"), "clip audio path: " + rel);
+			assertTrue(Files.isRegularFile(osc.getParent().resolve(rel)), "unresolved clip path: " + rel);
+		}
+		assertTrue(clipBindings >= 1, "expected at least one clipAudioPath_* binding");
+	}
+
+	@ParameterizedTest
+	@CsvSource({
+		"AE34-Spatial-Wave,spatial-wave,20",
+		"AE34-Radial-Resonance,radial-resonance,20",
+		"AE34-Architectural-Field,architectural-field,24",
+		"AE34-Spatial-Symphony,spatial-symphony,30"
+	})
+	void bb438PackRemainsLoadableAfterDirectoryMove(String packDir, String stem, double expectedDuration)
+		throws Exception {
+		Path srcDir = Paths.get("src/test/resources/portable/ae34").resolve(packDir);
+		Path tmp = Files.createTempDirectory("ae34-reloc-" + stem);
+		try {
+			Files.copy(srcDir.resolve(stem + ".osc"), tmp.resolve(stem + ".osc"), StandardCopyOption.REPLACE_EXISTING);
+			Files.copy(srcDir.resolve(stem + ".wav"), tmp.resolve(stem + ".wav"), StandardCopyOption.REPLACE_EXISTING);
+			Files.copy(srcDir.resolve(stem + ".beats.txt"), tmp.resolve(stem + ".beats.txt"),
+				StandardCopyOption.REPLACE_EXISTING);
+
+			Path osc = tmp.resolve(stem + ".osc");
+			Timeline timeline = Timeline.createDefault();
+			BuildLayerManager layers = new BuildLayerManager(new com.beatblock.engine.StageObjectSystem());
+			OscProjectStore.load(osc, layers, timeline);
+			assertEquals(expectedDuration, timeline.getDurationSeconds(), 1e-3);
+
+			Path wav = tmp.resolve(String.valueOf(timeline.getMetadata("audioPath")));
+			assertTrue(Files.isRegularFile(wav));
+			DecodedAudio decoded = WavDecoder.loadFromPath(wav.toAbsolutePath().toString());
+			assertNotNull(decoded);
+			assertEquals(expectedDuration, decoded.getDurationSeconds(), 0.15);
+		} finally {
+			try (var walk = Files.walk(tmp)) {
+				walk.sorted((a, b) -> b.compareTo(a)).forEach(p -> {
+					try {
+						Files.deleteIfExists(p);
+					} catch (Exception ignored) {
+					}
+				});
+			}
 		}
 	}
 
