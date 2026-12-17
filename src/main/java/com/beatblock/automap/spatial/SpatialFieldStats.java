@@ -64,11 +64,12 @@ public record SpatialFieldStats(
 	public static double projection(Vec3d point, Vec3d center, PropagationRequest request) {
 		return switch (request.kind()) {
 			case RADIAL -> radius(point, center, request.distanceMetric());
-			case LINEAR, MIRROR, ALTERNATE, SIMULTANEOUS -> switch (request.axis()) {
-				case X -> point.x;
-				case Z -> point.z;
-				case RADIAL -> radius(point, center, request.distanceMetric());
-			};
+				case LINEAR, MIRROR, ALTERNATE, SIMULTANEOUS -> switch (request.axis()) {
+					case X -> point.x;
+					case Y -> point.y;
+					case Z -> point.z;
+					case RADIAL -> radius(point, center, request.distanceMetric());
+				};
 		};
 	}
 

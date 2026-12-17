@@ -152,15 +152,23 @@ public final class AnimationPropertyEditor {
 		"LAST"
 	};
 
-	static final String[] SPATIAL_MODE_VALUES = {
-		"ALL",
-		"SEQUENTIAL",
-		"RADIAL",
-		"RANDOM",
-		"SPIRAL",
-		"MIRROR",
-		"ALTERNATE"
-	};
+		static final String[] SPATIAL_MODE_VALUES = {
+			"ALL",
+			"SEQUENTIAL",
+			"RADIAL",
+			"RANDOM",
+			"SPIRAL",
+			"MIRROR",
+			"ALTERNATE"
+		};
+		/** BB-427: STEP expand only sorts these modes; MIRROR/ALTERNATE stay BURST-only. */
+		static final String[] STEP_SPATIAL_MODE_VALUES = {
+			"ALL",
+			"SEQUENTIAL",
+			"RADIAL",
+			"RANDOM",
+			"SPIRAL"
+		};
 	static final String[] STEP_START_MODE_VALUES = {
 		"NEXT_BEAT",
 		"IMMEDIATE"
@@ -518,8 +526,9 @@ public final class AnimationPropertyEditor {
 		String animationId = ctx.selectedAnimationId();
 		String targetObjectId = ctx.selectedTargetId();
 		boolean inheritGroupSpatial = ctx.inheritGroupSpatial.get();
-		String spatialMode = SPATIAL_MODE_VALUES[Math.max(0, Math.min(ctx.spatialModeIndex.get(), SPATIAL_MODE_VALUES.length - 1))];
-		boolean stepDispatch = ctx.stepDispatch.get();
+			boolean stepDispatch = ctx.stepDispatch.get();
+			String[] spatialModes = stepDispatch ? STEP_SPATIAL_MODE_VALUES : SPATIAL_MODE_VALUES;
+			String spatialMode = spatialModes[Math.max(0, Math.min(ctx.spatialModeIndex.get(), spatialModes.length - 1))];
 		String stepStartMode = STEP_START_MODE_VALUES[Math.max(0, Math.min(ctx.stepStartModeIndex.get(), STEP_START_MODE_VALUES.length - 1))];
 		String stepCompletionMode = STEP_COMPLETION_VALUES[Math.max(0, Math.min(ctx.stepCompletionIndex.get(), STEP_COMPLETION_VALUES.length - 1))];
 		String pacingMode = PACING_MODE_VALUES[Math.max(0, Math.min(ctx.pacingModeIndex.get(), PACING_MODE_VALUES.length - 1))];

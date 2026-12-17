@@ -44,14 +44,15 @@ public final class SpatialMotifLayout {
 			String id = participantIds.get(i);
 			if (id == null || id.isBlank()) continue;
 			double offset = i * 4.0;
-			Vec3d center = switch (resolved) {
-				case X -> new Vec3d(offset, 0.0, 0.0);
-				case Z -> new Vec3d(0.0, 0.0, offset);
-				case RADIAL -> {
-					double angle = (Math.PI * 2.0 * i) / Math.max(1, participantIds.size());
-					yield new Vec3d(Math.cos(angle) * 6.0, 0.0, Math.sin(angle) * 6.0);
-				}
-			};
+				Vec3d center = switch (resolved) {
+					case X -> new Vec3d(offset, 0.0, 0.0);
+					case Y -> new Vec3d(0.0, offset, 0.0);
+					case Z -> new Vec3d(0.0, 0.0, offset);
+					case RADIAL -> {
+						double angle = (Math.PI * 2.0 * i) / Math.max(1, participantIds.size());
+						yield new Vec3d(Math.cos(angle) * 6.0, 0.0, Math.sin(angle) * 6.0);
+					}
+				};
 			out.put(id, center);
 		}
 		return new SpatialMotifLayout(out);

@@ -185,6 +185,7 @@ public final class SpatialMotifCompiler {
 	private static double axisProjection(Vec3d center, MotifAxis axis) {
 		return switch (axis != null ? axis : MotifAxis.X) {
 			case X -> center.x;
+			case Y -> center.y;
 			case Z -> center.z;
 			case RADIAL -> horizontalDistance(center, Vec3d.ZERO);
 		};

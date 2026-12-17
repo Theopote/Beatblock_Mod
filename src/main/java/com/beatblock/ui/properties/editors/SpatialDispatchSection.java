@@ -12,7 +12,17 @@ import imgui.flag.ImGuiTreeNodeFlags;
  */
 public final class SpatialDispatchSection implements EventPropertySection {
 
-	private static String[] spatialModeLabels() {
+	private static String[] spatialModeLabels(boolean stepDispatch) {
+		if (stepDispatch) {
+			// BB-427: STEP does not expand MIRROR/ALTERNATE — hide them in the combo.
+			return BBTexts.labels(
+				"beatblock.event.spatial.all",
+				"beatblock.event.spatial.sequential",
+				"beatblock.event.spatial.radial",
+				"beatblock.event.spatial.random",
+				"beatblock.event.spatial.spiral"
+			);
+		}
 		return BBTexts.labels(
 			"beatblock.event.spatial.all",
 			"beatblock.event.spatial.sequential",
@@ -61,10 +71,17 @@ public final class SpatialDispatchSection implements EventPropertySection {
 			host.validationError = null;
 		}
 		if (!context.inheritGroupSpatial.get()) {
+			boolean step = context.stepDispatch.get();
+			String[] modeValues = step
+				? AnimationPropertyEditor.STEP_SPATIAL_MODE_VALUES
+				: AnimationPropertyEditor.SPATIAL_MODE_VALUES;
+			if (context.spatialModeIndex.get() >= modeValues.length) {
+				context.spatialModeIndex.set(0);
+			}
 			if (ImGui.combo(
 				BBTexts.get("beatblock.event.spatial_mode") + "##eventSpatialMode",
 				context.spatialModeIndex,
-				spatialModeLabels()
+				spatialModeLabels(step)
 			)) {
 				host.validationError = null;
 			}

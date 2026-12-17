@@ -34,6 +34,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+
 /**
  * AE.3.4 Phase K: Timeline → Compiler → PlaybackEngine → BlockAnimationEngine chain.
  */
@@ -150,10 +151,62 @@ class Ae34ProductionChainTest {
 			engine.scheduleTimelineEvent(stage, snap.referenceBeatTimesSeconds(), snap.bpm());
 			long scheduleNs = System.nanoTime() - t0;
 			int instances = engine.getAnimationPlayer().getActiveInstances().size();
-			assertTrue(instances >= 1, "n=" + n);
+			assertEquals(n, instances, "exact instance count for n=" + n);
 			assertTrue(compileNs < 2_000_000_000L, "compile too slow for n=" + n + ": " + compileNs);
 			assertTrue(scheduleNs < 2_000_000_000L, "schedule too slow for n=" + n + ": " + scheduleNs);
 		}
+	}
+
+	@Test
+	void bb427AlternateUsesFullAuthoredSpanBetweenWaves() {
+		List<BlockPos> blocks = new ArrayList<>();
+		for (int x = 0; x < 12; x++) {
+			blocks.add(new BlockPos(x, 64, 0));
+		}
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.clear();
+		system.register(StageObjectSystem.fromBlocks("facade12", "Facade12", blocks));
+
+		Map<String, Object> spatial = new HashMap<>();
+		spatial.put("spatialMode", "ALTERNATE");
+		spatial.put("propagationSpanSeconds", 1.0);
+		spatial.put("impactAlign", "FIRST");
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(pulse("alt", 2.0, "facade12", spatial));
+		CompiledTimelineSnapshot snap = TimelineCompiler.compileForPlayback(
+			timeline, BeatBlock.getContext().blockAnimationEngine(), null);
+		CompiledStageEvent stage = snap.compiledStageEvents().getFirst();
+		assertNotNull(stage.spatialSchedule());
+		assertEquals(1.0, stage.spatialSchedule().table().maxDeltaSeconds(), 1e-5);
+
+		BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
+		engine.clear();
+		engine.scheduleTimelineEvent(stage, snap.referenceBeatTimesSeconds(), snap.bpm());
+		assertEquals(12, engine.getAnimationPlayer().getActiveInstances().size());
+	}
+
+	@Test
+	void perfTenThousandExactInstanceCount() {
+		int n = 10_000;
+		List<BlockPos> blocks = new ArrayList<>(n);
+		for (int i = 0; i < n; i++) {
+			blocks.add(new BlockPos(i % 100, 64, i / 100));
+		}
+		var system = BeatBlock.getContext().blockAnimationEngine().getStageObjectSystem();
+		system.clear();
+		system.register(StageObjectSystem.fromBlocks("perf10k", "Perf10k", blocks));
+
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(pulse("p10k", 1.0, "perf10k", firstSpan(1.5)));
+		CompiledTimelineSnapshot snap = TimelineCompiler.compileForPlayback(
+			timeline, BeatBlock.getContext().blockAnimationEngine(), null);
+		CompiledStageEvent stage = snap.compiledStageEvents().getFirst();
+		BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
+		engine.clear();
+		engine.scheduleTimelineEvent(stage, snap.referenceBeatTimesSeconds(), snap.bpm());
+		assertEquals(n, engine.getAnimationPlayer().getActiveInstances().size());
+		engine.clear();
+		assertEquals(0, engine.getAnimationPlayer().getActiveInstances().size());
 	}
 
 	private static void registerStages(BuildLayerManager layers) {

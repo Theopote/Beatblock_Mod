@@ -80,13 +80,14 @@ public final class IntraObjectSpatialBake {
 			return BakeResult.of(EffectiveTiming.bakeEventDuration(event));
 		}
 
-		boolean treatAsTotalSpan = spatial.hasExplicitSpan();
-		ImpactAlign align = spatial.impactAlign();
-		boolean reverse = spatial.reverse() || resolveReverse(event);
-		// Seed RANDOM from authored time (before Effective Start shift).
-		List<BlockPos> blocks = sortBlocks(target, mode, event);
-		PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
-			mode, MotifAxisKind.X, stepOrSpan, reverse, treatAsTotalSpan, align);
+			boolean treatAsTotalSpan = spatial.hasExplicitSpan();
+			ImpactAlign align = spatial.impactAlign();
+			boolean reverse = spatial.reverse() || resolveReverse(event);
+			MotifAxisKind axis = resolveAxis(event);
+			// Seed RANDOM from authored time (before Effective Start shift).
+			List<BlockPos> blocks = sortBlocks(target, mode, event);
+			PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
+				mode, axis, stepOrSpan, reverse, treatAsTotalSpan, align);
 
 		List<SpatialParticipant> participants = new ArrayList<>(blocks.size());
 		for (BlockPos block : blocks) {
@@ -94,31 +95,28 @@ public final class IntraObjectSpatialBake {
 			participants.add(SpatialParticipant.of(id, new Vec3d(
 				block.getX() + 0.5, block.getY(), block.getZ() + 0.5)));
 		}
-		SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
-		double motion = Math.max(0.01, motionHint);
-		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
-			event.getParameters(), motion);
-		double musicImpactTime = event.getTimeSeconds() + anticipation;
+			SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
+			double motion = Math.max(EffectiveTiming.MIN_LOCAL_MOTION_SECONDS, motionHint);
+			double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
+				event.getParameters(), motion);
+			double musicImpactTime = event.getTimeSeconds() + anticipation;
 
-		double originalMaxDelta = table.maxDeltaSeconds();
-		double alignDelta = table.alignDelta();
-		double rawFirstStart = musicImpactTime - anticipation - alignDelta;
-		double maxDelta = originalMaxDelta;
-		if (rawFirstStart < 0.0 && maxDelta > 1e-12) {
-			// BB-414/420: shorten span and scale offset table so runtime matches compile.
-			double shrink = Math.min(maxDelta, -rawFirstStart);
-			maxDelta = Math.max(0.0, maxDelta - shrink);
-			table = scaleTable(table, originalMaxDelta, maxDelta);
-			alignDelta = table.alignDelta();
-			rawFirstStart = musicImpactTime - anticipation - alignDelta;
-		}
-		double effectiveStart = Math.max(0.0, rawFirstStart);
-		if (anticipation > musicImpactTime && musicImpactTime >= 0.0) {
-			anticipation = musicImpactTime;
-			effectiveStart = 0.0;
-		}
-		double effectiveDuration = motion + maxDelta;
-		double effectiveEnd = effectiveStart + effectiveDuration;
+			double originalMaxDelta = table.maxDeltaSeconds();
+			// BB-425: FIRST/MID/LAST share one max-span contract vs authored start A.
+			double availableStart = musicImpactTime - anticipation;
+			double maxDelta = Math.min(originalMaxDelta, allowedMaxDelta(align, availableStart, originalMaxDelta));
+			if (Math.abs(maxDelta - originalMaxDelta) > 1e-12) {
+				table = scaleTable(table, originalMaxDelta, maxDelta);
+			}
+			double alignDelta = table.alignDelta();
+			double rawFirstStart = musicImpactTime - anticipation - alignDelta;
+			double effectiveStart = Math.max(0.0, rawFirstStart);
+			if (anticipation > musicImpactTime && musicImpactTime >= 0.0) {
+				anticipation = musicImpactTime;
+				effectiveStart = 0.0;
+			}
+			double effectiveDuration = motion + maxDelta;
+			double effectiveEnd = effectiveStart + effectiveDuration;
 
 		Map<String, Object> mutable = new HashMap<>(event.getParameters());
 		mutable.remove(EffectiveTiming.KEY_EFFECTIVE_DURATION);
@@ -133,24 +131,44 @@ public final class IntraObjectSpatialBake {
 			mutable.put(ImpactAnchorTiming.KEY_OFFSET, anticipation);
 		}
 
-		TimelineAnimationEvent baked = new TimelineAnimationEvent(
-			event.getEventId(),
-			effectiveStart,
-			Math.max(0.01, effectiveEnd - effectiveStart),
-			event.getAnimationTypeId(),
-			event.getTargetObjectId(),
-			event.getEnergy(),
-			mutable
-		);
-		CompiledSpatialSchedule schedule = new CompiledSpatialSchedule(
-			table, musicImpactTime, motion, anticipation);
-		return new BakeResult(baked, schedule);
-	}
+			TimelineAnimationEvent baked = new TimelineAnimationEvent(
+				event.getEventId(),
+				effectiveStart,
+				Math.max(EffectiveTiming.MIN_LOCAL_MOTION_SECONDS, effectiveEnd - effectiveStart),
+				event.getAnimationTypeId(),
+				event.getTargetObjectId(),
+				event.getEnergy(),
+				mutable
+			);
+			CompiledSpatialSchedule schedule = new CompiledSpatialSchedule(
+				table, musicImpactTime, motion, anticipation);
+			return new BakeResult(baked, schedule);
+		}
 
-	/**
-	 * Uniformly scale deltas so maxDelta matches the clamped span (FIRST/MID/LAST align stays coherent).
-	 */
-	static SpatialOffsetTable scaleTable(
+		/**
+		 * BB-425: maximum propagation span that keeps the first participant at or after t=0
+		 * while preserving FIRST / MID / LAST alignment around authored start {@code A}.
+		 * <ul>
+		 *   <li>FIRST — unconstrained by project start</li>
+		 *   <li>MID — {@code 2 × A}</li>
+		 *   <li>LAST — {@code A}</li>
+		 * </ul>
+		 */
+		public static double allowedMaxDelta(ImpactAlign align, double availableStartSeconds, double requestedMaxDelta) {
+			double requested = Math.max(0.0, requestedMaxDelta);
+			double a = Math.max(0.0, availableStartSeconds);
+			ImpactAlign resolved = align != null ? align : ImpactAlign.FIRST;
+			return switch (resolved) {
+				case FIRST -> requested;
+				case MID -> Math.min(requested, 2.0 * a);
+				case LAST -> Math.min(requested, a);
+			};
+		}
+
+		/**
+		 * Uniformly scale deltas so maxDelta matches the clamped span (FIRST/MID/LAST align stays coherent).
+		 */
+		static SpatialOffsetTable scaleTable(
 		SpatialOffsetTable table,
 		double originalMaxDelta,
 		double newMaxDelta
@@ -228,12 +246,21 @@ public final class IntraObjectSpatialBake {
 		return Math.max(0.01, Math.min(0.06, byDuration));
 	}
 
-	private static boolean resolveReverse(TimelineAnimationEvent event) {
-		Object raw = event.getParameters().get("spatialReverse");
-		if (raw instanceof Boolean b) return b;
-		if (raw != null) return Boolean.parseBoolean(String.valueOf(raw));
-		return false;
-	}
+		private static boolean resolveReverse(TimelineAnimationEvent event) {
+			Object raw = event.getParameters().get("spatialReverse");
+			if (raw instanceof Boolean b) return b;
+			if (raw != null) return Boolean.parseBoolean(String.valueOf(raw));
+			return false;
+		}
+
+		/** Optional authored axis (`spatialAxis` / MotifAxis name); default X. */
+		public static MotifAxisKind resolveAxis(@Nullable TimelineAnimationEvent event) {
+			if (event == null) return MotifAxisKind.X;
+			Object raw = event.getParameters().get("spatialAxis");
+			if (raw == null) return MotifAxisKind.X;
+			return MotifAxisKind.fromMotifAxis(
+				com.beatblock.automap.choreography.MotifAxis.fromValue(raw));
+		}
 
 	/** Deterministic sort matching BlockAnimationEngine / StepBurst (no instance cache). */
 	public static List<BlockPos> sortBlocks(

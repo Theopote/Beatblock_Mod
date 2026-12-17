@@ -1,22 +1,35 @@
-# AE.3.4 Artistic Validation Report
+# AE.3.4 / AE.3.4.1 Artistic Validation Report
 
-**Milestone:** Spatial Integration and Artistic Validation  
-**Baseline:** AE.3.3 (`32b8389` era)  
+**Milestone:** Spatial Integration and Artistic Validation + Spatial Final Closure  
+**Baseline:** `7f55606` (AE.3.4) → AE.3.4.1 closure  
 **Stop:** before AE.4 Lighting / Morph / GPU
 
-## Delivered
+## Delivered (AE.3.4)
 
 | Item | Status | Notes |
 |------|--------|-------|
-| BB-419 Effective Start re-order | PASS (unit) | `StageEventCompiler` re-sorts after bake; `Ae34SpatialIntegrationTest` |
-| BB-420 Shared spatial schedule | PASS (unit) | `CompiledSpatialSchedule` on `CompiledStageEvent`; runtime consume |
-| BB-421 Timeline integrity | PASS (unit) | Group Trim off; Musical Impact diamond Musical-only; `displayInterval` |
-| BB-422 2D spatial preview | PASS (code) | `SpatialPreviewSection` ImGui top-down from bake schedule |
-| BB-423 Honest presets + MIRROR/ALTERNATE | PASS (unit) | `SpatialMotionPresets` + UI combo |
-| BB-424 AutoMap mode/reverse/duration | PASS (code) | `SpatialAutoMapPolicy` → `ChoreographyPlanBuilder` |
-| Portable ae34 packs (F–J) | PASS | Four packs under `src/test/resources/portable/ae34/`; load tests green |
-| Production / perf chain (K) | PASS (unit) | `Ae34ProductionChainTest` (100/1k); 10k / MC FPS: **NOT_EXECUTED** |
-| Owner docs | PASS | This report + `AE_3_4_OWNER_ACCEPTANCE.md` |
+| BB-419 Effective Start re-order | PASS | `StageEventCompiler` re-sorts after bake |
+| BB-420 Shared spatial schedule | PASS | `CompiledSpatialSchedule` on `CompiledStageEvent` |
+| BB-421 Timeline integrity | PASS | Group Trim off; Musical Impact diamond Musical-only |
+| BB-422 2D spatial preview | PASS | `SpatialPreviewSection` from bake schedule |
+| BB-423 Honest presets + MIRROR/ALTERNATE | PASS | Presets + UI combo |
+| BB-424 AutoMap mode/reverse/duration | PASS | `SpatialAutoMapPolicy` → PlanBuilder |
+
+## AE.3.4.1 closure (BB-425～431)
+
+| Item | Status | Notes |
+|------|--------|-------|
+| BB-425 MID/LAST/FIRST max-span + zero-span schedule | PASS | `IntraObjectSpatialBake.allowedMaxDelta`; `hasPropagation` keeps zero span |
+| BB-426 Timeline Effective Start visibility | PASS | `EventRenderer` no early-break; shared `displayInterval` contract |
+| BB-427 ALTERNATE full A/B span; STEP mode filter | PASS | `SpatialPropagator` + STEP hides MIRROR/ALTERNATE |
+| BB-428 Preview cache + XZ/XY/YZ | PASS | Fingerprint includes event/layout; plane toggle |
+| BB-429 AutoMap accents + single large object | PASS | Real downbeat/accent; `participants.isEmpty()` gate |
+| BB-430 Audio path / duration / BPM | PASS | Duration-matched WAV; relative paths; BPM 120 |
+| BB-431 Vertical facade + Y-axis pillars | PASS | `addVerticalFacade`; `MotifAxis.Y` / `spatialAxis` |
+| Production chain (100/1k/10k exact counts) | PASS | `Ae34ProductionChainTest` |
+| Portable load hard-fail | PASS | No `assumeTrue`; no `synthetic://` |
+| Minecraft live play | NOT_EXECUTED | Owner |
+| MP4 export / FPS artistic check | NOT_EXECUTED | Owner |
 
 ## Artistic scores
 
@@ -24,4 +37,4 @@ Owner visual Level C/D scores are **not fabricated**. Prefer Minecraft play of `
 
 ## Out of scope
 
-Morph, lighting engine rewrite, GPU path, AE.0 golden regeneration, large Smart AutoMap redesign.
+Morph, lighting engine rewrite, GPU path, AE.0 golden regeneration, new propagation modes, AE.4.

@@ -16,44 +16,50 @@ import java.util.Map;
  * Group (intra-object) events bake {@code durationSeconds = T_effective} at compile time;
  * local motion curves still read {@link #KEY_MOTION_DURATION}.
  */
-public final class EffectiveTiming {
+	public final class EffectiveTiming {
 
-	public static final String KEY_MOTION_DURATION = "motionDurationSeconds";
-	public static final String KEY_PROPAGATION_MAX_DELTA = "propagationMaxDeltaSeconds";
-	public static final String KEY_EFFECTIVE_DURATION = "effectiveDurationSeconds";
-	public static final String KEY_IMPACT_ALIGN = "impactAlign";
+		public static final String KEY_MOTION_DURATION = "motionDurationSeconds";
+		public static final String KEY_PROPAGATION_MAX_DELTA = "propagationMaxDeltaSeconds";
+		public static final String KEY_EFFECTIVE_DURATION = "effectiveDurationSeconds";
+		public static final String KEY_IMPACT_ALIGN = "impactAlign";
 
-	private EffectiveTiming() {}
+		/** Shared local-motion floor (bake / display / engine). Group effective floor stays {@link #MIN_EFFECTIVE_MOTION_SECONDS}. */
+		public static final double MIN_LOCAL_MOTION_SECONDS = 0.01;
+		/** Group effective-duration motion floor (BB-343 / Seek·Export windows). */
+		public static final double MIN_EFFECTIVE_MOTION_SECONDS = 0.05;
 
-	public static double effectiveDuration(double motionDurationSeconds, double maxDeltaSeconds) {
-		return Math.max(0.05, motionDurationSeconds) + Math.max(0.0, maxDeltaSeconds);
-	}
+		private EffectiveTiming() {}
 
-	public static void writeInto(
-		Map<String, Object> params,
-		double motionDurationSeconds,
-		double maxDeltaSeconds,
-		ImpactAlign align
-	) {
-		if (params == null) return;
-		params.put(KEY_MOTION_DURATION, Math.max(0.05, motionDurationSeconds));
-		params.put(KEY_PROPAGATION_MAX_DELTA, Math.max(0.0, maxDeltaSeconds));
-		params.put(KEY_EFFECTIVE_DURATION, effectiveDuration(motionDurationSeconds, maxDeltaSeconds));
-		if (align != null) {
-			params.put(KEY_IMPACT_ALIGN, align.name());
+		public static double effectiveDuration(double motionDurationSeconds, double maxDeltaSeconds) {
+			return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, motionDurationSeconds) + Math.max(0.0, maxDeltaSeconds);
 		}
-	}
 
-		/**
-		 * Local motion length. Does not raise short TRANSIENT durations to the 0.05 group floor —
-		 * that floor applies only when baking {@link #effectiveDuration}.
-		 */
-		public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
-			if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
-				return Math.max(0.0, n.doubleValue());
+		public static void writeInto(
+			Map<String, Object> params,
+			double motionDurationSeconds,
+			double maxDeltaSeconds,
+			ImpactAlign align
+		) {
+			if (params == null) return;
+			// BB-425: store local motion with the shared 0.01 floor; effectiveDuration still uses 0.05.
+			params.put(KEY_MOTION_DURATION, Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds));
+			params.put(KEY_PROPAGATION_MAX_DELTA, Math.max(0.0, maxDeltaSeconds));
+			params.put(KEY_EFFECTIVE_DURATION, effectiveDuration(motionDurationSeconds, maxDeltaSeconds));
+			if (align != null) {
+				params.put(KEY_IMPACT_ALIGN, align.name());
 			}
-			return Math.max(0.0, fallback);
 		}
+
+			/**
+			 * Local motion length. Does not raise short TRANSIENT durations to the 0.05 group floor —
+			 * that floor applies only when baking {@link #effectiveDuration}.
+			 */
+			public static double motionDurationOf(@Nullable Map<String, Object> params, double fallback) {
+				if (params != null && params.get(KEY_MOTION_DURATION) instanceof Number n) {
+					return Math.max(0.0, n.doubleValue());
+				}
+				return Math.max(0.0, fallback);
+			}
 
 	public static double maxDeltaOf(@Nullable Map<String, Object> params) {
 		if (params != null && params.get(KEY_PROPAGATION_MAX_DELTA) instanceof Number n) {
@@ -62,26 +68,26 @@ public final class EffectiveTiming {
 		return 0.0;
 	}
 
-	public static double effectiveDurationOf(@Nullable Map<String, Object> params, double fallback) {
-		if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
-			return Math.max(0.05, n.doubleValue());
-		}
-		return Math.max(0.05, fallback);
-	}
-
-		/**
-		 * Seek / Export window end: prefer baked {@link #KEY_EFFECTIVE_DURATION} when present.
-		 * Without a baked key, use the event's nominal duration as-is (do not clamp short
-		 * TRANSIENT Impacts up to the 0.05 motion floor — that broke BB-343 export crossing).
-		 */
-		public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
-			if (event == null) return 0.0;
-			Map<String, Object> params = event.getParameters();
+		public static double effectiveDurationOf(@Nullable Map<String, Object> params, double fallback) {
 			if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
-				return event.getTimeSeconds() + Math.max(0.05, n.doubleValue());
+				return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, n.doubleValue());
 			}
-			return event.getTimeSeconds() + Math.max(0.0, event.getDurationSeconds());
+			return Math.max(MIN_EFFECTIVE_MOTION_SECONDS, fallback);
 		}
+
+			/**
+			 * Seek / Export window end: prefer baked {@link #KEY_EFFECTIVE_DURATION} when present.
+			 * Without a baked key, use the event's nominal duration as-is (do not clamp short
+			 * TRANSIENT Impacts up to the 0.05 motion floor — that broke BB-343 export crossing).
+			 */
+			public static double endTimeSeconds(@Nullable TimelineAnimationEvent event) {
+				if (event == null) return 0.0;
+				Map<String, Object> params = event.getParameters();
+				if (params != null && params.get(KEY_EFFECTIVE_DURATION) instanceof Number n) {
+					return event.getTimeSeconds() + Math.max(MIN_EFFECTIVE_MOTION_SECONDS, n.doubleValue());
+				}
+				return event.getTimeSeconds() + Math.max(0.0, event.getDurationSeconds());
+			}
 
 	/**
 	 * Bake effective duration into the timeline event when params already carry max-delta,
@@ -123,7 +129,7 @@ public final class EffectiveTiming {
 		ImpactAlign align
 	) {
 		if (event == null) return null;
-		double motion = Math.max(0.05, motionDurationSeconds);
+		double motion = Math.max(MIN_LOCAL_MOTION_SECONDS, motionDurationSeconds);
 		double maxDelta = table != null ? table.maxDeltaSeconds() : 0.0;
 		double effective = effectiveDuration(motion, maxDelta);
 		Map<String, Object> mutable = new HashMap<>(event.getParameters());
@@ -173,15 +179,19 @@ public final class EffectiveTiming {
 		double maxDelta = spatial.hasExplicitSpan()
 			? spatial.propagationSpanSeconds()
 			: maxDeltaOf(params);
-		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(params, Math.max(0.01, motion));
+		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
+			params, Math.max(MIN_LOCAL_MOTION_SECONDS, motion));
 		double musicImpact = event.getTimeSeconds() + anticipation;
+		// BB-425: estimate uses the same max-span contract as bake when near t=0.
+		double available = musicImpact - anticipation;
+		maxDelta = IntraObjectSpatialBake.allowedMaxDelta(spatial.impactAlign(), available, maxDelta);
 		double alignDelta = switch (spatial.impactAlign()) {
 			case FIRST -> 0.0;
 			case MID -> maxDelta * 0.5;
 			case LAST -> maxDelta;
 		};
 		double start = Math.max(0.0, musicImpact - anticipation - alignDelta);
-		double end = start + Math.max(0.01, motion) + Math.max(0.0, maxDelta);
+		double end = start + Math.max(MIN_LOCAL_MOTION_SECONDS, motion) + Math.max(0.0, maxDelta);
 		return new DisplayInterval(start, end, musicImpact);
 	}
 

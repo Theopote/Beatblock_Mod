@@ -159,14 +159,14 @@ public final class EventRenderer {
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
 		double vs = view.getViewStartTimeSeconds();
 		double ve = view.getViewEndTimeSeconds();
-		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过，下界从 0 开始；
-		// 起点 > ve 的块之后全部不可见（列表有序），可以 break 提前退出。
-        for (TimelineAnimationEvent e : events) {
+		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过。
+		// BB-426: Effective Start can reorder vs authored timeSeconds — do not early-break.
+		for (TimelineAnimationEvent e : events) {
 			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
-            double t = interval.startSeconds();
-            if (t > ve) break;
-            double end = interval.endSeconds();
-            if (end < vs) continue;
+			double t = interval.startSeconds();
+			if (t > ve) continue;
+			double end = interval.endSeconds();
+			if (end < vs) continue;
             float x = view.timeToScreen(t);
             float w = (float) (interval.durationSeconds() * view.getZoom());
             w = Math.max(8f, Math.min(w, layout.timelineWidth - x + 1));

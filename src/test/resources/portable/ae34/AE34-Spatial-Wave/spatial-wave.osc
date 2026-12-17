@@ -4117,17 +4117,17 @@
         "sortingStrategy": "SEQUENTIAL",
         "staggerDelaySeconds": 0.05,
         "sourceParams": {
-          "boundsMin": {
-            "x": 0,
-            "y": 64,
-            "z": 0
-          },
+          "count": 100,
           "boundsMax": {
             "x": 9,
             "y": 64,
             "z": 9
           },
-          "count": 100
+          "boundsMin": {
+            "x": 0,
+            "y": 64,
+            "z": 0
+          }
         }
       }
     }
@@ -4137,7 +4137,7 @@
       "trackId": "audio",
       "clips": [
         {
-          "id": "dfb552748ad0",
+          "id": "876f0ca67b72",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 20.0,
           "events": []
@@ -4148,7 +4148,7 @@
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "dbb38aaeab7d",
+          "id": "56b059332207",
           "startTimeSeconds": 1.72,
           "endTimeSeconds": 2.17,
           "events": [
@@ -4164,19 +4164,19 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.28,
                 "propagationSpanSeconds": 1.2,
+                "impactOffsetSeconds": 0.28,
                 "spatialMode": "SEQUENTIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.7
               }
             }
           ]
         },
         {
-          "id": "7859b4bcd7fb",
+          "id": "2ab3416c36ef",
           "startTimeSeconds": 4.6,
           "endTimeSeconds": 5.1499999999999995,
           "events": [
@@ -4195,15 +4195,15 @@
                 "propagationSpanSeconds": 1.5,
                 "spatialMode": "SEQUENTIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.85
               }
             }
           ]
         },
         {
-          "id": "150ad32c27a0",
+          "id": "ced068f2768b",
           "startTimeSeconds": 9.72,
           "endTimeSeconds": 10.17,
           "events": [
@@ -4221,19 +4221,19 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.28,
                 "propagationSpanSeconds": 1.2,
+                "impactOffsetSeconds": 0.28,
                 "spatialMode": "SEQUENTIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.8
               }
             }
           ]
         },
         {
-          "id": "fdb554121458",
+          "id": "07a368e476b0",
           "startTimeSeconds": 13.72,
           "endTimeSeconds": 14.17,
           "events": [
@@ -4254,15 +4254,15 @@
                 "impactOffsetSeconds": 0.28,
                 "spatialMode": "SEQUENTIAL",
                 "inheritGroupSpatial": false,
-                "impactAnchorMode": "MUSICAL_IMPACT",
                 "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
                 "energy": 0.9
               }
             }
           ]
         },
         {
-          "id": "b703533f89d2",
+          "id": "bb63d1d88024",
           "startTimeSeconds": 17.7,
           "endTimeSeconds": 18.2,
           "events": [
@@ -4281,8 +4281,8 @@
                 "propagationSpanSeconds": 1.0,
                 "spatialMode": "SEQUENTIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 1.0
               }
             }
@@ -4292,8 +4292,8 @@
     }
   ],
   "clipMetadata": {
-    "clipAudioPath_dfb552748ad0": "synthetic://ae34/spatial-wave.wav",
-    "audioRootClipId": "dfb552748ad0",
-    "clipAudioSourceStartSeconds_dfb552748ad0": "0.0"
+    "clipAudioPath_876f0ca67b72": "spatial-wave.wav",
+    "audioRootClipId": "876f0ca67b72",
+    "clipAudioSourceStartSeconds_876f0ca67b72": "0.0"
   }
 }

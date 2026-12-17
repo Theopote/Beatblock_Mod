@@ -92,24 +92,28 @@ public final class SpatialPropagator {
 				keyToRank.put(q, nextRank++);
 			}
 		}
-		int rankCount = Math.max(1, keyToRank.size());
-		// BB-409: span divides by effective rank buckets, not raw N.
-		double step = request.usesExplicitStep()
-			? request.stepSeconds()
-			: (rankCount <= 1 ? 0.0 : request.spanSeconds() / Math.max(1, rankCount - 1));
+			int rankCount = Math.max(1, keyToRank.size());
+			// BB-409: span divides by effective rank buckets, not raw N.
+			double step = request.usesExplicitStep()
+				? request.stepSeconds()
+				: (rankCount <= 1 ? 0.0 : request.spanSeconds() / Math.max(1, rankCount - 1));
+			// BB-427: ALTERNATE is A/B two-wave — odd ranks get the full authored span, not step.
+			double alternateGap = request.usesExplicitStep()
+				? request.stepSeconds()
+				: request.spanSeconds();
 
-		for (int i = 0; i < ordered.size(); i++) {
-			int rank = keyToRank.get(keys.get(i));
-			double delta;
-			if (request.kind() == PropagationKind.ALTERNATE) {
-				// Alternate by spatial rank group (even groups first wave, odd delayed).
-				delta = (rank & 1) == 0 ? 0.0 : step;
-			} else {
-				delta = rank * step;
+			for (int i = 0; i < ordered.size(); i++) {
+				int rank = keyToRank.get(keys.get(i));
+				double delta;
+				if (request.kind() == PropagationKind.ALTERNATE) {
+					// Alternate by spatial rank group (even groups first wave, odd delayed by full gap).
+					delta = (rank & 1) == 0 ? 0.0 : alternateGap;
+				} else {
+					delta = rank * step;
+				}
+				maxDelta = Math.max(maxDelta, delta);
+				offsets.add(new SpatialOffset(ordered.get(i).id(), delta, rawKeys.get(i), i));
 			}
-			maxDelta = Math.max(maxDelta, delta);
-			offsets.add(new SpatialOffset(ordered.get(i).id(), delta, rawKeys.get(i), i));
-		}
 		return new SpatialOffsetTable(offsets, maxDelta, stats.center(), request);
 	}
 

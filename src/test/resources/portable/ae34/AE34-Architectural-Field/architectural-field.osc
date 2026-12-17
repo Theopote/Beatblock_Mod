@@ -6,7 +6,7 @@
   "timelineName": "AE34 Architectural Field",
   "audioPath": "architectural-field.wav",
   "durationSeconds": 24.0,
-  "bpm": 118.0,
+  "bpm": 120.0,
   "markers": [
     {
       "id": "horiz",
@@ -52,756 +52,6 @@
           "pos": {
             "x": -1,
             "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 9
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
             "z": 0
           },
           "state": {
@@ -811,26 +61,6 @@
         {
           "pos": {
             "x": 0,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
             "y": 63,
             "z": 0
           },
@@ -842,7 +72,7 @@
           "pos": {
             "x": -1,
             "y": 63,
-            "z": 4
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -850,7 +80,7 @@
         },
         {
           "pos": {
-            "x": 3,
+            "x": 1,
             "y": 63,
             "z": 0
           },
@@ -862,7 +92,7 @@
           "pos": {
             "x": 0,
             "y": 63,
-            "z": 4
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -870,7 +100,7 @@
         },
         {
           "pos": {
-            "x": 4,
+            "x": 2,
             "y": 63,
             "z": 0
           },
@@ -882,7 +112,7 @@
           "pos": {
             "x": 1,
             "y": 63,
-            "z": 4
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -890,7 +120,7 @@
         },
         {
           "pos": {
-            "x": 5,
+            "x": 3,
             "y": 63,
             "z": 0
           },
@@ -902,57 +132,7 @@
           "pos": {
             "x": 2,
             "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": -1,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 63,
-            "z": 8
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -961,76 +141,6 @@
         {
           "pos": {
             "x": 4,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 0
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
             "y": 63,
             "z": 0
           },
@@ -1042,7 +152,7 @@
           "pos": {
             "x": 3,
             "y": 63,
-            "z": 8
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1050,17 +160,7 @@
         },
         {
           "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
+            "x": 5,
             "y": 63,
             "z": 0
           },
@@ -1072,7 +172,7 @@
           "pos": {
             "x": 4,
             "y": 63,
-            "z": 8
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1080,17 +180,7 @@
         },
         {
           "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
+            "x": 6,
             "y": 63,
             "z": 0
           },
@@ -1102,7 +192,47 @@
           "pos": {
             "x": 5,
             "y": 63,
-            "z": 8
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1112,7 +242,77 @@
           "pos": {
             "x": 9,
             "y": 63,
-            "z": 4
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 12,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 63,
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1130,69 +330,9 @@
         },
         {
           "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
             "x": 12,
             "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 8
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1202,47 +342,7 @@
           "pos": {
             "x": 13,
             "y": 63,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 8
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 8
+            "z": 2
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1270,9 +370,29 @@
         },
         {
           "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
             "x": 1,
             "y": 63,
             "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1300,6 +420,16 @@
         },
         {
           "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
             "x": 3,
             "y": 63,
             "z": -1
@@ -1313,6 +443,16 @@
             "x": 0,
             "y": 63,
             "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1340,6 +480,16 @@
         },
         {
           "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
             "x": 5,
             "y": 63,
             "z": -1
@@ -1360,9 +510,9 @@
         },
         {
           "pos": {
-            "x": 6,
+            "x": 4,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1370,9 +520,9 @@
         },
         {
           "pos": {
-            "x": -1,
+            "x": 6,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1390,9 +540,9 @@
         },
         {
           "pos": {
-            "x": 7,
+            "x": 5,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1400,9 +550,9 @@
         },
         {
           "pos": {
-            "x": 0,
+            "x": 7,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1420,9 +570,9 @@
         },
         {
           "pos": {
-            "x": 8,
+            "x": 6,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1430,9 +580,9 @@
         },
         {
           "pos": {
-            "x": 1,
+            "x": 8,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1450,9 +600,9 @@
         },
         {
           "pos": {
-            "x": 9,
+            "x": 7,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1460,9 +610,9 @@
         },
         {
           "pos": {
-            "x": 2,
+            "x": 9,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1480,9 +630,9 @@
         },
         {
           "pos": {
-            "x": 10,
+            "x": 8,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1490,9 +640,9 @@
         },
         {
           "pos": {
-            "x": 3,
+            "x": 10,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1510,9 +660,9 @@
         },
         {
           "pos": {
-            "x": 11,
+            "x": 9,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1520,9 +670,9 @@
         },
         {
           "pos": {
-            "x": 4,
+            "x": 11,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1540,9 +690,9 @@
         },
         {
           "pos": {
-            "x": 12,
+            "x": 10,
             "y": 63,
-            "z": -1
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1550,9 +700,9 @@
         },
         {
           "pos": {
-            "x": 5,
+            "x": 12,
             "y": 63,
-            "z": 7
+            "z": -1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1570,6 +720,16 @@
         },
         {
           "pos": {
+            "x": 11,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
             "x": 13,
             "y": 63,
             "z": -1
@@ -1580,16 +740,6 @@
         },
         {
           "pos": {
-            "x": 6,
-            "y": 63,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
             "x": 10,
             "y": 63,
             "z": 3
@@ -1600,9 +750,9 @@
         },
         {
           "pos": {
-            "x": 7,
+            "x": 12,
             "y": 63,
-            "z": 7
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1620,9 +770,9 @@
         },
         {
           "pos": {
-            "x": 8,
+            "x": 13,
             "y": 63,
-            "z": 7
+            "z": 1
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1640,59 +790,9 @@
         },
         {
           "pos": {
-            "x": 9,
-            "y": 63,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
             "x": 13,
             "y": 63,
             "z": 3
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 63,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 63,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 12,
-            "y": 63,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:gray_concrete"
-          }
-        },
-        {
-          "pos": {
-            "x": 13,
-            "y": 63,
-            "z": 7
           },
           "state": {
             "block": "minecraft:gray_concrete"
@@ -1708,149 +808,9 @@
       "capturedStates": [
         {
           "pos": {
-            "x": 0,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
             "x": 2,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 1,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 64,
-            "z": 1
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 0,
-            "y": 64,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 64,
-            "z": 3
+            "y": 66,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1859,8 +819,158 @@
         {
           "pos": {
             "x": 6,
-            "y": 64,
-            "z": 1
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 70,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 66,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1869,38 +979,8 @@
         {
           "pos": {
             "x": 1,
-            "y": 64,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 1
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1909,38 +989,8 @@
         {
           "pos": {
             "x": 2,
-            "y": 64,
-            "z": 7
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 1
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1949,8 +999,8 @@
         {
           "pos": {
             "x": 3,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1958,29 +1008,9 @@
         },
         {
           "pos": {
-            "x": 5,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 1
+            "x": 0,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1989,8 +1019,8 @@
         {
           "pos": {
             "x": 4,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -1998,29 +1028,9 @@
         },
         {
           "pos": {
-            "x": 6,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 1
+            "x": 1,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2029,8 +1039,8 @@
         {
           "pos": {
             "x": 5,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2038,29 +1048,9 @@
         },
         {
           "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 3
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 1
+            "x": 2,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2069,8 +1059,8 @@
         {
           "pos": {
             "x": 6,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2078,19 +1068,9 @@
         },
         {
           "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 3
+            "x": 3,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2099,8 +1079,8 @@
         {
           "pos": {
             "x": 7,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2108,19 +1088,9 @@
         },
         {
           "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 5
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 3
+            "x": 4,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2129,8 +1099,8 @@
         {
           "pos": {
             "x": 8,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2138,9 +1108,9 @@
         },
         {
           "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 5
+            "x": 5,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2149,8 +1119,8 @@
         {
           "pos": {
             "x": 9,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2158,9 +1128,9 @@
         },
         {
           "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 5
+            "x": 6,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2169,8 +1139,18 @@
         {
           "pos": {
             "x": 10,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 67,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2179,8 +1159,88 @@
         {
           "pos": {
             "x": 11,
-            "y": 64,
-            "z": 7
+            "y": 71,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 67,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 68,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2190,6 +1250,16 @@
           "pos": {
             "x": 0,
             "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 68,
             "z": 0
           },
           "state": {
@@ -2208,9 +1278,9 @@
         },
         {
           "pos": {
-            "x": 0,
-            "y": 64,
-            "z": 2
+            "x": 5,
+            "y": 68,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2220,6 +1290,166 @@
           "pos": {
             "x": 2,
             "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 68,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 64,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 69,
             "z": 0
           },
           "state": {
@@ -2229,8 +1459,18 @@
         {
           "pos": {
             "x": 1,
-            "y": 64,
-            "z": 2
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 69,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2239,7 +1479,7 @@
         {
           "pos": {
             "x": 3,
-            "y": 64,
+            "y": 69,
             "z": 0
           },
           "state": {
@@ -2249,18 +1489,8 @@
         {
           "pos": {
             "x": 0,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 64,
-            "z": 2
+            "y": 65,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2269,7 +1499,7 @@
         {
           "pos": {
             "x": 4,
-            "y": 64,
+            "y": 69,
             "z": 0
           },
           "state": {
@@ -2279,18 +1509,8 @@
         {
           "pos": {
             "x": 1,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 64,
-            "z": 2
+            "y": 65,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2299,7 +1519,167 @@
         {
           "pos": {
             "x": 5,
-            "y": 64,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 69,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 65,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:stone_bricks"
+          }
+        },
+        {
+          "pos": {
+            "x": 11,
+            "y": 65,
             "z": 0
           },
           "state": {
@@ -2309,37 +1689,7 @@
         {
           "pos": {
             "x": 0,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 2,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 64,
+            "y": 70,
             "z": 0
           },
           "state": {
@@ -2349,37 +1699,7 @@
         {
           "pos": {
             "x": 1,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 3,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 5,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
+            "y": 70,
             "z": 0
           },
           "state": {
@@ -2389,37 +1709,7 @@
         {
           "pos": {
             "x": 2,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 4,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
+            "y": 70,
             "z": 0
           },
           "state": {
@@ -2429,8 +1719,8 @@
         {
           "pos": {
             "x": 3,
-            "y": 64,
-            "z": 6
+            "y": 70,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2438,28 +1728,8 @@
         },
         {
           "pos": {
-            "x": 5,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
+            "x": 0,
+            "y": 66,
             "z": 0
           },
           "state": {
@@ -2469,8 +1739,8 @@
         {
           "pos": {
             "x": 4,
-            "y": 64,
-            "z": 6
+            "y": 70,
+            "z": 0
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2478,28 +1748,8 @@
         },
         {
           "pos": {
-            "x": 6,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
+            "x": 1,
+            "y": 66,
             "z": 0
           },
           "state": {
@@ -2509,158 +1759,8 @@
         {
           "pos": {
             "x": 5,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
+            "y": 70,
             "z": 0
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 6,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 7,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 2
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 8,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 9,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 4
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 10,
-            "y": 64,
-            "z": 6
-          },
-          "state": {
-            "block": "minecraft:stone_bricks"
-          }
-        },
-        {
-          "pos": {
-            "x": 11,
-            "y": 64,
-            "z": 6
           },
           "state": {
             "block": "minecraft:stone_bricks"
@@ -2701,36 +1801,6 @@
           "z": 3
         },
         {
-          "x": -1,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": -1,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": -1,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": -1,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": -1,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": -1,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 0,
           "y": 63,
           "z": -1
@@ -2754,36 +1824,6 @@
           "x": 0,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 0,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 1,
@@ -2811,36 +1851,6 @@
           "z": 3
         },
         {
-          "x": 1,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 1,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 1,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 1,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 1,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 1,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 2,
           "y": 63,
           "z": -1
@@ -2864,36 +1874,6 @@
           "x": 2,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 2,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 3,
@@ -2921,36 +1901,6 @@
           "z": 3
         },
         {
-          "x": 3,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 3,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 3,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 3,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 3,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 3,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 4,
           "y": 63,
           "z": -1
@@ -2974,36 +1924,6 @@
           "x": 4,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 4,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 5,
@@ -3031,36 +1951,6 @@
           "z": 3
         },
         {
-          "x": 5,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 5,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 5,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 5,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 5,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 5,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 6,
           "y": 63,
           "z": -1
@@ -3084,36 +1974,6 @@
           "x": 6,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 6,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 7,
@@ -3141,36 +2001,6 @@
           "z": 3
         },
         {
-          "x": 7,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 7,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 7,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 7,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 7,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 7,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 8,
           "y": 63,
           "z": -1
@@ -3194,36 +2024,6 @@
           "x": 8,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 8,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 9,
@@ -3251,36 +2051,6 @@
           "z": 3
         },
         {
-          "x": 9,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 9,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 9,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 9,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 9,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 9,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 10,
           "y": 63,
           "z": -1
@@ -3304,36 +2074,6 @@
           "x": 10,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 10,
-          "y": 63,
-          "z": 9
         },
         {
           "x": 11,
@@ -3361,36 +2101,6 @@
           "z": 3
         },
         {
-          "x": 11,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 11,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 11,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 11,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 11,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 11,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 12,
           "y": 63,
           "z": -1
@@ -3416,36 +2126,6 @@
           "z": 3
         },
         {
-          "x": 12,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 12,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 12,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 12,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 12,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 12,
-          "y": 63,
-          "z": 9
-        },
-        {
           "x": 13,
           "y": 63,
           "z": -1
@@ -3469,36 +2149,6 @@
           "x": 13,
           "y": 63,
           "z": 3
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 4
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 5
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 6
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 7
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 8
-        },
-        {
-          "x": 13,
-          "y": 63,
-          "z": 9
         }
       ],
       "groupSpec": {
@@ -3518,38 +2168,38 @@
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 0,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 1,
@@ -3558,38 +2208,38 @@
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 1,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 2,
@@ -3598,38 +2248,38 @@
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 2,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 3,
@@ -3638,38 +2288,38 @@
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 3,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 4,
@@ -3678,38 +2328,38 @@
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 4,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 5,
@@ -3718,38 +2368,38 @@
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 5,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 6,
@@ -3758,38 +2408,38 @@
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 6,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 7,
@@ -3798,38 +2448,38 @@
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 7,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 8,
@@ -3838,38 +2488,38 @@
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 8,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 9,
@@ -3878,38 +2528,38 @@
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 9,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 10,
@@ -3918,38 +2568,38 @@
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 10,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         },
         {
           "x": 11,
@@ -3958,38 +2608,38 @@
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 1
+          "y": 65,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 2
+          "y": 66,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 3
+          "y": 67,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 4
+          "y": 68,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 5
+          "y": 69,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 6
+          "y": 70,
+          "z": 0
         },
         {
           "x": 11,
-          "y": 64,
-          "z": 7
+          "y": 71,
+          "z": 0
         }
       ],
       "groupSpec": {
@@ -3997,17 +2647,17 @@
         "sortingStrategy": "SEQUENTIAL",
         "staggerDelaySeconds": 0.05,
         "sourceParams": {
+          "count": 96,
+          "boundsMax": {
+            "x": 11,
+            "y": 71,
+            "z": 0
+          },
           "boundsMin": {
             "x": 0,
             "y": 64,
             "z": 0
-          },
-          "boundsMax": {
-            "x": 11,
-            "y": 64,
-            "z": 7
-          },
-          "count": 96
+          }
         }
       }
     }
@@ -4017,7 +2667,7 @@
       "trackId": "audio",
       "clips": [
         {
-          "id": "fbc9a26b68b3",
+          "id": "dc4e6b7076d9",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 24.0,
           "events": []
@@ -4028,7 +2678,7 @@
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "471e2b52fb64",
+          "id": "f031e263ba24",
           "startTimeSeconds": 1.72,
           "endTimeSeconds": 2.17,
           "events": [
@@ -4044,9 +2694,10 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.28,
                 "propagationSpanSeconds": 1.6,
+                "impactOffsetSeconds": 0.28,
                 "spatialMode": "SEQUENTIAL",
+                "spatialAxis": "X",
                 "inheritGroupSpatial": false,
                 "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
@@ -4056,7 +2707,7 @@
           ]
         },
         {
-          "id": "d2b4e88258b5",
+          "id": "775b91194cbb",
           "startTimeSeconds": 7.72,
           "endTimeSeconds": 8.17,
           "events": [
@@ -4077,6 +2728,7 @@
                 "impactOffsetSeconds": 0.28,
                 "spatialMode": "MIRROR",
                 "inheritGroupSpatial": false,
+                "spatialAxis": "X",
                 "impactAnchorMode": "MUSICAL_IMPACT",
                 "dispatchModel": "BURST",
                 "energy": 0.85
@@ -4085,7 +2737,7 @@
           ]
         },
         {
-          "id": "470a9d31654c",
+          "id": "03fd4c47d075",
           "startTimeSeconds": 13.65,
           "endTimeSeconds": 14.15,
           "events": [
@@ -4100,19 +2752,20 @@
                 "animationType": "RhythmDrop",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.35,
                 "propagationSpanSeconds": 1.0,
+                "impactOffsetSeconds": 0.35,
                 "spatialMode": "ALTERNATE",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
+                "spatialAxis": "X",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.9
               }
             }
           ]
         },
         {
-          "id": "e49e71edbc67",
+          "id": "425145b24c3a",
           "startTimeSeconds": 18.0,
           "endTimeSeconds": 18.55,
           "events": [
@@ -4137,7 +2790,7 @@
           ]
         },
         {
-          "id": "08312c65680a",
+          "id": "c9627b661f77",
           "startTimeSeconds": 21.0,
           "endTimeSeconds": 21.55,
           "events": [
@@ -4156,8 +2809,8 @@
                 "impactOffsetSeconds": 0.0,
                 "spatialMode": "ALL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 1.0
               }
             }
@@ -4167,8 +2820,8 @@
     }
   ],
   "clipMetadata": {
-    "clipAudioSourceStartSeconds_fbc9a26b68b3": "0.0",
-    "audioRootClipId": "fbc9a26b68b3",
-    "clipAudioPath_fbc9a26b68b3": "synthetic://ae34/architectural-field.wav"
+    "audioRootClipId": "dc4e6b7076d9",
+    "clipAudioPath_dc4e6b7076d9": "architectural-field.wav",
+    "clipAudioSourceStartSeconds_dc4e6b7076d9": "0.0"
   }
 }

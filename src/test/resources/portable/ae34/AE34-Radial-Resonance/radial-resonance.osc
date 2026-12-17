@@ -4949,17 +4949,17 @@
         "sortingStrategy": "RADIAL",
         "staggerDelaySeconds": 0.04,
         "sourceParams": {
-          "boundsMin": {
-            "x": -6,
-            "y": 64,
-            "z": -6
-          },
+          "count": 36,
           "boundsMax": {
             "x": 6,
             "y": 64,
             "z": 6
           },
-          "count": 36
+          "boundsMin": {
+            "x": -6,
+            "y": 64,
+            "z": -6
+          }
         }
       }
     }
@@ -4969,7 +4969,7 @@
       "trackId": "audio",
       "clips": [
         {
-          "id": "f29fe0e68c89",
+          "id": "9083de875800",
           "startTimeSeconds": 0.0,
           "endTimeSeconds": 20.0,
           "events": []
@@ -4980,7 +4980,7 @@
       "trackId": "animation_block",
       "clips": [
         {
-          "id": "264ec6fad77f",
+          "id": "8281132a8527",
           "startTimeSeconds": 1.75,
           "endTimeSeconds": 2.15,
           "events": [
@@ -4996,19 +4996,19 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.25,
                 "propagationSpanSeconds": 1.2,
+                "impactOffsetSeconds": 0.25,
                 "spatialMode": "RADIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.75
               }
             }
           ]
         },
         {
-          "id": "2246fa6baf33",
+          "id": "d0a331fa24f2",
           "startTimeSeconds": 7.75,
           "endTimeSeconds": 8.15,
           "events": [
@@ -5026,19 +5026,19 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.25,
                 "propagationSpanSeconds": 1.0,
+                "impactOffsetSeconds": 0.25,
                 "spatialMode": "RADIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.8
               }
             }
           ]
         },
         {
-          "id": "f9a8908f92b9",
+          "id": "fb76d101d79b",
           "startTimeSeconds": 11.78,
           "endTimeSeconds": 12.129999999999999,
           "events": [
@@ -5054,19 +5054,19 @@
                 "animationType": "Pulse",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.22,
                 "propagationSpanSeconds": 0.8,
+                "impactOffsetSeconds": 0.22,
                 "spatialMode": "RADIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.95
               }
             }
           ]
         },
         {
-          "id": "8ed46100be1c",
+          "id": "fb71f14c43c8",
           "startTimeSeconds": 15.0,
           "endTimeSeconds": 15.55,
           "events": [
@@ -5085,15 +5085,15 @@
                 "impactOffsetSeconds": 0.0,
                 "spatialMode": "ALL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 1.0
               }
             }
           ]
         },
         {
-          "id": "d91171e15c67",
+          "id": "482588ef423b",
           "startTimeSeconds": 17.72,
           "endTimeSeconds": 18.169999999999998,
           "events": [
@@ -5109,12 +5109,12 @@
                 "animationType": "RhythmDrop",
                 "eventOrigin": "MANUAL",
                 "mode": "ANIMATE",
-                "impactOffsetSeconds": 0.28,
                 "propagationSpanSeconds": 1.0,
+                "impactOffsetSeconds": 0.28,
                 "spatialMode": "RADIAL",
                 "inheritGroupSpatial": false,
-                "dispatchModel": "BURST",
                 "impactAnchorMode": "MUSICAL_IMPACT",
+                "dispatchModel": "BURST",
                 "energy": 0.9
               }
             }
@@ -5124,8 +5124,8 @@
     }
   ],
   "clipMetadata": {
-    "audioRootClipId": "f29fe0e68c89",
-    "clipAudioSourceStartSeconds_f29fe0e68c89": "0.0",
-    "clipAudioPath_f29fe0e68c89": "synthetic://ae34/radial-resonance.wav"
+    "audioRootClipId": "9083de875800",
+    "clipAudioSourceStartSeconds_9083de875800": "0.0",
+    "clipAudioPath_9083de875800": "radial-resonance.wav"
   }
 }

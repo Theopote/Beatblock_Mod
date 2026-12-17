@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -90,6 +91,77 @@ class Ae34SpatialIntegrationTest {
 		assertEquals(bakedMax, maxStart - minStart, 1e-5);
 	}
 
+	@Test
+	void bb425MidAlignShrinksToTwiceAvailableStart() {
+		// A=0.2 authored start, span=2, MID → allowed maxDelta = 0.4
+		Map<String, Object> params = midSpan(2.0);
+		TimelineAnimationEvent event = pulse("mid-edge", 0.2, "wave4", params);
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(event);
+
+		BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
+		CompiledTimelineSnapshot snap = TimelineCompiler.compileForPlayback(timeline, engine, null);
+		CompiledStageEvent compiled = snap.compiledStageEvents().getFirst();
+		assertNotNull(compiled.spatialSchedule());
+		assertEquals(0.4, compiled.spatialSchedule().table().maxDeltaSeconds(), 1e-5);
+		assertEquals(0.0, compiled.event().getTimeSeconds(), 1e-6);
+		assertTrue(compiled.spatialSchedule().hasPropagation());
+
+		engine.clear();
+		engine.scheduleTimelineEvent(compiled, snap.referenceBeatTimesSeconds(), snap.bpm());
+		List<EngineAnimationInstance> instances = engine.getAnimationPlayer().getActiveInstances();
+		assertEquals(4, instances.size());
+		double minStart = instances.stream().mapToDouble(EngineAnimationInstance::getStartTimeSeconds).min().orElse(-1);
+		double maxStart = instances.stream().mapToDouble(EngineAnimationInstance::getStartTimeSeconds).max().orElse(-1);
+		assertEquals(0.0, minStart, 1e-6);
+		assertEquals(0.4, maxStart - minStart, 1e-5);
+	}
+
+	@Test
+	void bb425ZeroSpanStillUsesCompiledSchedule() {
+		Map<String, Object> params = midSpan(2.0);
+		// A=0 → MID allows 0 span; schedule must still be consumed (no runtime recompute).
+		TimelineAnimationEvent event = pulse("zero-mid", 0.0, "wave4", params);
+		Timeline timeline = Timeline.createDefault();
+		timeline.addAutoAnimationEvent(event);
+
+		BlockAnimationEngine engine = BeatBlock.getContext().blockAnimationEngine();
+		CompiledTimelineSnapshot snap = TimelineCompiler.compileForPlayback(timeline, engine, null);
+		CompiledStageEvent compiled = snap.compiledStageEvents().getFirst();
+		assertNotNull(compiled.spatialSchedule());
+		assertEquals(0.0, compiled.spatialSchedule().table().maxDeltaSeconds(), 1e-9);
+		assertTrue(compiled.spatialSchedule().hasPropagation(), "zero span is still a valid compiled schedule");
+
+		engine.clear();
+		int created = engine.scheduleTimelineEvent(compiled, snap.referenceBeatTimesSeconds(), snap.bpm());
+		assertEquals(4, created);
+		assertEquals(4, engine.getAnimationPlayer().getActiveInstances().size());
+	}
+
+	@Test
+	void bb426DisplayIntervalKeepsReorderedEventVisibleInViewport() {
+		// Authored order A→B→C; B's Effective Start lands before A (LAST + span).
+		List<TimelineAnimationEvent> authored = List.of(
+			pulse("A", 3.0, "solo", null),
+			pulse("B", 4.0, "wave4", lastSpan(2.0)),
+			pulse("C", 5.0, "solo", null)
+		);
+		double vs = 1.5;
+		double ve = 2.5;
+		boolean sawB = false;
+		for (TimelineAnimationEvent e : authored) {
+			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
+			// BB-426: continue (not break) when Effective Start > ve — authored order ≠ effective order.
+			if (interval.startSeconds() > ve) continue;
+			if (interval.endSeconds() < vs) continue;
+			if ("B".equals(e.getEventId())) {
+				sawB = true;
+			}
+		}
+		assertTrue(sawB, "B (effective ~2s) must remain visible in 1.5–2.5 viewport");
+		assertEquals(2.0, EffectiveTiming.displayInterval(authored.get(1)).startSeconds(), 1e-6);
+	}
+
 	private static Map<String, Object> lastSpan(double span) {
 		Map<String, Object> params = new HashMap<>();
 		params.put("actionMode", TimelineAnimationActionMode.ANIMATE.name());
@@ -98,6 +170,18 @@ class Ae34SpatialIntegrationTest {
 		params.put("spatialMode", "SEQUENTIAL");
 		params.put("propagationSpanSeconds", span);
 		params.put("impactAlign", "LAST");
+		params.put("durationSeconds", 0.5);
+		return params;
+	}
+
+	private static Map<String, Object> midSpan(double span) {
+		Map<String, Object> params = new HashMap<>();
+		params.put("actionMode", TimelineAnimationActionMode.ANIMATE.name());
+		params.put("dispatchModel", "BURST");
+		params.put("inheritGroupSpatial", false);
+		params.put("spatialMode", "SEQUENTIAL");
+		params.put("propagationSpanSeconds", span);
+		params.put("impactAlign", "MID");
 		params.put("durationSeconds", 0.5);
 		return params;
 	}

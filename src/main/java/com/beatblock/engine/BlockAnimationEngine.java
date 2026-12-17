@@ -293,8 +293,9 @@ public final class BlockAnimationEngine {
 				boolean reverse = spatialParams.reverse() || resolveSpatialReverse(event);
 				boolean treatAsTotalSpan = spatialParams.hasExplicitSpan();
 				ImpactAlign align = spatialParams.impactAlign();
+				MotifAxisKind axis = IntraObjectSpatialBake.resolveAxis(event);
 				PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
-					spatialMode, MotifAxisKind.X, stepOrSpan, reverse, treatAsTotalSpan, align);
+					spatialMode, axis, stepOrSpan, reverse, treatAsTotalSpan, align);
 
 				List<SpatialParticipant> participants = new ArrayList<>(blocks.size());
 				Map<String, BlockPos> byId = new LinkedHashMap<>();
