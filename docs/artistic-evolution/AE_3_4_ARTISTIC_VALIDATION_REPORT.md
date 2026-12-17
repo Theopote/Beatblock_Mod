@@ -1,7 +1,7 @@
 # AE.3.4 / AE.3.4.1 / AE.3.4.2 Artistic Validation Report
 
-**Milestone:** Spatial Integration → Final Closure → Final Polish & Runtime Readiness  
-**Stop:** before AE.4 Lighting / Morph / GPU
+**Milestone:** Spatial Integration → Final Closure → Final Polish → Final Patch  
+**Stop:** AE.3 complete after this patch; before AE.4 Lighting / Morph / GPU
 
 ## Delivered (AE.3.4)
 
@@ -18,33 +18,51 @@
 
 | Item | Status | Notes |
 |------|--------|-------|
-| BB-425 MID/LAST/FIRST max-span + zero-span schedule | PASS | `IntraObjectSpatialBake.allowedMaxDelta`; `hasPropagation` keeps zero span |
-| BB-426 Timeline Effective Start visibility | PASS | `EventRenderer` no early-break; shared `displayInterval` contract |
-| BB-427 ALTERNATE full A/B span; STEP mode filter | PASS | `SpatialPropagator` + STEP hides MIRROR/ALTERNATE |
-| BB-428 Preview cache + XZ/XY/YZ | PASS | Superseded by BB-433/434/435 polish |
-| BB-429 AutoMap accents + single large object | PASS | Superseded by BB-437 section-range accents |
-| BB-430 Audio path / duration / BPM | PASS | Strengthened by BB-438 decode assertions |
-| BB-431 Vertical facade + Y-axis pillars | PASS | `addVerticalFacade`; `MotifAxis.Y` / `spatialAxis` |
+| BB-425 MID/LAST/FIRST max-span + zero-span schedule | PASS | `allowedMaxDelta`; zero-span `hasPropagation` |
+| BB-426 Timeline Effective Start visibility | PASS | `EventRenderer` continue |
+| BB-427 ALTERNATE full A/B span; STEP filter | PASS | Propagator + STEP UI |
+| BB-428 Preview cache + planes | PASS | Superseded by BB-433/434/435 |
+| BB-429 AutoMap accents + single large object | PASS | Superseded by BB-437 |
+| BB-430 Audio path / duration / BPM | PASS | Strengthened by BB-438/446 |
+| BB-431 Vertical facade + Y-axis | PASS | Facade + `spatialAxis` |
 
 ## AE.3.4.2 polish (BB-432～439)
 
 | Item | Status | Notes |
 |------|--------|-------|
-| BB-432 Unified time contract | PASS | Local motion 0.01 / event interval motion+Δ / retention 0.05 Seek floor |
-| BB-433 Preview cache invalidation | PASS | Full `geometryRevision` + system revision + `spatialAxis` in schedule key |
-| BB-434 Schedule vs projection cache | PASS | Plane switch / scrub do not rebake; same-frame bounds refresh |
-| BB-435 Elevation Y-up + sample hint | PASS | XY/YZ world-Y up; YZ uses Z horizontal; sampled N/M hint |
-| BB-436 STEP mode intent | PASS | No silent `set(0)`; compiler `coerceForStep`; BURST↔STEP UI round-trip |
-| BB-437 Section-range accents | PASS | `accentsInRange(section)`; `SpatialAutoMapPolicy` unchanged |
-| BB-438 Portable WAV decode | PASS | Decode + duration + relocatable relative paths + BPM/beats |
-| BB-439 JVM perf baselines | PASS (JVM) | 100/1k/10k compile·schedule·seek·clear logged in `Ae34ProductionChainTest` |
-| Minecraft live FPS / memory | NOT_EXECUTED | Owner — distinct from JVM counts |
-| MP4 export | NOT_EXECUTED | Owner |
+| BB-432 Unified time contract | PASS | Local / event interval / Seek retention |
+| BB-433/434 Preview cache split | PASS | `geometryRevision` + schedule vs projection |
+| BB-435 Elevation Y-up + sample hint | PASS | XY/YZ world Y up |
+| BB-436 STEP intent | PASS | No silent reset; coerce at expand |
+| BB-437 Section-range accents | PASS | `accentsInRange` |
+| BB-438 Portable WAV decode | PASS | Hardened by BB-440/441 |
+| BB-439 JVM baselines | PASS (JVM) | Layered further by BB-445 |
+
+## AE.3.4.2 Final Patch (BB-440～446)
+
+| Item | Status | Notes |
+|------|--------|-------|
+| BB-440 WAV memory safety | PASS | Size gate before read; streamed RIFF; no `readAllBytes` of unbounded files |
+| BB-441 No silent truncate | PASS | Oversize / short-read → null fail |
+| BB-442 Geometry revision audit | PASS | Immutable `BlockPos` snapshot; `registerReplace` bumps sys rev; order-only needs replace |
+| BB-443 STEP Osc round-trip | PASS | BURST→STEP→save→load→BURST keeps MIRROR/ALTERNATE; user edit vs auto-compat |
+| BB-444 Accent strategy homogenization | DEFERRED | Art optimization — not AutoMap redesign |
+| BB-445 Perf evidence layers | PASS (JVM) | seekIndex vs seekReconstruct + clearMs; Minecraft FPS NOT_EXECUTED |
+| BB-446 Full clip audio bindings | PASS | Walk audio clips; `AudioPathPolicy.resolveEmbedded` + decode |
+| Minecraft live play / audio out | NOT_EXECUTED | Owner |
+| Minecraft FPS / MP4 | NOT_EXECUTED | Owner |
+
+## Geometry revision contract (BB-442)
+
+- Preview schedule key uses `systemRevision` + `geometryRevision`.
+- Coordinate content fingerprint is order-independent (xor/sum); **list-order edits must go through `StageObjectSystem.registerReplace`** so `contentRevision` changes.
+- Constructor stores `BlockPos.toImmutable()` so Mutable drift cannot poison caches.
 
 ## Artistic scores
 
 Owner visual Level C/D scores are **not fabricated**. Prefer Minecraft play of `portable/ae34/**` before claiming artistic PASS.
 
-## Out of scope
+## Out of scope / stop AE.3
 
-Morph, lighting engine rewrite, GPU path, AE.0 golden regeneration, new propagation modes, AE.4.
+Morph, lighting rewrite, GPU, AE.0 golden regen, new propagation modes, AutoMap redesign, AE.4.
+After this patch: **stop AE.3 development**; proceed to Owner Acceptance then AE.4.

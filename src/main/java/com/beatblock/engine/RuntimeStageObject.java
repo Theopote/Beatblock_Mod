@@ -2,6 +2,7 @@ package com.beatblock.engine;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -40,10 +41,24 @@ public final class RuntimeStageObject {
 	public RuntimeStageObject(String id, String name, List<BlockPos> blocks, Vec3d center, GroupSpec groupSpec) {
 		this.id = id != null ? id : "";
 		this.name = name != null ? name : id;
-		this.blocks = blocks != null ? new ArrayList<>(blocks) : new ArrayList<>();
+		// BB-442: snapshot immutable positions so external Mutable BlockPos edits cannot drift geometry.
+		this.blocks = copyImmutableBlocks(blocks);
 		this.center = center != null ? center : computeCenter(this.blocks);
 		this.groupSpec = groupSpec != null ? groupSpec : GroupSpec.manualSnapshot();
 		this.geometryRevision = computeGeometryRevision(this.blocks);
+	}
+
+	private static List<BlockPos> copyImmutableBlocks(@Nullable List<BlockPos> blocks) {
+		if (blocks == null || blocks.isEmpty()) {
+			return new ArrayList<>();
+		}
+		List<BlockPos> copy = new ArrayList<>(blocks.size());
+		for (BlockPos p : blocks) {
+			if (p != null) {
+				copy.add(p.toImmutable());
+			}
+		}
+		return copy;
 	}
 
 	/** Full-layout revision for cache keys (BB-433); not a sparse sample. */

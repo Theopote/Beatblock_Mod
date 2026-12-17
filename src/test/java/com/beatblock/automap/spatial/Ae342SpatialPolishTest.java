@@ -103,16 +103,48 @@ class Ae342SpatialPolishTest {
 	}
 
 	@Test
-	void bb436BurstStepBurstRoundTripKeepsPreferredIndex() {
+	void bb443StepDisplayDoesNotEraseAlternatePreferredIndex() {
 		int alternateIdx = AnimationPropertyEditor.indexOfValue(
 			AnimationPropertyEditor.SPATIAL_MODE_VALUES, "ALTERNATE");
-		// Simulate BURST → STEP → BURST: only step display remaps; preferred index stays.
 		int underStep = AnimationPropertyEditor.stepDisplayIndexForPreferred(alternateIdx);
-		assertEquals(0, underStep);
-		assertEquals(alternateIdx, alternateIdx); // preferred preserved
+		assertEquals(0, underStep, "STEP combo shows temporary ALL");
+		assertEquals(
+			"ALTERNATE",
+			AnimationPropertyEditor.SPATIAL_MODE_VALUES[alternateIdx],
+			"preferred full-table index must still resolve to ALTERNATE");
 		assertEquals(
 			SpatialDispatchMode.ALTERNATE,
 			AnimationPropertyEditor.resolveSpatialModeForUi(false, alternateIdx));
+		assertEquals(
+			SpatialDispatchMode.ALL,
+			AnimationPropertyEditor.resolveSpatialModeForUi(true, alternateIdx));
+	}
+
+	@Test
+	void bb442MutableBlockPosCannotDriftStoredGeometry() {
+		BlockPos.Mutable mutable = new BlockPos.Mutable(1, 64, 2);
+		List<BlockPos> source = new ArrayList<>();
+		source.add(mutable);
+		source.add(new BlockPos(2, 64, 2));
+		RuntimeStageObject obj = StageObjectSystem.fromBlocks("m", "M", source);
+		long revBefore = obj.getGeometryRevision();
+		assertEquals(1, obj.getBlocks().getFirst().getX());
+		// Mutate the original mutable reference; stored snapshot must stay fixed.
+		mutable.set(9, 70, 9);
+		assertEquals(1, obj.getBlocks().getFirst().getX());
+		assertEquals(revBefore, obj.getGeometryRevision());
+	}
+
+	@Test
+	void bb442RegisterReplaceBumpsSystemRevision() {
+		StageObjectSystem system = new StageObjectSystem();
+		long r0 = system.getContentRevision();
+		system.register(StageObjectSystem.fromBlocks("a", "A", List.of(new BlockPos(0, 64, 0))));
+		long r1 = system.getContentRevision();
+		assertTrue(r1 > r0);
+		system.registerReplace(StageObjectSystem.fromBlocks(
+			"a", "A", List.of(new BlockPos(1, 64, 0), new BlockPos(2, 64, 0))));
+		assertTrue(system.getContentRevision() > r1);
 	}
 
 	@Test

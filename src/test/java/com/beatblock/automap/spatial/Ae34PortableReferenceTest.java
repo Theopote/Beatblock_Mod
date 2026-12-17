@@ -1,14 +1,17 @@
 package com.beatblock.automap.spatial;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.DecodedAudio;
 import com.beatblock.audio.WavDecoder;
 import com.beatblock.engine.BlockAnimationEngine;
 import com.beatblock.engine.layer.BuildLayerManager;
 import com.beatblock.test.WithBeatBlockContext;
 import com.beatblock.testutil.MinecraftTestBootstrap;
+import com.beatblock.timeline.Clip;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineAnimationEvent;
+import com.beatblock.timeline.Track;
 import com.beatblock.timeline.binding.SpatialDispatchMode;
 import com.beatblock.timeline.payload.SpatialParams;
 import com.beatblock.timeline.playback.CompiledStageEvent;
@@ -158,15 +161,8 @@ class Ae34PortableReferenceTest {
 		assertFalse(Path.of(String.valueOf(audioPath)).isAbsolute(), "audioPath must be relative: " + audioPath);
 		assertTrue(Files.isRegularFile(osc.getParent().resolve(String.valueOf(audioPath))));
 
-		int clipBindings = 0;
-		for (Map.Entry<String, Object> e : timeline.getMetadata().entrySet()) {
-			if (!e.getKey().startsWith("clipAudioPath_")) continue;
-			clipBindings++;
-			String rel = String.valueOf(e.getValue());
-			assertFalse(rel.contains("synthetic://"), "clip audio path: " + rel);
-			assertTrue(Files.isRegularFile(osc.getParent().resolve(rel)), "unresolved clip path: " + rel);
-		}
-		assertTrue(clipBindings >= 1, "expected at least one clipAudioPath_* binding");
+		// BB-446: every audio clip must have a resolvable binding (not only existing metadata keys).
+		assertAllAudioClipsBoundAndDecodable(timeline, osc.getParent());
 	}
 
 	@ParameterizedTest
@@ -192,6 +188,7 @@ class Ae34PortableReferenceTest {
 			OscProjectStore.load(osc, layers, timeline);
 			assertEquals(expectedDuration, timeline.getDurationSeconds(), 1e-3);
 
+			assertAllAudioClipsBoundAndDecodable(timeline, tmp);
 			Path wav = tmp.resolve(String.valueOf(timeline.getMetadata("audioPath")));
 			assertTrue(Files.isRegularFile(wav));
 			DecodedAudio decoded = WavDecoder.loadFromPath(wav.toAbsolutePath().toString());
@@ -206,6 +203,28 @@ class Ae34PortableReferenceTest {
 					}
 				});
 			}
+		}
+	}
+
+	/** BB-446: walk actual audio clips; resolve via AudioPathPolicy; decode each binding. */
+	private static void assertAllAudioClipsBoundAndDecodable(Timeline timeline, Path projectRoot)
+		throws Exception {
+		Track audio = timeline.getTrack(Timeline.TRACK_ID_AUDIO);
+		assertNotNull(audio, "audio track missing");
+		assertFalse(audio.getClips().isEmpty(), "expected at least one audio clip");
+		for (Clip clip : audio.getClips()) {
+			String clipId = clip.getId();
+			Object pathObj = timeline.getMetadata("clipAudioPath_" + clipId);
+			assertNotNull(pathObj, "missing clipAudioPath_ for clip " + clipId);
+			String rel = String.valueOf(pathObj);
+			assertFalse(rel.contains("synthetic://"), "clip audio path: " + rel);
+			assertFalse(Path.of(rel).isAbsolute(), "clip path must be relative: " + rel);
+			Path resolved = AudioPathPolicy.resolveEmbedded(rel, projectRoot);
+			assertTrue(Files.isRegularFile(resolved), "unresolved clip path: " + resolved);
+			DecodedAudio decoded = WavDecoder.loadFromPath(resolved.toAbsolutePath().toString());
+			assertNotNull(decoded, "clip WAV must decode: " + resolved);
+			assertTrue(decoded.getSampleCount() > 0);
+			assertTrue(decoded.getSampleRate() >= 8000);
 		}
 	}
 

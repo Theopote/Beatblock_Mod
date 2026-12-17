@@ -155,18 +155,34 @@ class Ae34ProductionChainTest {
 			assertTrue(compileNs < 2_000_000_000L, "compile too slow for n=" + n + ": " + compileNs);
 			assertTrue(scheduleNs < 2_000_000_000L, "schedule too slow for n=" + n + ": " + scheduleNs);
 
-			// BB-439: JVM baseline (compile / first schedule / seek / clear). Log for docs; soft ceiling only.
+			// BB-445: layered JVM evidence — empty seek = index/traversal only (not full reconstruct).
 			PlaybackEngine playback = new PlaybackEngine();
 			playback.load(snap);
 			t0 = System.nanoTime();
 			playback.seek(0.5, SeekMode.RECONSTRUCT_STATE, (c, e) -> { }, null);
-			long seekNs = System.nanoTime() - t0;
+			long seekIndexNs = System.nanoTime() - t0;
+
 			engine.clear();
+			playback = new PlaybackEngine();
+			playback.load(snap);
+			// Event authored at t=1.0 — seek past start so reconstruct schedules instances.
+			t0 = System.nanoTime();
+			playback.seek(1.25, SeekMode.RECONSTRUCT_STATE, (compiled, event) -> {
+				engine.scheduleTimelineEvent(compiled, snap.referenceBeatTimesSeconds(), snap.bpm());
+			}, null);
+			long seekReconstructNs = System.nanoTime() - t0;
+			assertTrue(engine.getAnimationPlayer().getActiveInstances().size() >= 1,
+				"reconstruct seek must schedule instances for n=" + n);
+
+			t0 = System.nanoTime();
+			engine.clear();
+			long clearNs = System.nanoTime() - t0;
 			assertEquals(0, engine.getAnimationPlayer().getActiveInstances().size());
 			System.out.printf(
-				"BB-439 JVM baseline n=%d compileMs=%.2f scheduleMs=%.2f seekMs=%.2f%n",
-				n, compileNs / 1e6, scheduleNs / 1e6, seekNs / 1e6);
-			assertTrue(seekNs < 2_000_000_000L, "seek too slow for n=" + n);
+				"BB-445 JVM n=%d compileMs=%.2f scheduleMs=%.2f seekIndexMs=%.2f seekReconstructMs=%.2f clearMs=%.2f (Minecraft FPS NOT_EXECUTED)%n",
+				n, compileNs / 1e6, scheduleNs / 1e6, seekIndexNs / 1e6, seekReconstructNs / 1e6, clearNs / 1e6);
+			assertTrue(seekIndexNs < 2_000_000_000L, "seek index too slow for n=" + n);
+			assertTrue(seekReconstructNs < 2_000_000_000L, "seek reconstruct too slow for n=" + n);
 		}
 	}
 
@@ -227,13 +243,25 @@ class Ae34ProductionChainTest {
 		playback.load(snap);
 		t0 = System.nanoTime();
 		playback.seek(1.0, SeekMode.RECONSTRUCT_STATE, (c, e) -> { }, null);
-		long seekNs = System.nanoTime() - t0;
+		long seekIndexNs = System.nanoTime() - t0;
 
 		engine.clear();
+		playback = new PlaybackEngine();
+		playback.load(snap);
+		t0 = System.nanoTime();
+		playback.seek(1.0, SeekMode.RECONSTRUCT_STATE, (compiled, event) -> {
+			engine.scheduleTimelineEvent(compiled, snap.referenceBeatTimesSeconds(), snap.bpm());
+		}, null);
+		long seekReconstructNs = System.nanoTime() - t0;
+		assertEquals(n, engine.getAnimationPlayer().getActiveInstances().size());
+
+		t0 = System.nanoTime();
+		engine.clear();
+		long clearNs = System.nanoTime() - t0;
 		assertEquals(0, engine.getAnimationPlayer().getActiveInstances().size());
 		System.out.printf(
-			"BB-439 JVM baseline n=%d compileMs=%.2f scheduleMs=%.2f seekMs=%.2f cleared=0%n",
-			n, compileNs / 1e6, scheduleNs / 1e6, seekNs / 1e6);
+			"BB-445 JVM n=%d compileMs=%.2f scheduleMs=%.2f seekIndexMs=%.2f seekReconstructMs=%.2f clearMs=%.2f (Minecraft FPS NOT_EXECUTED)%n",
+			n, compileNs / 1e6, scheduleNs / 1e6, seekIndexNs / 1e6, seekReconstructNs / 1e6, clearNs / 1e6);
 	}
 
 	private static void registerStages(BuildLayerManager layers) {
