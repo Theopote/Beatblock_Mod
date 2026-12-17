@@ -288,6 +288,8 @@ public final class TimelineTrackListState {
 
 	public int getEditingRowIndex() { return editingRowIndex; }
 
+	public @org.jspecify.annotations.Nullable String getEditingTrackId() { return editingTrackId; }
+
 	public void startEditing(int rowIndex) {
 		if (rowIndex < 0 || rowIndex >= TimelineLayout.CONTENT_ROW_COUNT) return;
 		editingRowIndex = rowIndex;

@@ -57,7 +57,9 @@ public final class ReorderTracksCommand implements Command, AppliedCommand {
 		if (tracksEqualOrder(current, next)) {
 			return;
 		}
-		timeline.replaceTrackList(next);
+		if (!timeline.replaceTrackList(next)) {
+			return;
+		}
 		reordered = true;
 		lastExecuteApplied = true;
 		timeline.markAnimationEventsDirty();
@@ -69,7 +71,9 @@ public final class ReorderTracksCommand implements Command, AppliedCommand {
 		if (timeline == null || before == null || !reordered) {
 			return;
 		}
-		timeline.replaceTrackList(before);
+		if (!timeline.replaceTrackList(before)) {
+			return;
+		}
 		reordered = false;
 		lastExecuteApplied = false;
 		timeline.markAnimationEventsDirty();

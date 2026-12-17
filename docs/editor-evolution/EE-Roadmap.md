@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.0 audit complete (docs). Implementation starts at EE.1 after review.  
-**Baseline at EE.0:** `286f255c`  
+**Status:** EE.1 **code closed** (dynamic ANIMATION tracks + stability). **EE.2.1 in progress** — visible row model bridge.  
+**Baseline at EE.0:** `286f255c` · **EE.1 closure:** `68f1402` area  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -15,8 +15,8 @@ Artistic milestones AE.0–AE.3: [docs/artistic-evolution/](../artistic-evolutio
 |-------|-------|----------|--------|
 | **AE.0–AE.3** | Baseline → musical semantics → spatial | — | Code complete; Owner live mostly through |
 | **EE.0** | Editor architecture audit | P0 | **Done (this package)** |
-| **EE.1** | Dynamic track data model + commands + persist | P0 | Ready to schedule |
-| **EE.2** | Multi-track timeline UI (headers, Add Track menu, scroll/fold) | P0 | After EE.1 |
+| **EE.1** | Dynamic track data model + commands + persist | P0 | **Code closed** (review accepted → EE.2) |
+| **EE.2** | Multi-track timeline UI (headers, Add Track menu, scroll/fold) | P0 | **In progress** (EE.2.1 visible row model) |
 | **EE.3** | Clip NLE completeness | P0 | After EE.2 |
 | **EE.4** | Keyframes / automation curves (Linear/Smooth/Step) | P1 | After EE.3 or parallel thin spike |
 | **EE.5** | StageObject multi-track bind + blend | P0 | After EE.1 hooks |
@@ -40,7 +40,8 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 | [EE-00-Editor-Architecture-Audit.md](EE-00-Editor-Architecture-Audit.md) | Keep vs change; model/UI/runtime |
 | [EE-00-Capability-Matrix.md](EE-00-Capability-Matrix.md) | Cite-backed capability grid |
 | [EE-00-Timeline-Gap-Analysis.md](EE-00-Timeline-Gap-Analysis.md) | Vision vs code gaps |
-| [EE-01-Implementation-Plan.md](EE-01-Implementation-Plan.md) | Next coding slice |
+| [EE-01-Implementation-Plan.md](EE-01-Implementation-Plan.md) | EE.1 plan + closure |
+| [EE-02-Visible-Row-Model.md](EE-02-Visible-Row-Model.md) | EE.2.1 dynamic visible rows |
 
 ---
 
@@ -67,4 +68,4 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-Review EE.0 package → approve [EE-01-Implementation-Plan.md](EE-01-Implementation-Plan.md) → implement EE.1 only.
+EE.2.2 — migrate track headers / scroll layout to `TimelineVisibleRowModel`; remove dependence on fixed dynamic row slots. EE.2.1 stops after model + bridge + tests (no full renderer rewrite).

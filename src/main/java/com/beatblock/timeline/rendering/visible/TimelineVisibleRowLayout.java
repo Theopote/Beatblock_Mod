@@ -1,0 +1,147 @@
+package com.beatblock.timeline.rendering.visible;
+
+import org.jspecify.annotations.Nullable;
+
+import java.util.List;
+
+/** Prefix-sum Y layout for visible rows (collapse-aware). */
+public final class TimelineVisibleRowLayout {
+
+	private final float rowGapPx;
+	private final int visibleRowCount;
+	private final float totalHeightPx;
+	private final int[] visibleLogicalIndex;
+	private final float[] visibleTopY;
+	private final float[] visibleHeights;
+
+	private TimelineVisibleRowLayout(
+		float rowGapPx,
+		int visibleRowCount,
+		float totalHeightPx,
+		int[] visibleLogicalIndex,
+		float[] visibleTopY,
+		float[] visibleHeights
+	) {
+		this.rowGapPx = rowGapPx;
+		this.visibleRowCount = visibleRowCount;
+		this.totalHeightPx = totalHeightPx;
+		this.visibleLogicalIndex = visibleLogicalIndex;
+		this.visibleTopY = visibleTopY;
+		this.visibleHeights = visibleHeights;
+	}
+
+	public static TimelineVisibleRowLayout empty(float rowGapPx) {
+		return new TimelineVisibleRowLayout(rowGapPx, 0, 0f, new int[0], new float[0], new float[0]);
+	}
+
+	public static TimelineVisibleRowLayout compute(
+		List<TimelineVisibleRow> rowsInOrder,
+		java.util.function.IntPredicate isLogicalRowVisible,
+		float rowGapPx
+	) {
+		if (rowsInOrder == null || rowsInOrder.isEmpty()) {
+			return empty(rowGapPx);
+		}
+		int visible = 0;
+		for (int i = 0; i < rowsInOrder.size(); i++) {
+			if (isLogicalRowVisible.test(i)) {
+				visible++;
+			}
+		}
+		int[] logical = new int[visible];
+		float[] tops = new float[visible];
+		float[] heights = new float[visible];
+		float cursor = 0f;
+		int v = 0;
+		for (int i = 0; i < rowsInOrder.size(); i++) {
+			if (!isLogicalRowVisible.test(i)) {
+				continue;
+			}
+			TimelineVisibleRow row = rowsInOrder.get(i);
+			logical[v] = i;
+			tops[v] = cursor;
+			heights[v] = row.rowHeightPx();
+			cursor += row.rowHeightPx() + rowGapPx;
+			v++;
+		}
+		float total = visible > 0 ? Math.max(0f, cursor - rowGapPx) : 0f;
+		return new TimelineVisibleRowLayout(rowGapPx, visible, total, logical, tops, heights);
+	}
+
+	public int visibleRowCount() {
+		return visibleRowCount;
+	}
+
+	public float totalHeightPx() {
+		return totalHeightPx;
+	}
+
+	public float rowGapPx() {
+		return rowGapPx;
+	}
+
+	public float topYForVisibleIndex(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return -1f;
+		}
+		return visibleTopY[visibleIndex];
+	}
+
+	public float heightForVisibleIndex(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return 0f;
+		}
+		return visibleHeights[visibleIndex];
+	}
+
+	/** Logical index in the full row list for a visible-row index. */
+	public int logicalIndexForVisible(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return -1;
+		}
+		return visibleLogicalIndex[visibleIndex];
+	}
+
+	public int visibleIndexForLogical(int logicalIndex) {
+		for (int v = 0; v < visibleRowCount; v++) {
+			if (visibleLogicalIndex[v] == logicalIndex) {
+				return v;
+			}
+		}
+		return -1;
+	}
+
+	/** Hit-test in content-local Y; returns visible index or -1. */
+	public int findVisibleRowAtY(float contentY) {
+		if (visibleRowCount <= 0) {
+			return -1;
+		}
+		int lo = 0;
+		int hi = visibleRowCount - 1;
+		while (lo <= hi) {
+			int mid = (lo + hi) >>> 1;
+			float top = visibleTopY[mid];
+			float bottom = top + visibleHeights[mid];
+			if (contentY < top) {
+				hi = mid - 1;
+			} else if (contentY > bottom) {
+				lo = mid + 1;
+			} else {
+				return mid;
+			}
+		}
+		return -1;
+	}
+
+	public @Nullable TimelineVisibleRow rowAtContentY(float contentY, List<TimelineVisibleRow> rowsInOrder) {
+		int v = findVisibleRowAtY(contentY);
+		if (v < 0 || rowsInOrder == null) {
+			return null;
+		}
+		int logical = logicalIndexForVisible(v);
+		if (logical < 0 || logical >= rowsInOrder.size()) {
+			return null;
+		}
+		return rowsInOrder.get(logical);
+	}
+}

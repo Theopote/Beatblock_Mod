@@ -140,3 +140,7 @@ Dynamic animation tracks are capped at **32** (`DynamicAnimationTrackSupport.MAX
 | Full row-index → track-id UI state for all track kinds | **Deferred to EE.2** |
 
 **Next phase:** EE.2 open multi-track timeline — document-driven visible rows, no fixed `MAX_DYNAMIC_ANIMATION_ROWS` growth pattern.
+
+### EE.2.1 kickoff
+
+See [EE-02-Visible-Row-Model.md](EE-02-Visible-Row-Model.md). EE-119: `Timeline.replaceTrackList` is reorder-only (same track id set).

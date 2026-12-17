@@ -87,30 +87,63 @@ public class Timeline {
 		public void insertTrackAt(int index, @Nullable Track track) {
 			requireClientThread();
 			if (track == null) return;
-			List<Track> next = new ArrayList<>(tracks);
-			int at = Math.max(0, Math.min(index, next.size()));
-			next.add(at, track);
-			replaceTrackList(next);
+			int at = Math.max(0, Math.min(index, tracks.size()));
+			tracks.add(at, track);
 			markAnimationEventsDirty(track.getId());
+			markDocumentContentChanged();
 		}
 
-		/** EE.1: replace entire track list order (undoable reorder). */
-		public void replaceTrackList(@NonNull List<Track> orderedTracks) {
+		/**
+		 * EE.1 / EE-119: reorder-only — the track id set must match the current document exactly.
+		 * Use {@link #addTrack}, {@link #removeTrack}, and {@link #insertTrackAt} to add or remove tracks.
+		 *
+		 * @return false when validation fails and the list is left unchanged
+		 */
+		public boolean replaceTrackList(@NonNull List<Track> orderedTracks) {
 			requireClientThread();
+			if (!isSameTrackIdSet(tracks, orderedTracks)) {
+				return false;
+			}
 			java.util.HashSet<String> seen = new java.util.HashSet<>();
 			for (Track track : orderedTracks) {
 				if (track == null) {
-					return;
+					return false;
 				}
 				String id = track.getId();
 				if (id == null || id.isBlank() || !seen.add(id)) {
-					return;
+					return false;
 				}
 			}
 			tracks.clear();
 			tracks.addAll(orderedTracks);
 			markAnimationEventsDirty();
 			markDocumentContentChanged();
+			return true;
+		}
+
+		private static boolean isSameTrackIdSet(List<Track> current, List<Track> next) {
+			if (current.size() != next.size()) {
+				return false;
+			}
+			java.util.HashSet<String> ids = new java.util.HashSet<>();
+			for (Track t : current) {
+				if (t == null || t.getId() == null || t.getId().isBlank()) {
+					return false;
+				}
+				ids.add(t.getId());
+			}
+			if (ids.size() != current.size()) {
+				return false;
+			}
+			for (Track t : next) {
+				if (t == null || t.getId() == null || t.getId().isBlank()) {
+					return false;
+				}
+				if (!ids.contains(t.getId())) {
+					return false;
+				}
+			}
+			return true;
 		}
 
 		public boolean removeTrack(@Nullable String trackId) {
