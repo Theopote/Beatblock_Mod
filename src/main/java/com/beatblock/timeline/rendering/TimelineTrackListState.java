@@ -85,6 +85,7 @@ public final class TimelineTrackListState {
 	public void beginDocumentFrame(@Nullable Timeline timeline, @Nullable List<TrackDefinition> dynamicTracks) {
 		if (timeline == null || dynamicTracks == null || dynamicTracks.isEmpty()) {
 			frameDynamicRows = List.of();
+			pruneVisibleByRowIdForTracks(List.of());
 			if (editingTrackId != null) {
 				cancelEditingSession();
 			}
@@ -101,6 +102,11 @@ public final class TimelineTrackListState {
 				track.getId(), track.isEnabled(), track.isMuted(), track.isSoloed(), track.isLocked()));
 		}
 		frameDynamicRows = List.copyOf(bindings);
+		java.util.List<String> dynamicIds = new java.util.ArrayList<>(bindings.size());
+		for (DynamicRowBinding b : bindings) {
+			dynamicIds.add(b.trackId());
+		}
+		pruneVisibleByRowIdForTracks(dynamicIds);
 		if (editingTrackId != null && !isEditingTrackStillBound()) {
 			cancelEditingSession();
 		}
@@ -318,6 +324,16 @@ public final class TimelineTrackListState {
 	}
 
 	/** EE-205: start rename for a visible row (legacy or extension). */
+	public void startEditingDocumentTrack(String trackId, String displayName, int legacyRowIndex) {
+		if (trackId == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
+			return;
+		}
+		editingRowId = com.beatblock.timeline.rendering.visible.TimelineVisibleRowIds.documentTrack(trackId);
+		editingRowIndex = legacyRowIndex;
+		editingTrackId = trackId;
+		renameBuffer.set(displayName != null ? displayName : "");
+	}
+
 	public void startEditingVisibleRow(TimelineVisibleRow row, String displayName) {
 		if (row == null) {
 			return;
@@ -355,6 +371,36 @@ public final class TimelineTrackListState {
 		if (legacyRowIndexFallback >= 0 && legacyRowIndexFallback < visible.length) {
 			visible[legacyRowIndexFallback] = next;
 		}
+	}
+
+	public Map<String, Boolean> copyVisibleByRowId() {
+		return new HashMap<>(visibleByRowId);
+	}
+
+	public void applyVisibleByRowId(@Nullable Map<String, Boolean> persisted) {
+		visibleByRowId.clear();
+		if (persisted != null) {
+			for (Map.Entry<String, Boolean> e : persisted.entrySet()) {
+				if (e.getKey() != null && e.getValue() != null) {
+					visibleByRowId.put(e.getKey(), e.getValue());
+				}
+			}
+		}
+	}
+
+	/** Drop UI visibility entries for removed dynamic document tracks. */
+	public void pruneVisibleByRowIdForTracks(java.util.Collection<String> activeDynamicTrackIds) {
+		java.util.Set<String> active = activeDynamicTrackIds != null
+			? new java.util.HashSet<>(activeDynamicTrackIds)
+			: java.util.Set.of();
+		visibleByRowId.entrySet().removeIf(e -> {
+			String rowId = e.getKey();
+			if (rowId == null || !rowId.startsWith("doc:")) {
+				return false;
+			}
+			String trackId = rowId.substring(4);
+			return DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId) && !active.contains(trackId);
+		});
 	}
 
 	public boolean isDocumentDynamicTrackMuted(@Nullable String trackId) {

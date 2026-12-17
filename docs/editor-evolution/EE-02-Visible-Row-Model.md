@@ -1,7 +1,7 @@
 # EE.2.1 — Dynamic visible row model
 
-**Status:** EE.2.1 done · **EE.2.2** track headers + vertical geometry migrated to visible row model.  
-**Baseline:** `31741ca` → EE.2.2 commits on `master`.
+**Status:** EE.2.2.1 done · **EE.2.3** track management UI + `visibleByRowId` persistence.  
+**Baseline:** `aa73a21` → EE.2.3 commits on `master`.
 
 ## Goal
 
@@ -33,7 +33,7 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 
 - `TimelineViewController` builds one `frameVisibleRowModel` per frame; `TimelineLayout.attachTrackAreaFromVisibleRowModel` copies Y geometry into legacy hit-test arrays.
 - `TimelineRenderer` draws headers/backgrounds by iterating `layout.visibleRowModel()` (EE.2.2).
-- **Still on legacy row index:** clip drag/resize, box select, most interaction handlers (EE.2.3+). Coordinates stay aligned via shared layout sync.
+- **Still on legacy row index:** clip draw/edit for rows with `legacyRowIndex == -1` (EE.2.4). Coordinates stay aligned via shared layout sync.
 
 ## EE-201 stable row ids
 
@@ -44,12 +44,12 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 | Audio feature | `feature:audio:<key>` |
 | Anim control | `feature:anim_ctrl:<featureKey>` |
 
-`legacyRowIndex` remains for `TimelineTrackListState` arrays until EE.2.3 id-based UI state.
+`legacyRowIndex` remains for fixed-slot UI arrays; extension-row **UI visibility** uses `visibleByRowId` (persisted via `TimelineUiStateStore`).
 
 ## EE.2.2 scope (done when this section ships)
 
 - Visible-row-driven header draw, row backgrounds, hover highlight, content height / scroll dummy.
-- **Not in EE.2.2:** full clip interaction migration; user create cap 32 (EE-203 product path).
+- **Not in EE.2.2:** full clip interaction migration (EE.2.4).
 
 ## EE.2.2.1 interaction identity (EE-205～207)
 
@@ -62,11 +62,20 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 
 `Timeline.replaceTrackList` now requires the **same track id set** as the current document (reorder-only). Adds/removes use `addTrack` / `removeTrack` / `insertTrackAt`.
 
+## EE.2.3 track management + UI state
+
+- Toolbar **Track** menu + track header context menu: create/rename/delete animation tracks, move up/down (`SwapAdjacentDynamicTracksCommand`), mute/solo/lock (commands), UI row show/hide (`visibleByRowId`).
+- `TimelineUiStateStore` saves/restores `visibleByRowId` per project key; prunes entries when dynamic tracks are removed.
+- Document cap **64** tracks (`DynamicAnimationTrackSupport.MAX_TRACKS`); clip lane bridge still **32** slots (`LEGACY_CLIP_CONTENT_SLOTS`) until EE.2.4.
+- **EE-208** addressed: visibility persisted. **EE-209** deferred: extension tracks still skip `drawRowContent` until EE.2.4.
+
 ## Tests
 
 - `Ee21DynamicVisibleRowModelTest` — row counts, reorder binding, collapse height, >32 dynamics, rename id.
+- `Ee221ExtensionTrackIdentityTest` — extension row identity (33～40).
+- `Ee23TrackManagementAndUiStateTest` — visibility persist helpers, delete prune, swap undo, 64 cap.
 - `Ee119ReplaceTrackListGuardTest` — subset replace rejected.
 
-## Next (EE.2.2)
+## Next (EE.2.4)
 
-Wire headers and scroll to `TimelineVisibleRowModel` instead of `CONTENT_ROW_COUNT` arrays; then retire fixed dynamic slot growth.
+Migrate clip draw and interaction to visible-row / track-id paths so extension tracks are fully editable.

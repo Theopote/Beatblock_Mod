@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.1 **code closed** (dynamic ANIMATION tracks + stability). **EE.2.1 in progress** — visible row model bridge.  
-**Baseline at EE.0:** `286f255c` · **EE.1 closure:** `68f1402` area  
+**Status:** EE.1 **closed** · EE.2.1–EE.2.2.1 **accepted** · **EE.2.3** track management + UI state persistence.  
+**Baseline at EE.0:** `286f255c` · **EE.2.2.1:** `aa73a21`  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -16,7 +16,7 @@ Artistic milestones AE.0–AE.3: [docs/artistic-evolution/](../artistic-evolutio
 | **AE.0–AE.3** | Baseline → musical semantics → spatial | — | Code complete; Owner live mostly through |
 | **EE.0** | Editor architecture audit | P0 | **Done (this package)** |
 | **EE.1** | Dynamic track data model + commands + persist | P0 | **Code closed** (review accepted → EE.2) |
-| **EE.2** | Multi-track timeline UI (headers, Add Track menu, scroll/fold) | P0 | **In progress** (EE.2.2 layout migration) |
+| **EE.2** | Multi-track timeline UI (headers, track management, scroll/fold) | P0 | **In progress** (EE.2.3 UI state; EE.2.4 clip path) |
 | **EE.3** | Clip NLE completeness | P0 | After EE.2 |
 | **EE.4** | Keyframes / automation curves (Linear/Smooth/Step) | P1 | After EE.3 or parallel thin spike |
 | **EE.5** | StageObject multi-track bind + blend | P0 | After EE.1 hooks |
@@ -68,4 +68,4 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-EE.2.2 — migrate track headers / scroll layout to `TimelineVisibleRowModel`; remove dependence on fixed dynamic row slots. EE.2.1 stops after model + bridge + tests (no full renderer rewrite).
+EE.2.4 — migrate clip draw/edit to visible-row / track-id so tracks beyond the 32-slot bridge are fully editable. EE.2.3 stops after track CRUD menus, command wiring, and `visibleByRowId` persistence (not full clip interaction).

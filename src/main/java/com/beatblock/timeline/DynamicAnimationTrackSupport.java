@@ -13,10 +13,13 @@ public final class DynamicAnimationTrackSupport {
 
 	public static final String TRACK_ID_PREFIX = "animation_dyn_";
 	/**
-	 * EE.1 transitional cap (fixed UI row slots). EE.2 replaces this with document-driven visible rows.
-	 * Matches {@link com.beatblock.timeline.rendering.TimelineTrackMeta#MAX_DYNAMIC_ANIMATION_ROWS}.
+	 * EE.2.3 document cap (UI row model is no longer limited to 32). Clip lane binding still uses
+	 * {@link #LEGACY_CLIP_CONTENT_SLOTS} until EE.2.4.
 	 */
-	public static final int MAX_TRACKS = 32;
+	public static final int MAX_TRACKS = 64;
+
+	/** Rows with legacy clip draw/bind in the fixed slot bridge (EE.2.4 removes this). */
+	public static final int LEGACY_CLIP_CONTENT_SLOTS = 32;
 
 	private DynamicAnimationTrackSupport() {}
 

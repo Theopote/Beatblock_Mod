@@ -17,14 +17,35 @@ final class TimelineToolbarDynamicAnimationTrackControls {
 		if (!DynamicAnimationTrackSupport.canCreateMore(timeline)) {
 			ImGui.beginDisabled();
 		}
-		if (ImGui.button(BBTexts.get("beatblock.timeline.add_animation_track") + "##eeAddAnimTrack")) {
-			editor.getCommandManager().execute(new CreateAnimationTrackCommand(timeline));
+		if (ImGui.button(BBTexts.get("beatblock.timeline.track_menu") + "##eeTrackMenu")) {
+			ImGui.openPopup("##eeAnimationTrackMenu");
 		}
 		if (!DynamicAnimationTrackSupport.canCreateMore(timeline)) {
 			ImGui.endDisabled();
 		}
-		if (DynamicAnimationTrackSupport.canCreateMore(timeline) && ImGui.isItemHovered()) {
-			ImGui.setTooltip(BBTexts.get("beatblock.timeline.add_animation_track.tooltip"));
+		if (ImGui.isItemHovered()) {
+			ImGui.setTooltip(BBTexts.get("beatblock.timeline.track_menu.tooltip"));
+		}
+		if (ImGui.beginPopup("##eeAnimationTrackMenu")) {
+			boolean canAdd = DynamicAnimationTrackSupport.canCreateMore(timeline);
+			if (!canAdd) {
+				ImGui.beginDisabled();
+			}
+			if (ImGui.menuItem(BBTexts.get("beatblock.timeline.add_animation_track"))) {
+				editor.getCommandManager().execute(new CreateAnimationTrackCommand(timeline));
+			}
+			if (!canAdd) {
+				ImGui.endDisabled();
+				ImGui.textDisabled(BBTexts.get("beatblock.timeline.add_animation_track.limit",
+					DynamicAnimationTrackSupport.MAX_TRACKS));
+			}
+			int dynCount = DynamicAnimationTrackSupport.listTracks(timeline).size();
+			if (dynCount > DynamicAnimationTrackSupport.LEGACY_CLIP_CONTENT_SLOTS) {
+				ImGui.separator();
+				ImGui.textDisabled(BBTexts.get("beatblock.timeline.clip_slots_transitional_notice",
+					DynamicAnimationTrackSupport.LEGACY_CLIP_CONTENT_SLOTS));
+			}
+			ImGui.endPopup();
 		}
 	}
 }

@@ -234,17 +234,22 @@ final class TimelineContentInteraction {
 			? TimelineContentHitTest.hitContentAtMouse(timeline, viewState, layout, mx, my)
 			: HitResult.empty();
 		if (!inContent) {
-			int headerRow = layout.findRowAtScreenY(my);
-			if (TimelineTrackMeta.isBuildLayerSubRow(headerRow)) {
-				popupState.contextTrackId = BuildLayerTrackSupport.trackIdForRow(timeline, headerRow);
-			} else if (TimelineTrackMeta.isDynamicAnimationSubRow(headerRow)) {
-				popupState.contextTrackId = com.beatblock.timeline.rendering.TimelineTrackRowBindings.trackIdForRow(
-					headerRow,
-					timeline,
-					com.beatblock.timeline.rendering.TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(
-						timeline));
+			var visibleRow = layout.findVisibleRowAtScreenY(my);
+			if (visibleRow != null && visibleRow.trackId() != null) {
+				popupState.contextTrackId = visibleRow.trackId();
 			} else {
-				popupState.contextTrackId = null;
+				int headerRow = layout.findRowAtScreenY(my);
+				if (TimelineTrackMeta.isBuildLayerSubRow(headerRow)) {
+					popupState.contextTrackId = BuildLayerTrackSupport.trackIdForRow(timeline, headerRow);
+				} else if (TimelineTrackMeta.isDynamicAnimationSubRow(headerRow)) {
+					popupState.contextTrackId = com.beatblock.timeline.rendering.TimelineTrackRowBindings.trackIdForRow(
+						headerRow,
+						timeline,
+						com.beatblock.timeline.rendering.TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(
+							timeline));
+				} else {
+					popupState.contextTrackId = null;
+				}
 			}
 			popupState.contextClipId = null;
 		} else {

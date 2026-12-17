@@ -17,7 +17,11 @@ import com.beatblock.timeline.Track;
 import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.command.layer.CreateBuildLayerTrackCommand;
 import com.beatblock.timeline.command.layer.DeleteBuildLayerTrackCommand;
+import com.beatblock.timeline.command.track.CreateAnimationTrackCommand;
 import com.beatblock.timeline.command.track.DeleteTrackCommand;
+import com.beatblock.timeline.command.track.SetTrackFlagsCommand;
+import com.beatblock.timeline.command.track.SwapAdjacentDynamicTracksCommand;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowIds;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.camera.CameraSegmentKind;
@@ -120,7 +124,7 @@ public final class TimelineInteractionPopups {
 			host.timelineEditor().getEditSession().splitAt(state.contextTimeSeconds);
 		}
 		renderBuildLayerTrackMenuItems(timeline, state, host);
-		renderDynamicAnimationTrackMenuItems(timeline, state, host);
+		renderDynamicAnimationTrackMenuItems(timeline, trackListState, state, host);
 		if (timeline != null && Timeline.TRACK_ID_CAMERA.equals(state.contextTrackId)
 			&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, state.contextTrackId)) {
 			if (state.contextClipId != null) {
@@ -276,6 +280,7 @@ public final class TimelineInteractionPopups {
 
 	private static void renderDynamicAnimationTrackMenuItems(
 		Timeline timeline,
+		TimelineTrackListState trackListState,
 		TimelineInteractionPopupState state,
 		TimelineInteractionPopupHost host
 	) {
@@ -287,12 +292,104 @@ public final class TimelineInteractionPopups {
 		if (track == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
 			return;
 		}
+		var commands = host.timelineEditor().getCommandManager();
+		String rowId = TimelineVisibleRowIds.documentTrack(trackId);
+		int legacyRow = -1;
 		ImGui.separator();
-		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.delete_animation_track"))) {
-			host.timelineEditor().getCommandManager().execute(new DeleteTrackCommand(timeline, trackId));
+		if (DynamicAnimationTrackSupport.canCreateMore(timeline)
+			&& ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.add_animation_track"))) {
+			commands.execute(new CreateAnimationTrackCommand(timeline));
 			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
 			ImGui.closeCurrentPopup();
 		}
+		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.rename_animation_track"))) {
+			if (trackListState != null) {
+				trackListState.startEditingDocumentTrack(trackId, track.getName(), legacyRow);
+			}
+			ImGui.closeCurrentPopup();
+		}
+		boolean canUp = canSwapDynamicTrack(timeline, trackId, true);
+		boolean canDown = canSwapDynamicTrack(timeline, trackId, false);
+		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.move_track_up"), "", false, canUp)) {
+			commands.execute(new SwapAdjacentDynamicTracksCommand(timeline, trackId, true));
+			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			ImGui.closeCurrentPopup();
+		}
+		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.move_track_down"), "", false, canDown)) {
+			commands.execute(new SwapAdjacentDynamicTracksCommand(timeline, trackId, false));
+			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			ImGui.closeCurrentPopup();
+		}
+		if (trackListState != null) {
+			boolean vis = trackListState.isRowVisibleById(rowId, legacyRow);
+			if (ImGui.menuItem(vis
+				? BBTexts.get("beatblock.timeline.interaction.hide_track_row")
+				: BBTexts.get("beatblock.timeline.interaction.show_track_row"))) {
+				trackListState.toggleRowVisibleById(rowId, legacyRow);
+				ImGui.closeCurrentPopup();
+			}
+		}
+		boolean muted = track.isMuted();
+		if (ImGui.menuItem(muted
+			? BBTexts.get("beatblock.timeline.interaction.unmute_track")
+			: BBTexts.get("beatblock.timeline.interaction.mute_track"))) {
+			commands.execute(new SetTrackFlagsCommand(timeline, trackId, flagsWithMuted(track, !muted)));
+			ImGui.closeCurrentPopup();
+		}
+		boolean solo = track.isSoloed();
+		if (ImGui.menuItem(solo
+			? BBTexts.get("beatblock.timeline.interaction.unsolo_track")
+			: BBTexts.get("beatblock.timeline.interaction.solo_track"))) {
+			commands.execute(new SetTrackFlagsCommand(timeline, trackId, flagsWithSolo(track, !solo)));
+			ImGui.closeCurrentPopup();
+		}
+		boolean locked = track.isLocked();
+		if (ImGui.menuItem(locked
+			? BBTexts.get("beatblock.timeline.interaction.unlock_track")
+			: BBTexts.get("beatblock.timeline.interaction.lock_track"))) {
+			commands.execute(new SetTrackFlagsCommand(timeline, trackId, flagsWithLocked(track, !locked)));
+			ImGui.closeCurrentPopup();
+		}
+		ImGui.separator();
+		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.delete_animation_track"))) {
+			commands.execute(new DeleteTrackCommand(timeline, trackId));
+			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			ImGui.closeCurrentPopup();
+		}
+	}
+
+	private static SetTrackFlagsCommand.Flags flagsWithMuted(Track track, boolean muted) {
+		return new SetTrackFlagsCommand.Flags(track.isEnabled(), muted, track.isSoloed(), track.isLocked());
+	}
+
+	private static SetTrackFlagsCommand.Flags flagsWithSolo(Track track, boolean solo) {
+		return new SetTrackFlagsCommand.Flags(track.isEnabled(), track.isMuted(), solo, track.isLocked());
+	}
+
+	private static SetTrackFlagsCommand.Flags flagsWithLocked(Track track, boolean locked) {
+		return new SetTrackFlagsCommand.Flags(track.isEnabled(), track.isMuted(), track.isSoloed(), locked);
+	}
+
+	private static boolean canSwapDynamicTrack(Timeline timeline, String trackId, boolean moveUp) {
+		if (timeline == null || trackId == null) {
+			return false;
+		}
+		var tracks = timeline.getTracks();
+		int index = -1;
+		for (int i = 0; i < tracks.size(); i++) {
+			if (trackId.equals(tracks.get(i).getId())) {
+				index = i;
+				break;
+			}
+		}
+		if (index < 0 || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(index))) {
+			return false;
+		}
+		int swap = moveUp ? index - 1 : index + 1;
+		if (swap < 0 || swap >= tracks.size()) {
+			return false;
+		}
+		return DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(swap));
 	}
 
 	private static void renderDeleteConfirmPopup(

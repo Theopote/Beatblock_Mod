@@ -154,7 +154,9 @@ public final class TimelineUiStateStore {
 			}
 
 			TrackListData d = cfg.projects.get(key);
-			if (d == null) d = cfg.projects.get(PROJECT_KEY_DEFAULT);
+			if (d == null) {
+				d = cfg.projects.get(PROJECT_KEY_DEFAULT);
+			}
 			if (d != null) {
 				boolean[] locked = TimelineTrackUiRowMigration.migrateLockedStates(d.locked);
 				var customNames = TimelineTrackUiRowMigration.migrateCustomNames(d.customNames);
@@ -166,6 +168,9 @@ public final class TimelineUiStateStore {
 					customNames,
 					TimelineTrackUiRowMigration.migrateCollapsedGroupRows(d.collapsedGroupRows)
 				);
+				state.applyVisibleByRowId(d.visibleByRowId);
+			} else {
+				state.applyVisibleByRowId(null);
 			}
 		} catch (Exception e) {
 			LOGGER.warn("读取 timeline UI 状态失败: {}", filePath, e);
@@ -178,6 +183,7 @@ public final class TimelineUiStateStore {
 		h = 31 * h + Arrays.hashCode(state.copyLockedStates());
 		h = 31 * h + state.copyCustomNames().hashCode();
 		h = 31 * h + state.copyCollapsedGroupRows().hashCode();
+		h = 31 * h + state.copyVisibleByRowId().hashCode();
 		return h;
 	}
 
@@ -194,6 +200,7 @@ public final class TimelineUiStateStore {
 		boolean[] locked = new boolean[TimelineLayout.CONTENT_ROW_COUNT];
 		Map<Integer, String> customNames = new HashMap<>();
 		Set<Integer> collapsedGroupRows = new HashSet<>();
+		Map<String, Boolean> visibleByRowId = new HashMap<>();
 
 		TrackListData() {
 			for (int i = 0; i < visible.length; i++) visible[i] = true;
@@ -206,6 +213,7 @@ public final class TimelineUiStateStore {
 			d.locked = state.copyLockedStates();
 			d.customNames = state.copyCustomNames();
 			d.collapsedGroupRows = state.copyCollapsedGroupRows();
+			d.visibleByRowId = state.copyVisibleByRowId();
 			return d;
 		}
 	}
