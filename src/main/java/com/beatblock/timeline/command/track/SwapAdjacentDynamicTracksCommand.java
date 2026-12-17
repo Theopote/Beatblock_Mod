@@ -31,32 +31,17 @@ public final class SwapAdjacentDynamicTracksCommand implements Command, AppliedC
 		if (timeline == null || trackId == null || trackId.isBlank()) {
 			return;
 		}
-		List<Track> tracks = new ArrayList<>(timeline.getTracks());
-		int index = indexOf(tracks, trackId);
-		if (index < 0 || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(index))) {
-			return;
-		}
-		int swapWith = moveUp ? index - 1 : index + 1;
-		if (swapWith < 0 || swapWith >= tracks.size()) {
-			return;
-		}
-		if (!DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(swapWith))) {
+		if (!DynamicAnimationTrackSupport.isDynamicAnimationTrack(timeline.getTrack(trackId))) {
 			return;
 		}
 		if (before == null) {
-			before = new ArrayList<>(tracks);
+			before = new ArrayList<>(timeline.getTracks());
 		}
-		Track a = tracks.get(index);
-		Track b = tracks.get(swapWith);
-		tracks.set(index, b);
-		tracks.set(swapWith, a);
-		if (!timeline.replaceTrackList(tracks)) {
+		if (!DynamicAnimationTrackSupport.swapAdjacentDynamicTracks(timeline, trackId, moveUp)) {
 			return;
 		}
 		swapped = true;
 		lastExecuteApplied = true;
-		timeline.markAnimationEventsDirty();
-		timeline.bumpDocumentGeneration();
 	}
 
 	@Override
@@ -78,12 +63,4 @@ public final class SwapAdjacentDynamicTracksCommand implements Command, AppliedC
 		return lastExecuteApplied;
 	}
 
-	private static int indexOf(List<Track> tracks, String id) {
-		for (int i = 0; i < tracks.size(); i++) {
-			if (id.equals(tracks.get(i).getId())) {
-				return i;
-			}
-		}
-		return -1;
-	}
 }

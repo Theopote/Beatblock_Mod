@@ -40,6 +40,11 @@ public final class TimelineUiStateStore {
 		this.filePath = configRoot.resolve("beatblock").resolve("ui.json");
 	}
 
+	/** Tests only: isolated ui.json path. */
+	TimelineUiStateStore(Path filePath) {
+		this.filePath = filePath;
+	}
+
 	/** 初始化时读取并恢复状态。 */
 	public void loadTrackListState(Timeline timeline, TimelineTrackListState state) {
 		if (state == null) return;
@@ -58,9 +63,9 @@ public final class TimelineUiStateStore {
 		if (state == null) return;
 		String key = resolveProjectKey(timeline);
 		if (!key.equals(currentProjectKey)) {
+			flushPendingIfDirty(state);
 			state.cancelEditingSession();
 			currentProjectKey = key;
-			// 切换项目时先加载该项目对应 UI 状态，避免把上个项目状态覆盖过来。
 			loadStateForProjectKey(state, currentProjectKey);
 			lastStateHash = hashState(state);
 			dirty = false;
@@ -73,6 +78,13 @@ public final class TimelineUiStateStore {
 			dirty = true;
 		}
 		if (dirty && now - lastChangeAtMs >= SAVE_DEBOUNCE_MS) {
+			writeState(state);
+			dirty = false;
+		}
+	}
+
+	private void flushPendingIfDirty(TimelineTrackListState state) {
+		if (dirty && state != null) {
 			writeState(state);
 			dirty = false;
 		}
@@ -139,41 +151,54 @@ public final class TimelineUiStateStore {
 	}
 
 	private void loadStateForProjectKey(TimelineTrackListState state, String key) {
-		if (state == null) return;
-		if (!Files.exists(filePath)) return;
+		if (state == null) {
+			return;
+		}
+		state.cancelEditingSession();
+		TrackListData data = readPersistedDataForKey(key);
+		if (data != null) {
+			boolean[] locked = TimelineTrackUiRowMigration.migrateLockedStates(data.locked);
+			var customNames = TimelineTrackUiRowMigration.migrateCustomNames(data.customNames);
+			state.applyPersistedState(
+				data.trackHeaderWidthPx,
+				data.audioRowHeightPx,
+				null,
+				locked,
+				customNames,
+				TimelineTrackUiRowMigration.migrateCollapsedGroupRows(data.collapsedGroupRows)
+			);
+			state.applyVisibleByRowId(data.visibleByRowId);
+			return;
+		}
+		state.resetToFreshUiDefaults();
+	}
 
+	/**
+	 * EE-210: per-project entry only. {@code default} bucket is used only when the active key is
+	 * {@link #PROJECT_KEY_DEFAULT}, not as a silent fallback for other projects.
+	 */
+	private @org.jspecify.annotations.Nullable TrackListData readPersistedDataForKey(String key) {
+		if (!Files.exists(filePath)) {
+			return null;
+		}
 		try {
 			String json = Files.readString(filePath, StandardCharsets.UTF_8);
 			UiConfig cfg = GSON.fromJson(json, UiConfig.class);
-			if (cfg == null) cfg = new UiConfig();
-
-			// 兼容旧版：如果旧字段存在，迁移到 default 桶
+			if (cfg == null) {
+				cfg = new UiConfig();
+			}
 			if (cfg.timelineTrackList != null) {
 				cfg.projects.putIfAbsent(PROJECT_KEY_DEFAULT, cfg.timelineTrackList);
 				cfg.timelineTrackList = null;
 			}
-
 			TrackListData d = cfg.projects.get(key);
-			if (d == null) {
+			if (d == null && PROJECT_KEY_DEFAULT.equals(key)) {
 				d = cfg.projects.get(PROJECT_KEY_DEFAULT);
 			}
-			if (d != null) {
-				boolean[] locked = TimelineTrackUiRowMigration.migrateLockedStates(d.locked);
-				var customNames = TimelineTrackUiRowMigration.migrateCustomNames(d.customNames);
-				state.applyPersistedState(
-					d.trackHeaderWidthPx,
-					d.audioRowHeightPx,
-					null,
-					locked,
-					customNames,
-					TimelineTrackUiRowMigration.migrateCollapsedGroupRows(d.collapsedGroupRows)
-				);
-				state.applyVisibleByRowId(d.visibleByRowId);
-			} else {
-				state.applyVisibleByRowId(null);
-			}
+			return d;
 		} catch (Exception e) {
 			LOGGER.warn("读取 timeline UI 状态失败: {}", filePath, e);
+			return null;
 		}
 	}
 

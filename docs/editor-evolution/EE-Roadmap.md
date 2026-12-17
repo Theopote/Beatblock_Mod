@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.1 **closed** · EE.2.1–EE.2.3 **shipped** · **EE.2.4** extension-track clip draw + interaction.  
-**Baseline at EE.0:** `286f255c` · **EE.2.3:** `482ce8cb`  
+**Status:** EE.2.3.1 **closeout** · EE.2.4 **partial** (extension clip path).  
+**Baseline at EE.0:** `286f255c` · **EE.2.3:** `54d3584`  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -43,6 +43,7 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 | [EE-01-Implementation-Plan.md](EE-01-Implementation-Plan.md) | EE.1 plan + closure |
 | [EE-02-Visible-Row-Model.md](EE-02-Visible-Row-Model.md) | EE.2.1 dynamic visible rows |
 | [EE-03-Clip-Visible-Row-Migration.md](EE-03-Clip-Visible-Row-Migration.md) | EE.2.4 clip draw / interaction |
+| [EE-04-Track-Management-Closeout.md](EE-04-Track-Management-Closeout.md) | EE.2.3.1 UI isolation + reorder |
 
 ---
 

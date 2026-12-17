@@ -10,6 +10,8 @@ import com.beatblock.timeline.editor.SelectionBox;
 import com.beatblock.timeline.editor.SelectionState;
 import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.rendering.TimelineLayout;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
+import org.jspecify.annotations.Nullable;
 
 import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.buildForLayout;
 
@@ -54,6 +56,17 @@ public final class TimelineBoxSelectHandler {
 		SelectionBox selectionBox,
 		SelectionState selectionState
 	) {
+		applySelection(timeline, layout, viewState, null, selectionBox, selectionState);
+	}
+
+	public static void applySelection(
+		Timeline timeline,
+		TimelineLayout layout,
+		TimelineViewState viewState,
+		@Nullable TimelineTrackListState trackListState,
+		SelectionBox selectionBox,
+		SelectionState selectionState
+	) {
 		if (timeline == null || layout == null || viewState == null || selectionBox == null || selectionState == null) {
 			return;
 		}
@@ -66,7 +79,7 @@ public final class TimelineBoxSelectHandler {
 
 		for (var slot : buildForLayout(timeline, layout)) {
 			var geom = layout.contentGeometryForSlot(
-				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), null);
+				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
 			if (!geom.visible()) {
 				continue;
 			}

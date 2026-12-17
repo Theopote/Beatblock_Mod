@@ -73,6 +73,21 @@ public final class TimelineTrackListState {
         Arrays.fill(visible, true);
 	}
 
+	/** EE-210: factory-default UI before any project-specific persisted state is applied. */
+	public void resetToFreshUiDefaults() {
+		cancelEditingSession();
+		Arrays.fill(visible, true);
+		Arrays.fill(locked, false);
+		Arrays.fill(muted, false);
+		Arrays.fill(soloed, false);
+		customNames.clear();
+		collapsedGroupRows.clear();
+		visibleByRowId.clear();
+		trackHeaderWidthPx = 220f;
+		audioRowHeightPx = AUDIO_ROW_HEIGHT_DEFAULT;
+		frameDynamicRows = List.of();
+	}
+
 	public void setDocumentTrackFlagHandler(@Nullable DocumentTrackFlagHandler handler) {
 		this.documentTrackFlagHandler = handler;
 	}

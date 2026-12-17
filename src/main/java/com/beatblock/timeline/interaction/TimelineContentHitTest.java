@@ -3,7 +3,9 @@ package com.beatblock.timeline.interaction;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.editor.HitResult;
 import com.beatblock.timeline.rendering.TimelineLayout;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
 import com.beatblock.timeline.editor.TimelineViewState;
+import org.jspecify.annotations.Nullable;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.Vec3d;
@@ -22,9 +24,20 @@ public final class TimelineContentHitTest {
 		float mx,
 		float my
 	) {
+		return hitContentAtMouse(timeline, viewState, layout, null, mx, my);
+	}
+
+	public static HitResult hitContentAtMouse(
+		Timeline timeline,
+		TimelineViewState viewState,
+		TimelineLayout layout,
+		@Nullable TimelineTrackListState trackListState,
+		float mx,
+		float my
+	) {
 		for (var slot : buildForLayout(timeline, layout)) {
 			var geom = layout.contentGeometryForSlot(
-				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), null);
+				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
 			if (!geom.visible()) {
 				continue;
 			}

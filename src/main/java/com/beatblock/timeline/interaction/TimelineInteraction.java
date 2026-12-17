@@ -171,7 +171,8 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			return;
 		}
 		if (ImGui.isMouseClicked(1)) {
-			contentInteraction.handleRightClickContext(timeline, viewState, selectionState, layout, popupState, mx, my);
+			contentInteraction.handleRightClickContext(
+				timeline, viewState, selectionState, layout, trackListState, popupState, mx, my);
 		}
 
 		if (ImGui.isMouseDown(0) && interactionState.getMode() != InteractionMode.NONE) {

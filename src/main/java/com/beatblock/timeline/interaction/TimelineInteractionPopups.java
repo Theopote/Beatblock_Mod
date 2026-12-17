@@ -371,25 +371,7 @@ public final class TimelineInteractionPopups {
 	}
 
 	private static boolean canSwapDynamicTrack(Timeline timeline, String trackId, boolean moveUp) {
-		if (timeline == null || trackId == null) {
-			return false;
-		}
-		var tracks = timeline.getTracks();
-		int index = -1;
-		for (int i = 0; i < tracks.size(); i++) {
-			if (trackId.equals(tracks.get(i).getId())) {
-				index = i;
-				break;
-			}
-		}
-		if (index < 0 || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(index))) {
-			return false;
-		}
-		int swap = moveUp ? index - 1 : index + 1;
-		if (swap < 0 || swap >= tracks.size()) {
-			return false;
-		}
-		return DynamicAnimationTrackSupport.isDynamicAnimationTrack(tracks.get(swap));
+		return DynamicAnimationTrackSupport.canSwapAdjacentDynamicTrack(timeline, trackId, moveUp);
 	}
 
 	private static void renderDeleteConfirmPopup(

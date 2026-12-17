@@ -120,7 +120,8 @@ final class TimelineContentInteraction {
 		}
 		if (interactionState.getMode() == InteractionMode.BOX_SELECT
 			&& selectionBox != null && selectionBox.isActive()) {
-			TimelineBoxSelectHandler.applySelection(timeline, layout, viewState, selectionBox, selectionState);
+			TimelineBoxSelectHandler.applySelection(
+				timeline, layout, viewState, trackListState, selectionBox, selectionState);
 		}
 		interactionState.setMode(InteractionMode.NONE);
 		interactionState.clearActive();
@@ -217,6 +218,7 @@ final class TimelineContentInteraction {
 		TimelineViewState viewState,
 		SelectionState selectionState,
 		TimelineLayout layout,
+		@Nullable TimelineTrackListState trackListState,
 		TimelineInteractionPopupState popupState,
 		float mx,
 		float my
@@ -231,7 +233,7 @@ final class TimelineContentInteraction {
 			? viewState.screenToTime(Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth)))
 			: popupState.contextTimeSeconds;
 		HitResult hit = inContent
-			? TimelineContentHitTest.hitContentAtMouse(timeline, viewState, layout, mx, my)
+			? TimelineContentHitTest.hitContentAtMouse(timeline, viewState, layout, trackListState, mx, my)
 			: HitResult.empty();
 		if (!inContent) {
 			var visibleRow = layout.findVisibleRowAtScreenY(my);

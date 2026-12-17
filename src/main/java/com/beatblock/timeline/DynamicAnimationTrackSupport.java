@@ -48,6 +48,83 @@ public final class DynamicAnimationTrackSupport {
 		return listTracks(timeline).size() < MAX_TRACKS;
 	}
 
+	/** Document indices of dynamic animation tracks in current list order (EE-211). */
+	public static List<Integer> dynamicTrackDocumentIndices(List<Track> tracks) {
+		List<Integer> indices = new ArrayList<>();
+		if (tracks == null) {
+			return indices;
+		}
+		for (int i = 0; i < tracks.size(); i++) {
+			if (isDynamicAnimationTrack(tracks.get(i))) {
+				indices.add(i);
+			}
+		}
+		return indices;
+	}
+
+	/** Previous/next dynamic track id in document order, skipping non-dynamic neighbors (EE-211). */
+	public static @Nullable String adjacentDynamicTrackId(@Nullable Timeline timeline, String trackId, boolean moveUp) {
+		if (timeline == null || trackId == null || trackId.isBlank()) {
+			return null;
+		}
+		List<Track> tracks = timeline.getTracks();
+		List<Integer> dyn = dynamicTrackDocumentIndices(tracks);
+		int slot = -1;
+		for (int p = 0; p < dyn.size(); p++) {
+			if (trackId.equals(tracks.get(dyn.get(p)).getId())) {
+				slot = p;
+				break;
+			}
+		}
+		if (slot < 0) {
+			return null;
+		}
+		int swapSlot = moveUp ? slot - 1 : slot + 1;
+		if (swapSlot < 0 || swapSlot >= dyn.size()) {
+			return null;
+		}
+		return tracks.get(dyn.get(swapSlot)).getId();
+	}
+
+	public static boolean canSwapAdjacentDynamicTrack(@Nullable Timeline timeline, String trackId, boolean moveUp) {
+		return adjacentDynamicTrackId(timeline, trackId, moveUp) != null;
+	}
+
+	/** Swap {@code trackId} with its adjacent dynamic neighbor; returns false when noop. */
+	public static boolean swapAdjacentDynamicTracks(@Nullable Timeline timeline, String trackId, boolean moveUp) {
+		if (timeline == null || trackId == null || trackId.isBlank()) {
+			return false;
+		}
+		List<Track> tracks = new ArrayList<>(timeline.getTracks());
+		List<Integer> dyn = dynamicTrackDocumentIndices(tracks);
+		int slot = -1;
+		for (int p = 0; p < dyn.size(); p++) {
+			if (trackId.equals(tracks.get(dyn.get(p)).getId())) {
+				slot = p;
+				break;
+			}
+		}
+		if (slot < 0) {
+			return false;
+		}
+		int swapSlot = moveUp ? slot - 1 : slot + 1;
+		if (swapSlot < 0 || swapSlot >= dyn.size()) {
+			return false;
+		}
+		int indexA = dyn.get(slot);
+		int indexB = dyn.get(swapSlot);
+		Track a = tracks.get(indexA);
+		Track b = tracks.get(indexB);
+		tracks.set(indexA, b);
+		tracks.set(indexB, a);
+		if (!timeline.replaceTrackList(tracks)) {
+			return false;
+		}
+		timeline.markAnimationEventsDirty();
+		timeline.bumpDocumentGeneration();
+		return true;
+	}
+
 	public static String nextTrackId() {
 		return TRACK_ID_PREFIX + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
 	}
