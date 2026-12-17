@@ -12,7 +12,29 @@ public final class TrackSnapshots {
 
 	private TrackSnapshots() {}
 
-	public record TrackSnapshot(Track track, int listIndex) {}
+	public static final class TrackSnapshot {
+
+		private final Track track;
+		private final int listIndex;
+
+		private TrackSnapshot(Track track, int listIndex) {
+			this.track = track;
+			this.listIndex = listIndex;
+		}
+
+		public int listIndex() {
+			return listIndex;
+		}
+
+		public void restoreInto(Timeline timeline) {
+			if (timeline == null) return;
+			timeline.insertTrackAt(Math.max(0, listIndex), track);
+		}
+
+		public String trackId() {
+			return track.getId();
+		}
+	}
 
 	public static TrackSnapshot copyOf(@Nullable Track source, int listIndex) {
 		if (source == null) {
@@ -28,15 +50,11 @@ public final class TrackSnapshots {
 		}
 		List<Clip> clips = new ArrayList<>();
 		for (Clip clip : source.getClips()) {
-			if (clip == null) continue;
 			Clip clipCopy = new Clip(clip.getId(), clip.getStartTimeSeconds(), clip.getEndTimeSeconds());
 			clipCopy.setStartTimeSeconds(clip.getStartTimeSeconds());
 			clipCopy.setEndTimeSeconds(clip.getEndTimeSeconds());
 			for (TimelineEvent event : clip.getEvents()) {
-				if (event == null) continue;
-				Map<String, Object> params = event.getParameters() != null
-					? new HashMap<>(event.getParameters())
-					: Map.of();
+				Map<String, Object> params = new HashMap<>(event.getParameters());
 				clipCopy.addEvent(new TimelineEvent(
 					event.getId(),
 					event.getTimeSeconds(),

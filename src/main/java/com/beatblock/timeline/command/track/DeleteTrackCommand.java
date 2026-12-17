@@ -33,9 +33,8 @@ public final class DeleteTrackCommand implements Command {
 	@Override
 	public void undo() {
 		if (timeline == null || removed == null) return;
-		int at = Math.max(0, removed.listIndex());
-		timeline.insertTrackAt(at, removed.track());
-		timeline.markAnimationEventsDirty(removed.track().getId());
+		removed.restoreInto(timeline);
+		timeline.markAnimationEventsDirty(removed.trackId());
 		timeline.bumpDocumentGeneration();
 		removed = null;
 	}

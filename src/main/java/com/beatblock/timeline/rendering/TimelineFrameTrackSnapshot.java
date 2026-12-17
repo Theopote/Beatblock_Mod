@@ -48,7 +48,9 @@ public final class TimelineFrameTrackSnapshot {
 	) {
 		this.audioSubTracks = audioSubTracks;
 		this.animationSubTracks = animationSubTracks;
-		this.dynamicAnimationTracks = dynamicAnimationTracks;
+		this.dynamicAnimationTracks = dynamicAnimationTracks == null
+			? List.of()
+			: List.copyOf(dynamicAnimationTracks);
 		this.buildLayerTracks = buildLayerTracks;
 		this.audioKey = audioKey;
 		this.animationTrackIds = animationTrackIds;
@@ -114,7 +116,7 @@ public final class TimelineFrameTrackSnapshot {
 	}
 
 	public @NonNull List<TrackDefinition> dynamicAnimationTracks() {
-		return dynamicAnimationTracks;
+		return dynamicAnimationTracks.isEmpty() ? dynamicAnimationTracks : List.copyOf(dynamicAnimationTracks);
 	}
 
 	public @NonNull List<TrackDefinition> buildLayerTracks() {

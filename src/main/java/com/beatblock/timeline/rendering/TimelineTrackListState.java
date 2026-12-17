@@ -49,9 +49,16 @@ public final class TimelineTrackListState {
 	/** 已折叠的组轨道行号（0=音频，5=动画），折叠后其子轨道不显示 */
 	private final Set<Integer> collapsedGroupRows = new HashSet<>();
 
-	private @Nullable Timeline frameTimeline;
-	private List<TrackDefinition> frameDynamicTracks = List.of();
+	private List<DynamicRowBinding> frameDynamicRows = List.of();
 	private @Nullable DocumentTrackFlagHandler documentTrackFlagHandler;
+
+	private record DynamicRowBinding(
+		String trackId,
+		boolean enabled,
+		boolean muted,
+		boolean soloed,
+		boolean locked
+	) {}
 	private @Nullable DocumentTrackRenameHandler documentTrackRenameHandler;
 
 	public TimelineTrackListState() {
@@ -66,18 +73,34 @@ public final class TimelineTrackListState {
 		this.documentTrackRenameHandler = handler;
 	}
 
-	/** Binds document tracks for the current render frame (dynamic animation rows). */
+	/** Binds document track flags for the current render frame (dynamic animation rows). */
 	public void beginDocumentFrame(@Nullable Timeline timeline, @Nullable List<TrackDefinition> dynamicTracks) {
-		frameTimeline = timeline;
-		frameDynamicTracks = dynamicTracks != null ? dynamicTracks : List.of();
+		if (timeline == null || dynamicTracks == null || dynamicTracks.isEmpty()) {
+			frameDynamicRows = List.of();
+			return;
+		}
+		List<DynamicRowBinding> bindings = new ArrayList<>();
+		for (int slot = 0; slot < dynamicTracks.size() && slot < TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS; slot++) {
+			String id = dynamicTracks.get(slot).getKey();
+			Track track = id != null ? timeline.getTrack(id) : null;
+			if (track == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
+				continue;
+			}
+			bindings.add(new DynamicRowBinding(
+				track.getId(), track.isEnabled(), track.isMuted(), track.isSoloed(), track.isLocked()));
+		}
+		frameDynamicRows = List.copyOf(bindings);
 	}
 
-	private @Nullable Track documentTrackForDynamicRow(int rowIndex) {
-		if (frameTimeline == null || !TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+	private @Nullable DynamicRowBinding bindingForDynamicRow(int rowIndex) {
+		if (!TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
 			return null;
 		}
-		Track track = TimelineTrackRowBindings.trackForRow(rowIndex, frameTimeline, frameDynamicTracks);
-		return track != null && DynamicAnimationTrackSupport.isDynamicAnimationTrack(track) ? track : null;
+		int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+		if (slot < 0 || slot >= frameDynamicRows.size()) {
+			return null;
+		}
+		return frameDynamicRows.get(slot);
 	}
 
 	public boolean isVisible(int rowIndex) {
@@ -94,9 +117,9 @@ public final class TimelineTrackListState {
 	}
 
 	public boolean isLocked(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null) {
-			return doc.isLocked();
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null) {
+			return binding.locked();
 		}
 		if (rowIndex < 0 || rowIndex >= locked.length) return false;
 		if (TimelineTrackMeta.isAudioSubRow(rowIndex) && locked[TimelineTrackMeta.ROW_AUDIO_GROUP]) {
@@ -117,10 +140,10 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleLocked(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null && documentTrackFlagHandler != null) {
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null && documentTrackFlagHandler != null) {
 			documentTrackFlagHandler.apply(
-				doc.getId(), doc.isEnabled(), doc.isMuted(), doc.isSoloed(), !doc.isLocked());
+				binding.trackId(), binding.enabled(), binding.muted(), binding.soloed(), !binding.locked());
 			return;
 		}
 		if (rowIndex >= 0 && rowIndex < locked.length) locked[rowIndex] = !locked[rowIndex];
@@ -140,9 +163,9 @@ public final class TimelineTrackListState {
 	}
 
 	public boolean isMuted(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null) {
-			return doc.isMuted();
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null) {
+			return binding.muted();
 		}
 		if (rowIndex < 0 || rowIndex >= muted.length) return false;
 		return muted[rowIndex];
@@ -153,19 +176,19 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleMuted(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null && documentTrackFlagHandler != null) {
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null && documentTrackFlagHandler != null) {
 			documentTrackFlagHandler.apply(
-				doc.getId(), doc.isEnabled(), !doc.isMuted(), doc.isSoloed(), doc.isLocked());
+				binding.trackId(), binding.enabled(), !binding.muted(), binding.soloed(), binding.locked());
 			return;
 		}
 		if (rowIndex >= 0 && rowIndex < muted.length) { muted[rowIndex] = !muted[rowIndex]; fireMuteChanged(); }
 	}
 
 	public boolean isSoloed(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null) {
-			return doc.isSoloed();
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null) {
+			return binding.soloed();
 		}
 		if (rowIndex < 0 || rowIndex >= soloed.length) return false;
 		return soloed[rowIndex];
@@ -176,10 +199,10 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleSoloed(int rowIndex) {
-		Track doc = documentTrackForDynamicRow(rowIndex);
-		if (doc != null && documentTrackFlagHandler != null) {
+		DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
+		if (binding != null && documentTrackFlagHandler != null) {
 			documentTrackFlagHandler.apply(
-				doc.getId(), doc.isEnabled(), doc.isMuted(), !doc.isSoloed(), doc.isLocked());
+				binding.trackId(), binding.enabled(), binding.muted(), !binding.soloed(), binding.locked());
 			return;
 		}
 		if (rowIndex >= 0 && rowIndex < soloed.length) { soloed[rowIndex] = !soloed[rowIndex]; fireMuteChanged(); }
@@ -243,9 +266,9 @@ public final class TimelineTrackListState {
 		if (save && editingRowIndex >= 0 && editingRowIndex < TimelineLayout.CONTENT_ROW_COUNT) {
 			String s = renameBuffer.get();
 			String trimmed = s == null ? "" : s.trim();
-			Track doc = documentTrackForDynamicRow(editingRowIndex);
-			if (doc != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
-				documentTrackRenameHandler.rename(doc.getId(), trimmed);
+			DynamicRowBinding binding = bindingForDynamicRow(editingRowIndex);
+			if (binding != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
+				documentTrackRenameHandler.rename(binding.trackId(), trimmed);
 			} else {
 				setCustomName(editingRowIndex, s == null ? "" : s);
 			}
