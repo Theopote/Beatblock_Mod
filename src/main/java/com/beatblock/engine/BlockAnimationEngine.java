@@ -314,25 +314,28 @@ public final class BlockAnimationEngine {
 						event.getParameters(), resolveMotionDurationSeconds(event, table)));
 			}
 
-			private int scheduleFromCompiledSpatial(
-				TimelineAnimationEvent event,
-				AnimationDefinition def,
-				CompiledStageTarget target,
-				com.beatblock.timeline.playback.CompiledSpatialSchedule spatialSchedule,
-				Map<String, Object> influenceParams
-			) {
-				SpatialOffsetTable table = spatialSchedule.table();
-				Map<String, BlockPos> byId = new LinkedHashMap<>();
-				for (BlockPos block : target.blocks()) {
-					byId.put(block.getX() + "," + block.getY() + "," + block.getZ(), block);
+				private int scheduleFromCompiledSpatial(
+					TimelineAnimationEvent event,
+					AnimationDefinition def,
+					CompiledStageTarget target,
+					com.beatblock.timeline.playback.CompiledSpatialSchedule spatialSchedule,
+					Map<String, Object> influenceParams
+				) {
+					SpatialOffsetTable table = spatialSchedule.table();
+					if (table == null) {
+						return 0;
+					}
+					Map<String, BlockPos> byId = new LinkedHashMap<>();
+					for (BlockPos block : target.blocks()) {
+						byId.put(block.getX() + "," + block.getY() + "," + block.getZ(), block);
+					}
+					ImpactAlign align = resolveSpatialParams(event).impactAlign();
+					return emitPerBlockInstances(
+						event, def, target, table, byId, influenceParams, align,
+						spatialSchedule.motionDurationSeconds(),
+						spatialSchedule.musicImpactTimeSeconds(),
+						spatialSchedule.anticipationSeconds());
 				}
-				ImpactAlign align = resolveSpatialParams(event).impactAlign();
-				return emitPerBlockInstances(
-					event, def, target, table, byId, influenceParams, align,
-					spatialSchedule.motionDurationSeconds(),
-					spatialSchedule.musicImpactTimeSeconds(),
-					spatialSchedule.anticipationSeconds());
-			}
 
 			private int emitPerBlockInstances(
 				TimelineAnimationEvent event,

@@ -19,6 +19,7 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.type.ImFloat;
 import net.minecraft.util.math.BlockPos;
+import org.jspecify.annotations.Nullable;
 
 import java.util.HashMap;
 import java.util.List;
@@ -35,7 +36,7 @@ public final class SpatialPreviewSection implements EventPropertySection {
 	private final ImFloat scrub = new ImFloat(0f);
 
 	private String cachedFingerprint = "";
-	private SpatialOffsetTable cachedTable = null;
+	private @Nullable SpatialOffsetTable cachedTable;
 	private List<BlockPos> cachedBlocks = List.of();
 	private double cachedMotion = 0.5;
 	private double cachedMaxDelta = 0.0;
@@ -91,9 +92,10 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			TimelineAnimationEvent previewEvent = buildPreviewEvent(raw, animParams, spatial, motion);
 			IntraObjectSpatialBake.BakeResult baked = IntraObjectSpatialBake.bake(previewEvent, target);
 			CompiledSpatialSchedule schedule = baked.schedule();
-			if (schedule != null && schedule.hasPropagation()) {
-				cachedTable = schedule.table();
-				cachedMaxDelta = schedule.table().maxDeltaSeconds();
+			SpatialOffsetTable table = schedule != null ? schedule.table() : null;
+			if (schedule != null && schedule.hasPropagation() && table != null) {
+				cachedTable = table;
+				cachedMaxDelta = table.maxDeltaSeconds();
 				cachedMotion = schedule.motionDurationSeconds();
 			} else {
 				cachedTable = null;
@@ -104,8 +106,9 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			cachedFingerprint = fingerprint;
 		}
 
-		if (cachedTable == null
-			|| cachedTable.offsets().size() <= 1
+		SpatialOffsetTable previewTable = cachedTable;
+		if (previewTable == null
+			|| previewTable.offsets().size() <= 1
 			|| cachedMaxDelta <= 1e-12
 			|| target.blocks().size() <= 1) {
 			ImGui.textDisabled("Tutti / single-block — no stagger table");
@@ -118,10 +121,10 @@ public final class SpatialPreviewSection implements EventPropertySection {
 		);
 		double span = cachedMotion + cachedMaxDelta;
 		double t = scrub.get() * Math.max(1e-6, span);
-		drawTopDown(cachedBlocks, cachedTable, t, cachedMotion);
+		drawTopDown(cachedBlocks, previewTable, t, cachedMotion);
 		ImGui.textDisabled(String.format(
 			"n=%d  maxΔ=%.3fs  motion=%.3fs",
-			cachedTable.offsets().size(),
+			previewTable.offsets().size(),
 			cachedMaxDelta,
 			cachedMotion
 		));
