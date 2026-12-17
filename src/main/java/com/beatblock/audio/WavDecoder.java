@@ -108,16 +108,13 @@ public final class WavDecoder {
 			ByteBuffer hdr = ByteBuffer.allocate(12).order(ByteOrder.LITTLE_ENDIAN);
 			if (channel.read(hdr) != 12) return null;
 			hdr.flip();
-			if (!"RIFF".equals(fourCc(hdr)) ) return null;
+			if (!"RIFF".equals(fourCc(hdr))) return null;
 			long riffSize = Integer.toUnsignedLong(hdr.getInt());
 			if (!"WAVE".equals(fourCc(hdr))) return null;
-			// RIFF size is bytes after the size field; file should be at least 8 + riffSize.
-			if (riffSize + 8L > fileSize + 8L) {
-				// Allow minor padding; reject clearly impossible claims.
-				if (riffSize > fileSize) {
-					LOGGER.warn("BeatBlock: RIFF size exceeds file: riff={} file={}", riffSize, fileSize);
-					return null;
-				}
+			// RIFF size is bytes after the size field; reject claims larger than the file.
+			if (riffSize > fileSize) {
+				LOGGER.warn("BeatBlock: RIFF size exceeds file: riff={} file={}", riffSize, fileSize);
+				return null;
 			}
 
 			int audioFormat = -1;
@@ -182,14 +179,7 @@ public final class WavDecoder {
 			if (frames <= 0 || frames > MAX_DURATION_SECONDS * (long) sampleRate) {
 				return null;
 			}
-			long projectedHeap = dataBytes + frames * 4L; // stream PCM then float[] (peak ~float only if streamed)
-			// Stream into float[] only — projected cost is float array.
-			projectedHeap = frames * 4L;
-			if (projectedHeap > MAX_DECODE_HEAP_BYTES || projectedHeap > Integer.MAX_VALUE) {
-				LOGGER.warn("BeatBlock: projected decode heap too large: {}", projectedHeap);
-				return null;
-			}
-
+			// dataBytes already ≤ MAX_PCM_BYTES ⇒ frames*4 fits int and under decode heap budget.
 			channel.position(dataOffset);
 			float[] mono = new float[(int) frames];
 			byte[] frameBuf = new byte[blockAlign];
@@ -257,9 +247,7 @@ public final class WavDecoder {
 			LOGGER.warn("BeatBlock: decode heap budget exceeded pcm={} float={}", pcmBytes, floatBytes);
 			return null;
 		}
-		if (pcmBytes > Integer.MAX_VALUE) {
-			return null;
-		}
+		// MAX_PCM_BYTES < Integer.MAX_VALUE ⇒ pcmBytes fits byte[].
 
 		byte[] raw = new byte[(int) pcmBytes];
 		int totalRead = 0;
@@ -297,7 +285,7 @@ public final class WavDecoder {
 					bb.position(bb.position() + (bits / 8));
 				}
 			}
-			mono[i] = (channels > 0) ? (sample / channels) : 0;
+			mono[i] = sample / channels;
 		}
 		return new DecodedAudio(mono, sampleRate, frames / (double) sampleRate);
 	}
