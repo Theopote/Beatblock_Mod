@@ -1,9 +1,12 @@
 package com.beatblock.timeline.rendering;
 
 import com.beatblock.client.camera.CameraKeyframeActions;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.editor.TimelineClock;
 import com.beatblock.timeline.rendering.TimelineTrackMeta;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowKind;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.icons.Icons;
 import com.beatblock.ui.imgui.IconButtonStyle;
@@ -346,6 +349,235 @@ public final class TrackRenderer {
 		if (rowIndex == TimelineTrackMeta.ROW_ANIMATION_GROUP) return GROUP_FEATURE_TEXT;
 		if (rowIndex == TimelineTrackMeta.ROW_ACTION_GROUP) return GROUP_ACTION_TEXT;
 		return null;
+	}
+
+	/** EE-205: row-header draw keyed by stable {@link TimelineVisibleRow#rowId()}, not borrowed legacy indices. */
+	public float drawVisibleRowHeader(
+		float rowY,
+		float rowHeight,
+		TimelineVisibleRow row,
+		TimelineTrackListState listState,
+		float trackHeaderLeft,
+		float trackHeaderWidth,
+		boolean showMuteSolo,
+		Timeline timeline,
+		TimelineClock playheadClock
+	) {
+		String uiKey = row.rowId();
+		int legacyIndex = row.hasLegacyRowIndex() ? row.legacyRowIndex() : -1;
+		String displayName = row.displayName();
+		boolean isGroup = row.kind() == TimelineVisibleRowKind.GROUP_HEADER;
+		String typeLabel = row.typeLabel();
+		String documentTrackId = row.trackId();
+		boolean documentDynamic = DynamicAnimationTrackSupport.isDynamicAnimationTrackId(documentTrackId);
+
+		ImGui.setCursorPosY(rowY);
+		float baseX = trackHeaderLeft;
+		float headW = trackHeaderWidth > 0 ? trackHeaderWidth : TimelineLayout.TRACK_LABEL_WIDTH;
+		float rowH = Math.max(TimelineLayout.ROW_HEIGHT, rowHeight);
+		float foldColW = TimelineLayout.ROW_HEIGHT;
+		float iconBtn = TimelineLayout.ROW_HEIGHT;
+		float iconOffsetY = Math.max(0f, (rowH - iconBtn) * 0.5f);
+		float foldIconOffsetX = Math.max(0f, (foldColW - iconBtn) * 0.5f);
+		float typeColW = resolveTypeColumnWidth();
+		float foldColLeft = LEFT_INSET;
+		float typeStartX = foldColLeft + foldColW;
+		float nameX = typeStartX + typeColW;
+
+		int iconCount = showMuteSolo ? 4 : 2;
+		if (!showMuteSolo && legacyIndex == TimelineTrackMeta.ROW_CAMERA) {
+			iconCount = 3;
+		}
+		float iconBlockW = iconBtn * iconCount + ICON_GAP * (iconCount - 1);
+		float nameRight = headW - PAD - iconBlockW;
+		float nameW = nameRight - nameX;
+		if (nameW < 24f) {
+			nameW = 24f;
+		}
+		float textH = ImGui.getTextLineHeightWithSpacing();
+		float textOffsetY = Math.max(0f, (rowH - textH) * 0.5f);
+
+		ImGui.setCursorPos(0f, rowY);
+		float rowOriginScreenY = ImGui.getCursorScreenPosY();
+		var dl = ImGui.getWindowDrawList();
+
+		float sepFold = baseX + foldColLeft + foldColW;
+		float sepType = baseX + nameX;
+		float sepName = baseX + nameRight;
+		dl.addLine(sepFold, rowOriginScreenY, sepFold, rowOriginScreenY + rowH, MICRO_SEP_COLOR, 1f);
+		dl.addLine(sepType, rowOriginScreenY, sepType, rowOriginScreenY + rowH, MICRO_SEP_COLOR, 1f);
+		dl.addLine(sepName, rowOriginScreenY, sepName, rowOriginScreenY + rowH, MICRO_SEP_COLOR, 1f);
+
+		if (isGroup && listState != null && legacyIndex >= 0) {
+			float btnX = baseX + foldColLeft + foldIconOffsetX;
+			float btnY = rowOriginScreenY + iconOffsetY;
+			String foldTooltip = null;
+			IconButtonStyle.pushBeatBlockIconButton();
+			ImGui.setCursorScreenPos(btnX, btnY);
+			boolean collapsed = listState.isGroupCollapsed(legacyIndex);
+			if (ImGui.button((collapsed ? Icons.Timeline.TRACK_COLLAPSE : Icons.Action.COLLAPSE) + "##fold" + uiKey, rowH, rowH)) {
+				listState.toggleGroupCollapsed(legacyIndex);
+			}
+			if (ImGui.isItemHovered()) {
+				foldTooltip = collapsed
+					? BBTexts.get("beatblock.track.tooltip.expand")
+					: BBTexts.get("beatblock.track.tooltip.collapse");
+			}
+			IconButtonStyle.popBeatBlockIconButton();
+			if (foldTooltip != null) {
+				ImGui.setTooltip(foldTooltip);
+			}
+		}
+
+		String resolvedTypeLabel = (typeLabel != null && !typeLabel.isBlank())
+			? typeLabel
+			: (legacyIndex >= 0 ? TimelineTrackMeta.getCategoryTypeLabel(legacyIndex) : "");
+		ImGui.setCursorScreenPos(baseX + typeStartX + TEXT_INSET, rowOriginScreenY + textOffsetY);
+		ImGui.pushStyleColor(ImGuiCol.Text, 0.55f, 0.52f, 0.62f, 1f);
+		ImGui.text(resolvedTypeLabel);
+		ImGui.popStyleColor();
+
+		boolean isEditing = listState != null && listState.isEditingVisibleRow(uiKey);
+		float nameTextX = baseX + nameX + TEXT_INSET;
+		float nameTextW = Math.max(8f, nameW - TEXT_INSET);
+		ImGui.setCursorScreenPos(nameTextX, rowOriginScreenY);
+		if (isEditing) {
+			ImGui.setNextItemWidth(nameTextW);
+			boolean commitByEnter = ImGui.inputText("##name" + uiKey, listState.getRenameBuffer(), ImGuiInputTextFlags.EnterReturnsTrue);
+			boolean nameItemHovered = ImGui.isItemHovered();
+			boolean nameItemActive = ImGui.isItemActive();
+			if (commitByEnter) {
+				listState.finishEditing(true);
+			}
+			if (!commitByEnter && ImGui.isItemDeactivated()) {
+				listState.finishEditing(false);
+			}
+			if (!commitByEnter && !nameItemActive && !nameItemHovered && ImGui.isMouseClicked(0)) {
+				listState.finishEditing(false);
+			}
+			if (ImGui.isKeyPressed(imgui.flag.ImGuiKey.Escape)) {
+				listState.finishEditing(false);
+			}
+		} else {
+			ImGui.invisibleButton("##nameHit" + uiKey, nameTextW, rowH);
+			boolean nameHovered = ImGui.isItemHovered();
+			float clipX1 = nameTextX;
+			float clipY1 = rowOriginScreenY;
+			ImGui.pushClipRect(clipX1, clipY1, clipX1 + nameTextW, clipY1 + rowH, true);
+			ImGui.setCursorScreenPos(clipX1, rowOriginScreenY + textOffsetY);
+			boolean isAudioControlLane = legacyIndex >= 0 && TimelineTrackMeta.isAudioSubRow(legacyIndex);
+			boolean isReferenceLane = legacyIndex == TimelineTrackMeta.ROW_ANIMATION_GROUP;
+			float[] groupColor = legacyIndex >= 0 ? resolveGroupTitleColor(legacyIndex) : null;
+			if (isGroup) {
+				if (groupColor != null) {
+					ImGui.pushStyleColor(ImGuiCol.Text, groupColor[0], groupColor[1], groupColor[2], 1f);
+				} else {
+					ImGui.pushStyleColor(ImGuiCol.Text, 0.9f, 0.85f, 0.7f, 1f);
+				}
+			} else if (isAudioControlLane) {
+				ImGui.pushStyleColor(ImGuiCol.Text, 0.70f, 0.86f, 0.78f, 1f);
+			} else if (isReferenceLane) {
+				ImGui.pushStyleColor(ImGuiCol.Text, 0.66f, 0.76f, 0.92f, 1f);
+			}
+			ImGui.text(displayName);
+			if (isGroup || isAudioControlLane || isReferenceLane) {
+				ImGui.popStyleColor();
+			}
+			ImGui.popClipRect();
+			if (listState != null && nameHovered && ImGui.isMouseDoubleClicked(0) && (row.renameable() || legacyIndex >= 0)) {
+				listState.startEditingVisibleRow(row, displayName);
+			}
+		}
+
+		if (listState != null && !isEditing) {
+			float lockX = headW - PAD - iconBtn;
+			float visX = lockX - ICON_GAP - iconBtn;
+			float camKfX = visX - ICON_GAP - iconBtn;
+			float soloX = visX - ICON_GAP - iconBtn;
+			float muteX = soloX - ICON_GAP - iconBtn;
+
+			IconButtonStyle.pushBeatBlockIconButton();
+			if (showMuteSolo) {
+				boolean muted = documentDynamic
+					? listState.isDocumentDynamicTrackMuted(documentTrackId)
+					: (legacyIndex >= 0 && listState.isMuted(legacyIndex));
+				if (muted) {
+					pushStateButtonStyle(STATE_ALERT_RED_R, STATE_ALERT_RED_G, STATE_ALERT_RED_B);
+				}
+				ImGui.setCursorScreenPos(baseX + muteX, rowOriginScreenY + iconOffsetY);
+				if (ImGui.button((muted ? Icons.Timeline.MUTE : Icons.Audio.VOLUME) + "##mute" + uiKey, iconBtn, iconBtn)) {
+					if (documentDynamic) {
+						listState.toggleDocumentDynamicTrackMuted(documentTrackId);
+					} else if (legacyIndex >= 0) {
+						listState.toggleMuted(legacyIndex);
+					}
+				}
+				if (muted) {
+					popStateButtonStyle();
+				}
+
+				boolean solo = documentDynamic
+					? listState.isDocumentDynamicTrackSoloed(documentTrackId)
+					: (legacyIndex >= 0 && listState.isSoloed(legacyIndex));
+				if (solo) {
+					pushStateButtonStyle(STATE_ACTIVE_GREEN_R, STATE_ACTIVE_GREEN_G, STATE_ACTIVE_GREEN_B);
+				}
+				ImGui.setCursorScreenPos(baseX + soloX, rowOriginScreenY + iconOffsetY);
+				if (ImGui.button(Icons.Timeline.SOLO + "##solo" + uiKey, iconBtn, iconBtn)) {
+					if (documentDynamic) {
+						listState.toggleDocumentDynamicTrackSoloed(documentTrackId);
+					} else if (legacyIndex >= 0) {
+						listState.toggleSoloed(legacyIndex);
+					}
+				}
+				if (solo) {
+					popStateButtonStyle();
+				}
+			}
+
+			if (!showMuteSolo && legacyIndex == TimelineTrackMeta.ROW_CAMERA) {
+				ImGui.setCursorScreenPos(baseX + camKfX, rowOriginScreenY + iconOffsetY);
+				if (ImGui.button(Icons.Timeline.KEYFRAME + "##camKf" + uiKey, iconBtn, iconBtn)) {
+					if (timeline != null && playheadClock != null) {
+						CameraKeyframeActions.addKeyframeAtPlayhead(timeline, playheadClock);
+					}
+				}
+			}
+
+			boolean vis = listState.isRowVisibleById(uiKey, legacyIndex);
+			boolean visStylePushed = !vis;
+			ImGui.setCursorScreenPos(baseX + visX, rowOriginScreenY + iconOffsetY);
+			if (visStylePushed) {
+				pushStateButtonStyle(STATE_ALERT_RED_R, STATE_ALERT_RED_G, STATE_ALERT_RED_B);
+			}
+			if (ImGui.button((vis ? Icons.EYE : Icons.Action.HIDDEN) + "##vis" + uiKey, iconBtn, iconBtn)) {
+				listState.toggleRowVisibleById(uiKey, legacyIndex);
+			}
+			if (visStylePushed) {
+				popStateButtonStyle();
+			}
+
+			boolean lock = documentDynamic
+				? listState.isDocumentDynamicTrackLocked(documentTrackId)
+				: (legacyIndex >= 0 && listState.isLocked(legacyIndex));
+			ImGui.setCursorScreenPos(baseX + lockX, rowOriginScreenY + iconOffsetY);
+			if (lock) {
+				pushStateButtonStyle(STATE_ALERT_RED_R, STATE_ALERT_RED_G, STATE_ALERT_RED_B);
+			}
+			if (ImGui.button((lock ? Icons.Action.LOCK : Icons.Action.UNLOCK) + "##lock" + uiKey, iconBtn, iconBtn)) {
+				if (documentDynamic) {
+					listState.toggleDocumentDynamicTrackLocked(documentTrackId);
+				} else if (legacyIndex >= 0) {
+					listState.toggleLocked(legacyIndex);
+				}
+			}
+			if (lock) {
+				popStateButtonStyle();
+			}
+			IconButtonStyle.popBeatBlockIconButton();
+		}
+
+		return rowY + rowH;
 	}
 }
 

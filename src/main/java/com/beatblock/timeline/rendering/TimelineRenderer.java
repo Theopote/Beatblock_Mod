@@ -7,6 +7,7 @@ import com.beatblock.audio.StemMixer;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRowKind;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRowModel;
 import com.beatblock.timeline.generation.AnimationDropTargetResolver;
@@ -218,23 +219,20 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				int i = row.legacyRowIndex();
 				float rowY = layout.getVisibleRowCursorY(vis);
 				float rowHeight = row.rowHeightPx();
-				boolean isGroup = row.kind() == TimelineVisibleRowKind.GROUP_HEADER;
-				String displayName = row.displayName();
-				String rowTypeLabel = row.typeLabel();
+				boolean canControlPlayback = i >= 0
+					&& (TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
+						|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks));
+				if (i < 0 && row.trackId() != null
+					&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
+					canControlPlayback = true;
+				}
+				trackRenderer.drawVisibleRowHeader(rowY, rowHeight, row, trackListState,
+					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, timeline, clock);
 				if (i >= 0) {
-					boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
-						|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
-					trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
-						layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
-						timeline, clock);
 					rowContentRenderer.drawRowContent(
 						this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
 						toolbarState, interactionState,
 						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
-				} else {
-					trackRenderer.drawTrackLabel(rowY, rowHeight, TimelineTrackMeta.ROW_GLOBAL_EVENT, displayName,
-						isGroup, trackListState, layout.trackHeaderLeft, layout.trackHeaderWidth, false, rowTypeLabel,
-						timeline, clock);
 				}
 			}
 		} else {

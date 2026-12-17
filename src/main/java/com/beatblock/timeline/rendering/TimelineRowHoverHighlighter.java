@@ -14,13 +14,20 @@ public final class TimelineRowHoverHighlighter {
 	public static void drawRowHoverHighlight(TimelineLayout layout) {
 		if (layout == null || !isPointerInTrackArea(layout)) return;
 
-		int hoveredRow = layout.findRowAtScreenY(ImGui.getMousePosY());
-		if (hoveredRow < 0 || !layout.isRowVisible(hoveredRow)) return;
-
+		var visibleRow = layout.findVisibleRowAtScreenY(ImGui.getMousePosY());
+		float y0;
+		float y1;
+		if (visibleRow != null) {
+			y0 = layout.screenYForVisibleRow(visibleRow);
+			y1 = y0 + layout.heightForVisibleRow(visibleRow);
+		} else {
+			int hoveredRow = layout.findRowAtScreenY(ImGui.getMousePosY());
+			if (hoveredRow < 0 || !layout.isRowVisible(hoveredRow)) return;
+			y0 = layout.getRowScreenY(hoveredRow);
+			y1 = y0 + layout.getRowHeight(hoveredRow);
+		}
 		float x0 = layout.trackHeaderLeft;
 		float x1 = layout.contentLeft + layout.contentWidth;
-		float y0 = layout.getRowScreenY(hoveredRow);
-		float y1 = y0 + layout.getRowHeight(hoveredRow);
 		if (y0 < 0 || y1 <= y0) return;
 
 		var dl = ImGui.getWindowDrawList();

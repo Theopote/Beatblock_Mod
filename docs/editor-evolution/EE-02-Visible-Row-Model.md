@@ -51,6 +51,13 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 - Visible-row-driven header draw, row backgrounds, hover highlight, content height / scroll dummy.
 - **Not in EE.2.2:** full clip interaction migration; user create cap 32 (EE-203 product path).
 
+## EE.2.2.1 interaction identity (EE-205～207)
+
+- `TrackRenderer.drawVisibleRowHeader` — ImGui ids use stable `rowId`; document dynamic mute/solo/lock via `trackId`.
+- `TimelineLayout.findVisibleRowAtScreenY` — returns `TimelineVisibleRow` (extension rows included); legacy `findRowAtScreenY` unchanged for unmigrated clip code.
+- `TimelineTrackListState.beginDocumentFrame` binds **all** dynamic tracks; `visibleByRowId` for UI visibility on extension rows.
+- Tests: `Ee221ExtensionTrackIdentityTest` (33～40 tracks).
+
 ## EE-119
 
 `Timeline.replaceTrackList` now requires the **same track id set** as the current document (reorder-only). Adds/removes use `addTrack` / `removeTrack` / `insertTrackAt`.

@@ -3,6 +3,8 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowIds;
 
 import java.util.*;
 
@@ -33,8 +35,12 @@ public final class TimelineTrackListState {
 	private final Map<Integer, String> customNames = new HashMap<>();
 	/** 正在编辑名称的行，-1 表示未在编辑 */
 	private int editingRowIndex = -1;
-	/** EE-116: document-backed rename target; null for row-index custom names. */
+	/** EE-116 / EE-205: document-backed rename target; null for row-index custom names. */
 	private @Nullable String editingTrackId;
+	/** EE-205: stable row id for rename UI widgets (extension rows). */
+	private @Nullable String editingRowId;
+	/** EE-207: per stable row id UI visibility (extension / id-backed rows). */
+	private final Map<String, Boolean> visibleByRowId = new HashMap<>();
 	private final ImString renameBuffer = new ImString(RENAME_BUFFER_SIZE);
 
 	/** 轨道头区域宽度（可拖动分割线调整），像素 */
@@ -85,8 +91,8 @@ public final class TimelineTrackListState {
 			return;
 		}
 		List<DynamicRowBinding> bindings = new ArrayList<>();
-		for (int slot = 0; slot < dynamicTracks.size() && slot < TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS; slot++) {
-			String id = dynamicTracks.get(slot).getKey();
+		for (TrackDefinition def : dynamicTracks) {
+			String id = def.getKey();
 			Track track = id != null ? timeline.getTrack(id) : null;
 			if (track == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
 				continue;
@@ -104,6 +110,7 @@ public final class TimelineTrackListState {
 	public void cancelEditingSession() {
 		editingRowIndex = -1;
 		editingTrackId = null;
+		editingRowId = null;
 		renameBuffer.set("");
 	}
 
@@ -111,12 +118,26 @@ public final class TimelineTrackListState {
 		if (editingTrackId == null) {
 			return editingRowIndex >= 0;
 		}
-		boolean onTimeline = frameDynamicRows.stream().anyMatch(b -> editingTrackId.equals(b.trackId()));
-		if (!onTimeline) {
+		if (bindingForTrackId(editingTrackId) == null) {
 			return false;
 		}
-		DynamicRowBinding atRow = bindingForDynamicRow(editingRowIndex);
-		return atRow != null && editingTrackId.equals(atRow.trackId());
+		if (editingRowIndex >= 0 && TimelineTrackMeta.isDynamicAnimationSubRow(editingRowIndex)) {
+			DynamicRowBinding atRow = bindingForDynamicRow(editingRowIndex);
+			return atRow != null && editingTrackId.equals(atRow.trackId());
+		}
+		return true;
+	}
+
+	private @Nullable DynamicRowBinding bindingForTrackId(@Nullable String trackId) {
+		if (trackId == null) {
+			return null;
+		}
+		for (DynamicRowBinding binding : frameDynamicRows) {
+			if (trackId.equals(binding.trackId())) {
+				return binding;
+			}
+		}
+		return null;
 	}
 
 	private @Nullable DynamicRowBinding bindingForDynamicRow(int rowIndex) {
@@ -290,19 +311,108 @@ public final class TimelineTrackListState {
 
 	public @org.jspecify.annotations.Nullable String getEditingTrackId() { return editingTrackId; }
 
+	public @org.jspecify.annotations.Nullable String getEditingRowId() { return editingRowId; }
+
+	public boolean isEditingVisibleRow(@Nullable String rowId) {
+		return rowId != null && rowId.equals(editingRowId);
+	}
+
+	/** EE-205: start rename for a visible row (legacy or extension). */
+	public void startEditingVisibleRow(TimelineVisibleRow row, String displayName) {
+		if (row == null) {
+			return;
+		}
+		editingRowId = row.rowId();
+		editingRowIndex = row.hasLegacyRowIndex() ? row.legacyRowIndex() : -1;
+		editingTrackId = null;
+		if (row.renameable() && row.trackId() != null
+			&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
+			editingTrackId = row.trackId();
+		}
+		if (editingTrackId == null && row.hasLegacyRowIndex()
+			&& TimelineTrackMeta.isDynamicAnimationSubRow(row.legacyRowIndex())) {
+			DynamicRowBinding binding = bindingForDynamicRow(row.legacyRowIndex());
+			editingTrackId = binding != null ? binding.trackId() : null;
+		}
+		renameBuffer.set(displayName != null ? displayName : "");
+	}
+
+	public boolean isRowVisibleById(@Nullable String rowId, int legacyRowIndexFallback) {
+		if (rowId != null && visibleByRowId.containsKey(rowId)) {
+			return visibleByRowId.get(rowId);
+		}
+		if (legacyRowIndexFallback >= 0 && legacyRowIndexFallback < visible.length) {
+			return visible[legacyRowIndexFallback];
+		}
+		return true;
+	}
+
+	public void toggleRowVisibleById(@Nullable String rowId, int legacyRowIndexFallback) {
+		boolean next = !isRowVisibleById(rowId, legacyRowIndexFallback);
+		if (rowId != null) {
+			visibleByRowId.put(rowId, next);
+		}
+		if (legacyRowIndexFallback >= 0 && legacyRowIndexFallback < visible.length) {
+			visible[legacyRowIndexFallback] = next;
+		}
+	}
+
+	public boolean isDocumentDynamicTrackMuted(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		return binding != null && binding.muted();
+	}
+
+	public boolean isDocumentDynamicTrackSoloed(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		return binding != null && binding.soloed();
+	}
+
+	public boolean isDocumentDynamicTrackLocked(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		return binding != null && binding.locked();
+	}
+
+	public void toggleDocumentDynamicTrackMuted(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		if (binding != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				binding.trackId(), binding.enabled(), !binding.muted(), binding.soloed(), binding.locked());
+		}
+	}
+
+	public void toggleDocumentDynamicTrackSoloed(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		if (binding != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				binding.trackId(), binding.enabled(), binding.muted(), !binding.soloed(), binding.locked());
+		}
+	}
+
+	public void toggleDocumentDynamicTrackLocked(@Nullable String trackId) {
+		DynamicRowBinding binding = bindingForTrackId(trackId);
+		if (binding != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				binding.trackId(), binding.enabled(), binding.muted(), binding.soloed(), !binding.locked());
+		}
+	}
+
 	public void startEditing(int rowIndex) {
 		if (rowIndex < 0 || rowIndex >= TimelineLayout.CONTENT_ROW_COUNT) return;
 		editingRowIndex = rowIndex;
 		editingTrackId = null;
+		editingRowId = null;
 		if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
 			DynamicRowBinding binding = bindingForDynamicRow(rowIndex);
 			editingTrackId = binding != null ? binding.trackId() : null;
+			if (editingTrackId != null) {
+				editingRowId = TimelineVisibleRowIds.documentTrack(editingTrackId);
+			}
 		}
 		renameBuffer.set(getDisplayName(rowIndex));
 	}
 
 	public void finishEditing(boolean save) {
-		if (save && editingRowIndex >= 0 && editingRowIndex < TimelineLayout.CONTENT_ROW_COUNT) {
+		if (save && (editingRowId != null || (editingRowIndex >= 0 && editingRowIndex < TimelineLayout.CONTENT_ROW_COUNT))) {
 			if (editingTrackId != null && !isEditingTrackStillBound()) {
 				cancelEditingSession();
 				return;
@@ -311,7 +421,7 @@ public final class TimelineTrackListState {
 			String trimmed = s == null ? "" : s.trim();
 			if (editingTrackId != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
 				documentTrackRenameHandler.rename(editingTrackId, trimmed);
-			} else if (editingTrackId == null) {
+			} else if (editingTrackId == null && editingRowIndex >= 0) {
 				setCustomName(editingRowIndex, s == null ? "" : s);
 			}
 		}

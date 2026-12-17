@@ -443,6 +443,42 @@ public final class TimelineLayout {
 		return -1;
 	}
 
+	/** EE-206: hit-test returning the visible row (includes extension rows without legacy index). */
+	public @org.jspecify.annotations.Nullable TimelineVisibleRow findVisibleRowAtScreenY(float screenY) {
+		if (visibleRowModel.visibleRowCount() <= 0) {
+			return null;
+		}
+		float localY = screenY - contentTop;
+		int vis = visibleRowModel.layout().findVisibleRowAtY(localY);
+		if (vis < 0) {
+			return null;
+		}
+		int logical = visibleRowModel.layout().logicalIndexForVisible(vis);
+		if (logical < 0 || logical >= visibleRowModel.rowsInOrder().size()) {
+			return null;
+		}
+		return visibleRowModel.rowsInOrder().get(logical);
+	}
+
+	public float screenYForVisibleRow(@org.jspecify.annotations.Nullable TimelineVisibleRow row) {
+		if (row == null || visibleRowModel.visibleRowCount() <= 0) {
+			return -1f;
+		}
+		int logical = visibleRowModel.rowsInOrder().indexOf(row);
+		if (logical < 0) {
+			return -1f;
+		}
+		int vis = visibleRowModel.layout().visibleIndexForLogical(logical);
+		return vis < 0 ? -1f : getVisibleRowScreenY(vis);
+	}
+
+	public float heightForVisibleRow(@org.jspecify.annotations.Nullable TimelineVisibleRow row) {
+		if (row == null) {
+			return ROW_HEIGHT;
+		}
+		return row.rowHeightPx();
+	}
+
 	/** 第 i 个可交互轨道的屏幕 Y（与 INTERACTIVE_TRACK_IDS[i] 对应） */
 	public float getInteractiveRowScreenY(int interactiveIndex) {
 		if (interactiveIndex < 0 || interactiveIndex >= INTERACTIVE_ROW_INDICES.length) return contentTop;
