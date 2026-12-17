@@ -99,6 +99,7 @@ public final class TimelineLayout {
 	 */
 	private int activeAudioSubRowCount = 3;
 	private int activeAnimationSubRowCount = 0;
+	private int activeDynamicAnimationRowCount = 0;
 	private int activeBuildLayerRowCount = 0;
 	private List<Integer> customRowOrder = List.of();
 	private Map<Integer, Integer> customRowParents = Map.of();
@@ -121,6 +122,12 @@ public final class TimelineLayout {
 	}
 
 	public int getActiveAnimationSubRowCount() { return activeAnimationSubRowCount; }
+
+	public void setActiveDynamicAnimationRowCount(int count) {
+		activeDynamicAnimationRowCount = Math.max(0, Math.min(count, TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS));
+	}
+
+	public int getActiveDynamicAnimationRowCount() { return activeDynamicAnimationRowCount; }
 
 	public void setActiveBuildLayerRowCount(int count) {
 		activeBuildLayerRowCount = Math.max(0, Math.min(count, TimelineTrackMeta.MAX_BUILD_LAYER_ROWS));
@@ -180,7 +187,8 @@ public final class TimelineLayout {
 		int v = 0;
 		float cursorY = 0f;
 		for (int rowIndex : buildLogicalRenderOrder()) {
-			boolean visible = isRowVisible(rowIndex, trackListState, activeAudioSubRowCount, activeAnimationSubRowCount, activeBuildLayerRowCount, customRowParents);
+			boolean visible = isRowVisible(rowIndex, trackListState, activeAudioSubRowCount,
+				activeAnimationSubRowCount, activeDynamicAnimationRowCount, activeBuildLayerRowCount, customRowParents);
 			float h = resolveRowHeight(rowIndex, trackListState);
 			rowHeights[rowIndex] = h;
 			if (visible) {
@@ -254,8 +262,9 @@ public final class TimelineLayout {
 		return ROW_HEIGHT;
 	}
 
-	private static boolean isRowVisible(int rowIndex, TimelineTrackListState state, int activeAudioSubRowCount, int activeAnimationSubRowCount,
-	                                   int activeBuildLayerRowCount, Map<Integer, Integer> parentOverrides) {
+	private static boolean isRowVisible(int rowIndex, TimelineTrackListState state, int activeAudioSubRowCount,
+		int activeAnimationSubRowCount, int activeDynamicAnimationRowCount, int activeBuildLayerRowCount,
+		Map<Integer, Integer> parentOverrides) {
 		if (CreatorTimelineProjection.suppressesRow(rowIndex)) {
 			return false;
 		}
@@ -267,6 +276,10 @@ public final class TimelineLayout {
 		if (TimelineTrackMeta.isAnimationFeatureSubRow(rowIndex)) {
 			int slot = TimelineTrackMeta.animationFeatureSubRowSlot(rowIndex);
 			if (slot >= activeAnimationSubRowCount) return false;
+		}
+		if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+			int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+			if (slot >= activeDynamicAnimationRowCount) return false;
 		}
 		if (TimelineTrackMeta.isBuildLayerSubRow(rowIndex)) {
 			int slot = TimelineTrackMeta.buildLayerSubRowSlot(rowIndex);

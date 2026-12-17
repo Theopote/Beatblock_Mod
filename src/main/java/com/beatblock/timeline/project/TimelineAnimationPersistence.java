@@ -1,8 +1,10 @@
 package com.beatblock.timeline.project;
 
 import com.beatblock.BeatBlock;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import com.beatblock.timeline.Clip;
+import com.beatblock.timeline.TrackType;
 import com.beatblock.timeline.EventType;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEvent;
@@ -37,10 +39,20 @@ public final class TimelineAnimationPersistence {
 		if (timeline == null) return tracksArr;
 		for (String trackId : collectPersistedTrackIds(timeline)) {
 			Track track = timeline.getTrack(trackId);
-			if (track == null || track.getClips().isEmpty()) continue;
+			if (track == null) continue;
+			if (track.getClips().isEmpty() && !persistWhenEmpty(trackId, track)) {
+				continue;
+			}
 			tracksArr.add(trackToJson(trackId, track));
 		}
 		return tracksArr;
+	}
+
+	private static boolean persistWhenEmpty(String trackId, Track track) {
+		if (CORE_TRACK_IDS.contains(trackId)) return true;
+		if (DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) return true;
+		if (BuildLayerTrackSupport.isBuildLayerTrack(track)) return true;
+		return Timeline.isBlockAnimationFeatureTrackId(trackId);
 	}
 
 	public static void loadInto(Timeline timeline, @Nullable JsonArray arr) {
@@ -48,30 +60,46 @@ public final class TimelineAnimationPersistence {
 		if (arr != null) {
 			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
 		}
-		for (String trackId : collectPersistedTrackIds(timeline)) {
+		java.util.LinkedHashSet<String> clearIds = new java.util.LinkedHashSet<>(collectPersistedTrackIds(timeline));
+		for (Track track : timeline.getTracks()) {
+			if (DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
+				clearIds.add(track.getId());
+			}
+		}
+		for (String trackId : clearIds) {
 			clearTrack(timeline, trackId);
 		}
 		if (arr == null) return;
+		java.util.LinkedHashSet<String> loadedDynamic = new java.util.LinkedHashSet<>();
 		for (int i = 0; i < arr.size(); i++) {
 			if (!arr.get(i).isJsonObject()) continue;
-			trackFromJson(timeline, arr.get(i).getAsJsonObject());
+			JsonObject obj = arr.get(i).getAsJsonObject();
+			String trackId = obj.has("trackId") ? obj.get("trackId").getAsString() : "";
+			if (DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
+				if (!loadedDynamic.add(trackId)) {
+					continue;
+				}
+			}
+			trackFromJson(timeline, obj);
 		}
 		BuildLayerTrackSupport.normalizeLoadedTracks(timeline);
 		timeline.markAnimationEventsDirty();
 	}
 
 	private static List<String> collectPersistedTrackIds(Timeline timeline) {
-		java.util.ArrayList<String> ids = new java.util.ArrayList<>(CORE_TRACK_IDS);
-		if (timeline == null) return ids;
+		java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>(CORE_TRACK_IDS);
+		if (timeline == null) return new java.util.ArrayList<>(ids);
 		for (Track track : timeline.getTracks()) {
-			if (Timeline.isBlockAnimationFeatureTrackId(track.getId())) {
-				ids.add(track.getId());
-			}
-			if (BuildLayerTrackSupport.isBuildLayerTrack(track)) {
-				ids.add(track.getId());
+			String trackId = track.getId();
+			if (trackId == null || trackId.isBlank()) continue;
+			if (Timeline.isBlockAnimationFeatureTrackId(trackId)
+				|| BuildLayerTrackSupport.isBuildLayerTrack(track)
+				|| DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)
+				|| CORE_TRACK_IDS.contains(trackId)) {
+				ids.add(trackId);
 			}
 		}
-		return ids;
+		return new java.util.ArrayList<>(ids);
 	}
 
 	private static void clearTrack(Timeline timeline, String trackId) {
@@ -87,9 +115,12 @@ public final class TimelineAnimationPersistence {
 	private static JsonObject trackToJson(String trackId, Track track) {
 		JsonObject root = new JsonObject();
 		root.addProperty("trackId", trackId);
-		if (BuildLayerTrackSupport.isBuildLayerTrack(track)) {
-			root.addProperty("trackName", track.getName());
-		}
+		root.addProperty("trackType", track.getType().name());
+		root.addProperty("trackName", track.getName());
+		root.addProperty("enabled", track.isEnabled());
+		root.addProperty("muted", track.isMuted());
+		root.addProperty("soloed", track.isSoloed());
+		root.addProperty("locked", track.isLocked());
 		JsonArray clipsArr = new JsonArray();
 		for (Clip clip : track.getClips()) {
 			clipsArr.add(clipToJson(clip));
@@ -123,10 +154,22 @@ public final class TimelineAnimationPersistence {
 	private static void trackFromJson(Timeline timeline, JsonObject root) {
 		if (root == null || !root.has("trackId")) return;
 		String trackId = root.get("trackId").getAsString();
-		Track track = ensureTrack(timeline, trackId);
+		Track track = ensureTrack(timeline, trackId, root);
 		if (track == null || !root.has("clips") || !root.get("clips").isJsonArray()) return;
-		if (root.has("trackName") && BuildLayerTrackSupport.isBuildLayerTrack(track)) {
+		if (root.has("trackName")) {
 			track.setName(root.get("trackName").getAsString());
+		}
+		if (root.has("enabled")) {
+			track.setEnabled(root.get("enabled").getAsBoolean());
+		}
+		if (root.has("muted")) {
+			track.setMuted(root.get("muted").getAsBoolean());
+		}
+		if (root.has("soloed")) {
+			track.setSoloed(root.get("soloed").getAsBoolean());
+		}
+		if (root.has("locked")) {
+			track.setLocked(root.get("locked").getAsBoolean());
 		}
 		JsonArray clipsArr = root.getAsJsonArray("clips");
 		for (int i = 0; i < clipsArr.size(); i++) {
@@ -136,7 +179,7 @@ public final class TimelineAnimationPersistence {
 		timeline.markAnimationEventsDirty(trackId);
 	}
 
-	private static @Nullable Track ensureTrack(Timeline timeline, String trackId) {
+	private static @Nullable Track ensureTrack(Timeline timeline, String trackId, JsonObject root) {
 		if (timeline == null || trackId == null) return null;
 		Track existing = timeline.getTrack(trackId);
 		if (existing != null) return existing;
@@ -148,8 +191,21 @@ public final class TimelineAnimationPersistence {
 		}
 		if (Timeline.isBlockAnimationFeatureTrackId(trackId)) {
 			String featureKey = Timeline.blockAnimationFeatureKeyFromTrackId(trackId);
-			Track track = new Track(trackId, featureKey, com.beatblock.timeline.TrackType.ANIMATION);
+			Track track = new Track(trackId, featureKey, TrackType.ANIMATION);
 			timeline.addTrack(track);
+			return track;
+		}
+		TrackType type = TrackType.ANIMATION;
+		if (root != null && root.has("trackType")) {
+			try {
+				type = TrackType.valueOf(root.get("trackType").getAsString());
+			} catch (IllegalArgumentException ignored) {
+				BeatBlock.LOGGER.debug("Unknown trackType in .osc for {}", trackId);
+			}
+		}
+		if (type == TrackType.ANIMATION && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
+			Track track = new Track(trackId, trackId, TrackType.ANIMATION);
+			DynamicAnimationTrackSupport.insertTrack(timeline, track);
 			return track;
 		}
 		return null;

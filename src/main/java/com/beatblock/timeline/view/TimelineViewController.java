@@ -94,14 +94,16 @@ public final class TimelineViewController {
 		List<TrackDefinition> audioDefs = frameTrackSnapshot.audioSubTracks();
 		List<TrackDefinition> controlDefs = frameTrackSnapshot.animationSubTracks();
 		List<TrackDefinition> buildLayerDefs = frameTrackSnapshot.buildLayerTracks();
+		List<TrackDefinition> dynamicAnimDefs = frameTrackSnapshot.dynamicAnimationTracks();
 		layout.setActiveAudioSubRowCount(audioDefs.size());
 		layout.setActiveAnimationSubRowCount(controlDefs.size());
+		layout.setActiveDynamicAnimationRowCount(dynamicAnimDefs.size());
 		layout.setActiveBuildLayerRowCount(buildLayerDefs.size());
 		if (CreatorTimelineProjection.isEnabled()) {
 			layout.setCustomRowOrder(CreatorTimelineProjection.buildRowOrder(audioDefs, controlDefs, buildLayerDefs));
 			layout.setCustomRowParents(CreatorTimelineProjection.buildRowParents(audioDefs, controlDefs));
 		} else {
-			layout.setCustomRowOrder(buildFeaturePairedRowOrder(audioDefs, controlDefs, buildLayerDefs));
+			layout.setCustomRowOrder(buildFeaturePairedRowOrder(audioDefs, controlDefs, dynamicAnimDefs, buildLayerDefs));
 			layout.setCustomRowParents(buildCustomRowParents(audioDefs, controlDefs));
 		}
 		layout.attachTrackAreaContext(trackListState);
@@ -110,6 +112,7 @@ public final class TimelineViewController {
 	private static List<Integer> buildFeaturePairedRowOrder(
 		List<TrackDefinition> audioDefs,
 		List<TrackDefinition> controlDefs,
+		List<TrackDefinition> dynamicAnimDefs,
 		List<TrackDefinition> buildLayerDefs
 	) {
 		List<Integer> ordered = new ArrayList<>(TimelineLayout.CONTENT_ROW_COUNT);
@@ -145,6 +148,9 @@ public final class TimelineViewController {
 		addRow(ordered, addedRows, TimelineTrackMeta.ROW_ANIM_BLOCK);
 		addRow(ordered, addedRows, TimelineTrackMeta.ROW_CAMERA);
 		addRow(ordered, addedRows, TimelineTrackMeta.ROW_ANIM_AUTO);
+		for (int slot = 0; slot < dynamicAnimDefs.size() && slot < TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS; slot++) {
+			addRow(ordered, addedRows, TimelineTrackMeta.ROW_DYNAMIC_ANIM_START + slot);
+		}
 		for (int slot = 0; slot < buildLayerDefs.size() && slot < TimelineTrackMeta.MAX_BUILD_LAYER_ROWS; slot++) {
 			addRow(ordered, addedRows, TimelineTrackMeta.ROW_BUILD_LAYER_START + slot);
 		}
@@ -170,6 +176,9 @@ public final class TimelineViewController {
 		parents.put(TimelineTrackMeta.ROW_ANIM_BLOCK, TimelineTrackMeta.ROW_ACTION_GROUP);
 		parents.put(TimelineTrackMeta.ROW_CAMERA, TimelineTrackMeta.ROW_ACTION_GROUP);
 		parents.put(TimelineTrackMeta.ROW_ANIM_AUTO, TimelineTrackMeta.ROW_ACTION_GROUP);
+		for (int slot = 0; slot < TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS; slot++) {
+			parents.put(TimelineTrackMeta.ROW_DYNAMIC_ANIM_START + slot, TimelineTrackMeta.ROW_ACTION_GROUP);
+		}
 		for (int slot = 0; slot < TimelineTrackMeta.MAX_BUILD_LAYER_ROWS; slot++) {
 			parents.put(TimelineTrackMeta.ROW_BUILD_LAYER_START + slot, TimelineTrackMeta.ROW_ACTION_GROUP);
 		}

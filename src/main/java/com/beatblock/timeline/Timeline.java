@@ -82,6 +82,27 @@ public class Timeline {
 				markDocumentContentChanged();
 			}
 		}
+
+		/** EE.1: insert at document list index (stable track order). */
+		public void insertTrackAt(int index, @Nullable Track track) {
+			requireClientThread();
+			if (track == null) return;
+			List<Track> next = new ArrayList<>(tracks);
+			int at = Math.max(0, Math.min(index, next.size()));
+			next.add(at, track);
+			replaceTrackList(next);
+			markAnimationEventsDirty(track.getId());
+		}
+
+		/** EE.1: replace entire track list order (undoable reorder). */
+		public void replaceTrackList(@NonNull List<Track> orderedTracks) {
+			requireClientThread();
+			tracks.clear();
+			tracks.addAll(orderedTracks);
+			markAnimationEventsDirty();
+			markDocumentContentChanged();
+		}
+
 		public boolean removeTrack(@Nullable String trackId) {
 			requireClientThread();
 			boolean removed = tracks.removeIf(t -> trackId != null && trackId.equals(t.getId()));
@@ -450,7 +471,8 @@ public class Timeline {
 		return TRACK_ID_ANIMATION_BLOCK.equals(trackId)
 			|| TRACK_ID_ANIMATION_AUTO.equals(trackId)
 			|| BuildLayerTrackSupport.isBuildLayerTrackId(trackId)
-			|| isBlockAnimationFeatureTrackId(trackId);
+			|| isBlockAnimationFeatureTrackId(trackId)
+			|| DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId);
 	}
 
 	public static String blockAnimationFeatureKeyFromTrackId(String trackId) {
@@ -509,23 +531,15 @@ public class Timeline {
 		}
 	}
 
-	/**
-	 * 舞台事件所属缓存桶：决定兼容 API 的过滤视图，以及统一列表的构成。
-	 */
-	private enum StageEventBucket {
-		BLOCK,
-		AUTO,
-		BUILD
+	private static @Nullable AnimationStageBucket bucketForTrack(@Nullable Track track) {
+		return AnimationTrackSemantics.bucketFor(track);
 	}
 
-	private static @Nullable StageEventBucket bucketForTrackId(@Nullable String trackId) {
-		if (trackId == null || trackId.isBlank()) return null;
-		if (TRACK_ID_ANIMATION_AUTO.equals(trackId)) return StageEventBucket.AUTO;
-		if (BuildLayerTrackSupport.isBuildLayerTrackId(trackId)) return StageEventBucket.BUILD;
-		if (TRACK_ID_ANIMATION_BLOCK.equals(trackId) || isBlockAnimationFeatureTrackId(trackId)) {
-			return StageEventBucket.BLOCK;
+	static boolean contributesToStageCompile(@Nullable Track track) {
+		if (track == null || !track.isEnabled() || track.isMuted()) {
+			return false;
 		}
-		return null;
+		return bucketForTrack(track) != null;
 	}
 
 	private record AnimationEventCache(
@@ -552,7 +566,8 @@ public class Timeline {
 			Map<String, List<TimelineAnimationEvent>> byTrackId = new HashMap<>();
 			List<TimelineAnimationEvent> trackBuffer = new ArrayList<>();
 			for (Track track : tracks) {
-				StageEventBucket bucket = bucketForTrackId(track.getId());
+				if (!contributesToStageCompile(track)) continue;
+				AnimationStageBucket bucket = bucketForTrack(track);
 				if (bucket == null) continue;
 				rebuildAnimationCache(track.getId(), trackBuffer);
 				byTrackId.put(track.getId(), List.copyOf(trackBuffer));

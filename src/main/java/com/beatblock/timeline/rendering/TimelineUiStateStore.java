@@ -154,13 +154,15 @@ public final class TimelineUiStateStore {
 			TrackListData d = cfg.projects.get(key);
 			if (d == null) d = cfg.projects.get(PROJECT_KEY_DEFAULT);
 			if (d != null) {
+				boolean[] locked = TimelineTrackUiRowMigration.migrateLockedStates(d.locked);
+				var customNames = TimelineTrackUiRowMigration.migrateCustomNames(d.customNames);
 				state.applyPersistedState(
 					d.trackHeaderWidthPx,
 					d.audioRowHeightPx,
 					null,
-					d.locked,
-					d.customNames,
-					d.collapsedGroupRows
+					locked,
+					customNames,
+					TimelineTrackUiRowMigration.migrateCollapsedGroupRows(d.collapsedGroupRows)
 				);
 			}
 		} catch (Exception e) {

@@ -20,33 +20,40 @@ import java.util.Set;
 public final class TimelineFrameTrackSnapshot {
 
 	private static final TimelineFrameTrackSnapshot EMPTY = new TimelineFrameTrackSnapshot(
-		List.of(), List.of(), List.of(),
+		List.of(), List.of(), List.of(), List.of(),
 		new AudioCacheKey(false, false, Set.of()),
 		Set.of(),
+		List.of(),
 		List.of()
 	);
 
 	private final List<TrackDefinition> audioSubTracks;
 	private final List<TrackDefinition> animationSubTracks;
+	private final List<TrackDefinition> dynamicAnimationTracks;
 	private final List<TrackDefinition> buildLayerTracks;
 	private final AudioCacheKey audioKey;
 	private final Set<String> animationTrackIds;
 	private final List<String> buildLayerTrackIds;
+	private final List<String> dynamicAnimationTrackIds;
 
 	private TimelineFrameTrackSnapshot(
 		List<TrackDefinition> audioSubTracks,
 		List<TrackDefinition> animationSubTracks,
+		List<TrackDefinition> dynamicAnimationTracks,
 		List<TrackDefinition> buildLayerTracks,
 		AudioCacheKey audioKey,
 		Set<String> animationTrackIds,
-		List<String> buildLayerTrackIds
+		List<String> buildLayerTrackIds,
+		List<String> dynamicAnimationTrackIds
 	) {
 		this.audioSubTracks = audioSubTracks;
 		this.animationSubTracks = animationSubTracks;
+		this.dynamicAnimationTracks = dynamicAnimationTracks;
 		this.buildLayerTracks = buildLayerTracks;
 		this.audioKey = audioKey;
 		this.animationTrackIds = animationTrackIds;
 		this.buildLayerTrackIds = buildLayerTrackIds;
+		this.dynamicAnimationTrackIds = dynamicAnimationTrackIds;
 	}
 
 	public static @NonNull TimelineFrameTrackSnapshot empty() {
@@ -83,12 +90,19 @@ public final class TimelineFrameTrackSnapshot {
 			build = TrackRegistry.buildBuildLayerTracks(timeline);
 		}
 
+		List<String> dynIds = collectDynamicAnimationTrackIds(timeline);
+		List<TrackDefinition> dynamicAnim = prev.dynamicAnimationTracks;
+		if (!dynIds.equals(prev.dynamicAnimationTrackIds)) {
+			dynamicAnim = TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline);
+		}
+
 		if (audio == prev.audioSubTracks
 			&& anim == prev.animationSubTracks
-			&& build == prev.buildLayerTracks) {
+			&& build == prev.buildLayerTracks
+			&& dynamicAnim == prev.dynamicAnimationTracks) {
 			return prev;
 		}
-		return new TimelineFrameTrackSnapshot(audio, anim, build, audioKey, animIds, buildIds);
+		return new TimelineFrameTrackSnapshot(audio, anim, dynamicAnim, build, audioKey, animIds, buildIds, dynIds);
 	}
 
 	public @NonNull List<TrackDefinition> audioSubTracks() {
@@ -99,8 +113,20 @@ public final class TimelineFrameTrackSnapshot {
 		return animationSubTracks;
 	}
 
+	public @NonNull List<TrackDefinition> dynamicAnimationTracks() {
+		return dynamicAnimationTracks;
+	}
+
 	public @NonNull List<TrackDefinition> buildLayerTracks() {
 		return buildLayerTracks;
+	}
+
+	private static List<String> collectDynamicAnimationTrackIds(Timeline timeline) {
+		List<String> ids = new java.util.ArrayList<>();
+		for (var track : com.beatblock.timeline.DynamicAnimationTrackSupport.listTracks(timeline)) {
+			ids.add(track.getId());
+		}
+		return ids.isEmpty() ? List.of() : List.copyOf(ids);
 	}
 
 	private static Set<String> collectAnimationFeatureTrackIds(Timeline timeline) {

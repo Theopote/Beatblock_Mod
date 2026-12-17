@@ -3,6 +3,8 @@ package com.beatblock.timeline;
 import com.beatblock.audio.MusicPlayer;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.timeline.command.CommandManager;
+import com.beatblock.timeline.command.track.RenameTrackCommand;
+import com.beatblock.timeline.command.track.SetTrackFlagsCommand;
 import com.beatblock.timeline.editor.*;
 import com.beatblock.timeline.editing.TimelineEditSession;
 import com.beatblock.timeline.interaction.TimelineInteraction;
@@ -76,6 +78,12 @@ public final class TimelineEditor {
 			this.musicPlayer,
 			audioPlayer
 		);
+		TimelineTrackListState trackListState = viewController.trackListState();
+		trackListState.setDocumentTrackFlagHandler((trackId, enabled, muted, soloed, locked) ->
+			editSession.commands().execute(new SetTrackFlagsCommand(
+				timeline, trackId, new SetTrackFlagsCommand.Flags(enabled, muted, soloed, locked))));
+		trackListState.setDocumentTrackRenameHandler((trackId, name) ->
+			editSession.commands().execute(new RenameTrackCommand(timeline, trackId, name)));
 	}
 
 	/** 无音频源时使用（可独立运行和测试）。 */

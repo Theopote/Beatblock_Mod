@@ -32,6 +32,7 @@ public final class TimelineToolbar {
 	private final TimelineToolbarOverflowMenu overflowMenu;
 	private final TimelineToolbarPreviewControls previewControls;
 	private final TimelineToolbarAddControls addControls;
+	private final TimelineToolbarDynamicAnimationTrackControls dynamicAnimationTrackControls;
 	private final TimelineDemucsMappingControls demucsControls;
 
 	public TimelineToolbar() {
@@ -63,6 +64,7 @@ public final class TimelineToolbar {
 		this.demucsControls = new TimelineDemucsMappingControls(config);
 		this.previewControls = new TimelineToolbarPreviewControls(transport);
 		this.addControls = new TimelineToolbarAddControls();
+		this.dynamicAnimationTrackControls = new TimelineToolbarDynamicAnimationTrackControls();
 		this.overflowMenu = new TimelineToolbarOverflowMenu(
 			loopSpeedControls,
 			snapGridControls,
@@ -109,6 +111,8 @@ public final class TimelineToolbar {
 			recordControls.renderInline(editor, toolbarState, transportState.playing());
 			TimelineToolbarImGui.nextGroupOrWrap(0);
 			sectionEditControls.renderInline(editor);
+			TimelineToolbarImGui.nextGroupOrWrap(0);
+			dynamicAnimationTrackControls.render(editor);
 			TimelineToolbarImGui.nextGroupOrWrap(0);
 		}
 		overflowMenu.renderButtonAndPopup(editor, toolbarState, seekStep);

@@ -1,13 +1,28 @@
 package com.beatblock.timeline.rendering;
 
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
+import com.beatblock.timeline.Timeline;
+import com.beatblock.timeline.Track;
+
 import java.util.*;
 
 import imgui.type.ImString;
+import org.jspecify.annotations.Nullable;
 
 /**
  * 轨道列表左侧状态：每行的「可见」「锁定」、可自定义轨道名称，与 TimelineLayout.CONTENT_ROW_COUNT 对应。
  */
 public final class TimelineTrackListState {
+
+	@FunctionalInterface
+	public interface DocumentTrackFlagHandler {
+		void apply(String trackId, boolean enabled, boolean muted, boolean soloed, boolean locked);
+	}
+
+	@FunctionalInterface
+	public interface DocumentTrackRenameHandler {
+		void rename(String trackId, String newName);
+	}
 
 	private static final int RENAME_BUFFER_SIZE = 64;
 
@@ -34,8 +49,35 @@ public final class TimelineTrackListState {
 	/** 已折叠的组轨道行号（0=音频，5=动画），折叠后其子轨道不显示 */
 	private final Set<Integer> collapsedGroupRows = new HashSet<>();
 
+	private @Nullable Timeline frameTimeline;
+	private List<TrackDefinition> frameDynamicTracks = List.of();
+	private @Nullable DocumentTrackFlagHandler documentTrackFlagHandler;
+	private @Nullable DocumentTrackRenameHandler documentTrackRenameHandler;
+
 	public TimelineTrackListState() {
         Arrays.fill(visible, true);
+	}
+
+	public void setDocumentTrackFlagHandler(@Nullable DocumentTrackFlagHandler handler) {
+		this.documentTrackFlagHandler = handler;
+	}
+
+	public void setDocumentTrackRenameHandler(@Nullable DocumentTrackRenameHandler handler) {
+		this.documentTrackRenameHandler = handler;
+	}
+
+	/** Binds document tracks for the current render frame (dynamic animation rows). */
+	public void beginDocumentFrame(@Nullable Timeline timeline, @Nullable List<TrackDefinition> dynamicTracks) {
+		frameTimeline = timeline;
+		frameDynamicTracks = dynamicTracks != null ? dynamicTracks : List.of();
+	}
+
+	private @Nullable Track documentTrackForDynamicRow(int rowIndex) {
+		if (frameTimeline == null || !TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+			return null;
+		}
+		Track track = TimelineTrackRowBindings.trackForRow(rowIndex, frameTimeline, frameDynamicTracks);
+		return track != null && DynamicAnimationTrackSupport.isDynamicAnimationTrack(track) ? track : null;
 	}
 
 	public boolean isVisible(int rowIndex) {
@@ -52,6 +94,10 @@ public final class TimelineTrackListState {
 	}
 
 	public boolean isLocked(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null) {
+			return doc.isLocked();
+		}
 		if (rowIndex < 0 || rowIndex >= locked.length) return false;
 		if (TimelineTrackMeta.isAudioSubRow(rowIndex) && locked[TimelineTrackMeta.ROW_AUDIO_GROUP]) {
 			return true;
@@ -71,6 +117,12 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleLocked(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				doc.getId(), doc.isEnabled(), doc.isMuted(), doc.isSoloed(), !doc.isLocked());
+			return;
+		}
 		if (rowIndex >= 0 && rowIndex < locked.length) locked[rowIndex] = !locked[rowIndex];
 	}
 
@@ -88,6 +140,10 @@ public final class TimelineTrackListState {
 	}
 
 	public boolean isMuted(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null) {
+			return doc.isMuted();
+		}
 		if (rowIndex < 0 || rowIndex >= muted.length) return false;
 		return muted[rowIndex];
 	}
@@ -97,10 +153,20 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleMuted(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				doc.getId(), doc.isEnabled(), !doc.isMuted(), doc.isSoloed(), doc.isLocked());
+			return;
+		}
 		if (rowIndex >= 0 && rowIndex < muted.length) { muted[rowIndex] = !muted[rowIndex]; fireMuteChanged(); }
 	}
 
 	public boolean isSoloed(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null) {
+			return doc.isSoloed();
+		}
 		if (rowIndex < 0 || rowIndex >= soloed.length) return false;
 		return soloed[rowIndex];
 	}
@@ -110,6 +176,12 @@ public final class TimelineTrackListState {
 	}
 
 	public void toggleSoloed(int rowIndex) {
+		Track doc = documentTrackForDynamicRow(rowIndex);
+		if (doc != null && documentTrackFlagHandler != null) {
+			documentTrackFlagHandler.apply(
+				doc.getId(), doc.isEnabled(), doc.isMuted(), !doc.isSoloed(), doc.isLocked());
+			return;
+		}
 		if (rowIndex >= 0 && rowIndex < soloed.length) { soloed[rowIndex] = !soloed[rowIndex]; fireMuteChanged(); }
 	}
 
@@ -170,7 +242,13 @@ public final class TimelineTrackListState {
 	public void finishEditing(boolean save) {
 		if (save && editingRowIndex >= 0 && editingRowIndex < TimelineLayout.CONTENT_ROW_COUNT) {
 			String s = renameBuffer.get();
-			setCustomName(editingRowIndex, s == null ? "" : s);
+			String trimmed = s == null ? "" : s.trim();
+			Track doc = documentTrackForDynamicRow(editingRowIndex);
+			if (doc != null && documentTrackRenameHandler != null && !trimmed.isBlank()) {
+				documentTrackRenameHandler.rename(doc.getId(), trimmed);
+			} else {
+				setCustomName(editingRowIndex, s == null ? "" : s);
+			}
 		}
 		editingRowIndex = -1;
 	}

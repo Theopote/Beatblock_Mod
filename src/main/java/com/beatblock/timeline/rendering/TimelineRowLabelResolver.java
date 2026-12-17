@@ -19,6 +19,18 @@ public final class TimelineRowLabelResolver {
 		List<TrackDefinition> animationSubTracks,
 		List<TrackDefinition> buildLayerTracks
 	) {
+		return resolveDisplayName(
+			rowIndex, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks, List.of());
+	}
+
+	public static String resolveDisplayName(
+		int rowIndex,
+		TimelineTrackListState trackListState,
+		List<TrackDefinition> audioSubTracks,
+		List<TrackDefinition> animationSubTracks,
+		List<TrackDefinition> buildLayerTracks,
+		List<TrackDefinition> dynamicAnimationTracks
+	) {
 		String creatorName = CreatorTimelineProjection.creatorDisplayName(
 			rowIndex, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks);
 		if (creatorName != null) {
@@ -51,6 +63,12 @@ public final class TimelineRowLabelResolver {
 				return base + BBTexts.get("beatblock.track.control_suffix");
 			}
 		}
+		if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+			int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+			if (slot >= 0 && slot < dynamicAnimationTracks.size()) {
+				return dynamicAnimationTracks.get(slot).getDisplayName();
+			}
+		}
 		if (TimelineTrackMeta.isBuildLayerSubRow(rowIndex)) {
 			int slot = TimelineTrackMeta.buildLayerSubRowSlot(rowIndex);
 			if (trackListState != null) {
@@ -73,6 +91,16 @@ public final class TimelineRowLabelResolver {
 		List<TrackDefinition> audioSubTracks,
 		List<TrackDefinition> animationSubTracks,
 		List<TrackDefinition> buildLayerTracks
+	) {
+		return resolveTypeLabel(rowIndex, audioSubTracks, animationSubTracks, buildLayerTracks, List.of());
+	}
+
+	public static String resolveTypeLabel(
+		int rowIndex,
+		List<TrackDefinition> audioSubTracks,
+		List<TrackDefinition> animationSubTracks,
+		List<TrackDefinition> buildLayerTracks,
+		List<TrackDefinition> dynamicAnimationTracks
 	) {
 		String creatorType = CreatorTimelineProjection.creatorTypeLabel(rowIndex);
 		if (creatorType != null) {

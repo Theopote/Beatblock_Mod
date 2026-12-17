@@ -147,6 +147,21 @@ public final class CommandDescriptions {
 		if (command instanceof PasteEventsCommand) {
 			return BBTexts.get("beatblock.undo.paste_events");
 		}
+		if (command instanceof com.beatblock.timeline.command.track.CreateAnimationTrackCommand) {
+			return BBTexts.get("beatblock.undo.create_animation_track");
+		}
+		if (command instanceof com.beatblock.timeline.command.track.DeleteTrackCommand) {
+			return BBTexts.get("beatblock.undo.delete_track");
+		}
+		if (command instanceof com.beatblock.timeline.command.track.RenameTrackCommand) {
+			return BBTexts.get("beatblock.undo.rename_track");
+		}
+		if (command instanceof com.beatblock.timeline.command.track.SetTrackFlagsCommand) {
+			return BBTexts.get("beatblock.undo.set_track_flags");
+		}
+		if (command instanceof com.beatblock.timeline.command.track.ReorderTracksCommand) {
+			return BBTexts.get("beatblock.undo.reorder_tracks");
+		}
 		return command.getClass().getSimpleName();
 	}
 }

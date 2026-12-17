@@ -17,6 +17,9 @@ public class Track {
 	private volatile List<Clip> clips = List.of();
 	private final Object clipsLock = new Object();
 	private volatile boolean enabled = true;
+	private volatile boolean muted = false;
+	private volatile boolean soloed = false;
+	private volatile boolean locked = false;
 	private volatile @Nullable AudioTrackData audioData;
 
 	public Track() { this("", "", TrackType.ANIMATION); }
@@ -64,6 +67,12 @@ public class Track {
 	}
 	public boolean isEnabled() { return enabled; }
 	public void setEnabled(boolean enabled) { this.enabled = enabled; }
+	public boolean isMuted() { return muted; }
+	public void setMuted(boolean muted) { this.muted = muted; }
+	public boolean isSoloed() { return soloed; }
+	public void setSoloed(boolean soloed) { this.soloed = soloed; }
+	public boolean isLocked() { return locked; }
+	public void setLocked(boolean locked) { this.locked = locked; }
 	public @Nullable AudioTrackData getAudioData() { return audioData; }
 	public void setAudioData(@Nullable AudioTrackData audioData) { this.audioData = audioData; }
 }

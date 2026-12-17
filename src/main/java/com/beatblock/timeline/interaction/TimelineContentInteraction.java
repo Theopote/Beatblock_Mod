@@ -235,9 +235,17 @@ final class TimelineContentInteraction {
 			: HitResult.empty();
 		if (!inContent) {
 			int headerRow = layout.findRowAtScreenY(my);
-			popupState.contextTrackId = TimelineTrackMeta.isBuildLayerSubRow(headerRow)
-				? BuildLayerTrackSupport.trackIdForRow(timeline, headerRow)
-				: null;
+			if (TimelineTrackMeta.isBuildLayerSubRow(headerRow)) {
+				popupState.contextTrackId = BuildLayerTrackSupport.trackIdForRow(timeline, headerRow);
+			} else if (TimelineTrackMeta.isDynamicAnimationSubRow(headerRow)) {
+				popupState.contextTrackId = com.beatblock.timeline.rendering.TimelineTrackRowBindings.trackIdForRow(
+					headerRow,
+					timeline,
+					com.beatblock.timeline.rendering.TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(
+						timeline));
+			} else {
+				popupState.contextTrackId = null;
+			}
 			popupState.contextClipId = null;
 		} else {
 			popupState.contextTrackId = hit.getTrackId();

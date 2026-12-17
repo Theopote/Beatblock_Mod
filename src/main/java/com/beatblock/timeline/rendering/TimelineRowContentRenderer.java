@@ -44,7 +44,8 @@ public final class TimelineRowContentRenderer {
 		InteractionState interactionState,
 		List<TrackDefinition> audioSubTracks,
 		List<TrackDefinition> animationSubTracks,
-		List<TrackDefinition> buildLayerTracks
+		List<TrackDefinition> buildLayerTracks,
+		List<TrackDefinition> dynamicAnimationTracks
 	) {
 		float rowHeight = layout.getRowHeight(rowIndex);
 		float rowScreenY = layout.getRowScreenY(rowIndex);
@@ -121,6 +122,24 @@ public final class TimelineRowContentRenderer {
 				viewState, toolbarState, interactionState, selectionState);
 			eventRenderer.renderAnimationEventBlocks(
 				rowY, timeline.getAutoAnimationEvents(), layout, viewState, selectionState);
+		} else if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) {
+			int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+			if (slot < 0 || dynamicAnimationTracks == null || slot >= dynamicAnimationTracks.size()) {
+				ImGui.popClipRect();
+				return;
+			}
+			TrackDefinition td = dynamicAnimationTracks.get(slot);
+			TimelineAudioDropHandler.renderAnimationTrackDropTarget(
+				dropHost, rowIndex, rowHeight, timeline, layout,
+				viewState, toolbarState, interactionState, selectionState);
+			eventRenderer.renderAnimationEventBlocks(
+				rowY,
+				timeline.getAnimationEvents(td.getKey()),
+				layout,
+				viewState,
+				selectionState,
+				td.hasCustomColor() ? td.getColor() : ANIMATION_CLIP_DEFAULT_COLOR
+			);
 		} else if (TimelineTrackMeta.isBuildLayerSubRow(rowIndex)) {
 			int slot = TimelineTrackMeta.buildLayerSubRowSlot(rowIndex);
 			if (slot < 0 || slot >= buildLayerTracks.size()) {

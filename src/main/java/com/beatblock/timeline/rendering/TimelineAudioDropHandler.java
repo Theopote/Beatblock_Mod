@@ -225,7 +225,7 @@ public final class TimelineAudioDropHandler {
 			ToastNotificationSystem.showError(BBTexts.get("beatblock.animation_library.preset_missing"));
 			return;
 		}
-		String trackId = resolveTrackIdForRow(dropTargetRowIndex);
+		String trackId = resolveTrackIdForRow(timeline, dropTargetRowIndex);
 		if (trackId == null) {
 			return;
 		}
@@ -273,12 +273,19 @@ public final class TimelineAudioDropHandler {
 		AnimationPresetEventWriter.toastWriteResult(preset.getDisplayName(), result);
 	}
 
-	private static @Nullable String resolveTrackIdForRow(int rowIndex) {
+	private static @Nullable String resolveTrackIdForRow(@Nullable Timeline timeline, int rowIndex) {
 		if (rowIndex == TimelineTrackMeta.ROW_ANIM_BLOCK) {
 			return Timeline.TRACK_ID_ANIMATION_BLOCK;
 		}
 		if (rowIndex == TimelineTrackMeta.ROW_ANIM_AUTO) {
 			return Timeline.TRACK_ID_ANIMATION_AUTO;
+		}
+		if (TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex) && timeline != null) {
+			var defs = TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline);
+			int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+			if (slot >= 0 && slot < defs.size()) {
+				return defs.get(slot).getKey();
+			}
 		}
 		return null;
 	}

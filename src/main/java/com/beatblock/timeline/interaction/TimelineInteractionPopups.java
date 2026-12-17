@@ -14,8 +14,10 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.TimelineMarker;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.Track;
+import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.command.layer.CreateBuildLayerTrackCommand;
 import com.beatblock.timeline.command.layer.DeleteBuildLayerTrackCommand;
+import com.beatblock.timeline.command.track.DeleteTrackCommand;
 import com.beatblock.timeline.layer.BuildLayerTrackSupport;
 import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.camera.CameraSegmentKind;
@@ -118,6 +120,7 @@ public final class TimelineInteractionPopups {
 			host.timelineEditor().getEditSession().splitAt(state.contextTimeSeconds);
 		}
 		renderBuildLayerTrackMenuItems(timeline, state, host);
+		renderDynamicAnimationTrackMenuItems(timeline, state, host);
 		if (timeline != null && Timeline.TRACK_ID_CAMERA.equals(state.contextTrackId)
 			&& !TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, state.contextTrackId)) {
 			if (state.contextClipId != null) {
@@ -266,6 +269,27 @@ public final class TimelineInteractionPopups {
 		if (canDeleteEmpty
 			&& ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.delete_build_layer_track"))) {
 			commandManager.execute(new DeleteBuildLayerTrackCommand(timeline, contextTrackId));
+			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
+			ImGui.closeCurrentPopup();
+		}
+	}
+
+	private static void renderDynamicAnimationTrackMenuItems(
+		Timeline timeline,
+		TimelineInteractionPopupState state,
+		TimelineInteractionPopupHost host
+	) {
+		if (timeline == null || host.timelineEditor() == null || state.contextTrackId == null) {
+			return;
+		}
+		String trackId = state.contextTrackId;
+		Track track = timeline.getTrack(trackId);
+		if (track == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
+			return;
+		}
+		ImGui.separator();
+		if (ImGui.menuItem(BBTexts.get("beatblock.timeline.interaction.delete_animation_track"))) {
+			host.timelineEditor().getCommandManager().execute(new DeleteTrackCommand(timeline, trackId));
 			com.beatblock.timeline.editing.TimelineDocumentChangeNotifier.notifyDocumentEdited();
 			ImGui.closeCurrentPopup();
 		}

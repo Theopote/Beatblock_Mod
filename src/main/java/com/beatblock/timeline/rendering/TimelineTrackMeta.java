@@ -28,9 +28,13 @@ public final class TimelineTrackMeta {
 	public static final int ROW_ACTION_GROUP    = ROW_ANIM_FEATURES_END + 1;
 	public static final int ROW_ANIM_BLOCK      = ROW_ACTION_GROUP + 1;
 	public static final int ROW_ANIM_AUTO       = ROW_ANIM_BLOCK + 1;
+	/** EE.1: user animation tracks (document-backed {@link com.beatblock.timeline.DynamicAnimationTrackSupport}). */
+	public static final int MAX_DYNAMIC_ANIMATION_ROWS = 32;
+	public static final int ROW_DYNAMIC_ANIM_START = ROW_ANIM_AUTO + 1;
+	public static final int ROW_DYNAMIC_ANIM_END = ROW_DYNAMIC_ANIM_START + MAX_DYNAMIC_ANIMATION_ROWS - 1;
 	/** 动态建造图层轨槽位（最多 {@link #MAX_BUILD_LAYER_ROWS} 条）。 */
 	public static final int MAX_BUILD_LAYER_ROWS = 16;
-	public static final int ROW_BUILD_LAYER_START = ROW_ANIM_AUTO + 1;
+	public static final int ROW_BUILD_LAYER_START = ROW_DYNAMIC_ANIM_END + 1;
 	public static final int ROW_BUILD_LAYER_END   = ROW_BUILD_LAYER_START + MAX_BUILD_LAYER_ROWS - 1;
 	public static final int ROW_CAMERA          = ROW_BUILD_LAYER_END + 1;
 	public static final int ROW_GLOBAL_EVENT    = ROW_CAMERA + 1;
@@ -66,6 +70,10 @@ public final class TimelineTrackMeta {
 		PARENT_ROW[ROW_ANIM_BLOCK]      = ROW_ACTION_GROUP;
 		PARENT_ROW[ROW_CAMERA]          = ROW_ACTION_GROUP;
 		PARENT_ROW[ROW_ANIM_AUTO]       = ROW_ACTION_GROUP;
+		for (int i = ROW_DYNAMIC_ANIM_START; i <= ROW_DYNAMIC_ANIM_END; i++) {
+			PARENT_ROW[i] = ROW_ACTION_GROUP;
+			DEFAULT_NAME_KEYS[i] = "beatblock.track.default.dynamic_animation_slot";
+		}
 		for (int i = ROW_BUILD_LAYER_START; i <= ROW_BUILD_LAYER_END; i++) {
 			PARENT_ROW[i] = ROW_ACTION_GROUP;
 		}
@@ -111,6 +119,15 @@ public final class TimelineTrackMeta {
 		return rowIndex - ROW_BUILD_LAYER_START;
 	}
 
+	public static boolean isDynamicAnimationSubRow(int rowIndex) {
+		return rowIndex >= ROW_DYNAMIC_ANIM_START && rowIndex <= ROW_DYNAMIC_ANIM_END;
+	}
+
+	public static int dynamicAnimationSubRowSlot(int rowIndex) {
+		if (!isDynamicAnimationSubRow(rowIndex)) return -1;
+		return rowIndex - ROW_DYNAMIC_ANIM_START;
+	}
+
 	/** 是否有父轨道（是否为子轨道，需要缩进显示） */
 	public static boolean hasParent(int rowIndex) {
 		if (rowIndex < 0 || rowIndex >= PARENT_ROW.length) return false;
@@ -132,6 +149,7 @@ public final class TimelineTrackMeta {
 		if (rowIndex == ROW_ANIMATION_GROUP) return BBTexts.get("beatblock.track.type.feature");
 		if (rowIndex == ROW_ACTION_GROUP) return BBTexts.get("beatblock.track.type.action");
 		if (rowIndex == ROW_ANIM_BLOCK || rowIndex == ROW_ANIM_AUTO) return BBTexts.get("beatblock.track.type.animation");
+		if (isDynamicAnimationSubRow(rowIndex)) return BBTexts.get("beatblock.track.type.animation");
 		if (isBuildLayerSubRow(rowIndex)) return BBTexts.get("beatblock.track.type.build_layer");
 		if (isAnimationFeatureSubRow(rowIndex)) return BBTexts.get("beatblock.track.type.animation_control");
 		if (rowIndex == ROW_CAMERA) return BBTexts.get("beatblock.track.type.camera");

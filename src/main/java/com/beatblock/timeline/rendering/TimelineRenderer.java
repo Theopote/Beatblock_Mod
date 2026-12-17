@@ -142,6 +142,7 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		List<TrackDefinition> audioSubTracks = snapshot.audioSubTracks();
 		List<TrackDefinition> animationSubTracks = snapshot.animationSubTracks();
 		List<TrackDefinition> buildLayerTracks = snapshot.buildLayerTracks();
+		List<TrackDefinition> dynamicAnimationTracks = snapshot.dynamicAnimationTracks();
 
 		// 首次（或 trackListState 更换后）注册静音/独奏变更回调
 		if (registeredMuteListenerFor != trackListState) {
@@ -153,7 +154,11 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		// 布局行数应由 Editor 在 attach 时用同一 snapshot 设好；此处兜底对齐
 		layout.setActiveAudioSubRowCount(audioSubTracks.size());
 		layout.setActiveAnimationSubRowCount(animationSubTracks.size());
+		layout.setActiveDynamicAnimationRowCount(dynamicAnimationTracks.size());
 		layout.setActiveBuildLayerRowCount(buildLayerTracks.size());
+		if (trackListState != null) {
+			trackListState.beginDocumentFrame(timeline, dynamicAnimationTracks);
+		}
 		pairedFeatureLaneSync.sync(trackListState, audioSubTracks, animationSubTracks);
 		if (trackListState != null) {
 			TimelineStemMuteSync.syncPrimaryPlayerMuteState(ctx(), trackListState, audioSubTracks);
@@ -202,17 +207,18 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 			float rowHeight = layout.getRowHeight(i);
 			boolean isGroup = TimelineTrackMeta.isGroupRow(i);
 			String displayName = TimelineRowLabelResolver.resolveDisplayName(
-				i, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks);
-			boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks);
+				i, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+			boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
+				|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
 			String rowTypeLabel = TimelineRowLabelResolver.resolveTypeLabel(
-				i, audioSubTracks, animationSubTracks, buildLayerTracks);
+				i, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
 			trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
 				layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
 				timeline, clock);
 			rowContentRenderer.drawRowContent(
 				this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
 				toolbarState, interactionState,
-				audioSubTracks, animationSubTracks, buildLayerTracks);
+				audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
 		}
 
 		// 建造图层拖放：Director 风格整画布 invisibleButton（置于所有轨道绘制之后）
@@ -432,5 +438,11 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				mixer.setCurrentTimeSeconds(syncTime);
 			}
 		});
+	}
+
+	private static boolean isActiveDynamicAnimationRow(int rowIndex, List<TrackDefinition> dynamicAnimationTracks) {
+		if (!TimelineTrackMeta.isDynamicAnimationSubRow(rowIndex)) return false;
+		int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(rowIndex);
+		return slot >= 0 && dynamicAnimationTracks != null && slot < dynamicAnimationTracks.size();
 	}
 }

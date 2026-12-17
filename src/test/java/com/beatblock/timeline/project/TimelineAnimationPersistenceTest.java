@@ -29,7 +29,8 @@ class TimelineAnimationPersistenceTest {
 			Map.of("eventOrigin", TimelineEventOrigin.MANUAL.name())));
 
 		JsonArray json = TimelineAnimationPersistence.toJson(original);
-		assertEquals(2, json.size());
+		assertNotNull(findTrackJson(json, Timeline.TRACK_ID_ANIMATION_BLOCK));
+		assertNotNull(findTrackJson(json, Timeline.TRACK_ID_ANIMATION_AUTO));
 
 		Timeline restored = Timeline.createDefault();
 		TimelineAnimationPersistence.loadInto(restored, json);
@@ -87,7 +88,7 @@ class TimelineAnimationPersistenceTest {
 			"feat-1", 1.0, 0.5, "pulse", "stage", 1f, Map.of()));
 
 		JsonArray json = TimelineAnimationPersistence.toJson(original);
-		assertEquals(1, json.size());
+		assertNotNull(findTrackJson(json, featureTrackId));
 
 		Timeline restored = Timeline.createDefault();
 		TimelineAnimationPersistence.loadInto(restored, json);
@@ -106,8 +107,9 @@ class TimelineAnimationPersistenceTest {
 		audio.addClip(clip);
 
 		JsonArray json = TimelineAnimationPersistence.toJson(original);
-		assertEquals(1, json.size());
-		assertEquals(Timeline.TRACK_ID_AUDIO, json.get(0).getAsJsonObject().get("trackId").getAsString());
+		var audioJson = findTrackJson(json, Timeline.TRACK_ID_AUDIO);
+		assertNotNull(audioJson);
+		assertEquals(Timeline.TRACK_ID_AUDIO, audioJson.get("trackId").getAsString());
 
 		Timeline restored = Timeline.createDefault();
 		restored.getTrack(Timeline.TRACK_ID_AUDIO).addClip(new Clip("stale", 0.0, 1.0));
@@ -120,5 +122,16 @@ class TimelineAnimationPersistenceTest {
 		assertEquals("audio-clip-1", restoredClip.getId());
 		assertEquals(1.5, restoredClip.getStartTimeSeconds(), 1e-9);
 		assertEquals(8.0, restoredClip.getEndTimeSeconds(), 1e-9);
+	}
+
+	private static com.google.gson.JsonObject findTrackJson(JsonArray tracks, String trackId) {
+		for (int i = 0; i < tracks.size(); i++) {
+			if (!tracks.get(i).isJsonObject()) continue;
+			var obj = tracks.get(i).getAsJsonObject();
+			if (trackId.equals(obj.has("trackId") ? obj.get("trackId").getAsString() : "")) {
+				return obj;
+			}
+		}
+		return null;
 	}
 }
