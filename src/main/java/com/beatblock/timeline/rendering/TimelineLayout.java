@@ -1,6 +1,8 @@
 package com.beatblock.timeline.rendering;
 
 import com.beatblock.creator.timeline.CreatorTimelineProjection;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowModel;
 
 import imgui.ImGui;
 
@@ -103,6 +105,8 @@ public final class TimelineLayout {
 	private int activeBuildLayerRowCount = 0;
 	private List<Integer> customRowOrder = List.of();
 	private Map<Integer, Integer> customRowParents = Map.of();
+	/** EE.2.2: authoritative row geometry when set. */
+	private TimelineVisibleRowModel visibleRowModel = TimelineVisibleRowModel.empty();
 
 	/** 时间线区域在窗口内的起始 Y（用于 setCursorPosY） */
 	public float startY;
@@ -174,7 +178,20 @@ public final class TimelineLayout {
 	/**
 	 * 在轨道子窗口顶部采样滚动后的内容锚点，并仅在这里计算一次行坐标。
 	 */
+	/**
+	 * EE.2.2: sample scroll anchor and apply geometry from {@link TimelineVisibleRowModel}.
+	 */
+	public void attachTrackAreaFromVisibleRowModel(TimelineVisibleRowModel model) {
+		sampleTrackAreaAnchor();
+		applyVisibleRowGeometry(model);
+	}
+
 	public void attachTrackAreaContext(TimelineTrackListState trackListState) {
+		sampleTrackAreaAnchor();
+		attachTrackAreaContextLegacy(trackListState);
+	}
+
+	private void sampleTrackAreaAnchor() {
 		float backupX = ImGui.getCursorPosX();
 		float backupY = ImGui.getCursorPosY();
 		ImGui.setCursorPos(backupX, backupY);
@@ -183,7 +200,42 @@ public final class TimelineLayout {
 		contentLeft = trackHeaderLeft + trackHeaderWidth;
 		contentTop = trackHeaderTop;
 		ImGui.setCursorPos(backupX, backupY);
+	}
 
+	public void applyVisibleRowGeometry(TimelineVisibleRowModel model) {
+		visibleRowModel = model != null ? model : TimelineVisibleRowModel.empty();
+		for (int i = 0; i < CONTENT_ROW_COUNT; i++) {
+			logicalToVisibleIndex[i] = -1;
+			rowScreenY[i] = -1f;
+			rowCursorY[i] = -1f;
+			rowHeights[i] = ROW_HEIGHT;
+		}
+		for (int i = 0; i < visibleToLogicalRow.length; i++) {
+			visibleToLogicalRow[i] = -1;
+		}
+		visibleRowCount = visibleRowModel.visibleRowCount();
+		contentHeight = visibleRowModel.totalHeightPx();
+		trackHeaderHeight = contentHeight;
+		for (int vis = 0; vis < visibleRowCount; vis++) {
+			int logical = visibleRowModel.layout().logicalIndexForVisible(vis);
+			if (logical < 0) {
+				continue;
+			}
+			TimelineVisibleRow row = visibleRowModel.rowsInOrder().get(logical);
+			float cursorY = visibleRowModel.layout().topYForVisibleIndex(vis);
+			float screenY = trackHeaderTop + cursorY;
+			if (row.hasLegacyRowIndex()) {
+				int legacy = row.legacyRowIndex();
+				rowHeights[legacy] = row.rowHeightPx();
+				rowScreenY[legacy] = screenY;
+				rowCursorY[legacy] = cursorY;
+				logicalToVisibleIndex[legacy] = vis;
+				visibleToLogicalRow[vis] = legacy;
+			}
+		}
+	}
+
+	private void attachTrackAreaContextLegacy(TimelineTrackListState trackListState) {
 		int v = 0;
 		float cursorY = 0f;
 		for (int rowIndex : buildLogicalRenderOrder()) {
@@ -207,6 +259,33 @@ public final class TimelineLayout {
 		visibleRowCount = v;
 		trackHeaderHeight = visibleRowCount > 0 ? Math.max(0f, cursorY - ROW_GAP) : 0f;
 		contentHeight = trackHeaderHeight;
+	}
+
+	public TimelineVisibleRowModel visibleRowModel() {
+		return visibleRowModel;
+	}
+
+	public float getVisibleRowCursorY(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return -1f;
+		}
+		return visibleRowModel.layout().topYForVisibleIndex(visibleIndex);
+	}
+
+	public float getVisibleRowScreenY(int visibleIndex) {
+		float local = getVisibleRowCursorY(visibleIndex);
+		return local < 0f ? -1f : contentTop + local;
+	}
+
+	public float getVisibleRowHeight(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return ROW_HEIGHT;
+		}
+		int logical = visibleRowModel.layout().logicalIndexForVisible(visibleIndex);
+		if (logical < 0) {
+			return ROW_HEIGHT;
+		}
+		return visibleRowModel.rowsInOrder().get(logical).rowHeightPx();
 	}
 
 	public void setCustomRowOrder(List<Integer> rowOrder) {
@@ -325,15 +404,32 @@ public final class TimelineLayout {
 		return rowHeights[rowIndex] > 0 ? rowHeights[rowIndex] : ROW_HEIGHT;
 	}
 
-	/** 根据屏幕 Y 命中可见行，未命中返回 -1。 */
+	/** 根据屏幕 Y 命中可见行，未命中返回 -1（legacy 行索引；无 legacy 绑定的扩展行返回 -1）。 */
 	public int findRowAtScreenY(float screenY) {
-		if (visibleRowCount <= 0) return -1;
+		if (visibleRowCount <= 0) {
+			return -1;
+		}
+		if (visibleRowModel.visibleRowCount() > 0) {
+			float localY = screenY - contentTop;
+			int vis = visibleRowModel.layout().findVisibleRowAtY(localY);
+			if (vis < 0) {
+				return -1;
+			}
+			int logical = visibleRowModel.layout().logicalIndexForVisible(vis);
+			if (logical < 0) {
+				return -1;
+			}
+			TimelineVisibleRow row = visibleRowModel.rowsInOrder().get(logical);
+			return row.hasLegacyRowIndex() ? row.legacyRowIndex() : -1;
+		}
 		int lo = 0;
 		int hi = visibleRowCount - 1;
 		while (lo <= hi) {
 			int mid = (lo + hi) >>> 1;
 			int logicalRow = visibleToLogicalRow[mid];
-			if (logicalRow < 0) return -1;
+			if (logicalRow < 0) {
+				return -1;
+			}
 			float y = rowScreenY[logicalRow];
 			float h = getRowHeight(logicalRow);
 			if (screenY < y) {

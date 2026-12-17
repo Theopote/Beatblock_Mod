@@ -94,7 +94,18 @@ public final class TimelineVisibleRowLayout {
 		return visibleHeights[visibleIndex];
 	}
 
-	/** Logical index in the full row list for a visible-row index. */
+	/** Bottom Y (exclusive) of a visible row band including trailing gap. */
+	public float bandBottomYForVisibleIndex(int visibleIndex) {
+		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
+			return -1f;
+		}
+		float bottom = visibleTopY[visibleIndex] + visibleHeights[visibleIndex];
+		if (visibleIndex < visibleRowCount - 1) {
+			return bottom + rowGapPx;
+		}
+		return bottom;
+	}
+
 	public int logicalIndexForVisible(int visibleIndex) {
 		if (visibleIndex < 0 || visibleIndex >= visibleRowCount) {
 			return -1;
@@ -111,9 +122,12 @@ public final class TimelineVisibleRowLayout {
 		return -1;
 	}
 
-	/** Hit-test in content-local Y; returns visible index or -1. */
+	/** Hit-test in content-local Y; returns visible index or -1 (gaps between rows miss). */
 	public int findVisibleRowAtY(float contentY) {
-		if (visibleRowCount <= 0) {
+		if (visibleRowCount <= 0 || contentY < 0f) {
+			return -1;
+		}
+		if (contentY > totalHeightPx + 0.001f) {
 			return -1;
 		}
 		int lo = 0;

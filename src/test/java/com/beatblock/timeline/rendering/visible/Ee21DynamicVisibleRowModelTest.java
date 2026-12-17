@@ -46,8 +46,8 @@ class Ee21DynamicVisibleRowModelTest {
 		commands.execute(new ReorderTracksCommand(timeline, List.of(dynIds.get(1), dynIds.get(0))));
 
 		TimelineVisibleRowModel model = buildModel(timeline, new TimelineTrackListState());
-		assertEquals("dynanim:" + dynIds.get(1), model.findByTrackId(dynIds.get(1)).rowId());
-		assertEquals("dynanim:" + dynIds.get(0), model.findByTrackId(dynIds.get(0)).rowId());
+		assertEquals(TimelineVisibleRowIds.documentTrack(dynIds.get(1)), model.findByTrackId(dynIds.get(1)).rowId());
+		assertEquals(TimelineVisibleRowIds.documentTrack(dynIds.get(0)), model.findByTrackId(dynIds.get(0)).rowId());
 	}
 
 	@Test

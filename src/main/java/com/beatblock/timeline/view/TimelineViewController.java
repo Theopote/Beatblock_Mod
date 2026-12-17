@@ -108,7 +108,7 @@ public final class TimelineViewController {
 		}
 		frameVisibleRowModel = TimelineVisibleRowBuilder.build(
 			timeline, trackListState, audioDefs, controlDefs, dynamicAnimDefs, buildLayerDefs);
-		layout.attachTrackAreaContext(trackListState);
+		layout.attachTrackAreaFromVisibleRowModel(frameVisibleRowModel);
 	}
 
 	private void syncBuildLayerTrackNamesFromUi() {

@@ -6,6 +6,9 @@ import com.beatblock.audio.AudioPathPolicy;
 import com.beatblock.audio.StemMixer;
 import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.timeline.*;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowKind;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowModel;
 import com.beatblock.timeline.generation.AnimationDropTargetResolver;
 import com.beatblock.timeline.editor.SelectionBox;
 import com.beatblock.timeline.editor.InteractionState;
@@ -173,18 +176,25 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		// 轨道槽交替背景（仅可见行），轨道与轨道之间靠 ROW_GAP 留白
 		float x0 = layout.trackHeaderLeft;
 		float x1 = layout.contentLeft + layout.contentWidth;
-		for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
-			if (!layout.isRowVisible(i)) continue;
-			float rowScreenY = layout.getRowScreenY(i);
-			float rowH = layout.getRowHeight(i);
-			int bg;
-			if (TimelineTrackMeta.isGroupRow(i)) {
-				bg = GROUP_ROW_BG;
-			} else {
-				int vi = layout.getVisibleIndex(i);
-				bg = (vi % 2 == 0) ? ROW_BG_EVEN : ROW_BG_ODD;
+		TimelineVisibleRowModel visibleRows = layout.visibleRowModel();
+		if (visibleRows.visibleRowCount() > 0) {
+			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
+				float rowScreenY = layout.getVisibleRowScreenY(vis);
+				float rowH = layout.getVisibleRowHeight(vis);
+				TimelineVisibleRow row = visibleRows.rowsInOrder().get(visibleRows.layout().logicalIndexForVisible(vis));
+				int bg = row.kind() == TimelineVisibleRowKind.GROUP_HEADER
+					? GROUP_ROW_BG
+					: ((vis % 2 == 0) ? ROW_BG_EVEN : ROW_BG_ODD);
+				ImGui.getWindowDrawList().addRectFilled(x0, rowScreenY, x1, rowScreenY + rowH, bg);
 			}
-			ImGui.getWindowDrawList().addRectFilled(x0, rowScreenY, x1, rowScreenY + rowH, bg);
+		} else {
+			for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
+				if (!layout.isRowVisible(i)) continue;
+				float rowScreenY = layout.getRowScreenY(i);
+				float rowH = layout.getRowHeight(i);
+				int bg = TimelineTrackMeta.isGroupRow(i) ? GROUP_ROW_BG : ((layout.getVisibleIndex(i) % 2 == 0) ? ROW_BG_EVEN : ROW_BG_ODD);
+				ImGui.getWindowDrawList().addRectFilled(x0, rowScreenY, x1, rowScreenY + rowH, bg);
+			}
 		}
 		drawGroupSectionSeparators(layout, x0, x1);
 
@@ -200,25 +210,53 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		audioGroupDropHighlight = false;
 		buildLayerDropHighlightRow = -1;
 
-		// 轨道名 + 内容区（仅可见行）；组可折叠，折叠后子轨道不绘制
-		for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
-			if (!layout.isRowVisible(i)) continue;
-			float rowY = layout.getRowCursorY(i);
-			float rowHeight = layout.getRowHeight(i);
-			boolean isGroup = TimelineTrackMeta.isGroupRow(i);
-			String displayName = TimelineRowLabelResolver.resolveDisplayName(
-				i, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
-			boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
-				|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
-			String rowTypeLabel = TimelineRowLabelResolver.resolveTypeLabel(
-				i, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
-			trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
-				layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
-				timeline, clock);
-			rowContentRenderer.drawRowContent(
-				this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
-				toolbarState, interactionState,
-				audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+		// 轨道名 + 内容区（可见行模型驱动，EE.2.2）
+		if (visibleRows.visibleRowCount() > 0) {
+			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
+				int logical = visibleRows.layout().logicalIndexForVisible(vis);
+				TimelineVisibleRow row = visibleRows.rowsInOrder().get(logical);
+				int i = row.legacyRowIndex();
+				float rowY = layout.getVisibleRowCursorY(vis);
+				float rowHeight = row.rowHeightPx();
+				boolean isGroup = row.kind() == TimelineVisibleRowKind.GROUP_HEADER;
+				String displayName = row.displayName();
+				String rowTypeLabel = row.typeLabel();
+				if (i >= 0) {
+					boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
+						|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
+					trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
+						layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
+						timeline, clock);
+					rowContentRenderer.drawRowContent(
+						this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
+						toolbarState, interactionState,
+						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				} else {
+					trackRenderer.drawTrackLabel(rowY, rowHeight, TimelineTrackMeta.ROW_GLOBAL_EVENT, displayName,
+						isGroup, trackListState, layout.trackHeaderLeft, layout.trackHeaderWidth, false, rowTypeLabel,
+						timeline, clock);
+				}
+			}
+		} else {
+			for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
+				if (!layout.isRowVisible(i)) continue;
+				float rowY = layout.getRowCursorY(i);
+				float rowHeight = layout.getRowHeight(i);
+				boolean isGroup = TimelineTrackMeta.isGroupRow(i);
+				String displayName = TimelineRowLabelResolver.resolveDisplayName(
+					i, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				boolean canControlPlayback = TimelineStemMuteSync.isPlayableAudioControlRow(i, audioSubTracks)
+					|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
+				String rowTypeLabel = TimelineRowLabelResolver.resolveTypeLabel(
+					i, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
+					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
+					timeline, clock);
+				rowContentRenderer.drawRowContent(
+					this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
+					toolbarState, interactionState,
+					audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+			}
 		}
 
 		// 建造图层拖放：Director 风格整画布 invisibleButton（置于所有轨道绘制之后）
@@ -285,6 +323,23 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 
 	private void drawGroupSectionSeparators(TimelineLayout layout, float x0, float x1) {
 		if (layout == null) return;
+		TimelineVisibleRowModel rows = layout.visibleRowModel();
+		if (rows.visibleRowCount() > 0) {
+			boolean pastFirstGroup = false;
+			for (int vis = 0; vis < rows.visibleRowCount(); vis++) {
+				TimelineVisibleRow row = rows.rowsInOrder().get(rows.layout().logicalIndexForVisible(vis));
+				if (row.kind() != TimelineVisibleRowKind.GROUP_HEADER) {
+					continue;
+				}
+				if (!pastFirstGroup) {
+					pastFirstGroup = true;
+					continue;
+				}
+				float y = layout.getVisibleRowScreenY(vis) - Math.max(1f, TimelineLayout.ROW_GAP * 0.5f);
+				ImGui.getWindowDrawList().addLine(x0, y, x1, y, GROUP_SEPARATOR_COLOR, 1.2f);
+			}
+			return;
+		}
 		int[] groupRows = {
 			TimelineTrackMeta.ROW_AUDIO_GROUP,
 			TimelineTrackMeta.ROW_ANIMATION_GROUP,

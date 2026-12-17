@@ -169,7 +169,9 @@ public final class TimelineVisibleRowModel {
 	public int extensionDynamicRowCount() {
 		int count = 0;
 		for (TimelineVisibleRow row : rowsInOrder) {
-			if (row.rowId().startsWith("dynanim:") && !row.hasLegacyRowIndex()) {
+			if (!row.hasLegacyRowIndex()
+				&& row.trackId() != null
+				&& com.beatblock.timeline.DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 				count++;
 			}
 		}

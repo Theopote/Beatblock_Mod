@@ -13,10 +13,8 @@ import org.jspecify.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 /** Builds document/registry-backed visible rows without reserving empty fixed slots. */
 public final class TimelineVisibleRowBuilder {
@@ -52,13 +50,17 @@ public final class TimelineVisibleRowBuilder {
 
 		List<TimelineVisibleRow> rows = new ArrayList<>();
 		Map<Integer, String> legacyGroupRowId = new HashMap<>();
-		legacyGroupRowId.put(TimelineTrackMeta.ROW_AUDIO_GROUP, rowIdForLegacy(TimelineTrackMeta.ROW_AUDIO_GROUP));
-		legacyGroupRowId.put(TimelineTrackMeta.ROW_ANIMATION_GROUP, rowIdForLegacy(TimelineTrackMeta.ROW_ANIMATION_GROUP));
-		legacyGroupRowId.put(TimelineTrackMeta.ROW_ACTION_GROUP, rowIdForLegacy(TimelineTrackMeta.ROW_ACTION_GROUP));
+		legacyGroupRowId.put(TimelineTrackMeta.ROW_AUDIO_GROUP, TimelineVisibleRowIds.groupForLegacyRow(TimelineTrackMeta.ROW_AUDIO_GROUP));
+		legacyGroupRowId.put(TimelineTrackMeta.ROW_ANIMATION_GROUP, TimelineVisibleRowIds.groupForLegacyRow(TimelineTrackMeta.ROW_ANIMATION_GROUP));
+		legacyGroupRowId.put(TimelineTrackMeta.ROW_ACTION_GROUP, TimelineVisibleRowIds.groupForLegacyRow(TimelineTrackMeta.ROW_ACTION_GROUP));
 
 		for (int legacyIndex : legacyOrder) {
-			rows.add(rowForLegacyIndex(
-				timeline, state, legacyIndex, audio, control, dynamic, build, parentOverrides, legacyGroupRowId));
+			TimelineVisibleRow row = rowForLegacyIndex(
+				timeline, state, legacyIndex, audio, control, dynamic, build, parentOverrides, legacyGroupRowId);
+			if (!shouldIncludeRow(row)) {
+				continue;
+			}
+			rows.add(row);
 		}
 
 		for (int slot = TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS; slot < dynamic.size(); slot++) {
@@ -89,6 +91,19 @@ public final class TimelineVisibleRowBuilder {
 		);
 	}
 
+	private static boolean shouldIncludeRow(@Nullable TimelineVisibleRow row) {
+		if (row == null) {
+			return false;
+		}
+		if (row.trackId() != null) {
+			return true;
+		}
+		if (row.kind() == TimelineVisibleRowKind.GROUP_HEADER) {
+			return true;
+		}
+		return row.clipEditable() || !row.displayName().isBlank();
+	}
+
 	private static TimelineVisibleRow rowForLegacyIndex(
 		Timeline timeline,
 		TimelineTrackListState state,
@@ -101,7 +116,7 @@ public final class TimelineVisibleRowBuilder {
 		Map<Integer, String> legacyGroupRowId
 	) {
 		if (TimelineTrackMeta.isGroupRow(legacyIndex)) {
-			String rowId = rowIdForLegacy(legacyIndex);
+			String rowId = TimelineVisibleRowIds.groupForLegacyRow(legacyIndex);
 			@Nullable String trackId = legacyIndex == TimelineTrackMeta.ROW_AUDIO_GROUP ? Timeline.TRACK_ID_AUDIO : null;
 			return new TimelineVisibleRow(
 				rowId,
@@ -121,7 +136,7 @@ public final class TimelineVisibleRowBuilder {
 		if (TimelineTrackMeta.isDynamicAnimationSubRow(legacyIndex)) {
 			int slot = TimelineTrackMeta.dynamicAnimationSubRowSlot(legacyIndex);
 			if (slot < 0 || slot >= dynamicDefs.size()) {
-				return emptyLegacyPlaceholder(legacyIndex);
+				return null;
 			}
 			return dynamicAnimationRow(
 				timeline,
@@ -138,11 +153,13 @@ public final class TimelineVisibleRowBuilder {
 			int parentLegacy = parentOverrides.getOrDefault(legacyIndex, TimelineTrackMeta.getParentRowIndex(legacyIndex));
 			@Nullable String parentRowId = parentLegacy == TimelineTrackMeta.NO_PARENT
 				? null
-				: legacyGroupRowId.getOrDefault(parentLegacy, rowIdForLegacy(parentLegacy));
+				: legacyGroupRowId.getOrDefault(parentLegacy, TimelineVisibleRowIds.groupForLegacyRow(parentLegacy));
 			float h = TimelineTrackMeta.isAudioSubRow(legacyIndex) ? state.getAudioRowHeight() : TimelineLayout.ROW_HEIGHT;
+			@Nullable String trackId = trackIdForLegacySubRow(legacyIndex, audioDefs, controlDefs, buildDefs, timeline, dynamicDefs);
+			String rowId = rowIdForFeatureOrBuildSubRow(legacyIndex, audioDefs, controlDefs, trackId);
 			return new TimelineVisibleRow(
-				rowIdForLegacy(legacyIndex),
-				trackIdForLegacySubRow(legacyIndex, audioDefs, controlDefs, buildDefs, timeline, dynamicDefs),
+				rowId,
+				trackId,
 				TimelineTrackMeta.isBuildLayerSubRow(legacyIndex)
 					? TimelineVisibleRowKind.BUILD_LAYER_TRACK
 					: TimelineVisibleRowKind.FEATURE_SUBTRACK,
@@ -161,14 +178,15 @@ public final class TimelineVisibleRowBuilder {
 		@Nullable String parentRowId = null;
 		int parentLegacy = TimelineTrackMeta.getParentRowIndex(legacyIndex);
 		if (parentLegacy != TimelineTrackMeta.NO_PARENT) {
-			parentRowId = legacyGroupRowId.getOrDefault(parentLegacy, rowIdForLegacy(parentLegacy));
+			parentRowId = legacyGroupRowId.getOrDefault(parentLegacy, TimelineVisibleRowIds.groupForLegacyRow(parentLegacy));
 		}
 		boolean clipEditable = legacyIndex == TimelineTrackMeta.ROW_ANIM_BLOCK
 			|| legacyIndex == TimelineTrackMeta.ROW_ANIM_AUTO
 			|| legacyIndex == TimelineTrackMeta.ROW_CAMERA
 			|| legacyIndex == TimelineTrackMeta.ROW_GLOBAL_EVENT;
+		String rowId = trackId != null ? TimelineVisibleRowIds.documentTrack(trackId) : TimelineVisibleRowIds.legacyRow(legacyIndex);
 		return new TimelineVisibleRow(
-			rowIdForLegacy(legacyIndex),
+			rowId,
 			trackId,
 			TimelineVisibleRowKind.DOCUMENT_TRACK,
 			parentRowId,
@@ -182,6 +200,33 @@ public final class TimelineVisibleRowBuilder {
 		);
 	}
 
+	private static String rowIdForFeatureOrBuildSubRow(
+		int legacyIndex,
+		List<TrackDefinition> audioDefs,
+		List<TrackDefinition> controlDefs,
+		@Nullable String trackId
+	) {
+		if (TimelineTrackMeta.isAudioSubRow(legacyIndex)) {
+			int slot = TimelineTrackMeta.audioSubRowSlot(legacyIndex);
+			if (slot >= 0 && slot < audioDefs.size()) {
+				return TimelineVisibleRowIds.audioFeature(audioDefs.get(slot).getKey());
+			}
+		}
+		if (TimelineTrackMeta.isAnimationFeatureSubRow(legacyIndex)) {
+			int slot = TimelineTrackMeta.animationFeatureSubRowSlot(legacyIndex);
+			if (slot >= 0 && slot < controlDefs.size()) {
+				String featureKey = Timeline.blockAnimationFeatureKeyFromTrackId(controlDefs.get(slot).getKey());
+				if (featureKey != null && !featureKey.isBlank()) {
+					return TimelineVisibleRowIds.animationControl(featureKey);
+				}
+			}
+		}
+		if (trackId != null) {
+			return TimelineVisibleRowIds.documentTrack(trackId);
+		}
+		return TimelineVisibleRowIds.legacyRow(legacyIndex);
+	}
+
 	private static TimelineVisibleRow dynamicAnimationRow(
 		Timeline timeline,
 		TimelineTrackListState state,
@@ -190,14 +235,12 @@ public final class TimelineVisibleRowBuilder {
 		int legacyIndex,
 		@Nullable String actionGroupRowId
 	) {
-		String rowId = "dynanim:" + def.getKey();
+		String rowId = TimelineVisibleRowIds.documentTrack(def.getKey());
 		String display = def.getDisplayName();
-		if (state != null) {
-			if (legacyIndex >= 0) {
-				String custom = state.getCustomNameOrNull(legacyIndex);
-				if (custom != null && !custom.isBlank()) {
-					display = custom.trim();
-				}
+		if (state != null && legacyIndex >= 0) {
+			String custom = state.getCustomNameOrNull(legacyIndex);
+			if (custom != null && !custom.isBlank()) {
+				display = custom.trim();
 			}
 		}
 		return new TimelineVisibleRow(
@@ -212,22 +255,6 @@ public final class TimelineVisibleRowBuilder {
 			TimelineLayout.ROW_HEIGHT,
 			true,
 			true,
-			legacyIndex
-		);
-	}
-
-	private static TimelineVisibleRow emptyLegacyPlaceholder(int legacyIndex) {
-		return new TimelineVisibleRow(
-			rowIdForLegacy(legacyIndex),
-			null,
-			TimelineVisibleRowKind.FEATURE_SUBTRACK,
-			null,
-			0,
-			"",
-			"",
-			TimelineLayout.ROW_HEIGHT,
-			false,
-			false,
 			legacyIndex
 		);
 	}
@@ -261,7 +288,9 @@ public final class TimelineVisibleRowBuilder {
 		return TimelineTrackRowBindings.trackIdForRow(legacyIndex, timeline, dynamicDefs);
 	}
 
+	/** @deprecated EE-201 — use {@link TimelineVisibleRowIds} */
+	@Deprecated
 	public static String rowIdForLegacy(int legacyRowIndex) {
-		return "legacy:" + legacyRowIndex;
+		return TimelineVisibleRowIds.legacyRow(legacyRowIndex);
 	}
 }

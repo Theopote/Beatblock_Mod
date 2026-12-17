@@ -1,7 +1,7 @@
 # EE.2.1 — Dynamic visible row model
 
-**Status:** Implemented (bridge only; legacy renderer unchanged).  
-**Baseline:** EE.2 opens after EE.1 code closure.
+**Status:** EE.2.1 done · **EE.2.2** track headers + vertical geometry migrated to visible row model.  
+**Baseline:** `31741ca` → EE.2.2 commits on `master`.
 
 ## Goal
 
@@ -31,9 +31,25 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 
 ## Bridge
 
-- `TimelineViewController.attachTrackAreaContext` builds `frameVisibleRowModel` each frame alongside legacy `TimelineLayout`.
-- Row order shared with layout via `TimelineContentRowOrder` (extracted from the view controller).
-- **Not migrated in EE.2.1:** clip interaction, selection, clipboard, renderer drawing (EE.2.2–EE.2.4).
+- `TimelineViewController` builds one `frameVisibleRowModel` per frame; `TimelineLayout.attachTrackAreaFromVisibleRowModel` copies Y geometry into legacy hit-test arrays.
+- `TimelineRenderer` draws headers/backgrounds by iterating `layout.visibleRowModel()` (EE.2.2).
+- **Still on legacy row index:** clip drag/resize, box select, most interaction handlers (EE.2.3+). Coordinates stay aligned via shared layout sync.
+
+## EE-201 stable row ids
+
+| Row kind | Row id pattern |
+|----------|----------------|
+| Group | `group:audio` / `group:animation` / `group:action` |
+| Document track | `doc:<trackId>` |
+| Audio feature | `feature:audio:<key>` |
+| Anim control | `feature:anim_ctrl:<featureKey>` |
+
+`legacyRowIndex` remains for `TimelineTrackListState` arrays until EE.2.3 id-based UI state.
+
+## EE.2.2 scope (done when this section ships)
+
+- Visible-row-driven header draw, row backgrounds, hover highlight, content height / scroll dummy.
+- **Not in EE.2.2:** full clip interaction migration; user create cap 32 (EE-203 product path).
 
 ## EE-119
 

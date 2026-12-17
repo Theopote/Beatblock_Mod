@@ -16,7 +16,7 @@ Artistic milestones AE.0–AE.3: [docs/artistic-evolution/](../artistic-evolutio
 | **AE.0–AE.3** | Baseline → musical semantics → spatial | — | Code complete; Owner live mostly through |
 | **EE.0** | Editor architecture audit | P0 | **Done (this package)** |
 | **EE.1** | Dynamic track data model + commands + persist | P0 | **Code closed** (review accepted → EE.2) |
-| **EE.2** | Multi-track timeline UI (headers, Add Track menu, scroll/fold) | P0 | **In progress** (EE.2.1 visible row model) |
+| **EE.2** | Multi-track timeline UI (headers, Add Track menu, scroll/fold) | P0 | **In progress** (EE.2.2 layout migration) |
 | **EE.3** | Clip NLE completeness | P0 | After EE.2 |
 | **EE.4** | Keyframes / automation curves (Linear/Smooth/Step) | P1 | After EE.3 or parallel thin spike |
 | **EE.5** | StageObject multi-track bind + blend | P0 | After EE.1 hooks |
