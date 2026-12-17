@@ -12,7 +12,10 @@ import java.util.UUID;
 public final class DynamicAnimationTrackSupport {
 
 	public static final String TRACK_ID_PREFIX = "animation_dyn_";
-	/** Matches {@link com.beatblock.timeline.rendering.TimelineTrackMeta#MAX_DYNAMIC_ANIMATION_ROWS}. */
+	/**
+	 * EE.1 transitional cap (fixed UI row slots). EE.2 replaces this with document-driven visible rows.
+	 * Matches {@link com.beatblock.timeline.rendering.TimelineTrackMeta#MAX_DYNAMIC_ANIMATION_ROWS}.
+	 */
 	public static final int MAX_TRACKS = 32;
 
 	private DynamicAnimationTrackSupport() {}
@@ -66,5 +69,32 @@ public final class DynamicAnimationTrackSupport {
 			}
 		}
 		timeline.insertTrackAt(insertAt, track);
+	}
+
+	/** EE-109: reorder dynamic tracks to match persisted file order (stable relative to build/camera). */
+	public static void applyPersistedDocumentOrder(Timeline timeline, List<String> orderedIds) {
+		if (timeline == null || orderedIds == null || orderedIds.isEmpty()) return;
+		List<Track> tracks = new ArrayList<>(timeline.getTracks());
+		List<Track> orderedDynamics = new ArrayList<>();
+		for (String id : orderedIds) {
+			Track t = timeline.getTrack(id);
+			if (t != null && isDynamicAnimationTrack(t)) {
+				orderedDynamics.add(t);
+			}
+		}
+		if (orderedDynamics.isEmpty()) return;
+		tracks.removeIf(DynamicAnimationTrackSupport::isDynamicAnimationTrack);
+		int insertAt = tracks.size();
+		for (int i = 0; i < tracks.size(); i++) {
+			Track t = tracks.get(i);
+			if (t.getType() == TrackType.BUILD_LAYER
+				|| Timeline.TRACK_ID_CAMERA.equals(t.getId())
+				|| Timeline.TRACK_ID_GLOBAL.equals(t.getId())) {
+				insertAt = i;
+				break;
+			}
+		}
+		tracks.addAll(insertAt, orderedDynamics);
+		timeline.replaceTrackList(tracks);
 	}
 }

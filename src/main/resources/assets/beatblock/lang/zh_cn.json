@@ -1934,6 +1934,7 @@
   "beatblock.track.default.dynamic_animation_slot": "动画轨道",
   "beatblock.timeline.add_animation_track": "+ 动画轨道",
   "beatblock.timeline.add_animation_track.tooltip": "在时间线中新增一条动画轨道",
+  "beatblock.timeline.add_animation_track.limit": "已达动画轨道数量上限（{0} 条，EE.1 阶段性限制），请先删除再新增。",
   "beatblock.timeline.interaction.delete_animation_track": "删除动画轨道",
   "beatblock.track.default.auto_animation": "自动动画",
   "beatblock.track.default.build_reverse": "建造还原",

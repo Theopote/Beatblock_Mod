@@ -4,15 +4,18 @@ import com.beatblock.timeline.DynamicAnimationTrackSupport;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.TrackType;
+import com.beatblock.timeline.command.AppliedCommand;
 import com.beatblock.timeline.command.Command;
 import org.jspecify.annotations.Nullable;
 
 /** EE.1: undoable create of a dynamic ANIMATION track. */
-public final class CreateAnimationTrackCommand implements Command {
+public final class CreateAnimationTrackCommand implements Command, AppliedCommand {
 
 	private final Timeline timeline;
 	private @Nullable String createdTrackId;
 	private @Nullable String createdTrackName;
+	private boolean present;
+	private boolean lastExecuteApplied;
 
 	public CreateAnimationTrackCommand(Timeline timeline) {
 		this(timeline, null);
@@ -25,27 +28,44 @@ public final class CreateAnimationTrackCommand implements Command {
 
 	@Override
 	public void execute() {
+		lastExecuteApplied = false;
 		if (timeline == null || !DynamicAnimationTrackSupport.canCreateMore(timeline)) {
 			return;
 		}
-		createdTrackId = DynamicAnimationTrackSupport.nextTrackId();
+		if (createdTrackId == null) {
+			createdTrackId = DynamicAnimationTrackSupport.nextTrackId();
+		}
+		if (present && createdTrackId != null && timeline.getTrack(createdTrackId) != null) {
+			lastExecuteApplied = true;
+			return;
+		}
 		String name = createdTrackName != null && !createdTrackName.isBlank()
 			? createdTrackName.trim()
 			: DynamicAnimationTrackSupport.nextDefaultTrackName(timeline);
 		createdTrackName = name;
 		Track track = new Track(createdTrackId, name, TrackType.ANIMATION);
 		DynamicAnimationTrackSupport.insertTrack(timeline, track);
+		present = true;
+		lastExecuteApplied = true;
 		timeline.markAnimationEventsDirty();
 		timeline.bumpDocumentGeneration();
 	}
 
 	@Override
 	public void undo() {
-		if (timeline == null || createdTrackId == null) return;
+		if (timeline == null || createdTrackId == null || !present) {
+			return;
+		}
 		timeline.removeTrack(createdTrackId);
+		present = false;
 		timeline.markAnimationEventsDirty();
 		timeline.bumpDocumentGeneration();
-		createdTrackId = null;
+		lastExecuteApplied = false;
+	}
+
+	@Override
+	public boolean wasApplied() {
+		return lastExecuteApplied;
 	}
 
 	public @Nullable String getCreatedTrackId() {

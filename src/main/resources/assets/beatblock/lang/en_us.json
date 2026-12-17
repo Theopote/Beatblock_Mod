@@ -1934,6 +1934,7 @@
   "beatblock.track.default.dynamic_animation_slot": "Animation track",
   "beatblock.timeline.add_animation_track": "+ Animation track",
   "beatblock.timeline.add_animation_track.tooltip": "Add a new animation track to the timeline",
+  "beatblock.timeline.add_animation_track.limit": "Animation track limit reached ({0} tracks, EE.1 cap). Remove a track to add another.",
   "beatblock.timeline.interaction.delete_animation_track": "Delete animation track",
   "beatblock.track.default.auto_animation": "Auto animation",
   "beatblock.track.default.build_reverse": "Build reverse",

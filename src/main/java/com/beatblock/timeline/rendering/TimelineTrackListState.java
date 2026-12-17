@@ -90,6 +90,11 @@ public final class TimelineTrackListState {
 				track.getId(), track.isEnabled(), track.isMuted(), track.isSoloed(), track.isLocked()));
 		}
 		frameDynamicRows = List.copyOf(bindings);
+		if (editingRowIndex >= 0
+			&& TimelineTrackMeta.isDynamicAnimationSubRow(editingRowIndex)
+			&& bindingForDynamicRow(editingRowIndex) == null) {
+			finishEditing(false);
+		}
 	}
 
 	private @Nullable DynamicRowBinding bindingForDynamicRow(int rowIndex) {

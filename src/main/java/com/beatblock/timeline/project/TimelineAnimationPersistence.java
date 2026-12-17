@@ -15,9 +15,13 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import org.jspecify.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 时间线 clips/events ↔ JSON（.osc 持久化：音频 / 动画 / 摄像机 / 全局事件轨）。
@@ -60,17 +64,26 @@ public final class TimelineAnimationPersistence {
 		if (arr != null) {
 			BoundedJsonReader.validateTree(arr, BoundedJsonReader.OSC_LIMITS);
 		}
-		java.util.LinkedHashSet<String> clearIds = new java.util.LinkedHashSet<>(collectPersistedTrackIds(timeline));
-		for (Track track : timeline.getTracks()) {
-			if (DynamicAnimationTrackSupport.isDynamicAnimationTrack(track)) {
-				clearIds.add(track.getId());
-			}
+
+		List<String> fileDynamicOrder = parseDynamicTrackOrderFromFile(arr);
+		Set<String> fileDynamicIds = Set.copyOf(fileDynamicOrder);
+		removeDynamicTracksNotInFile(timeline, fileDynamicIds);
+
+		LinkedHashSet<String> clearIds = new LinkedHashSet<>(collectPersistedTrackIds(timeline));
+		for (String trackId : fileDynamicIds) {
+			clearIds.add(trackId);
 		}
 		for (String trackId : clearIds) {
 			clearTrack(timeline, trackId);
 		}
-		if (arr == null) return;
-		java.util.LinkedHashSet<String> loadedDynamic = new java.util.LinkedHashSet<>();
+
+		if (arr == null) {
+			removeDynamicTracksNotInFile(timeline, Set.of());
+			timeline.markAnimationEventsDirty();
+			return;
+		}
+
+		Set<String> loadedDynamic = new HashSet<>();
 		for (int i = 0; i < arr.size(); i++) {
 			if (!arr.get(i).isJsonObject()) continue;
 			JsonObject obj = arr.get(i).getAsJsonObject();
@@ -82,8 +95,36 @@ public final class TimelineAnimationPersistence {
 			}
 			trackFromJson(timeline, obj);
 		}
+		removeDynamicTracksNotInFile(timeline, fileDynamicIds);
+		DynamicAnimationTrackSupport.applyPersistedDocumentOrder(timeline, fileDynamicOrder);
 		BuildLayerTrackSupport.normalizeLoadedTracks(timeline);
 		timeline.markAnimationEventsDirty();
+	}
+
+	private static List<String> parseDynamicTrackOrderFromFile(@Nullable JsonArray arr) {
+		if (arr == null) return List.of();
+		List<String> order = new ArrayList<>();
+		Set<String> seen = new HashSet<>();
+		for (int i = 0; i < arr.size(); i++) {
+			if (!arr.get(i).isJsonObject()) continue;
+			JsonObject obj = arr.get(i).getAsJsonObject();
+			String trackId = obj.has("trackId") ? obj.get("trackId").getAsString() : "";
+			if (!DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) continue;
+			if (seen.add(trackId)) {
+				order.add(trackId);
+			}
+		}
+		return order;
+	}
+
+	/** EE-109: file is authoritative — drop dynamic shells not present in the loaded set. */
+	private static void removeDynamicTracksNotInFile(Timeline timeline, Set<String> allowedIds) {
+		for (Track track : new ArrayList<>(DynamicAnimationTrackSupport.listTracks(timeline))) {
+			String id = track.getId();
+			if (id == null || !allowedIds.contains(id)) {
+				timeline.removeTrack(id);
+			}
+		}
 	}
 
 	private static List<String> collectPersistedTrackIds(Timeline timeline) {
@@ -204,7 +245,10 @@ public final class TimelineAnimationPersistence {
 			}
 		}
 		if (type == TrackType.ANIMATION && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
-			Track track = new Track(trackId, trackId, TrackType.ANIMATION);
+			String displayName = root != null && root.has("trackName")
+				? root.get("trackName").getAsString()
+				: DynamicAnimationTrackSupport.nextDefaultTrackName(timeline);
+			Track track = new Track(trackId, displayName, TrackType.ANIMATION);
 			DynamicAnimationTrackSupport.insertTrack(timeline, track);
 			return track;
 		}

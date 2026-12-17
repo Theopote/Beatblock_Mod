@@ -6,8 +6,10 @@ import com.beatblock.timeline.command.Command;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class ReorderTracksCommand implements Command {
 
@@ -28,19 +30,32 @@ public final class ReorderTracksCommand implements Command {
 		for (Track t : before) {
 			byId.put(t.getId(), t);
 		}
+		Set<String> moved = new HashSet<>();
 		List<Track> next = new ArrayList<>(before.size());
 		for (String id : newOrder) {
-			Track t = byId.remove(id);
-			if (t != null) next.add(t);
+			if (id == null || id.isBlank()) continue;
+			Track t = byId.get(id);
+			if (t != null) {
+				next.add(t);
+				moved.add(id);
+			}
 		}
-		next.addAll(byId.values());
+		for (Track t : before) {
+			if (!moved.contains(t.getId())) {
+				next.add(t);
+			}
+		}
 		timeline.replaceTrackList(next);
+		timeline.markAnimationEventsDirty();
+		timeline.bumpDocumentGeneration();
 	}
 
 	@Override
 	public void undo() {
 		if (timeline == null || before == null) return;
 		timeline.replaceTrackList(before);
+		timeline.markAnimationEventsDirty();
+		timeline.bumpDocumentGeneration();
 		before = null;
 	}
 }

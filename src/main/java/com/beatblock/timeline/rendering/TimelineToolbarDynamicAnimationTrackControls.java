@@ -23,7 +23,7 @@ final class TimelineToolbarDynamicAnimationTrackControls {
 		if (!DynamicAnimationTrackSupport.canCreateMore(timeline)) {
 			ImGui.endDisabled();
 		}
-		if (ImGui.isItemHovered()) {
+		if (DynamicAnimationTrackSupport.canCreateMore(timeline) && ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.timeline.add_animation_track.tooltip"));
 		}
 	}

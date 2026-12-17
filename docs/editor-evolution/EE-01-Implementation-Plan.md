@@ -123,3 +123,7 @@ Make tracks **first-class, document-backed, undoable, persistable** objects that
 - No second timeline model.  
 - CI green.  
 - Stop for EE.1 review before large timeline chrome rewrite (EE.2).
+
+### EE.1 transitional limit (EE-112)
+
+Dynamic animation tracks are capped at **32** (`DynamicAnimationTrackSupport.MAX_TRACKS` / `TimelineTrackMeta.MAX_DYNAMIC_ANIMATION_ROWS`) using fixed UI row slots. This is intentional for EE.1; **EE.2** must move to a document-driven visible-row layout instead of enlarging the fixed slot constant.
