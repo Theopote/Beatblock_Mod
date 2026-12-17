@@ -24,6 +24,7 @@ Relative WAV stems only. BB-438/440/441/446: decode + clip bindings + relocate v
 | BB-444 | Accent density art policy | **DEFERRED** |
 | BB-445 | seekIndex vs seekReconstruct + clearMs | PASS (JVM only) |
 | BB-446 | All audio clips bound + decoded | PASS |
+| BB-447～450 | Audio decoder patch (batched PCM, RIFF bounds, tests, JavaSound scratch) | PASS (`WavDecoderSafetyTest` / `WavDecoderPerfBaselineTest`) — **not** AE.3 reopen |
 
 ## Owner checklist (Minecraft) — NOT_EXECUTED until you run them
 

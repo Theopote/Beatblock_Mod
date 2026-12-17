@@ -52,6 +52,18 @@
 | Minecraft live play / audio out | NOT_EXECUTED | Owner |
 | Minecraft FPS / MP4 | NOT_EXECUTED | Owner |
 
+## Audio Infrastructure Patch (BB-447～450) — not AE.3 reopening
+
+Shared WAV decoder hardening after AE.3 code freeze. Does **not** extend spatial orchestration scope.
+
+| Item | Status | Notes |
+|------|--------|-------|
+| BB-447 Batched PCM decode | PASS | ~64 KiB `blockAlign`-aligned reads; no per-frame `Channel.read` |
+| BB-448 RIFF container bounds | PASS | `riffEnd = 8 + riffSize`; chunks + odd padding; `readFully` |
+| BB-449 Safety tests | PASS | `DecodeLimits` gates; real oversize / short-read / RIFF / stereo cases |
+| BB-450 JavaSound bounded convert | PASS | Scratch → `float[]` only (no full `byte[] raw`) |
+| Multi-minute JVM baseline | PASS | `WavDecoderPerfBaselineTest` (batches ≪ frames; no ms hard assert) |
+
 ## Geometry revision contract (BB-442)
 
 - Preview schedule key uses `systemRevision` + `geometryRevision`.
