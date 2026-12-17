@@ -199,7 +199,11 @@ public final class BlockAnimationEngine {
 			if (compiled == null || compiled.event() == null) return 0;
 			TimelineAnimationEvent event = compiled.event();
 			if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
-				return scheduleAnimateEvent(event, compiled.animationDefinition(), compiled.target());
+				return scheduleAnimateEvent(
+					event,
+					compiled.animationDefinition(),
+					compiled.target(),
+					compiled.spatialSchedule());
 			}
 			return 0;
 		}
@@ -220,22 +224,24 @@ public final class BlockAnimationEngine {
 		private int scheduleAnimateEvent(TimelineAnimationEvent event) {
 			if (event == null) return 0;
 			return scheduleAnimateEvent(event, animationLibrary.get(event.getAnimationTypeId()),
-				toCompiledStageTarget(stageObjectSystem.get(event.getTargetObjectId())));
+				toCompiledStageTarget(stageObjectSystem.get(event.getTargetObjectId())), null);
 		}
 
 		private int scheduleAnimateEvent(TimelineAnimationEvent event, AnimationDefinition definition,
-			CompiledStageTarget target) {
+			CompiledStageTarget target,
+			com.beatblock.timeline.playback.@Nullable CompiledSpatialSchedule spatialSchedule) {
 			if (com.beatblock.timeline.generation.StepBurstEventFactory.isStepDispatch(event)) {
 				throw new IllegalStateException(
 					"Unresolved STEP reached runtime (eventId="
 						+ (event != null ? event.getEventId() : "")
 						+ "); compile with TimelineCompiler.compileForPlayback first");
 			}
-			return scheduleFromTimelineEventWithSpatial(event, definition, target);
+			return scheduleFromTimelineEventWithSpatial(event, definition, target, spatialSchedule);
 		}
 
 			private int scheduleFromTimelineEventWithSpatial(TimelineAnimationEvent event,
-				AnimationDefinition def, CompiledStageTarget target) {
+				AnimationDefinition def, CompiledStageTarget target,
+				com.beatblock.timeline.playback.@Nullable CompiledSpatialSchedule spatialSchedule) {
 				if (event == null) return 0;
 				if (def == null || target == null || target.blocks() == null || target.blocks().isEmpty()) {
 					return 0;
@@ -250,13 +256,20 @@ public final class BlockAnimationEngine {
 					}
 				}
 
+				Map<String, Object> influenceParams = influenceParams(event);
+				// BB-420: prefer compile-time schedule (clamped span + deterministic order).
+				if (spatialSchedule != null && spatialSchedule.hasPropagation()
+					&& spatialSchedule.table() != null) {
+					return scheduleFromCompiledSpatial(
+						event, def, target, spatialSchedule, influenceParams);
+				}
+
 				SpatialDispatchMode spatialMode = resolveSpatialMode(event, target);
 				SpatialParams spatialParams = resolveSpatialParams(event);
 				double motionHint = EffectiveTiming.motionDurationOf(
 					event.getParameters(), event.getDurationSeconds());
 				double stepOrSpan = resolveSpatialStepOrSpan(
 					event, target, spatialMode, spatialParams, motionHint, target.blocks().size());
-				Map<String, Object> influenceParams = influenceParams(event);
 				if (spatialMode == SpatialDispatchMode.ALL || stepOrSpan <= 0.0 || target.blocks().size() <= 1) {
 					double motionDuration = Math.max(0.01, motionHint);
 					double endTime = event.getTimeSeconds() + motionDuration;
@@ -275,7 +288,7 @@ public final class BlockAnimationEngine {
 					return 1;
 				}
 
-				// BB-408: restore deterministic RANDOM / SPIRAL (and axis) order before propagate.
+				// Fallback when no compiled schedule (e.g. live preview without compile).
 				List<BlockPos> blocks = sortBlocksForSpatialMode(target, spatialMode, event);
 				boolean reverse = spatialParams.reverse() || resolveSpatialReverse(event);
 				boolean treatAsTotalSpan = spatialParams.hasExplicitSpan();
@@ -292,27 +305,62 @@ public final class BlockAnimationEngine {
 						block.getX() + 0.5, block.getY(), block.getZ() + 0.5)));
 				}
 				SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
+				return emitPerBlockInstances(
+					event, def, target, table, byId, influenceParams, align,
+					resolveMotionDurationSeconds(event, table),
+					resolveMusicImpactTime(event, ImpactAnchorTiming.normalizedOffsetSeconds(
+						event.getParameters(), resolveMotionDurationSeconds(event, table))),
+					ImpactAnchorTiming.normalizedOffsetSeconds(
+						event.getParameters(), resolveMotionDurationSeconds(event, table)));
+			}
+
+			private int scheduleFromCompiledSpatial(
+				TimelineAnimationEvent event,
+				AnimationDefinition def,
+				CompiledStageTarget target,
+				com.beatblock.timeline.playback.CompiledSpatialSchedule spatialSchedule,
+				Map<String, Object> influenceParams
+			) {
+				SpatialOffsetTable table = spatialSchedule.table();
+				Map<String, BlockPos> byId = new LinkedHashMap<>();
+				for (BlockPos block : target.blocks()) {
+					byId.put(block.getX() + "," + block.getY() + "," + block.getZ(), block);
+				}
+				ImpactAlign align = resolveSpatialParams(event).impactAlign();
+				return emitPerBlockInstances(
+					event, def, target, table, byId, influenceParams, align,
+					spatialSchedule.motionDurationSeconds(),
+					spatialSchedule.musicImpactTimeSeconds(),
+					spatialSchedule.anticipationSeconds());
+			}
+
+			private int emitPerBlockInstances(
+				TimelineAnimationEvent event,
+				AnimationDefinition def,
+				CompiledStageTarget target,
+				SpatialOffsetTable table,
+				Map<String, BlockPos> byId,
+				Map<String, Object> influenceParams,
+				ImpactAlign align,
+				double motionDuration,
+				double musicImpactTime,
+				double anticipation
+			) {
 				Vec3d center = target.center();
-				double motionDuration = resolveMotionDurationSeconds(event, table);
-				double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
-					event.getParameters(), motionDuration);
-				// BB-414: compiled events store musicImpactTimeSeconds; timeSeconds is Effective Start.
-				double musicImpactTime = resolveMusicImpactTime(event, anticipation);
 				float baseEnergy = event.getEnergy();
 				SpatialIntensity intensity = SpatialIntensity.fromParams(event.getParameters());
-				influenceParams = new LinkedHashMap<>(influenceParams);
-				EffectiveTiming.writeInto(influenceParams, motionDuration, table.maxDeltaSeconds(), align);
-
+				Map<String, Object> params = new LinkedHashMap<>(influenceParams);
+				EffectiveTiming.writeInto(params, motionDuration, table.maxDeltaSeconds(), align);
 				int created = 0;
 				int index = 0;
 				int n = Math.max(1, table.offsets().size());
 				for (var offset : table.offsets()) {
 					BlockPos block = byId.get(offset.participantId());
 					if (block == null) continue;
-					// BB-407/418: ImpactAlign shift; O(1) start from offset row.
 					double start = table.startSeconds(offset, musicImpactTime, anticipation);
 					double end = start + motionDuration;
-					float energy = intensity.scale(baseEnergy, index, n, offset.deltaSeconds(), table.maxDeltaSeconds());
+					float energy = intensity.scale(
+						baseEnergy, index, n, offset.deltaSeconds(), table.maxDeltaSeconds());
 					RuntimeStageObject perBlockTarget = new RuntimeStageObject(
 						target.id() + "#" + index,
 						target.name(),
@@ -321,7 +369,7 @@ public final class BlockAnimationEngine {
 						new GroupSpec("manual_snapshot", Map.of(), target.sorting(), target.staggerDelaySeconds())
 					);
 					animationPlayer.addInstance(new EngineAnimationInstance(
-						def, perBlockTarget, start, end, energy, influenceParams,
+						def, perBlockTarget, start, end, energy, params,
 						event.getEventId() + "#" + index));
 					created++;
 					index++;
@@ -464,7 +512,7 @@ public final class BlockAnimationEngine {
 		List<BlockPos> sorted = new ArrayList<>(blocks);
 		Vec3d center = target.center();
 		switch (mode) {
-			case SEQUENTIAL -> sorted.sort(Comparator
+			case SEQUENTIAL, MIRROR, ALTERNATE -> sorted.sort(Comparator
 				.comparingInt(BlockPos::getX)
 				.thenComparingInt(BlockPos::getZ)
 				.thenComparingInt(BlockPos::getY));

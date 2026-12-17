@@ -1,0 +1,6030 @@
+{
+  "format": "beatblock.osc",
+  "schemaVersion": 5,
+  "projectId": "ae34-spatial-symphony",
+  "projectPath": "",
+  "timelineName": "AE34 Spatial Symphony",
+  "audioPath": "spatial-symphony.wav",
+  "durationSeconds": 30.0,
+  "bpm": 124.0,
+  "markers": [
+    {
+      "id": "build",
+      "timeSeconds": 0.0,
+      "name": "Build",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "develop",
+      "timeSeconds": 8.0,
+      "name": "Develop",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "climax",
+      "timeSeconds": 16.0,
+      "name": "Climax",
+      "type": "DROP",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "release",
+      "timeSeconds": 22.0,
+      "name": "Release",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    },
+    {
+      "id": "rest",
+      "timeSeconds": 26.0,
+      "name": "Rest",
+      "type": "SECTION",
+      "origin": "MANUAL",
+      "editState": "USER_EDITED"
+    }
+  ],
+  "buildLayers": [
+    {
+      "id": "layer-ground",
+      "name": "Ground",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Ground",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -6
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -5
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 10
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 9
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -3
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 0
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -6,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -5,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -3,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -2,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -1,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 0,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 1,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": -1
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 7,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 9,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 10,
+            "y": 63,
+            "z": 7
+          },
+          "state": {
+            "block": "minecraft:gray_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-CenterPad",
+      "name": "CenterPad",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "CenterPad",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 3,
+            "y": 64,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 3
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 4,
+            "y": 64,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 4
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 5,
+            "y": 64,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 5
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 6,
+            "y": 64,
+            "z": 6
+          },
+          "state": {
+            "block": "minecraft:cyan_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_0",
+      "name": "Pillar_0",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_0",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 67,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_1",
+      "name": "Pillar_1",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_1",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_2",
+      "name": "Pillar_2",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_2",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 67,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_3",
+      "name": "Pillar_3",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_3",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_4",
+      "name": "Pillar_4",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_4",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": -4,
+            "y": 67,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": -4,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_5",
+      "name": "Pillar_5",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_5",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 8,
+            "y": 66,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 65,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 64,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 8,
+            "y": 67,
+            "z": 2
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_6",
+      "name": "Pillar_6",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_6",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 67,
+            "z": -4
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    },
+    {
+      "id": "layer-Pillar_7",
+      "name": "Pillar_7",
+      "state": "FREE_VISIBLE",
+      "stageObjectId": "Pillar_7",
+      "capturedStates": [
+        {
+          "pos": {
+            "x": 2,
+            "y": 66,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 65,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 64,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        },
+        {
+          "pos": {
+            "x": 2,
+            "y": 67,
+            "z": 8
+          },
+          "state": {
+            "block": "minecraft:purple_concrete"
+          }
+        }
+      ]
+    }
+  ],
+  "buildLayerGroups": [],
+  "stageObjects": [
+    {
+      "id": "Ground",
+      "name": "Ground",
+      "blocks": [
+        {
+          "x": -6,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -6,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -5,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -4,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -3,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -2,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": -1,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 0,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 1,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 2,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 3,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 4,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 5,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 6,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 7,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 8,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 9,
+          "y": 63,
+          "z": 10
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -6
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -5
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -4
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -3
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -2
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": -1
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 0
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 1
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 2
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 3
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 4
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 5
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 6
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 7
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 8
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 9
+        },
+        {
+          "x": 10,
+          "y": 63,
+          "z": 10
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "manual_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.0
+      }
+    },
+    {
+      "id": "CenterPad",
+      "name": "CenterPad",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 2,
+          "y": 64,
+          "z": 3
+        },
+        {
+          "x": 2,
+          "y": 64,
+          "z": 4
+        },
+        {
+          "x": 2,
+          "y": 64,
+          "z": 5
+        },
+        {
+          "x": 2,
+          "y": 64,
+          "z": 6
+        },
+        {
+          "x": 3,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 3,
+          "y": 64,
+          "z": 3
+        },
+        {
+          "x": 3,
+          "y": 64,
+          "z": 4
+        },
+        {
+          "x": 3,
+          "y": 64,
+          "z": 5
+        },
+        {
+          "x": 3,
+          "y": 64,
+          "z": 6
+        },
+        {
+          "x": 4,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 4,
+          "y": 64,
+          "z": 3
+        },
+        {
+          "x": 4,
+          "y": 64,
+          "z": 4
+        },
+        {
+          "x": 4,
+          "y": 64,
+          "z": 5
+        },
+        {
+          "x": 4,
+          "y": 64,
+          "z": 6
+        },
+        {
+          "x": 5,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 5,
+          "y": 64,
+          "z": 3
+        },
+        {
+          "x": 5,
+          "y": 64,
+          "z": 4
+        },
+        {
+          "x": 5,
+          "y": 64,
+          "z": 5
+        },
+        {
+          "x": 5,
+          "y": 64,
+          "z": 6
+        },
+        {
+          "x": 6,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 6,
+          "y": 64,
+          "z": 3
+        },
+        {
+          "x": 6,
+          "y": 64,
+          "z": 4
+        },
+        {
+          "x": 6,
+          "y": 64,
+          "z": 5
+        },
+        {
+          "x": 6,
+          "y": 64,
+          "z": 6
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.05,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 2,
+            "y": 64,
+            "z": 2
+          },
+          "boundsMax": {
+            "x": 6,
+            "y": 64,
+            "z": 6
+          },
+          "count": 25
+        }
+      }
+    },
+    {
+      "id": "Pillar_0",
+      "name": "Pillar_0",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 64,
+          "z": -4
+        },
+        {
+          "x": -4,
+          "y": 65,
+          "z": -4
+        },
+        {
+          "x": -4,
+          "y": 66,
+          "z": -4
+        },
+        {
+          "x": -4,
+          "y": 67,
+          "z": -4
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": -4,
+            "y": 64,
+            "z": -4
+          },
+          "boundsMax": {
+            "x": -4,
+            "y": 67,
+            "z": -4
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_1",
+      "name": "Pillar_1",
+      "blocks": [
+        {
+          "x": 8,
+          "y": 64,
+          "z": -4
+        },
+        {
+          "x": 8,
+          "y": 65,
+          "z": -4
+        },
+        {
+          "x": 8,
+          "y": 66,
+          "z": -4
+        },
+        {
+          "x": 8,
+          "y": 67,
+          "z": -4
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 8,
+            "y": 64,
+            "z": -4
+          },
+          "boundsMax": {
+            "x": 8,
+            "y": 67,
+            "z": -4
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_2",
+      "name": "Pillar_2",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 64,
+          "z": 8
+        },
+        {
+          "x": -4,
+          "y": 65,
+          "z": 8
+        },
+        {
+          "x": -4,
+          "y": 66,
+          "z": 8
+        },
+        {
+          "x": -4,
+          "y": 67,
+          "z": 8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": -4,
+            "y": 64,
+            "z": 8
+          },
+          "boundsMax": {
+            "x": -4,
+            "y": 67,
+            "z": 8
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_3",
+      "name": "Pillar_3",
+      "blocks": [
+        {
+          "x": 8,
+          "y": 64,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 65,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 66,
+          "z": 8
+        },
+        {
+          "x": 8,
+          "y": 67,
+          "z": 8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 8,
+            "y": 64,
+            "z": 8
+          },
+          "boundsMax": {
+            "x": 8,
+            "y": 67,
+            "z": 8
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_4",
+      "name": "Pillar_4",
+      "blocks": [
+        {
+          "x": -4,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": -4,
+          "y": 65,
+          "z": 2
+        },
+        {
+          "x": -4,
+          "y": 66,
+          "z": 2
+        },
+        {
+          "x": -4,
+          "y": 67,
+          "z": 2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": -4,
+            "y": 64,
+            "z": 2
+          },
+          "boundsMax": {
+            "x": -4,
+            "y": 67,
+            "z": 2
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_5",
+      "name": "Pillar_5",
+      "blocks": [
+        {
+          "x": 8,
+          "y": 64,
+          "z": 2
+        },
+        {
+          "x": 8,
+          "y": 65,
+          "z": 2
+        },
+        {
+          "x": 8,
+          "y": 66,
+          "z": 2
+        },
+        {
+          "x": 8,
+          "y": 67,
+          "z": 2
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 8,
+            "y": 64,
+            "z": 2
+          },
+          "boundsMax": {
+            "x": 8,
+            "y": 67,
+            "z": 2
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_6",
+      "name": "Pillar_6",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": -4
+        },
+        {
+          "x": 2,
+          "y": 65,
+          "z": -4
+        },
+        {
+          "x": 2,
+          "y": 66,
+          "z": -4
+        },
+        {
+          "x": 2,
+          "y": 67,
+          "z": -4
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 2,
+            "y": 64,
+            "z": -4
+          },
+          "boundsMax": {
+            "x": 2,
+            "y": 67,
+            "z": -4
+          },
+          "count": 4
+        }
+      }
+    },
+    {
+      "id": "Pillar_7",
+      "name": "Pillar_7",
+      "blocks": [
+        {
+          "x": 2,
+          "y": 64,
+          "z": 8
+        },
+        {
+          "x": 2,
+          "y": 65,
+          "z": 8
+        },
+        {
+          "x": 2,
+          "y": 66,
+          "z": 8
+        },
+        {
+          "x": 2,
+          "y": 67,
+          "z": 8
+        }
+      ],
+      "groupSpec": {
+        "sourceType": "selection_snapshot",
+        "sortingStrategy": "SEQUENTIAL",
+        "staggerDelaySeconds": 0.03,
+        "sourceParams": {
+          "boundsMin": {
+            "x": 2,
+            "y": 64,
+            "z": 8
+          },
+          "boundsMax": {
+            "x": 2,
+            "y": 67,
+            "z": 8
+          },
+          "count": 4
+        }
+      }
+    }
+  ],
+  "animationTracks": [
+    {
+      "trackId": "audio",
+      "clips": [
+        {
+          "id": "10eb339dfa5b",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 30.0,
+          "events": []
+        }
+      ]
+    },
+    {
+      "trackId": "animation_block",
+      "clips": [
+        {
+          "id": "f030770d472b",
+          "startTimeSeconds": 1.72,
+          "endTimeSeconds": 2.17,
+          "events": [
+            {
+              "id": "ss-build",
+              "timeSeconds": 1.72,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "CenterPad",
+                "durationSeconds": 0.45,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "SOFT",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.28,
+                "propagationSpanSeconds": 1.4,
+                "spatialMode": "RADIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.65
+              }
+            }
+          ]
+        },
+        {
+          "id": "9231f90b1dbf",
+          "startTimeSeconds": 7.75,
+          "endTimeSeconds": 8.15,
+          "events": [
+            {
+              "id": "ss-dev-0",
+              "timeSeconds": 7.75,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_0",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "96ccd50eb531",
+          "startTimeSeconds": 8.1,
+          "endTimeSeconds": 8.5,
+          "events": [
+            {
+              "id": "ss-dev-1",
+              "timeSeconds": 8.1,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_1",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "2ea2a7b22ef9",
+          "startTimeSeconds": 8.45,
+          "endTimeSeconds": 8.85,
+          "events": [
+            {
+              "id": "ss-dev-2",
+              "timeSeconds": 8.45,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_2",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "6c891a663bad",
+          "startTimeSeconds": 8.8,
+          "endTimeSeconds": 9.200000000000001,
+          "events": [
+            {
+              "id": "ss-dev-3",
+              "timeSeconds": 8.8,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_3",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "17bd675b3076",
+          "startTimeSeconds": 9.15,
+          "endTimeSeconds": 9.55,
+          "events": [
+            {
+              "id": "ss-dev-4",
+              "timeSeconds": 9.15,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_4",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "6cdc7c5bc513",
+          "startTimeSeconds": 9.5,
+          "endTimeSeconds": 9.9,
+          "events": [
+            {
+              "id": "ss-dev-5",
+              "timeSeconds": 9.5,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_5",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "aec009d390d6",
+          "startTimeSeconds": 9.85,
+          "endTimeSeconds": 10.25,
+          "events": [
+            {
+              "id": "ss-dev-6",
+              "timeSeconds": 9.85,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_6",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "1f675cc8cf94",
+          "startTimeSeconds": 10.2,
+          "endTimeSeconds": 10.6,
+          "events": [
+            {
+              "id": "ss-dev-7",
+              "timeSeconds": 10.2,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_7",
+                "durationSeconds": 0.4,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.25,
+                "propagationSpanSeconds": 0.6,
+                "spatialMode": "SEQUENTIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.75
+              }
+            }
+          ]
+        },
+        {
+          "id": "e120fc5c944a",
+          "startTimeSeconds": 16.0,
+          "endTimeSeconds": 16.55,
+          "events": [
+            {
+              "id": "ss-climax-c",
+              "timeSeconds": 16.0,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "CenterPad",
+                "durationSeconds": 0.55,
+                "actionMode": "ANIMATE",
+                "pulseMotionStyle": "PUNCH",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.0,
+                "spatialMode": "ALL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "b0d7d966e359",
+          "startTimeSeconds": 16.2,
+          "endTimeSeconds": 16.7,
+          "events": [
+            {
+              "id": "ss-climax-p",
+              "timeSeconds": 16.2,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "Pillar_0",
+                "durationSeconds": 0.5,
+                "actionMode": "ANIMATE",
+                "impactAlign": "MID",
+                "animationType": "RhythmDrop",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.3,
+                "propagationSpanSeconds": 0.8,
+                "spatialMode": "MIRROR",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 1.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "ac17d9e540a4",
+          "startTimeSeconds": 21.72,
+          "endTimeSeconds": 22.169999999999998,
+          "events": [
+            {
+              "id": "ss-release",
+              "timeSeconds": 21.72,
+              "type": "ANIMATION",
+              "parameters": {
+                "targetObject": "CenterPad",
+                "durationSeconds": 0.45,
+                "spatialReverse": true,
+                "actionMode": "ANIMATE",
+                "impactAlign": "LAST",
+                "pulseMotionStyle": "SOFT",
+                "animationType": "Pulse",
+                "eventOrigin": "MANUAL",
+                "mode": "ANIMATE",
+                "impactOffsetSeconds": 0.28,
+                "propagationSpanSeconds": 1.0,
+                "spatialMode": "RADIAL",
+                "inheritGroupSpatial": false,
+                "dispatchModel": "BURST",
+                "impactAnchorMode": "MUSICAL_IMPACT",
+                "energy": 0.7
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "camera",
+      "clips": [
+        {
+          "id": "8d12321127dc",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 8.0,
+          "events": [
+            {
+              "id": "24567efc562c",
+              "timeSeconds": 0.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "endZ": 6.0,
+                "endY": 72.0,
+                "endX": 2.0000000000000013,
+                "startZ": 16.0,
+                "kind": "DOLLY",
+                "startY": 72.0,
+                "startX": 2.0,
+                "baseYawDeg": 180.0,
+                "eventOrigin": "MANUAL",
+                "basePitchDeg": 0.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "654de22bd1e0",
+          "startTimeSeconds": 8.0,
+          "endTimeSeconds": 16.0,
+          "events": [
+            {
+              "id": "43f3049b6e6c",
+              "timeSeconds": 8.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "yawStartDeg": 0.0,
+                "yawEndDeg": 140.0,
+                "kind": "ORBIT",
+                "targetZ": 4.0,
+                "targetY": 66.0,
+                "targetX": 4.0,
+                "radius": 14.0,
+                "eventOrigin": "MANUAL",
+                "height": 5.0
+              }
+            }
+          ]
+        },
+        {
+          "id": "00e3cf4414f3",
+          "startTimeSeconds": 16.0,
+          "endTimeSeconds": 24.0,
+          "events": [
+            {
+              "id": "5897ca31c32a",
+              "timeSeconds": 16.0,
+              "type": "CAMERA_SEGMENT",
+              "parameters": {
+                "endZ": 8.0,
+                "endY": 75.0,
+                "pitchDeg": -10.0,
+                "endX": 4.0,
+                "startZ": 8.0,
+                "kind": "CRANE",
+                "startY": 70.0,
+                "startX": 4.0,
+                "eventOrigin": "MANUAL",
+                "yawDeg": -15.0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "trackId": "global",
+      "clips": [
+        {
+          "id": "d016b0bdab8f",
+          "startTimeSeconds": 0.0,
+          "endTimeSeconds": 30.0,
+          "events": [
+            {
+              "id": "7dfe80e21e5c",
+              "timeSeconds": 16.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.9,
+                "b": 1.0,
+                "r": 1.0,
+                "durationSeconds": 0.35,
+                "g": 1.0,
+                "name": "Symphony Flash",
+                "type": "screen-flash"
+              }
+            },
+            {
+              "id": "80073e225cd1",
+              "timeSeconds": 22.0,
+              "type": "GLOBAL",
+              "parameters": {
+                "intensity": 0.25,
+                "b": 0.85,
+                "r": 0.2,
+                "durationSeconds": 3.0,
+                "g": 0.4,
+                "name": "Release Tint",
+                "type": "screen_tint"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "clipMetadata": {
+    "clipAudioPath_10eb339dfa5b": "synthetic://ae34/spatial-symphony.wav",
+    "audioRootClipId": "10eb339dfa5b",
+    "clipAudioSourceStartSeconds_10eb339dfa5b": "0.0"
+  }
+}

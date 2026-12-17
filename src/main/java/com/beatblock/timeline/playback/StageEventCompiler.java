@@ -281,14 +281,26 @@ final class StageEventCompiler {
 					}
 				}
 			}
-			// BB-413/414: compute Propagator from frozen target and bake Effective Start/End.
-			TimelineAnimationEvent baked = event.getActionMode() == TimelineAnimationActionMode.ANIMATE
-				? IntraObjectSpatialBake.bakeCompiled(event, target)
-				: event;
+			// BB-413/414/420: bake Effective Start/End + authoritative spatial schedule.
+			CompiledSpatialSchedule schedule = null;
+			TimelineAnimationEvent baked = event;
+			if (event.getActionMode() == TimelineAnimationActionMode.ANIMATE) {
+				IntraObjectSpatialBake.BakeResult bake = IntraObjectSpatialBake.bake(event, target);
+				baked = bake.event() != null ? bake.event() : event;
+				schedule = bake.schedule();
+			}
 			compiled.add(new CompiledStageEvent(
-				baked, definition, target, sequence++, frozenLayer, orderedBlocks));
+				baked, definition, target, sequence++, frozenLayer, orderedBlocks, schedule));
 		}
-		return List.copyOf(compiled);
+		// BB-419: MID/LAST can move Effective Start earlier — re-sort for PlaybackEngine cursor.
+		compiled.sort(Comparator
+			.comparingDouble((CompiledStageEvent c) -> c.event() != null ? c.event().getTimeSeconds() : 0.0)
+			.thenComparing(c -> c.event() != null ? c.event().getEventId() : ""));
+		List<CompiledStageEvent> ordered = new ArrayList<>(compiled.size());
+		for (int i = 0; i < compiled.size(); i++) {
+			ordered.add(compiled.get(i).withStableSequence(i));
+		}
+		return List.copyOf(ordered);
 	}
 
 	static Map<String, Object> freezeMap(@Nullable Map<String, Object> source) {

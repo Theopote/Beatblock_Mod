@@ -5,6 +5,7 @@ import com.beatblock.timeline.binding.SpatialDispatchMode;
 import com.beatblock.timeline.impact.ImpactAnchorTiming;
 import com.beatblock.timeline.payload.SpatialParams;
 import com.beatblock.timeline.payload.StageEventPayload;
+import com.beatblock.timeline.playback.CompiledSpatialSchedule;
 import com.beatblock.timeline.playback.CompiledStageTarget;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
@@ -18,9 +19,9 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * AE.3.3: compute intra-object propagation from a frozen target and bake Effective Start/End
- * into a compiled timeline event (BB-413 / BB-414). Document params stay user-authored;
- * derived keys live on the compiled copy only.
+ * AE.3.3/3.4: compute intra-object propagation from a frozen target and bake Effective Start/End
+ * into a compiled timeline event. Document params stay user-authored; derived keys + schedule
+ * live on the compiled copy only (BB-413 / BB-414 / BB-420).
  */
 public final class IntraObjectSpatialBake {
 
@@ -28,6 +29,16 @@ public final class IntraObjectSpatialBake {
 	public static final String KEY_EFFECTIVE_START = "effectiveStartSeconds";
 
 	private IntraObjectSpatialBake() {}
+
+	/** Compile-time bake result: event timing + optional authoritative schedule. */
+	public record BakeResult(
+		@Nullable TimelineAnimationEvent event,
+		@Nullable CompiledSpatialSchedule schedule
+	) {
+		public static BakeResult of(@Nullable TimelineAnimationEvent event) {
+			return new BakeResult(event, null);
+		}
+	}
 
 	/**
 	 * Bake group effective interval for ANIMATE events with multi-block spatial dispatch.
@@ -37,23 +48,28 @@ public final class IntraObjectSpatialBake {
 		@Nullable TimelineAnimationEvent event,
 		@Nullable CompiledStageTarget target
 	) {
+		return bake(event, target).event();
+	}
+
+	/** BB-420: bake event timing and a schedule the runtime can consume without recomputing. */
+	public static BakeResult bake(
+		@Nullable TimelineAnimationEvent event,
+		@Nullable CompiledStageTarget target
+	) {
 		if (event == null || target == null || target.blocks() == null || target.blocks().size() <= 1) {
-			return EffectiveTiming.bakeEventDuration(event);
+			return BakeResult.of(EffectiveTiming.bakeEventDuration(event));
 		}
 		SpatialParams spatial = resolveSpatialParams(event);
 		SpatialDispatchMode mode = resolveSpatialMode(event, target, spatial);
 		if (mode == SpatialDispatchMode.ALL) {
-			return EffectiveTiming.bakeEventDuration(event);
+			return BakeResult.of(EffectiveTiming.bakeEventDuration(event));
 		}
 
 		double motionHint = EffectiveTiming.motionDurationOf(
 			event.getParameters(), event.getDurationSeconds());
-		// Prefer authored local motion over already-baked effective duration on recompile.
-		if (event.getParameters() != null
-			&& event.getParameters().get(EffectiveTiming.KEY_MOTION_DURATION) instanceof Number n) {
+		if (event.getParameters().get(EffectiveTiming.KEY_MOTION_DURATION) instanceof Number n) {
 			motionHint = Math.max(0.0, n.doubleValue());
-		} else if (event.getParameters() != null
-			&& event.getParameters().containsKey(EffectiveTiming.KEY_EFFECTIVE_DURATION)
+		} else if (event.getParameters().containsKey(EffectiveTiming.KEY_EFFECTIVE_DURATION)
 			&& event.getParameters().containsKey(EffectiveTiming.KEY_PROPAGATION_MAX_DELTA)) {
 			double maxDelta = EffectiveTiming.maxDeltaOf(event.getParameters());
 			motionHint = Math.max(0.0, event.getDurationSeconds() - maxDelta);
@@ -61,12 +77,13 @@ public final class IntraObjectSpatialBake {
 
 		double stepOrSpan = resolveStepOrSpan(event, target, mode, spatial, motionHint);
 		if (stepOrSpan <= 0.0) {
-			return EffectiveTiming.bakeEventDuration(event);
+			return BakeResult.of(EffectiveTiming.bakeEventDuration(event));
 		}
 
 		boolean treatAsTotalSpan = spatial.hasExplicitSpan();
 		ImpactAlign align = spatial.impactAlign();
 		boolean reverse = spatial.reverse() || resolveReverse(event);
+		// Seed RANDOM from authored time (before Effective Start shift).
 		List<BlockPos> blocks = sortBlocks(target, mode, event);
 		PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
 			mode, MotifAxisKind.X, stepOrSpan, reverse, treatAsTotalSpan, align);
@@ -81,26 +98,22 @@ public final class IntraObjectSpatialBake {
 		double motion = Math.max(0.01, motionHint);
 		double anticipation = ImpactAnchorTiming.normalizedOffsetSeconds(
 			event.getParameters(), motion);
-		// Authored event time is the musical / legacy anchor before effective-start shift.
 		double musicImpactTime = event.getTimeSeconds() + anticipation;
 
+		double originalMaxDelta = table.maxDeltaSeconds();
 		double alignDelta = table.alignDelta();
 		double rawFirstStart = musicImpactTime - anticipation - alignDelta;
-		double maxDelta = table.maxDeltaSeconds();
+		double maxDelta = originalMaxDelta;
 		if (rawFirstStart < 0.0 && maxDelta > 1e-12) {
-			// BB-414: clamp to t=0 by shortening span so aligned Impact stays on music time.
+			// BB-414/420: shorten span and scale offset table so runtime matches compile.
 			double shrink = Math.min(maxDelta, -rawFirstStart);
 			maxDelta = Math.max(0.0, maxDelta - shrink);
-			alignDelta = switch (align) {
-				case FIRST -> 0.0;
-				case LAST -> maxDelta;
-				case MID -> maxDelta * 0.5;
-			};
+			table = scaleTable(table, originalMaxDelta, maxDelta);
+			alignDelta = table.alignDelta();
 			rawFirstStart = musicImpactTime - anticipation - alignDelta;
 		}
 		double effectiveStart = Math.max(0.0, rawFirstStart);
 		if (anticipation > musicImpactTime && musicImpactTime >= 0.0) {
-			// Anticipation alone overruns: truncate pre-roll, keep Musical Impact.
 			anticipation = musicImpactTime;
 			effectiveStart = 0.0;
 		}
@@ -108,7 +121,6 @@ public final class IntraObjectSpatialBake {
 		double effectiveEnd = effectiveStart + effectiveDuration;
 
 		Map<String, Object> mutable = new HashMap<>(event.getParameters());
-		// Drop stale derived keys before rewrite.
 		mutable.remove(EffectiveTiming.KEY_EFFECTIVE_DURATION);
 		mutable.remove(EffectiveTiming.KEY_PROPAGATION_MAX_DELTA);
 		mutable.remove(EffectiveTiming.KEY_MOTION_DURATION);
@@ -121,7 +133,7 @@ public final class IntraObjectSpatialBake {
 			mutable.put(ImpactAnchorTiming.KEY_OFFSET, anticipation);
 		}
 
-		return new TimelineAnimationEvent(
+		TimelineAnimationEvent baked = new TimelineAnimationEvent(
 			event.getEventId(),
 			effectiveStart,
 			Math.max(0.01, effectiveEnd - effectiveStart),
@@ -130,6 +142,41 @@ public final class IntraObjectSpatialBake {
 			event.getEnergy(),
 			mutable
 		);
+		CompiledSpatialSchedule schedule = new CompiledSpatialSchedule(
+			table, musicImpactTime, motion, anticipation);
+		return new BakeResult(baked, schedule);
+	}
+
+	/**
+	 * Uniformly scale deltas so maxDelta matches the clamped span (FIRST/MID/LAST align stays coherent).
+	 */
+	static SpatialOffsetTable scaleTable(
+		SpatialOffsetTable table,
+		double originalMaxDelta,
+		double newMaxDelta
+	) {
+		if (table == null || table.offsets().isEmpty()) {
+			return table;
+		}
+		double safeNew = Math.max(0.0, newMaxDelta);
+		if (originalMaxDelta <= 1e-12) {
+			return new SpatialOffsetTable(
+				table.offsets(), 0.0, table.center(), table.request());
+		}
+		if (Math.abs(safeNew - originalMaxDelta) < 1e-12) {
+			return table;
+		}
+		double scale = safeNew / originalMaxDelta;
+		List<SpatialOffset> scaled = new ArrayList<>(table.offsets().size());
+		for (SpatialOffset o : table.offsets()) {
+			scaled.add(new SpatialOffset(
+				o.participantId(),
+				o.deltaSeconds() * scale,
+				o.syncKey(),
+				o.orderIndex()
+			));
+		}
+		return new SpatialOffsetTable(scaled, safeNew, table.center(), table.request());
 	}
 
 	private static SpatialParams resolveSpatialParams(TimelineAnimationEvent event) {
@@ -199,7 +246,7 @@ public final class IntraObjectSpatialBake {
 		Vec3d center = target.center();
 		long seed = spatialSeed(event, target);
 		return switch (mode) {
-			case SEQUENTIAL -> {
+			case SEQUENTIAL, MIRROR, ALTERNATE -> {
 				blocks.sort(Comparator
 					.comparingInt(BlockPos::getX)
 					.thenComparingInt(BlockPos::getZ)

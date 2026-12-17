@@ -39,7 +39,7 @@ public enum GroupSortingStrategy {
 		}
 		SpatialDispatchMode mode = SpatialDispatchMode.fromValue(s);
 		return switch (mode) {
-			case SEQUENTIAL -> SEQUENTIAL;
+			case SEQUENTIAL, MIRROR, ALTERNATE -> SEQUENTIAL;
 			case RADIAL -> RADIAL;
 			case SPIRAL -> SPIRAL;
 			case RANDOM -> RANDOM;

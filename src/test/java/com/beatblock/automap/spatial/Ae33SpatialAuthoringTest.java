@@ -213,13 +213,36 @@ class Ae33SpatialAuthoringTest {
 	}
 
 	@Test
+	void bb424AutoMapMapsModeReverseAndDuration() {
+		var release = SpatialAutoMapPolicy.suggest(
+			false, false, com.beatblock.audio.analysis.accent.PhraseDevelopment.RELEASE, 0.6f);
+		assertEquals(SpatialDispatchMode.RADIAL, release.spatial().mode());
+		assertTrue(release.spatial().reverse());
+		assertTrue(release.localMotionSeconds() > 0.0);
+		var pattern = SpatialAutoMapPolicy.toSpatialPattern(release.spatial());
+		assertEquals(com.beatblock.automap.choreography.SpatialMotifId.CONVERGE, pattern.resolvedPattern());
+
+		var build = SpatialAutoMapPolicy.suggest(
+			false, false, com.beatblock.audio.analysis.accent.PhraseDevelopment.BUILD_UP, 0.8f);
+		assertEquals(SpatialDispatchMode.RADIAL, build.spatial().mode());
+		assertFalse(build.spatial().reverse());
+		assertEquals(
+			com.beatblock.automap.choreography.SpatialMotifId.DIVERGE,
+			SpatialAutoMapPolicy.toSpatialPattern(build.spatial()).resolvedPattern());
+	}
+
+	@Test
 	void spatialPresetsAreEightAndUseExistingAnimations() {
 		assertEquals(8, SpatialMotionPresets.values().length);
 		for (SpatialMotionPresets preset : SpatialMotionPresets.values()) {
 			assertTrue(preset.animationTypeId().equals("Pulse")
-				|| preset.animationTypeId().equals("RhythmDrop"));
+				|| preset.animationTypeId().equals("RhythmDrop")
+				|| preset.animationTypeId().equals("SpiralLift"));
 			assertTrue(preset.spatial() != null);
 		}
+		assertEquals(SpatialDispatchMode.MIRROR, SpatialMotionPresets.MIRROR_BOUNCE.spatial().mode());
+		assertEquals(SpatialDispatchMode.ALTERNATE, SpatialMotionPresets.RHYTHM_DIALOGUE.spatial().mode());
+		assertEquals("RhythmDrop", SpatialMotionPresets.GRAVITY_WAVE.animationTypeId());
 	}
 
 	private static Map<String, Object> authoredSequential(double motion, double span, String align) {

@@ -2,12 +2,15 @@ package com.beatblock.automap.spatial;
 
 import com.beatblock.audio.analysis.accent.MusicalAccentLabel;
 import com.beatblock.audio.analysis.accent.PhraseDevelopment;
+import com.beatblock.automap.choreography.MotifAxis;
+import com.beatblock.automap.choreography.SpatialMotifId;
+import com.beatblock.automap.choreography.grammar.SpatialPatternSpec;
 import com.beatblock.timeline.binding.SpatialDispatchMode;
 import com.beatblock.timeline.payload.SpatialParams;
 import org.jspecify.annotations.Nullable;
 
 /**
- * AE.3.3 Phase E: light AutoMap spatial suggestions (no default full-beat complex groups).
+ * AE.3.4: AutoMap spatial suggestions (mode / reverse / duration) for PlanBuilder.
  * Manual / Locked authoring still wins outside this helper.
  */
 public final class SpatialAutoMapPolicy {
@@ -21,7 +24,7 @@ public final class SpatialAutoMapPolicy {
 	) {}
 
 	/**
-	 * Suggest intra-object spatial params from accent strength + phrase development.
+	 * Suggest intra-object / phrase spatial params from accent strength + phrase development.
 	 */
 	public static Suggestion suggest(
 		boolean strongAccent,
@@ -71,6 +74,28 @@ public final class SpatialAutoMapPolicy {
 			0.28,
 			"beat-local-pulse"
 		);
+	}
+
+	/**
+	 * Map {@link SpatialParams} mode/reverse onto multi-target {@link SpatialPatternSpec}.
+	 */
+	public static SpatialPatternSpec toSpatialPattern(@Nullable SpatialParams spatial) {
+		if (spatial == null) {
+			return SpatialPatternSpec.leftToRight();
+		}
+		boolean reverse = spatial.reverse();
+		return switch (spatial.mode()) {
+			case ALL -> SpatialPatternSpec.of(SpatialMotifId.EXPLODE, MotifAxis.RADIAL);
+			case RADIAL -> reverse
+				? SpatialPatternSpec.of(SpatialMotifId.CONVERGE, MotifAxis.RADIAL)
+				: SpatialPatternSpec.of(SpatialMotifId.DIVERGE, MotifAxis.RADIAL);
+			case SPIRAL -> SpatialPatternSpec.of(SpatialMotifId.SPIRAL, MotifAxis.RADIAL);
+			case ALTERNATE, MIRROR -> SpatialPatternSpec.of(SpatialMotifId.ALTERNATE, MotifAxis.X);
+			case RANDOM -> SpatialPatternSpec.of(SpatialMotifId.WAVE, MotifAxis.X);
+			case SEQUENTIAL -> reverse
+				? SpatialPatternSpec.rightToLeft()
+				: SpatialPatternSpec.leftToRight();
+		};
 	}
 
 	public static boolean isStrongAccent(@Nullable Iterable<MusicalAccentLabel> labels) {

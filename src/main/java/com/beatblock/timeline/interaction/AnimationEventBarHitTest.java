@@ -81,9 +81,28 @@ public final class AnimationEventBarHitTest {
 
 				boolean musical = ImpactAnchorTiming.usesMusicalImpact(
 					params.animationType(), event.getParameters());
-				boolean spatialBar = duration > params.durationSeconds() + 1e-6
-					|| Math.abs(start - event.getTimeSeconds()) > 1e-6;
-				if (!musical && !spatialBar) {
+				boolean spatialGroup = isSpatialGroupBar(event.getParameters(), params, interval);
+				// BB-421: group Effective bars — whole-move only; Trim via property panel.
+				if (spatialGroup) {
+					HitResult candidate = body;
+					double candidateScore = bodyScore;
+					if (musical && barWidth >= NARROW_BAR_BODY_PRIORITY_PX) {
+						double impact = interval.musicImpactSeconds();
+						float xImpact = viewState.timeToScreen(impact);
+						double markerDist = Math.abs(localX - xImpact);
+						if (markerDist <= markerHitPx) {
+							candidate = HitResult.impactMarker(
+								trackId, clip.getId(), event.getId(), impact);
+							candidateScore = markerDist;
+						}
+					}
+					if (candidateScore < bestScore) {
+						bestScore = candidateScore;
+						best = candidate;
+					}
+					continue;
+				}
+				if (!musical) {
 					if (bodyScore < bestScore) {
 						bestScore = bodyScore;
 						best = body;
@@ -176,5 +195,26 @@ public final class AnimationEventBarHitTest {
 		if (x < x0) return x0 - x;
 		if (x > x1) return x - x1;
 		return 0.0;
+	}
+
+	/** Explicit span or Effective window wider than local motion → group spatial bar. */
+	static boolean isSpatialGroupBar(
+		java.util.Map<String, Object> rawParams,
+		AnimationEventParams params,
+		EffectiveTiming.DisplayInterval interval
+	) {
+		if (interval == null || params == null) return false;
+		if (rawParams != null && rawParams.containsKey("propagationSpanSeconds")) {
+			Object span = rawParams.get("propagationSpanSeconds");
+			if (span instanceof Number n && n.doubleValue() >= 0.0) {
+				return true;
+			}
+		}
+		if (rawParams != null
+			&& rawParams.get(EffectiveTiming.KEY_PROPAGATION_MAX_DELTA) instanceof Number n
+			&& n.doubleValue() > 1e-9) {
+			return true;
+		}
+		return interval.durationSeconds() > params.durationSeconds() + 1e-6;
 	}
 }

@@ -18,7 +18,9 @@ public final class SpatialDispatchSection implements EventPropertySection {
 			"beatblock.event.spatial.sequential",
 			"beatblock.event.spatial.radial",
 			"beatblock.event.spatial.random",
-			"beatblock.event.spatial.spiral"
+			"beatblock.event.spatial.spiral",
+			"beatblock.event.spatial.mirror",
+			"beatblock.event.spatial.alternate"
 		);
 	}
 

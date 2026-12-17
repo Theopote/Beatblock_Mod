@@ -14,7 +14,8 @@ public record CompiledStageEvent(
 	@Nullable CompiledStageTarget target,
 	long stableSequence,
 	@Nullable CompiledBuildLayer buildLayer,
-	List<BlockPos> orderedBlocks
+	List<BlockPos> orderedBlocks,
+	@Nullable CompiledSpatialSchedule spatialSchedule
 ) {
 	public CompiledStageEvent(
 		TimelineAnimationEvent event,
@@ -30,11 +31,28 @@ public record CompiledStageEvent(
 		@Nullable CompiledStageTarget target,
 		long stableSequence
 	) {
-		this(event, animationDefinition, target, stableSequence, null, List.of());
+		this(event, animationDefinition, target, stableSequence, null, List.of(), null);
+	}
+
+	public CompiledStageEvent(
+		TimelineAnimationEvent event,
+		@Nullable AnimationDefinition animationDefinition,
+		@Nullable CompiledStageTarget target,
+		long stableSequence,
+		@Nullable CompiledBuildLayer buildLayer,
+		List<BlockPos> orderedBlocks
+	) {
+		this(event, animationDefinition, target, stableSequence, buildLayer, orderedBlocks, null);
 	}
 
 	public CompiledStageEvent {
 		orderedBlocks = orderedBlocks != null ? List.copyOf(orderedBlocks) : List.of();
+	}
+
+	/** Copy with a new stable sequence (BB-419 re-sort). */
+	public CompiledStageEvent withStableSequence(long sequence) {
+		return new CompiledStageEvent(
+			event, animationDefinition, target, sequence, buildLayer, orderedBlocks, spatialSchedule);
 	}
 
 	public PlaybackSemantics semantics() {

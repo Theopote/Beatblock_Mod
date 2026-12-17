@@ -1,13 +1,17 @@
 package com.beatblock.ui.properties.editors;
 
 import com.beatblock.automap.spatial.SpatialMotionPresets;
+import com.beatblock.engine.influence.PulseMotionStyle;
+import com.beatblock.timeline.impact.ImpactAnchorMode;
 import com.beatblock.timeline.payload.SpatialParams;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.util.UiNumberFormatter;
 import imgui.ImGui;
 
+import java.util.Map;
+
 /**
- * AE.3.3 Phase D: apply one of eight spatial motion presets into form buffers.
+ * AE.3.4: apply one of eight honest spatial motion presets into form buffers.
  */
 public final class SpatialPresetSection implements EventPropertySection {
 
@@ -74,6 +78,20 @@ public final class SpatialPresetSection implements EventPropertySection {
 			context.animationOptions(), preset.animationTypeId());
 		if (animIndex >= 0) {
 			context.animationIndex.set(animIndex);
+		}
+
+		Map<String, Object> extra = preset.extraParams();
+		Object pulse = extra.get(PulseMotionStyle.KEY);
+		if (pulse != null) {
+			host.pulseStyleIndex.set(MotionQualitySection.pulseStyleIndex(String.valueOf(pulse)));
+		}
+		if (preset.impactMode() == ImpactAnchorMode.MUSICAL_IMPACT) {
+			host.impactModeIndex.set(1);
+			if (preset.anticipationSeconds() > 0.0) {
+				host.impactAnticipationBuffer.set(UiNumberFormatter.format(preset.anticipationSeconds()));
+			}
+		} else {
+			host.impactModeIndex.set(0);
 		}
 	}
 }

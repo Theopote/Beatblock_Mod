@@ -414,6 +414,8 @@
   "beatblock.event.spatial.radial": "Radial (RADIAL)",
   "beatblock.event.spatial.random": "Random (RANDOM)",
   "beatblock.event.spatial.spiral": "Spiral (SPIRAL)",
+  "beatblock.event.spatial.mirror": "Mirror (MIRROR)",
+  "beatblock.event.spatial.alternate": "Alternate (ALTERNATE)",
   "beatblock.event.spatial.block.range": "Propagation range",
   "beatblock.event.spatial.block.timing": "Timing",
   "beatblock.event.spatial.block.align": "Music align",

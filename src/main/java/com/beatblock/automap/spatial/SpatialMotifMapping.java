@@ -146,6 +146,24 @@ public final class SpatialMotifMapping {
 						PropagationMode.BY_ORDER, PropagationKind.LINEAR,
 						MotifAxisKind.X, DistanceMetric.HORIZONTAL,
 						0.0, safe, reverse, align, null, true);
+				case MIRROR -> treatAsTotalSpan
+					? new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.MIRROR,
+						axisKind, DistanceMetric.HORIZONTAL,
+						safe, -1.0, reverse, align, null, false)
+					: new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.MIRROR,
+						axisKind, DistanceMetric.HORIZONTAL,
+						0.0, safe, reverse, align, null, false);
+				case ALTERNATE -> treatAsTotalSpan
+					? new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.ALTERNATE,
+						axisKind, DistanceMetric.HORIZONTAL,
+						safe, -1.0, reverse, align, null, false)
+					: new PropagationRequest(
+						PropagationMode.BY_ORDER, PropagationKind.ALTERNATE,
+						axisKind, DistanceMetric.HORIZONTAL,
+						0.0, safe, reverse, align, null, false);
 			};
 		}
 	}

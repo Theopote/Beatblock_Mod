@@ -3,13 +3,8 @@ package com.beatblock.ui.properties.editors;
 import com.beatblock.BeatBlock;
 import com.beatblock.automap.spatial.ImpactAlign;
 import com.beatblock.automap.spatial.IntraObjectSpatialBake;
-import com.beatblock.automap.spatial.MotifAxisKind;
-import com.beatblock.automap.spatial.PropagationRequest;
-import com.beatblock.automap.spatial.SpatialMotifMapping;
 import com.beatblock.automap.spatial.SpatialOffset;
 import com.beatblock.automap.spatial.SpatialOffsetTable;
-import com.beatblock.automap.spatial.SpatialParticipant;
-import com.beatblock.automap.spatial.SpatialPropagator;
 import com.beatblock.engine.RuntimeStageObject;
 import com.beatblock.timeline.AnimationEventParams;
 import com.beatblock.timeline.EventType;
@@ -17,22 +12,33 @@ import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.binding.SpatialDispatchMode;
 import com.beatblock.timeline.payload.SpatialParams;
+import com.beatblock.timeline.playback.CompiledSpatialSchedule;
 import com.beatblock.timeline.playback.CompiledStageTarget;
 import com.beatblock.ui.i18n.BBTexts;
 import imgui.ImGui;
+import imgui.ImVec2;
 import imgui.type.ImFloat;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
-import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * AE.3.3 Phase B: lightweight spatial preview using the same Propagator table as compile.
+ * AE.3.4 BB-422: light 2D top-down spatial preview from the same bake schedule as compile.
  */
 public final class SpatialPreviewSection implements EventPropertySection {
 
+	private static final float PREVIEW_SIZE = 160f;
+	private static final int SAMPLE_CAP = 256;
+
 	private final ImFloat scrub = new ImFloat(0f);
+
+	private String cachedFingerprint = "";
+	private SpatialOffsetTable cachedTable = null;
+	private List<BlockPos> cachedBlocks = List.of();
+	private double cachedMotion = 0.5;
+	private double cachedMaxDelta = 0.0;
 
 	@Override
 	public Tab tab() {
@@ -59,44 +65,14 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			return;
 		}
 		AnimationEventParams animParams = AnimationEventParams.fromParameterMap(raw.getParameters());
-		TimelineAnimationEvent event = new TimelineAnimationEvent(
-			raw.getId(),
-			raw.getTimeSeconds(),
-			animParams.durationSeconds(),
-			animParams.animationType(),
-			animParams.targetObject(),
-			animParams.energy(),
-			raw.getParameters()
-		);
 		RuntimeStageObject source = null;
 		var bb = BeatBlock.getContext();
 		if (bb != null && bb.blockAnimationEngine() != null) {
-			source = bb.blockAnimationEngine().getStageObjectSystem().get(event.getTargetObjectId());
+			source = bb.blockAnimationEngine().getStageObjectSystem().get(animParams.targetObject());
 		}
 		if (source == null || source.getBlocks() == null || source.getBlocks().isEmpty()) {
 			ImGui.textDisabled(BBTexts.get("beatblock.event.spatial.preview.missing"));
 			return;
-		}
-
-		SpatialParams spatial = SpatialParams.fromMap(event.getParameters());
-		if (!context.inheritGroupSpatial.get()) {
-			SpatialDispatchMode mode = SpatialDispatchMode.fromValue(
-				AnimationPropertyEditor.SPATIAL_MODE_VALUES[
-					Math.max(0, Math.min(context.spatialModeIndex.get(),
-						AnimationPropertyEditor.SPATIAL_MODE_VALUES.length - 1))]);
-			double delay = parseDouble(context.editorHost().spatialDelayBuffer.get(), -1.0);
-			double span = parseDouble(context.editorHost().propagationSpanBuffer.get(), -1.0);
-			spatial = new SpatialParams(
-				false,
-				mode,
-				delay,
-				context.spatialReverse.get(),
-				span,
-				ImpactAlign.fromValue(
-					AnimationPropertyEditor.IMPACT_ALIGN_VALUES[
-						Math.max(0, Math.min(context.impactAlignIndex.get(),
-							AnimationPropertyEditor.IMPACT_ALIGN_VALUES.length - 1))])
-			);
 		}
 
 		CompiledStageTarget target = new CompiledStageTarget(
@@ -107,47 +83,163 @@ public final class SpatialPreviewSection implements EventPropertySection {
 			source.getGroupSpec().getSortingStrategy(),
 			source.getGroupSpec().getStaggerDelaySeconds()
 		);
-		if (target.blocks().size() <= 1 || spatial.mode() == SpatialDispatchMode.ALL) {
+
+		SpatialParams spatial = resolveFormSpatial(context, raw);
+		double motion = parseDouble(context.editorHost().durationBuffer.get(), animParams.durationSeconds());
+		String fingerprint = fingerprint(target.id(), spatial, motion, source.getBlocks().size());
+		if (!fingerprint.equals(cachedFingerprint) || cachedTable == null) {
+			TimelineAnimationEvent previewEvent = buildPreviewEvent(raw, animParams, spatial, motion);
+			IntraObjectSpatialBake.BakeResult baked = IntraObjectSpatialBake.bake(previewEvent, target);
+			CompiledSpatialSchedule schedule = baked.schedule();
+			if (schedule != null && schedule.hasPropagation()) {
+				cachedTable = schedule.table();
+				cachedMaxDelta = schedule.table().maxDeltaSeconds();
+				cachedMotion = schedule.motionDurationSeconds();
+			} else {
+				cachedTable = null;
+				cachedMaxDelta = 0.0;
+				cachedMotion = motion;
+			}
+			cachedBlocks = source.getBlocks();
+			cachedFingerprint = fingerprint;
+		}
+
+		if (cachedTable == null
+			|| cachedTable.offsets().size() <= 1
+			|| cachedMaxDelta <= 1e-12
+			|| target.blocks().size() <= 1) {
 			ImGui.textDisabled("Tutti / single-block — no stagger table");
 			return;
 		}
 
-		double motion = parseDouble(context.editorHost().durationBuffer.get(), event.getDurationSeconds());
-		double stepOrSpan = spatial.hasExplicitSpan()
-			? spatial.propagationSpanSeconds()
-			: (spatial.hasExplicitDelay() ? spatial.sequentialDelaySeconds() : 0.05);
-		PropagationRequest request = SpatialMotifMapping.fromDispatchMode(
-			spatial.mode(), MotifAxisKind.X, stepOrSpan, spatial.reverse(),
-			spatial.hasExplicitSpan(), spatial.impactAlign());
-		List<BlockPos> blocks = IntraObjectSpatialBake.sortBlocks(target, spatial.mode(), event);
-		List<SpatialParticipant> participants = new ArrayList<>(blocks.size());
-		for (BlockPos block : blocks) {
-			String id = block.getX() + "," + block.getY() + "," + block.getZ();
-			participants.add(SpatialParticipant.of(id, new Vec3d(
-				block.getX() + 0.5, block.getY(), block.getZ() + 0.5)));
-		}
-		SpatialOffsetTable table = SpatialPropagator.compute(participants, request);
 		ImGui.sliderFloat(
 			BBTexts.get("beatblock.event.spatial.preview.scrub") + "##spatialPreviewScrub",
 			scrub.getData(), 0f, 1f
 		);
-		double t = scrub.get() * (motion + table.maxDeltaSeconds());
-		int shown = 0;
-		int limit = Math.min(24, table.offsets().size());
+		double span = cachedMotion + cachedMaxDelta;
+		double t = scrub.get() * Math.max(1e-6, span);
+		drawTopDown(cachedBlocks, cachedTable, t, cachedMotion);
+		ImGui.textDisabled(String.format(
+			"n=%d  maxΔ=%.3fs  motion=%.3fs",
+			cachedTable.offsets().size(),
+			cachedMaxDelta,
+			cachedMotion
+		));
+	}
+
+	private static SpatialParams resolveFormSpatial(EventEditContext context, TimelineEvent raw) {
+		if (context.inheritGroupSpatial.get()) {
+			return SpatialParams.fromMap(raw.getParameters());
+		}
+		SpatialDispatchMode mode = SpatialDispatchMode.fromValue(
+			AnimationPropertyEditor.SPATIAL_MODE_VALUES[
+				Math.max(0, Math.min(context.spatialModeIndex.get(),
+					AnimationPropertyEditor.SPATIAL_MODE_VALUES.length - 1))]);
+		double delay = parseDouble(context.editorHost().spatialDelayBuffer.get(), -1.0);
+		double span = parseDouble(context.editorHost().propagationSpanBuffer.get(), -1.0);
+		return new SpatialParams(
+			false,
+			mode,
+			delay,
+			context.spatialReverse.get(),
+			span,
+			ImpactAlign.fromValue(
+				AnimationPropertyEditor.IMPACT_ALIGN_VALUES[
+					Math.max(0, Math.min(context.impactAlignIndex.get(),
+						AnimationPropertyEditor.IMPACT_ALIGN_VALUES.length - 1))])
+		);
+	}
+
+	private static TimelineAnimationEvent buildPreviewEvent(
+		TimelineEvent raw,
+		AnimationEventParams animParams,
+		SpatialParams spatial,
+		double motion
+	) {
+		Map<String, Object> params = new HashMap<>(raw.getParameters());
+		params.put("durationSeconds", motion);
+		spatial.writeInto(params);
+		if (!spatial.inheritGroupSpatial() && spatial.reverse()) {
+			params.put("spatialReverse", true);
+		} else if (!spatial.reverse()) {
+			params.remove("spatialReverse");
+		}
+		return new TimelineAnimationEvent(
+			raw.getId(),
+			raw.getTimeSeconds(),
+			motion,
+			animParams.animationType(),
+			animParams.targetObject(),
+			animParams.energy(),
+			params
+		);
+	}
+
+	private static void drawTopDown(
+		List<BlockPos> blocks,
+		SpatialOffsetTable table,
+		double t,
+		double motion
+	) {
+		ImVec2 cursor = ImGui.getCursorScreenPos();
+		float x0 = cursor.x;
+		float y0 = cursor.y;
+		ImGui.dummy(PREVIEW_SIZE, PREVIEW_SIZE);
+		var dl = ImGui.getWindowDrawList();
+		dl.addRectFilled(x0, y0, x0 + PREVIEW_SIZE, y0 + PREVIEW_SIZE, 0xFF1A1E24, 4f);
+		dl.addRect(x0, y0, x0 + PREVIEW_SIZE, y0 + PREVIEW_SIZE, 0xFF4A5560, 4f, 0, 1f);
+
+		int minX = Integer.MAX_VALUE;
+		int maxX = Integer.MIN_VALUE;
+		int minZ = Integer.MAX_VALUE;
+		int maxZ = Integer.MIN_VALUE;
+		int limit = Math.min(SAMPLE_CAP, blocks.size());
 		for (int i = 0; i < limit; i++) {
-			SpatialOffset offset = table.offsets().get(i);
-			boolean active = t >= offset.deltaSeconds() && t <= offset.deltaSeconds() + motion;
-			ImGui.text(String.format(
-				"%s Δ=%.3f %s",
-				offset.participantId(),
-				offset.deltaSeconds(),
-				active ? "*" : ""
-			));
-			shown++;
+			BlockPos b = blocks.get(i);
+			minX = Math.min(minX, b.getX());
+			maxX = Math.max(maxX, b.getX());
+			minZ = Math.min(minZ, b.getZ());
+			maxZ = Math.max(maxZ, b.getZ());
 		}
-		if (table.offsets().size() > shown) {
-			ImGui.textDisabled("… +" + (table.offsets().size() - shown) + " (sampled)");
+		float spanX = Math.max(1, maxX - minX + 1);
+		float spanZ = Math.max(1, maxZ - minZ + 1);
+		float pad = 10f;
+		float usable = PREVIEW_SIZE - pad * 2f;
+		float scale = usable / Math.max(spanX, spanZ);
+		float ox = x0 + pad + (usable - spanX * scale) * 0.5f;
+		float oy = y0 + pad + (usable - spanZ * scale) * 0.5f;
+
+		Map<String, SpatialOffset> byId = new HashMap<>(table.offsets().size());
+		for (SpatialOffset offset : table.offsets()) {
+			byId.put(offset.participantId(), offset);
 		}
+		for (int i = 0; i < limit; i++) {
+			BlockPos b = blocks.get(i);
+			String id = b.getX() + "," + b.getY() + "," + b.getZ();
+			SpatialOffset offset = byId.get(id);
+			double delta = offset != null ? offset.deltaSeconds() : 0.0;
+			boolean active = t >= delta && t <= delta + motion;
+			float cx = ox + (b.getX() - minX + 0.5f) * scale;
+			float cy = oy + (b.getZ() - minZ + 0.5f) * scale;
+			float r = Math.max(2.5f, scale * 0.35f);
+			int color = active ? 0xFF3DDC97 : 0xFF6B7380;
+			dl.addCircleFilled(cx, cy, r, color, 8);
+		}
+		if (blocks.size() > limit) {
+			ImGui.textDisabled("… sampled " + limit + " / " + blocks.size());
+		}
+	}
+
+	private static String fingerprint(
+		String targetId,
+		SpatialParams spatial,
+		double motion,
+		int blockCount
+	) {
+		return targetId + "|" + spatial.inheritGroupSpatial() + "|" + spatial.mode()
+			+ "|" + spatial.reverse() + "|" + spatial.sequentialDelaySeconds()
+			+ "|" + spatial.propagationSpanSeconds() + "|" + spatial.impactAlign()
+			+ "|" + motion + "|" + blockCount;
 	}
 
 	private static double parseDouble(String raw, double fallback) {

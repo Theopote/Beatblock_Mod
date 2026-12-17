@@ -365,8 +365,9 @@ public final class ChoreographyPlanBuilder {
 				}
 			}
 			var timing = ChoreographyGrammarSelection.timing(section.sectionType());
+			var spatial = ChoreographyGrammarSelection.spatialPattern(section.sectionType());
 			if (semanticChoreographyEnabled && musical != null) {
-				// AE.3.3 Phase E: light spatial AutoMap — adjust stagger from development.
+				// AE.3.4 BB-424: apply mode / reverse / duration from SpatialAutoMapPolicy.
 				double mid = (section.startSeconds() + section.endSeconds()) * 0.5;
 				var suggestion = com.beatblock.automap.spatial.SpatialAutoMapPolicy.suggest(
 					false,
@@ -374,7 +375,20 @@ public final class ChoreographyPlanBuilder {
 					musical.developmentAt(mid),
 					intensity.endEnergy()
 				);
-				if ("climax-tutti".equals(suggestion.reason())) {
+				if (!"rest-blank".equals(suggestion.reason())) {
+					spatial = com.beatblock.automap.spatial.SpatialAutoMapPolicy
+						.toSpatialPattern(suggestion.spatial());
+					if (suggestion.localMotionSeconds() > 0.0) {
+						motion = new com.beatblock.automap.choreography.grammar.MotionPresetSpec(
+							motion.presetId(),
+							suggestion.localMotionSeconds(),
+							motion.useEnergyForHeight(),
+							motion.heightMultiplier()
+						);
+					}
+				}
+				if ("climax-tutti".equals(suggestion.reason())
+					|| "beat-local-pulse".equals(suggestion.reason())) {
 					timing = new com.beatblock.automap.choreography.grammar.TimingPatternSpec.Simultaneous();
 				} else if (suggestion.spatial().hasExplicitSpan()
 					&& participants.size() > 1) {
@@ -386,7 +400,7 @@ public final class ChoreographyPlanBuilder {
 			phrases.add(new ChoreographyPhrase(
 				ChoreographyGrammarSelection.defaultTrigger(section.sectionType()),
 				phraseTargets,
-				ChoreographyGrammarSelection.spatialPattern(section.sectionType()),
+				spatial,
 				motion,
 				timing,
 				intensity,

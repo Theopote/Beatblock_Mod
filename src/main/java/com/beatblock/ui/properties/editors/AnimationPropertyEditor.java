@@ -157,7 +157,9 @@ public final class AnimationPropertyEditor {
 		"SEQUENTIAL",
 		"RADIAL",
 		"RANDOM",
-		"SPIRAL"
+		"SPIRAL",
+		"MIRROR",
+		"ALTERNATE"
 	};
 	static final String[] STEP_START_MODE_VALUES = {
 		"NEXT_BEAT",

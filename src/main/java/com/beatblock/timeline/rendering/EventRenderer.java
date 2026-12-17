@@ -209,11 +209,10 @@ public final class EventRenderer {
 			if (event == null || view == null || interval == null) {
 				return;
 			}
+			// BB-421: Musical Impact diamond only under Musical Impact contract.
 			boolean musical = ImpactAnchorTiming.usesMusicalImpact(
 				event.getAnimationTypeId(), event.getParameters());
-			boolean spatialAlign = interval.durationSeconds() > event.getDurationSeconds() + 1e-6
-				|| Math.abs(interval.startSeconds() - event.getTimeSeconds()) > 1e-6;
-			if (!musical && !spatialAlign) {
+			if (!musical) {
 				return;
 			}
 			double start = interval.startSeconds();

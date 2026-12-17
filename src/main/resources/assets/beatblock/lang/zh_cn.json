@@ -414,6 +414,8 @@
   "beatblock.event.spatial.radial": "径向 (RADIAL)",
   "beatblock.event.spatial.random": "随机 (RANDOM)",
   "beatblock.event.spatial.spiral": "螺旋 (SPIRAL)",
+  "beatblock.event.spatial.mirror": "镜像 (MIRROR)",
+  "beatblock.event.spatial.alternate": "交替 (ALTERNATE)",
   "beatblock.event.spatial.block.range": "传播范围",
   "beatblock.event.spatial.block.timing": "时间",
   "beatblock.event.spatial.block.align": "音乐对齐",

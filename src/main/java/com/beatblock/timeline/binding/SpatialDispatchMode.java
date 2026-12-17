@@ -10,7 +10,11 @@ public enum SpatialDispatchMode {
 	SEQUENTIAL,
 	RADIAL,
 	RANDOM,
-	SPIRAL;
+	SPIRAL,
+	/** Mirror from center outward along the sort axis (AE.3.4). */
+	MIRROR,
+	/** Alternate even/odd spatial ranks (AE.3.4). */
+	ALTERNATE;
 
 	public static SpatialDispatchMode fromValue(@Nullable Object value) {
 		if (value == null) return ALL;
