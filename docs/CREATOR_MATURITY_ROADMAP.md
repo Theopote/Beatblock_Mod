@@ -2,6 +2,8 @@
 
 **产品开发主线**（Phase 0 基础设施收口之后）。历史重构与已完成优化记录见 [OPTIMIZATION_ROADMAP.md](OPTIMIZATION_ROADMAP.md)；版本/测试/构建数字见 [QUALITY_BASELINE.md](QUALITY_BASELINE.md)。
 
+> **EE 优先于 AE.4：** AE.0～AE.3 艺术/空间主线收口后，编辑器自由创作能力（动态轨道、多轨时间线、片段/关键帧、对象多轨混合）以 **Editor Evolution (EE)** 推进，优先级高于 Lighting / Morph / GPU。见 [editor-evolution/EE-Roadmap.md](editor-evolution/EE-Roadmap.md)。本文件保留历史 Phase 0–1.x 记录，不作为 EE 任务板。
+
 ## 阶段总览
 
 | 阶段 | 主题 | 状态 |
