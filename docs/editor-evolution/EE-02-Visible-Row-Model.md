@@ -67,13 +67,14 @@ Introduce a **document- and registry-backed visible row list** that is not limit
 - Toolbar **Track** menu + track header context menu: create/rename/delete animation tracks, move up/down (`SwapAdjacentDynamicTracksCommand`), mute/solo/lock (commands), UI row show/hide (`visibleByRowId`).
 - `TimelineUiStateStore` saves/restores `visibleByRowId` per project key; prunes entries when dynamic tracks are removed.
 - Document cap **64** tracks (`DynamicAnimationTrackSupport.MAX_TRACKS`); clip lane bridge still **32** slots (`LEGACY_CLIP_CONTENT_SLOTS`) until EE.2.4.
-- **EE-208** addressed: visibility persisted. **EE-209** deferred: extension tracks still skip `drawRowContent` until EE.2.4.
+- **EE-208** addressed: visibility persisted. **EE-209** addressed in EE.2.4: extension tracks use `drawDocumentDynamicAnimationRow` + `buildForLayout` interaction.
 
 ## Tests
 
 - `Ee21DynamicVisibleRowModelTest` — row counts, reorder binding, collapse height, >32 dynamics, rename id.
 - `Ee221ExtensionTrackIdentityTest` — extension row identity (33～40).
 - `Ee23TrackManagementAndUiStateTest` — visibility persist helpers, delete prune, swap undo, 64 cap.
+- `Ee24ExtensionTrackClipPathTest` — extension slots + content geometry.
 - `Ee119ReplaceTrackListGuardTest` — subset replace rejected.
 
 ## EE.2.4 clip path (in progress)
