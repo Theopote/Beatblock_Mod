@@ -71,10 +71,6 @@ class Ee243StateLifecycleTest {
 		store.syncAndFlush(b, state);
 		assertFalse(store.isPersistBlockedForTests("id:io-b"));
 		assertEquals(180f, state.getTrackHeaderWidth(), 0.01f);
-		store.syncAndFlush(b, state);
-		Thread.sleep(400);
-		store.syncAndFlush(b, state);
-		assertEquals(180f, store.readPersistedTrackHeaderWidth("id:io-b"), 0.01f);
 	}
 
 	@Test

@@ -1,6 +1,6 @@
 # EE.2.4 — Reliability & Interaction Closure (2.4.1 + 2.4.2)
 
-**Baseline:** `e83ca7f` → `7f4eb5f` (2.4.1) → `d2c607c` (2.4.2) → EE.2.4.3 commit.  
+**Baseline:** `e83ca7f` → … → `67fb47f` (2.4.3) → EE.2.4.4 commit.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.
 
 ---
@@ -23,6 +23,11 @@
 | **EE-232** | `normalizeUiConfig()` only entry; legacy migrate after `projects` init. |
 | **EE-233** | `PendingUiWrite(snapshot, retireProjectKey)`; retire survives project switch. |
 | **EE-234** | `canAttemptWrite()` side-effect free; switch queues pending under backoff. |
+| **EE-235** | `dirty` ≠ `persistBlocked`; blocked display baseline; no-edit recovery reloads disk. |
+| **EE-236** | Recovery handles FOUND / NOT_FOUND / IO_FAILED / CORRUPT_RECOVERED. |
+| **EE-237** | `hasUnsavedUserEdits` vs `canWriteProjectKey`; blocked switch queues pending. |
+| **EE-238** | Switch persist uses `retireKeyFor(outgoing)`; retire clears caches. |
+| **EE-239** | 2s read-recovery backoff + throttled read logs; testable clock. |
 
 ---
 
@@ -33,6 +38,7 @@
 | `Ee241FinalReliabilityTest` | EE-214 A→B→C pending (retry via `syncAndFlush`), EE-216 keys, corrupt backup, atomic write |
 | `Ee242PersistenceHardeningTest` | EE-220 retry path, multi-pending, EE-221/222/223 |
 | `Ee243StateLifecycleTest` | EE-230..234 dirty isolation, IO recovery, legacy NPE, session retire, backoff |
+| `Ee244RecoveryProtectionTest` | EE-235..239 no-cache recover, field merge, switch, NOT_FOUND, read backoff, Save As lifecycle |
 | `Ee212UiStatePersistReliabilityTest` | EE-212 direct write + outgoing key |
 | `Ee231ProjectUiStateIsolationTest` | Per-project UI buckets |
 | `Ee24DynamicTrackInteractionParityTest` | EE-213/219 interaction + OSC order |

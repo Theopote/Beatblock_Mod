@@ -218,7 +218,7 @@ class Ee24DynamicTrackInteractionParityTest {
 	}
 
 	@Test
-	void lockedDynamicTrackBlocksTrimAndDocumentDelete() {
+	void lockedDynamicTrackBlocksTrimAndDeleteSelection() {
 		Timeline timeline = timelineWithDynamics(33);
 		String trackId = DynamicAnimationTrackSupport.listTracks(timeline).get(32).getId();
 		timeline.getTrack(trackId).setLocked(true);
@@ -232,6 +232,11 @@ class Ee24DynamicTrackInteractionParityTest {
 		InteractionState interaction = new InteractionState();
 		assertNull(MusicalAnimationBarTrimHandler.tryBeginFromHit(
 			timeline, hit, interaction, new TimelineTrackListState(), 200f, 10f));
+
+		SelectionState selection = new SelectionState();
+		selection.selectEvent(event.getId());
+		assertFalse(TimelineInteractionDeleteSupport.hasDeletableSelection(
+			timeline, selection, new TimelineTrackListState()));
 	}
 
 	@Test
