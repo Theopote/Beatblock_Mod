@@ -19,8 +19,20 @@ public final class TimelineEventTimeCull {
 
 	public static TimelineVisibleTimeWindow window(TimelineViewState view, float contentWidthPx) {
 		TimelineVisibleTimeWindow window = new TimelineVisibleTimeWindow();
-		window.fill(view, contentWidthPx, PIXEL_PAD);
+		fill(window, view, contentWidthPx, PIXEL_PAD);
 		return window;
+	}
+
+	public static void fill(
+		TimelineVisibleTimeWindow window,
+		TimelineViewState view,
+		float contentWidthPx,
+		float pixelPad
+	) {
+		if (window == null) {
+			return;
+		}
+		window.fill(view, contentWidthPx, pixelPad);
 	}
 
 	public static boolean animationVisible(TimelineAnimationEvent event, TimelineVisibleTimeWindow window) {

@@ -26,6 +26,7 @@ public final class TimelineRowContentRenderer {
 
 	private final EventRenderer eventRenderer;
 	private final WaveformRenderer waveformRenderer;
+	private final TimelineVisibleTimeWindow audioClipWindow = new TimelineVisibleTimeWindow();
 
 	public TimelineRowContentRenderer(EventRenderer eventRenderer, WaveformRenderer waveformRenderer) {
 		this.eventRenderer = eventRenderer;
@@ -377,13 +378,23 @@ public final class TimelineRowContentRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY();
-		TimelineVisibleTimeWindow window = TimelineEventTimeCull.window(viewState, layout.contentWidth);
+		TimelineEventTimeCull.fill(audioClipWindow, viewState, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
+		boolean sampleEvents = TimelinePerfSampler.isEnabled();
+		int visitedAudioClips = 0;
+		int candidateAudioClips = 0;
+		int submittedAudioClips = 0;
 
 		for (Clip clip : audioTrack.getClips()) {
 			if (clip == null) continue;
+			if (sampleEvents) {
+				visitedAudioClips++;
+			}
 			double start = clip.getStartTimeSeconds();
 			double end = clip.getEndTimeSeconds();
-			if (!window.intersects(start, end)) continue;
+			if (!audioClipWindow.intersects(start, end)) continue;
+			if (sampleEvents) {
+				candidateAudioClips++;
+			}
 
 			float x0 = baseX + viewState.timeToScreen(start);
 			float x1 = baseX + viewState.timeToScreen(end);
@@ -391,6 +402,9 @@ public final class TimelineRowContentRenderer {
 			x0 = Math.max(x0, layout.contentLeft);
 			x1 = Math.min(x1, layout.contentLeft + layout.contentWidth);
 			if (x1 <= x0) continue;
+			if (sampleEvents) {
+				submittedAudioClips++;
+			}
 
 			float y0 = baseY + 2f;
 			float y1 = baseY + Math.max(6f, rowHeight - 2f);
@@ -410,6 +424,16 @@ public final class TimelineRowContentRenderer {
 					ImGui.getWindowDrawList().addText(x0 + 5f, textY, 0xFF_FF_FF_BB, label);
 				}
 			}
+		}
+
+		if (sampleEvents) {
+			TimelinePerfSampler.addTypedEventCullCounts(
+				TimelinePerfSampler.EventCullKind.AUDIO,
+				visitedAudioClips,
+				candidateAudioClips,
+				submittedAudioClips,
+				0L,
+				0L);
 		}
 
 		ImGui.setCursorPosY(rowY + rowHeight);

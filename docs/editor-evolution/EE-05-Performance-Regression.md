@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.2b horizontal event culling. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `9b01f7ee` (EE.2.5.2a, Build #314)
+**Status:** EE.2.5.2c hotspot convergence and client-acceptance prep. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `5f02c7d2` (EE.2.5.2b, Build #315)
 
 ## Goals
 
@@ -24,9 +24,11 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b
+## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
+
+EE.2.5.2c records the hotspot evidence table, caches camera PATH keyframe order for render, and splits event cull stats by type. Structural coverage is `Ee252cHotspotConvergenceTest`.
 
 EE.2.5.2a culls track-area rows to the child viewport. Structural coverage is `Ee252VerticalViewportCullTest`. Client submitted-row counts remain **NOT MEASURED**.
 
@@ -48,13 +50,21 @@ These checks need a Minecraft session. Until they are run, EE.2.5.2a and EE.2.5.
 
 Minecraft client frame times remain **NOT MEASURED**. The optional JVM probe is `.\gradlew.bat timelinePerf` and is excluded from `test`. It is not a CI gate and not a client frame measurement.
 
-Owner client capture, when a Minecraft session is available. The same session can record several scenarios from View → Performance Monitor: set the scenario name, then Start, Stop, Reset, and Export. JVM startup remains available:
+Owner client capture, when a Minecraft session is available. Use View → Performance Monitor. Each scenario gets its own name, then Reset, Start, the timed action, Stop, and Export. Repeat the same action once with sampling off and once with sampling on.
 
-1. Launch with `-Dbeatblock.timelinePerf=true`.
-2. Optional: `-Dbeatblock.timelinePerfScenario=playback` and `-Dbeatblock.timelinePerfExport=timeline-perf-report.txt`.
-3. Exercise one scenario: idle, playback, horizontal scroll, vertical scroll, zoom, track reorder, event drag, event trim, box selection, group fold, project switch, config recovery, or long playback.
-4. Exit the client. The shutdown hook writes the report.
-5. Keep JVM layout numbers and client frame numbers in separate sections. Client scenarios that were not run stay **NOT MEASURED**.
+| Scenario | Duration | Result |
+|----------|----------|--------|
+| Idle | 30 s | **NOT MEASURED** |
+| Ordinary project playback | 60 s | **NOT MEASURED** |
+| 64 dynamic-track playback | 60 s | **NOT MEASURED** |
+| Vertical scroll | 20 s | **NOT MEASURED** |
+| Horizontal scroll and zoom | 20 s | **NOT MEASURED** |
+| Event drag and trim | 20 s | **NOT MEASURED** |
+| Cross-viewport box select and drag-drop | 20 s | **NOT MEASURED** |
+| Group fold and track reorder | 20 s | **NOT MEASURED** |
+| Long playback memory | 10 min | **NOT MEASURED** |
+
+From each export, keep `timelineElapsed` P50/P95/P99 and max, visible/submitted rows, per-type event candidate/submit counts, layout builds, hash, disk I/O, and memory. JVM startup remains available with `-Dbeatblock.timelinePerf=true`. Client scenarios that were not run stay **NOT MEASURED**. Do not fill those rows with JVM numbers.
 
 ## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
 

@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `9b01f7eec1bbb111ef5a5a043cf58a1e2fb4157b` (EE.2.5.2a, Build #314)  
-**This update:** EE.2.5.2b horizontal event culling. EE.2.5 is not complete.  
-**Scope:** safe time-window filtering, cull counters, EE-270..272. No render-index cache, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `5f02c7d2c02f0b0bc5dcad908516312725e530e0` (EE.2.5.2b, Build #315)  
+**This update:** EE.2.5.2c hotspot convergence and client-acceptance prep. EE.2.5 is not complete.  
+**Scope:** evidence table, camera PATH keyframe render cache, reused time windows, per-type cull stats. No event index, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -113,6 +113,29 @@ Not confirmed as bottlenecks:
 - Drag-time layout rebuilds
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
+
+## EE.2.5.2c hotspot evidence
+
+Static or JVM evidence only. Client frame cost stays **NOT MEASURED**.
+
+| Question | Evidence | Client |
+|----------|----------|--------|
+| Does a stable frame rebuild track layout? | `TimelineViewController.beginFrame` clears `trackAreaContextAttached`. The next `trackAreaLayout` calls `TimelineVisibleRowBuilder.build` again. | **NOT MEASURED** |
+| How much does Effective Timing cost in the filter? | JVM, 500 plain animation events, 200 samples after warmup: `displayInterval` mean 81,824 ns. Full O(n) cull mean 24,454 ns on the same fixture after JIT. | **NOT MEASURED** |
+| Are camera PATH keyframes sorted every frame? | Before this change, `renderCameraTrackRow` allocated and sorted every PATH draw. Now `CameraPathKeyframeCache` rebuilds only when clip id, event-list identity, or keyframe id/time changes. JVM cache hit for 64 keyframes: mean 4,643 ns. | **NOT MEASURED** |
+| Does hash state keep copying collections? | `hashState` still calls `copyLockedStates`, `copyCustomNames`, `copyCollapsedGroupRows`, and `copyVisibleByRowId` on every `syncAndFlush`. JVM mean 7,732 ns. | **NOT MEASURED** |
+| Does playback do synchronous disk I/O? | `syncAndFlush` runs every track-area frame. Unchanged UI hash skips persist. Writes wait for the 350 ms debounce. `retryPendingDiskWrites` runs only when a pending write exists. | **NOT MEASURED** |
+| Does a disabled sampler still allocate for diagnostics? | Sampler methods return before recording. Cull still fills a reused window. Audio clips no longer allocate a new window per call. | Extra client allocation: **NOT MEASURED** |
+
+The JVM Effective Timing numbers do not show a client hotspot large enough to justify a render index. The O(n) scan stays the baseline.
+
+| ID | State |
+|----|--------|
+| EE-273 | Animation draw still walks every event on a submitted row. Index deferred. |
+| EE-274 | PATH keyframe sort is cached for render only. Document event order is unchanged. |
+| EE-275 | Export now splits animation, camera, audio, feature, and global candidate/submit counts. The aggregate is those draw paths, not every timeline event. |
+| EE-276 | Audio clip filtering reuses one window on `TimelineRowContentRenderer`. `EventRenderer` reuses one UI-thread window and does not share it across threads. |
+| EE-277 | Client ImGui drag, box select, and playback comparison stay **NOT MEASURED**. |
 
 ## EE.2.5.2b horizontal event cull
 
@@ -231,8 +254,8 @@ Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-R
 
 ## EE.2.5.2 next, pending review
 
-1. Review EE.2.5.2b. Do not start EE.3 or AE.4 in this commit.
-2. Run the client capture, including EE-272 interaction checks. Do not treat JVM cull counts as Minecraft frame times.
+1. Review EE.2.5.2c. Do not start EE.3 or AE.4 in this commit.
+2. Run the client capture in EE-05. Do not treat JVM hotspot times as Minecraft frame times.
 3. Build a render-only event index only if client data shows the visible-row walk is costly.
 4. Layout cache only if the client capture shows repeated builds in one frame.
 5. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
