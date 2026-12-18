@@ -4,7 +4,6 @@ import com.beatblock.timeline.Timeline;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,10 +39,7 @@ class Ee212UiStatePersistReliabilityTest {
 
 	@Test
 	void writeFailureDoesNotDropUnsavedChanges() throws Exception {
-		Path uiFile = tempDir.resolve("locked.json");
-		Files.writeString(uiFile, "{}");
-		org.junit.jupiter.api.Assertions.assertTrue(uiFile.toFile().setWritable(false));
-
+		Path uiFile = tempDir.resolve("ui.json");
 		TimelineUiStateStore store = new TimelineUiStateStore(uiFile);
 		TimelineTrackListState state = new TimelineTrackListState();
 		Timeline projectA = Timeline.createDefault();
@@ -51,10 +47,11 @@ class Ee212UiStatePersistReliabilityTest {
 		store.loadTrackListState(projectA, state);
 		state.setTrackHeaderWidth(401f);
 
+		store.setSimulateWriteFailure(true);
 		assertFalse(store.writeStateToProjectKey("id:fail-a", state));
 		assertEquals(401f, state.getTrackHeaderWidth(), 0.01f);
 
-		uiFile.toFile().setWritable(true);
+		store.setSimulateWriteFailure(false);
 		org.junit.jupiter.api.Assertions.assertTrue(store.writeStateToProjectKey("id:fail-a", state));
 		assertEquals(401f, store.readPersistedTrackHeaderWidth("id:fail-a"), 0.01f);
 	}

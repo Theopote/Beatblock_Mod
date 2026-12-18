@@ -212,6 +212,8 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		audioGroupDropHighlight = false;
 		buildLayerDropHighlightRow = -1;
 
+		Map<String, Integer> dynamicCustomColors = buildDynamicCustomColorIndex(dynamicAnimationTracks);
+
 		// 轨道名 + 内容区（可见行模型驱动，EE.2.2）
 		if (visibleRows.visibleRowCount() > 0) {
 			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
@@ -231,13 +233,8 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, timeline, clock);
 				if (row.trackId() != null && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 					float rowScreenY = layout.getVisibleRowScreenY(vis);
-					int color = ANIMATION_CLIP_DEFAULT_COLOR;
-					for (TrackDefinition td : dynamicAnimationTracks) {
-						if (row.trackId().equals(td.getKey()) && td.hasCustomColor()) {
-							color = td.getColor();
-							break;
-						}
-					}
+					Integer customColor = dynamicCustomColors.get(row.trackId());
+					int color = customColor != null ? customColor : ANIMATION_CLIP_DEFAULT_COLOR;
 					rowContentRenderer.renderDynamicAnimationTrackLane(
 						this,
 						row.trackId(),
@@ -517,6 +514,20 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				mixer.setCurrentTimeSeconds(syncTime);
 			}
 		});
+	}
+
+	/** EE-217: O(1) track color lookup while rendering visible dynamic rows. */
+	private static Map<String, Integer> buildDynamicCustomColorIndex(List<TrackDefinition> dynamicAnimationTracks) {
+		Map<String, Integer> map = new LinkedHashMap<>();
+		if (dynamicAnimationTracks == null) {
+			return map;
+		}
+		for (TrackDefinition td : dynamicAnimationTracks) {
+			if (td.getKey() != null && td.hasCustomColor()) {
+				map.put(td.getKey(), td.getColor());
+			}
+		}
+		return map;
 	}
 
 	private static boolean isActiveDynamicAnimationRow(int rowIndex, List<TrackDefinition> dynamicAnimationTracks) {

@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2.4 **automation closed** · in-client QA → **EE.2.5** perf/regression.  
-**Baseline:** `2ec2f17e` (EE.2.4)  
+**Status:** EE.2.4.1 **reliability closed (automation)** · EE.2.4 in-client QA → **EE.2.5** perf/regression.  
+**Baseline:** `e83ca7f` (EE.2.4) + EE.2.4.1 commit  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -45,6 +45,7 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 | [EE-03-Clip-Visible-Row-Migration.md](EE-03-Clip-Visible-Row-Migration.md) | EE.2.4 clip draw / interaction |
 | [EE-04-Track-Management-Closeout.md](EE-04-Track-Management-Closeout.md) | EE.2.3.1 UI isolation + reorder |
 | [EE-05-Performance-Regression.md](EE-05-Performance-Regression.md) | EE.2.5 perf + regression gate |
+| [EE-06-Final-Reliability.md](EE-06-Final-Reliability.md) | EE.2.4.1 persist identity + interaction tests |
 
 ---
 
@@ -71,4 +72,6 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-**EE.2.4** — [EE-03-Clip-Visible-Row-Migration.md](EE-03-Clip-Visible-Row-Migration.md): extension dynamic tracks draw events + hit-test via `buildForLayout` / `contentGeometryForSlot`. Then EE.3 Clip NLE completeness.
+1. **EE.2.4** in-client matrix (ordinals 1/32/33/64) — [EE-03](EE-03-Clip-Visible-Row-Migration.md).  
+2. **EE.2.5.1** perf baselines + EE-218 — [EE-05](EE-05-Performance-Regression.md).  
+3. **EE.3** only after EE.2.5 regression gate.
