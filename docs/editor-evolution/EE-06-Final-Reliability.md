@@ -1,6 +1,6 @@
-# EE.2.4.1 — Final Reliability & Interaction Closure
+# EE.2.4 — Reliability & Interaction Closure (2.4.1 + 2.4.2)
 
-**Baseline:** `e83ca7f` → EE-214…219 fixes in this slice.  
+**Baseline:** `e83ca7f` → `7f4eb5f` (2.4.1) → EE.2.4.2 commit.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.
 
 ---
@@ -13,7 +13,11 @@
 | **EE-215** | `ui.json` written via temp file + atomic replace (fallback copy); corrupt JSON backed up as `ui.json.corrupt.<ts>`; parse errors handled; write retry backoff 5s. |
 | **EE-216** | `resolveProjectKey`: `projectId` → `projectPath` → stable `uiSessionKey` for unsaved docs. **Audio path removed** as identity. |
 | **EE-217** | (bundled) `TimelineRenderer` builds `trackId → custom color` index once per frame. |
-| **EE-219** | `Ee24DynamicTrackInteractionParityTest`: ordinals 1/32/33/64 drag begin; drag commit + undo on 33/64; OSC save/load order round-trip. |
+| **EE-219** | `Ee24DynamicTrackInteractionParityTest`: ordinals 1/32/33/64 drag begin; drag commit + undo/redo on 32/33/64; OSC order 8/33/64; locked delete guard. |
+| **EE-220** | `persistProjectEntryToDisk` does not clear `pendingSnapshots`; `retryPendingDiskWrites` uses iterator-only removal. |
+| **EE-221** | `IOException` on read: no backup/move; corrupt JSON only when backup succeeds. |
+| **EE-222** | `normalizeUiConfig()` / `normalizeTrackListData()` — null `projects`, bad widths, migrated arrays. |
+| **EE-223** | Session → `id:` migration keeps live UI; retire `session:` bucket on first persist under stable key (`identityMigrationRetireKey`). |
 
 ---
 
@@ -21,7 +25,8 @@
 
 | Test class | Covers |
 |------------|--------|
-| `Ee241FinalReliabilityTest` | EE-214 A→B→C pending, EE-216 keys, corrupt backup, atomic write |
+| `Ee241FinalReliabilityTest` | EE-214 A→B→C pending (retry via `syncAndFlush`), EE-216 keys, corrupt backup, atomic write |
+| `Ee242PersistenceHardeningTest` | EE-220 retry path, multi-pending, EE-221/222/223 |
 | `Ee212UiStatePersistReliabilityTest` | EE-212 direct write + outgoing key |
 | `Ee231ProjectUiStateIsolationTest` | Per-project UI buckets |
 | `Ee24DynamicTrackInteractionParityTest` | EE-213/219 interaction + OSC order |

@@ -3,6 +3,7 @@ package com.beatblock.timeline.rendering;
 import com.beatblock.timeline.Timeline;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonSyntaxException;
 import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,8 +26,6 @@ import java.util.UUID;
  * 时间线 UI 状态存储：保存/恢复轨道列表状态（折叠、名称、宽度等）。
  *
  * <p>存储路径：config/beatblock/ui.json
- * <p>EE-214/215: pending per-project snapshots on failed writes; atomic safe file persistence.
- * <p>EE-216: project identity uses stable {@code projectId}, not audio assets.
  */
 public final class TimelineUiStateStore {
 
@@ -35,50 +34,52 @@ public final class TimelineUiStateStore {
 	private static final long SAVE_DEBOUNCE_MS = 350L;
 	private static final long WRITE_RETRY_BACKOFF_MS = 5_000L;
 	private static final String PROJECT_KEY_DEFAULT = "default";
-	private static final String META_UI_SESSION_KEY = "uiSessionKey";
+	static final String META_UI_SESSION_KEY = "uiSessionKey";
+	private static final float MIN_TRACK_HEADER_WIDTH_PX = 48f;
+	private static final float MAX_TRACK_HEADER_WIDTH_PX = 720f;
+	private static final float MIN_AUDIO_ROW_HEIGHT_PX = 16f;
+	private static final float MAX_AUDIO_ROW_HEIGHT_PX = 256f;
 
 	private final Path filePath;
 	private int lastStateHash = Integer.MIN_VALUE;
-	/** Hash last successfully written for {@link #currentProjectKey} (EE-212). */
 	private int lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
 	private long lastChangeAtMs = 0L;
 	private long lastWriteFailureAtMs = 0L;
 	private boolean dirty;
 	private String currentProjectKey = PROJECT_KEY_DEFAULT;
-	/** EE-214: unsaved snapshots keyed by outgoing {@code projectKey}. */
 	private final Map<String, TrackListData> pendingSnapshots = new HashMap<>();
+	/** EE-223: remove stale session bucket after persisting under stable id/path. */
+	private @org.jspecify.annotations.Nullable String identityMigrationRetireKey;
 
-	/** Tests: force the next disk write to fail without touching the filesystem. */
 	private boolean testSimulateWriteFailure;
+	private boolean testSimulateDiskReadFailure;
+	private boolean testSimulateBackupMoveFailure;
+	private int testDiskWritesToFail;
 
 	public TimelineUiStateStore() {
 		Path configRoot = FabricLoader.getInstance().getConfigDir();
 		this.filePath = configRoot.resolve("beatblock").resolve("ui.json");
 	}
 
-	/** Tests only: isolated ui.json path. */
 	TimelineUiStateStore(Path filePath) {
 		this.filePath = filePath;
 	}
 
-	/** 初始化时读取并恢复状态。 */
 	public void loadTrackListState(Timeline timeline, TimelineTrackListState state) {
 		if (state == null) return;
 		state.cancelEditingSession();
 		currentProjectKey = resolveProjectKey(timeline);
+		identityMigrationRetireKey = null;
 		loadStateForProjectKey(state, currentProjectKey);
 		finishLoadHashTracking(currentProjectKey, state);
 	}
 
-	/**
-	 * 每帧调用：检测状态变化并在防抖窗口后写盘。
-	 */
 	public void syncAndFlush(Timeline timeline, TimelineTrackListState state) {
 		if (state == null) return;
 		retryPendingDiskWrites();
 		String key = resolveProjectKey(timeline);
 		if (!key.equals(currentProjectKey)) {
-			switchToProjectKey(state, key);
+			switchToProjectKey(timeline, state, key);
 		}
 		int hash = hashState(state);
 		long now = System.currentTimeMillis();
@@ -92,18 +93,56 @@ public final class TimelineUiStateStore {
 		}
 	}
 
-	private void switchToProjectKey(TimelineTrackListState state, String newKey) {
+	private void switchToProjectKey(Timeline timeline, TimelineTrackListState state, String newKey) {
+		String outgoingKey = currentProjectKey;
 		int outgoingHash = hashState(state);
-		if (needsPersist(outgoingHash)) {
+		boolean identityMigration = isSessionToStableMigration(outgoingKey, newKey, timeline);
+		if (needsPersist(outgoingHash) && !identityMigration) {
 			TrackListData snapshot = TrackListData.fromState(state);
-			if (!writeStateToProjectKey(currentProjectKey, snapshot)) {
-				pendingSnapshots.put(currentProjectKey, snapshot);
+			if (persistProjectEntryToDisk(outgoingKey, snapshot, null)) {
+				clearPendingSnapshot(outgoingKey);
+			} else {
+				pendingSnapshots.put(outgoingKey, snapshot);
 			}
 		}
 		state.cancelEditingSession();
 		currentProjectKey = newKey;
-		loadStateForProjectKey(state, currentProjectKey);
-		finishLoadHashTracking(currentProjectKey, state);
+		if (identityMigration) {
+			migratePendingSnapshotKey(outgoingKey, newKey);
+			identityMigrationRetireKey = outgoingKey;
+			finishLoadHashTracking(newKey, state);
+			dirty = true;
+			lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
+			int migratedHash = hashState(state);
+			if (needsPersist(migratedHash)) {
+				tryPersistCurrentProject(state, migratedHash);
+			}
+		} else {
+			identityMigrationRetireKey = null;
+			loadStateForProjectKey(state, newKey);
+			finishLoadHashTracking(newKey, state);
+		}
+	}
+
+	private void migratePendingSnapshotKey(String oldKey, String newKey) {
+		TrackListData pending = pendingSnapshots.remove(oldKey);
+		if (pending != null) {
+			pendingSnapshots.put(newKey, pending);
+		}
+	}
+
+	private static boolean isSessionToStableMigration(
+		String oldKey,
+		String newKey,
+		Timeline timeline
+	) {
+		if (oldKey == null || newKey == null || oldKey.equals(newKey)) return false;
+		if (!oldKey.startsWith("session:")) return false;
+		if (!newKey.startsWith("id:") && !newKey.startsWith("path:")) return false;
+		if (timeline == null) return false;
+		String session = oldKey.substring("session:".length());
+		Object meta = timeline.getMetadata(META_UI_SESSION_KEY);
+		return meta != null && session.equals(String.valueOf(meta).trim());
 	}
 
 	private void finishLoadHashTracking(String key, TimelineTrackListState state) {
@@ -111,8 +150,7 @@ public final class TimelineUiStateStore {
 		if (pendingSnapshots.containsKey(key)) {
 			dirty = true;
 			lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
-		} else {
-			dirty = false;
+		} else if (!dirty) {
 			lastSuccessfullyPersistedHash = lastStateHash;
 		}
 	}
@@ -129,6 +167,7 @@ public final class TimelineUiStateStore {
 		}
 	}
 
+	/** EE-220: disk retry must not mutate {@link #pendingSnapshots} inside nested writers. */
 	private void retryPendingDiskWrites() {
 		if (!canAttemptWrite() || pendingSnapshots.isEmpty()) {
 			return;
@@ -140,8 +179,9 @@ public final class TimelineUiStateStore {
 			if (key.equals(currentProjectKey)) {
 				continue;
 			}
-			if (writeStateToProjectKey(key, entry.getValue())) {
+			if (persistProjectEntryToDisk(key, entry.getValue(), null)) {
 				it.remove();
+				lastWriteFailureAtMs = 0L;
 			} else {
 				return;
 			}
@@ -149,17 +189,25 @@ public final class TimelineUiStateStore {
 	}
 
 	private boolean canAttemptWrite() {
-		return !testSimulateWriteFailure
+		return !shouldFailDiskWrite()
 			&& System.currentTimeMillis() - lastWriteFailureAtMs >= WRITE_RETRY_BACKOFF_MS;
+	}
+
+	private boolean shouldFailDiskWrite() {
+		if (testSimulateWriteFailure) {
+			return true;
+		}
+		if (testDiskWritesToFail > 0) {
+			testDiskWritesToFail--;
+			return true;
+		}
+		return false;
 	}
 
 	private void recordWriteFailure() {
 		lastWriteFailureAtMs = System.currentTimeMillis();
 	}
 
-	/**
-	 * @return {@code true} when state was written to disk for {@code projectKey}
-	 */
 	boolean writeStateToProjectKey(String projectKey, TimelineTrackListState state) {
 		if (state == null || projectKey == null || projectKey.isBlank()) {
 			return false;
@@ -174,12 +222,43 @@ public final class TimelineUiStateStore {
 		if (!canAttemptWrite()) {
 			return false;
 		}
+		String retire = projectKey.equals(currentProjectKey) ? identityMigrationRetireKey : null;
+		if (!persistProjectEntryToDisk(projectKey, data, retire)) {
+			recordWriteFailure();
+			return false;
+		}
+		clearPendingSnapshot(projectKey);
+		if (retire != null) {
+			identityMigrationRetireKey = null;
+		}
+		lastWriteFailureAtMs = 0L;
+		return true;
+	}
+
+	private void clearPendingSnapshot(String projectKey) {
+		pendingSnapshots.remove(projectKey);
+	}
+
+	/**
+	 * Merge one project entry and atomically persist ui.json.
+	 * Does not touch {@link #pendingSnapshots} (EE-220).
+	 */
+	private boolean persistProjectEntryToDisk(
+		String projectKey,
+		TrackListData data,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {
+		if (shouldFailDiskWrite()) {
+			recordWriteFailure();
+			return false;
+		}
 		try {
 			UiConfig cfg = readUiConfigFromDisk();
 			cfg.projects.put(projectKey, data);
+			if (retireProjectKey != null && !retireProjectKey.isBlank()) {
+				cfg.projects.remove(retireProjectKey);
+			}
 			persistConfigAtomically(cfg);
-			pendingSnapshots.remove(projectKey);
-			lastWriteFailureAtMs = 0L;
 			return true;
 		} catch (IOException e) {
 			LOGGER.warn("写入 timeline UI 状态失败: {}", filePath, e);
@@ -193,15 +272,25 @@ public final class TimelineUiStateStore {
 		if (parent != null) {
 			Files.createDirectories(parent);
 		}
+		normalizeUiConfig(cfg);
 		String json = GSON.toJson(cfg);
 		Path temp = parent != null
 			? parent.resolve(filePath.getFileName() + ".tmp")
 			: Path.of(filePath.toString() + ".tmp");
-		Files.writeString(temp, json, StandardCharsets.UTF_8);
 		try {
-			Files.move(temp, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-		} catch (AtomicMoveNotSupportedException e) {
-			Files.move(temp, filePath, StandardCopyOption.REPLACE_EXISTING);
+			Files.writeString(temp, json, StandardCharsets.UTF_8);
+			try {
+				Files.move(temp, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+			} catch (AtomicMoveNotSupportedException e) {
+				Files.move(temp, filePath, StandardCopyOption.REPLACE_EXISTING);
+			}
+		} catch (IOException e) {
+			try {
+				Files.deleteIfExists(temp);
+			} catch (IOException cleanup) {
+				LOGGER.debug("清理 UI 状态临时文件失败: {}", temp, cleanup);
+			}
+			throw e;
 		}
 	}
 
@@ -209,60 +298,137 @@ public final class TimelineUiStateStore {
 		if (!Files.exists(filePath)) {
 			return new UiConfig();
 		}
-		String json;
-		try {
-			json = Files.readString(filePath, StandardCharsets.UTF_8);
-		} catch (IOException e) {
-			backupCorruptUiFile();
-			throw e;
+		if (testSimulateDiskReadFailure) {
+			throw new IOException("testSimulateDiskReadFailure");
 		}
+		String json = Files.readString(filePath, StandardCharsets.UTF_8);
+		UiConfig cfg;
 		try {
-			UiConfig cfg = GSON.fromJson(json, UiConfig.class);
-			if (cfg == null) {
-				cfg = new UiConfig();
+			cfg = GSON.fromJson(json, UiConfig.class);
+		} catch (JsonSyntaxException parse) {
+			LOGGER.warn("解析 timeline UI 状态失败: {}", filePath, parse);
+			if (!backupCorruptUiFile()) {
+				throw new IOException("损坏的 UI 配置文件无法备份，保留原文件", parse);
 			}
-			migrateLegacyTimelineTrackList(cfg);
-			return cfg;
-		} catch (Exception parse) {
-			LOGGER.warn("解析 timeline UI 状态失败，已备份损坏文件: {}", filePath, parse);
-			backupCorruptUiFile();
 			return new UiConfig();
 		}
+		if (cfg == null) {
+			if (!backupCorruptUiFile()) {
+				throw new IOException("损坏的 UI 配置文件无法备份，保留原文件");
+			}
+			return new UiConfig();
+		}
+		migrateLegacyTimelineTrackList(cfg);
+		normalizeUiConfig(cfg);
+		return cfg;
 	}
 
-	private void backupCorruptUiFile() {
+	/** @return true when corrupt file was moved aside */
+	private boolean backupCorruptUiFile() {
+		if (testSimulateBackupMoveFailure) {
+			LOGGER.warn("测试：模拟损坏 UI 状态备份失败: {}", filePath);
+			return false;
+		}
 		try {
 			if (!Files.exists(filePath)) {
-				return;
+				return true;
 			}
 			Path backup = filePath.resolveSibling(
 				filePath.getFileName() + ".corrupt." + System.currentTimeMillis());
 			Files.move(filePath, backup, StandardCopyOption.REPLACE_EXISTING);
 			LOGGER.warn("已备份损坏的 UI 状态至 {}", backup);
+			return true;
 		} catch (IOException e) {
-			LOGGER.warn("备份损坏 UI 状态失败: {}", filePath, e);
+			LOGGER.warn("备份损坏 UI 状态失败，原文件保留: {}", filePath, e);
+			return false;
 		}
+	}
+
+	static void normalizeUiConfig(UiConfig cfg) {
+		if (cfg == null) {
+			return;
+		}
+		if (cfg.projects == null) {
+			cfg.projects = new HashMap<>();
+		}
+		Iterator<Map.Entry<String, TrackListData>> it = cfg.projects.entrySet().iterator();
+		while (it.hasNext()) {
+			Map.Entry<String, TrackListData> entry = it.next();
+			String key = entry.getKey();
+			if (key == null || key.isBlank()) {
+				it.remove();
+				continue;
+			}
+			TrackListData normalized = normalizeTrackListData(entry.getValue());
+			if (normalized == null) {
+				it.remove();
+				continue;
+			}
+			entry.setValue(normalized);
+		}
+		migrateLegacyTimelineTrackList(cfg);
+	}
+
+	static @org.jspecify.annotations.Nullable TrackListData normalizeTrackListData(
+		@org.jspecify.annotations.Nullable TrackListData raw
+	) {
+		if (raw == null) {
+			return null;
+		}
+		TrackListData d = raw;
+		if (!Float.isFinite(d.trackHeaderWidthPx)
+			|| d.trackHeaderWidthPx < MIN_TRACK_HEADER_WIDTH_PX
+			|| d.trackHeaderWidthPx > MAX_TRACK_HEADER_WIDTH_PX) {
+			d.trackHeaderWidthPx = TimelineLayout.TRACK_LABEL_WIDTH;
+		}
+		if (!Float.isFinite(d.audioRowHeightPx)
+			|| d.audioRowHeightPx < MIN_AUDIO_ROW_HEIGHT_PX
+			|| d.audioRowHeightPx > MAX_AUDIO_ROW_HEIGHT_PX) {
+			d.audioRowHeightPx = TimelineLayout.ROW_HEIGHT;
+		}
+		d.locked = TimelineTrackUiRowMigration.migrateLockedStates(d.locked);
+		d.customNames = TimelineTrackUiRowMigration.migrateCustomNames(d.customNames);
+		if (d.customNames == null) {
+			d.customNames = new HashMap<>();
+		}
+		d.collapsedGroupRows = TimelineTrackUiRowMigration.migrateCollapsedGroupRows(d.collapsedGroupRows);
+		if (d.collapsedGroupRows == null) {
+			d.collapsedGroupRows = new HashSet<>();
+		}
+		if (d.visibleByRowId == null) {
+			d.visibleByRowId = new HashMap<>();
+		} else {
+			d.visibleByRowId.entrySet().removeIf(
+				e -> e.getKey() == null || e.getKey().isBlank() || e.getValue() == null);
+		}
+		if (d.visible == null || d.visible.length != TimelineLayout.CONTENT_ROW_COUNT) {
+			d.visible = new boolean[TimelineLayout.CONTENT_ROW_COUNT];
+			for (int i = 0; i < d.visible.length; i++) {
+				d.visible[i] = true;
+			}
+		}
+		return d;
 	}
 
 	private static void migrateLegacyTimelineTrackList(UiConfig cfg) {
 		if (cfg.timelineTrackList != null) {
-			cfg.projects.putIfAbsent(PROJECT_KEY_DEFAULT, cfg.timelineTrackList);
+			TrackListData migrated = normalizeTrackListData(cfg.timelineTrackList);
+			if (migrated != null) {
+				cfg.projects.putIfAbsent(PROJECT_KEY_DEFAULT, migrated);
+			}
 			cfg.timelineTrackList = null;
 		}
 	}
 
-	/** Tests: read persisted header width for a project key. */
 	float readPersistedTrackHeaderWidth(String projectKey) {
 		TrackListData d = readPersistedDataForKey(projectKey);
 		return d != null ? d.trackHeaderWidthPx : TimelineLayout.TRACK_LABEL_WIDTH;
 	}
 
-	/** Tests (EE-214): pending snapshot retained after failed outgoing persist. */
 	boolean hasPendingSnapshot(String projectKey) {
 		return pendingSnapshots.containsKey(projectKey);
 	}
 
-	/** Tests: inject write failures without OS-level file locks. */
 	void setSimulateWriteFailure(boolean simulate) {
 		this.testSimulateWriteFailure = simulate;
 		if (!simulate) {
@@ -270,18 +436,26 @@ public final class TimelineUiStateStore {
 		}
 	}
 
-	/** Tests (EE-216): resolved isolation key for a timeline. */
+	void setTestSimulateDiskReadFailure(boolean simulate) {
+		this.testSimulateDiskReadFailure = simulate;
+	}
+
+	void setTestSimulateBackupMoveFailure(boolean simulate) {
+		this.testSimulateBackupMoveFailure = simulate;
+	}
+
+	void setTestDiskWritesToFail(int count) {
+		this.testDiskWritesToFail = Math.max(0, count);
+	}
+
+	String currentProjectKeyForTests() {
+		return currentProjectKey;
+	}
+
 	static String projectKeyForTimeline(Timeline timeline) {
 		return resolveProjectKey(timeline);
 	}
 
-	/**
-	 * EE-216 项目标识优先级：
-	 * 1) metadata["projectId"]
-	 * 2) metadata["projectPath"]
-	 * 3) 未保存工程的稳定 uiSessionKey（写入 metadata，不随音频或名称变化）
-	 * 4) default
-	 */
 	static String resolveProjectKey(Timeline timeline) {
 		if (timeline == null) return PROJECT_KEY_DEFAULT;
 		Object id = timeline.getMetadata("projectId");
@@ -327,23 +501,24 @@ public final class TimelineUiStateStore {
 	}
 
 	private static void applyTrackListData(TimelineTrackListState state, TrackListData data) {
-		boolean[] locked = TimelineTrackUiRowMigration.migrateLockedStates(data.locked);
-		var customNames = TimelineTrackUiRowMigration.migrateCustomNames(data.customNames);
+		TrackListData normalized = normalizeTrackListData(data);
+		if (normalized == null) {
+			state.resetToFreshUiDefaults();
+			return;
+		}
+		boolean[] locked = normalized.locked;
+		var customNames = normalized.customNames;
 		state.applyPersistedState(
-			data.trackHeaderWidthPx,
-			data.audioRowHeightPx,
+			normalized.trackHeaderWidthPx,
+			normalized.audioRowHeightPx,
 			null,
 			locked,
 			customNames,
-			TimelineTrackUiRowMigration.migrateCollapsedGroupRows(data.collapsedGroupRows)
+			normalized.collapsedGroupRows
 		);
-		state.applyVisibleByRowId(data.visibleByRowId);
+		state.applyVisibleByRowId(normalized.visibleByRowId);
 	}
 
-	/**
-	 * EE-210: per-project entry only. {@code default} bucket is used only when the active key is
-	 * {@link #PROJECT_KEY_DEFAULT}, not as a silent fallback for other projects.
-	 */
 	private @org.jspecify.annotations.Nullable TrackListData readPersistedDataForKey(String key) {
 		if (!Files.exists(filePath)) {
 			return null;
@@ -354,7 +529,7 @@ public final class TimelineUiStateStore {
 			if (d == null && PROJECT_KEY_DEFAULT.equals(key)) {
 				d = cfg.projects.get(PROJECT_KEY_DEFAULT);
 			}
-			return d;
+			return d != null ? normalizeTrackListData(d) : null;
 		} catch (IOException e) {
 			LOGGER.warn("读取 timeline UI 状态失败: {}", filePath, e);
 			return null;
@@ -371,7 +546,7 @@ public final class TimelineUiStateStore {
 		return h;
 	}
 
-	private static final class UiConfig {
+	static final class UiConfig {
 		TrackListData timelineTrackList;
 		Map<String, TrackListData> projects = new HashMap<>();
 	}

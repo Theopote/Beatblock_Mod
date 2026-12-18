@@ -47,7 +47,7 @@ class Ee241FinalReliabilityTest {
 		assertEquals(333f, state.getTrackHeaderWidth(), 0.01f);
 
 		store.setSimulateWriteFailure(false);
-		assertTrue(store.writeStateToProjectKey("id:ee241-a", state));
+		store.syncAndFlush(b, state);
 		assertFalse(store.hasPendingSnapshot("id:ee241-a"));
 		assertEquals(333f, store.readPersistedTrackHeaderWidth("id:ee241-a"), 0.01f);
 	}

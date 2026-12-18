@@ -21,8 +21,19 @@
 
 ## Automated targets (incremental)
 
-- Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — TBD).
+- Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
+
+## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
+
+| ID | Entry | Notes |
+|----|--------|--------|
+| **EE-224** | `TimelineVisibleRowBuilder.build` | Called from layout/renderer; check per-frame rebuild. |
+| **EE-225** | `TimelineRenderer` row loop, event draw in `TimelineRowContentRenderer` | Off-screen clip culling. |
+| **EE-226** | `TimelineUiStateStore.hashState` | `copyLockedStates` / maps every `syncAndFlush` frame. |
+| **EE-227** | `TimelineUiStateStore.syncAndFlush` | Debounced full-file read/merge/write; `retryPendingDiskWrites`. |
+| **EE-228** | `TimelineLayout` / `TimelineEventDragHandler.applyDuringDrag` | Layout invalidation during drag. |
+| **EE-229** | `TimelineInteractiveTrackSlots`, `TimelineTrackMeta` legacy row indices | Legacy cleanup target list. |
 
 ## Stop
 
