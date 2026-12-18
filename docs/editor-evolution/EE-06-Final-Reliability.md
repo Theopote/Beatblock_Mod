@@ -1,7 +1,8 @@
 # EE.2.4 — Reliability & Interaction Closure (2.4.1 + 2.4.2)
 
-**Baseline:** `1f5cdc1` (2.4.4) → EE.2.4.5 commit.  
-**Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.
+**Baseline:** `97fe722` (EE.2.4.6). EE.2.4 persistence development is closed for automation.  
+**Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.  
+**Next:** [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Client frame times are **NOT MEASURED**.
 
 ---
 
@@ -37,6 +38,9 @@
 | **EE-246** | Merged snapshots become ready pending entries before read protection is cleared. |
 | **EE-247** | Successful retire cleanup runs in `finally` if a later write returns early. |
 | **EE-248** | First save migrates session UI state even when no UI field changed. |
+| **EE-249** | Retire cleanup test now performs a real session→id migration and keeps the later failed pending write. |
+| **EE-250** | Element merge test asserts names, lock, collapse, visibility, and a fresh-store reload. |
+| **EE-251** | No-edit recovery of a normal project still writes `ui.json`. Measured; left for EE.2.5.2 I/O work. |
 
 ---
 
@@ -51,6 +55,8 @@
 | `Ee212UiStatePersistReliabilityTest` | EE-212 direct write + outgoing key |
 | `Ee231ProjectUiStateIsolationTest` | Per-project UI buckets |
 | `Ee24DynamicTrackInteractionParityTest` | EE-213/219 interaction + OSC order |
+| `Ee246UnifiedRecoveryTest` | EE-245..250 unified recovery, session retire, element merge |
+| `Ee251TimelineLayoutBaselineTest` | EE-218 structural layout counts; EE-251 no-edit recovery write |
 
 ---
 
@@ -63,4 +69,4 @@
 
 ## Next
 
-**EE.2.5.1** — performance baselines (`EE-218`), legacy row cleanup, full regression gate per [EE-05-Performance-Regression.md](EE-05-Performance-Regression.md).
+**EE.2.5.1** review — [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Do not start EE.2.5.2 until that review.

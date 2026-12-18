@@ -3,6 +3,7 @@ package com.beatblock.timeline.rendering.visible;
 import com.beatblock.creator.timeline.CreatorTimelineProjection;
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.rendering.TimelineContentRowOrder;
+import com.beatblock.timeline.rendering.TimelinePerfSampler;
 import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineRowLabelResolver;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
@@ -29,7 +30,9 @@ public final class TimelineVisibleRowBuilder {
 		List<TrackDefinition> dynamicAnimDefs,
 		List<TrackDefinition> buildLayerDefs
 	) {
+		long sampleStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 		if (timeline == null) {
+			TimelinePerfSampler.recordLayoutBuild(0L);
 			return TimelineVisibleRowModel.empty();
 		}
 		List<TrackDefinition> audio = audioDefs != null ? audioDefs : List.of();
@@ -80,7 +83,7 @@ public final class TimelineVisibleRowBuilder {
 				timeline, state, def, slot, -1, legacyGroupRowId.get(TimelineTrackMeta.ROW_ACTION_GROUP)));
 		}
 
-		return TimelineVisibleRowModel.fromRows(
+		TimelineVisibleRowModel model = TimelineVisibleRowModel.fromRows(
 			rows,
 			state,
 			audio.size(),
@@ -89,6 +92,10 @@ public final class TimelineVisibleRowBuilder {
 			build.size(),
 			parentOverrides
 		);
+		if (sampleStart != 0L) {
+			TimelinePerfSampler.recordLayoutBuild(System.nanoTime() - sampleStart);
+		}
+		return model;
 	}
 
 	private static boolean shouldIncludeRow(@Nullable TimelineVisibleRow row) {

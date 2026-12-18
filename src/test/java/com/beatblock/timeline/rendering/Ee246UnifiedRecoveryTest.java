@@ -122,29 +122,56 @@ class Ee246UnifiedRecoveryTest {
 	@Test
 	void firstSuccessfulPendingStillClearsRetireWhenLaterWriteFails() throws Exception {
 		Path uiFile = tempDir.resolve("ui.json");
+		Timeline sessionProject = Timeline.createDefault();
+		TimelineUiStateStore writer = new TimelineUiStateStore(uiFile);
+		TimelineTrackListState prepared = new TimelineTrackListState();
+		writer.loadTrackListState(sessionProject, prepared);
+		String sessionKey = writer.currentProjectKeyForTests();
+		prepared.setTrackHeaderWidth(350f);
+		prepared.setCustomName(0, "Session Show");
+		assertTrue(writer.writeStateToProjectKey(sessionKey, prepared));
+
+		AtomicLong clock = new AtomicLong(10_000L);
 		TimelineUiStateStore store = new TimelineUiStateStore(uiFile);
+		store.setClockMsForTests(clock::get);
 		TimelineTrackListState state = new TimelineTrackListState();
-		Timeline first = Timeline.createDefault();
-		first.setMetadata("projectId", "batch-a");
+		store.setTestSimulateDiskReadFailure(true);
+		store.loadTrackListState(sessionProject, state);
+		state.setTrackHeaderWidth(275f);
+		sessionProject.setMetadata("projectId", "migrated-a");
+		store.syncAndFlush(sessionProject, state);
+		assertEquals(sessionKey, store.pendingRetireKeyForTests("id:migrated-a"));
+
 		Timeline second = Timeline.createDefault();
 		second.setMetadata("projectId", "batch-b");
-
-		store.loadTrackListState(first, state);
-		state.setTrackHeaderWidth(280f);
-		store.setSimulateWriteFailure(true);
 		store.syncAndFlush(second, state);
 		state.setTrackHeaderWidth(300f);
-		store.syncAndFlush(first, state);
-		assertTrue(store.hasPendingSnapshot("id:batch-a"));
+		store.setSimulateWriteFailure(true);
+		Timeline holder = Timeline.createDefault();
+		holder.setMetadata("projectId", "holder");
+		store.syncAndFlush(holder, state);
+		assertTrue(store.hasPendingSnapshot("id:batch-b"));
+		assertTrue(store.hasPendingSnapshot("id:migrated-a"));
+
+		store.setTestSimulateDiskReadFailure(false);
+		store.setSimulateWriteFailure(false);
+		// Holder itself is still read-blocked, so its recovery write is the first success.
+		store.setTestWritesBeforeFailure(2);
+		clock.addAndGet(6_000L);
+		Timeline idle = Timeline.createDefault();
+		idle.setMetadata("projectId", "idle");
+		store.syncAndFlush(idle, state);
+
+		assertTrue(store.hasPersistedProjectForTests("id:migrated-a"));
+		assertFalse(store.hasPersistedProjectForTests(sessionKey));
+		assertEquals("Session Show", store.readPersistedCustomName("id:migrated-a", 0));
 		assertTrue(store.hasPendingSnapshot("id:batch-b"));
 
-		store.setSimulateWriteFailure(false);
-		store.setTestWritesBeforeFailure(1);
-		store.syncAndFlush(first, state);
+		store.setTestWritesBeforeFailure(-1);
+		clock.addAndGet(6_000L);
+		store.syncAndFlush(idle, state);
 		assertFalse(store.hasPendingSnapshot("id:batch-b"));
-		assertTrue(store.hasPendingSnapshot("id:batch-a"));
 		assertEquals(300f, store.readPersistedTrackHeaderWidth("id:batch-b"), 0.01f);
-		assertNull(store.readPersistedCustomName("id:batch-a", 0));
 	}
 
 	@Test
@@ -158,7 +185,7 @@ class Ee246UnifiedRecoveryTest {
 		prepared.setCustomName(0, "Main Stage");
 		prepared.setCustomName(1, "Lighting");
 		prepared.setLocked(1, true);
-		prepared.setGroupCollapsed(0, true);
+		prepared.setGroupCollapsed(com.beatblock.timeline.rendering.TimelineTrackMeta.ROW_AUDIO_GROUP, true);
 		prepared.applyVisibleByRowId(java.util.Map.of("row-a", false, "row-b", true));
 		assertTrue(writer.writeStateToProjectKey("id:elements", prepared));
 
@@ -181,5 +208,21 @@ class Ee246UnifiedRecoveryTest {
 		assertEquals("Stage A", store.readPersistedCustomName("id:elements", 0));
 		assertNull(store.readPersistedCustomName("id:elements", 1));
 		assertEquals("Camera", store.readPersistedCustomName("id:elements", 2));
+		assertTrue(store.readPersistedLocked("id:elements", 1));
+		assertFalse(store.readPersistedLocked("id:elements", 0));
+		assertTrue(store.readPersistedCollapsed("id:elements", TimelineTrackMeta.ROW_AUDIO_GROUP));
+		assertEquals(Boolean.FALSE, store.readPersistedVisible("id:elements", "row-a"));
+		assertEquals(Boolean.TRUE, store.readPersistedVisible("id:elements", "row-b"));
+
+		TimelineUiStateStore reloaded = new TimelineUiStateStore(uiFile);
+		TimelineTrackListState loaded = new TimelineTrackListState();
+		reloaded.loadTrackListState(project, loaded);
+		assertEquals("Stage A", loaded.getCustomNameOrNull(0));
+		assertNull(loaded.getCustomNameOrNull(1));
+		assertEquals("Camera", loaded.getCustomNameOrNull(2));
+		assertTrue(loaded.isLocked(1));
+		assertTrue(loaded.isGroupCollapsed(TimelineTrackMeta.ROW_AUDIO_GROUP));
+		assertFalse(loaded.isRowVisibleById("row-a", -1));
+		assertTrue(loaded.isRowVisibleById("row-b", -1));
 	}
 }

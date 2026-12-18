@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** Not started (after EE.2.4 in-client sign-off)  
-**Baseline:** EE.2.4 closure commit on `master`
+**Status:** EE.2.5.1 baseline instrumentation started. Editor frame times are **NOT MEASURED**.  
+**Baseline:** `97fe722` + EE.2.5.1 commit
 
 ## Goals
 
@@ -23,6 +23,12 @@
 
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
+
+## EE.2.5.1 baseline report
+
+Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
+
+Minecraft client frame times remain **NOT MEASURED**. The JVM layout-build probe is recorded there and is not a CI gate.
 
 ## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
 

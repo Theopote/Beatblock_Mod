@@ -76,7 +76,7 @@ public final class TimelineUiStateStore {
 	/** EE-235: user-edited UI only; never set solely because of IO block. */
 	private boolean dirty;
 	private String currentProjectKey = PROJECT_KEY_DEFAULT;
-	private final Map<String, PendingUiWrite> pendingWrites = new HashMap<>();
+	private final Map<String, PendingUiWrite> pendingWrites = new java.util.LinkedHashMap<>();
 	private final Map<String, TrackListData> lastKnownDiskByKey = new HashMap<>();
 	private final Set<String> persistBlockedKeys = new HashSet<>();
 	/**
@@ -119,7 +119,11 @@ public final class TimelineUiStateStore {
 		if (!key.equals(currentProjectKey)) {
 			switchToProjectKey(timeline, state, key);
 		}
+		long hashStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 		int hash = hashState(state);
+		if (hashStart != 0L) {
+			TimelinePerfSampler.recordHash(System.nanoTime() - hashStart);
+		}
 		long now = nowMs();
 		if (hash != lastStateHash) {
 			lastStateHash = hash;
@@ -653,6 +657,21 @@ public final class TimelineUiStateStore {
 		@org.jspecify.annotations.Nullable String retireProjectKey
 	) {
 		testDiskPersistAttempts++;
+		long writeStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
+		try {
+			return persistProjectEntryToDiskBody(projectKey, data, retireProjectKey);
+		} finally {
+			if (writeStart != 0L) {
+				TimelinePerfSampler.recordDiskWrite(System.nanoTime() - writeStart);
+			}
+		}
+	}
+
+	private boolean persistProjectEntryToDiskBody(
+		String projectKey,
+		TrackListData data,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {
 		if (!canAttemptWrite()) {
 			return false;
 		}
@@ -735,6 +754,17 @@ public final class TimelineUiStateStore {
 
 	private FileReadResult readUiConfigFromDiskRaw() throws IOException {
 		testDiskReadAttempts++;
+		long readStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
+		try {
+			return readUiConfigFromDiskRawBody();
+		} finally {
+			if (readStart != 0L) {
+				TimelinePerfSampler.recordDiskRead(System.nanoTime() - readStart);
+			}
+		}
+	}
+
+	private FileReadResult readUiConfigFromDiskRawBody() throws IOException {
 		if (testSimulateDiskReadFailure) {
 			recordReadFailure();
 			throw new IOException("testSimulateDiskReadFailure");
@@ -927,6 +957,33 @@ public final class TimelineUiStateStore {
 			return null;
 		}
 		return read.data().customNames.get(row);
+	}
+
+	boolean readPersistedLocked(String projectKey, int row) {
+		PersistedRead read = readPersistedDataForKeyWithStatus(projectKey);
+		if (read.data() == null || read.data().locked == null || row < 0 || row >= read.data().locked.length) {
+			return false;
+		}
+		return read.data().locked[row];
+	}
+
+	boolean readPersistedCollapsed(String projectKey, int row) {
+		PersistedRead read = readPersistedDataForKeyWithStatus(projectKey);
+		return read.data() != null
+			&& read.data().collapsedGroupRows != null
+			&& read.data().collapsedGroupRows.contains(row);
+	}
+
+	@org.jspecify.annotations.Nullable Boolean readPersistedVisible(String projectKey, String rowId) {
+		PersistedRead read = readPersistedDataForKeyWithStatus(projectKey);
+		if (read.data() == null || read.data().visibleByRowId == null) {
+			return null;
+		}
+		return read.data().visibleByRowId.get(rowId);
+	}
+
+	boolean hasPersistedProjectForTests(String projectKey) {
+		return readPersistedDataForKeyWithStatus(projectKey).status() == UiStateLoadStatus.FOUND;
 	}
 
 	void setClockMsForTests(LongSupplier clock) {
