@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2.4.5 **persistence safety closed (automation)** · in-client QA remains → **EE.2.5.1** perf baseline.  
-**Baseline:** `1f5cdc1` (EE.2.4.4) + EE.2.4.5 commit  
+**Status:** EE.2.4.6 **unified recovery (automation)** · in-client QA remains → **EE.2.5.1** perf baseline.  
+**Baseline:** `07fa089` (EE.2.4.5) + EE.2.4.6 commit  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  

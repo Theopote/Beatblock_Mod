@@ -33,6 +33,10 @@
 | **EE-242** | Session→id migration carries the read block and retires the old key only after the merged write. |
 | **EE-243** | Missing file is `NoSuchFileException`; other IO errors stay `IO_FAILED`. |
 | **EE-244** | Retired-key cleanup runs after the pending-write iteration. |
+| **EE-245** | Current and background recovery share `resolveBlockedDelta`, including retired session keys. |
+| **EE-246** | Merged snapshots become ready pending entries before read protection is cleared. |
+| **EE-247** | Successful retire cleanup runs in `finally` if a later write returns early. |
+| **EE-248** | First save migrates session UI state even when no UI field changed. |
 
 ---
 
