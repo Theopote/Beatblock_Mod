@@ -215,6 +215,11 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		Map<String, Integer> dynamicCustomColors = buildDynamicCustomColorIndex(dynamicAnimationTracks);
 
 		// 轨道名 + 内容区（可见行模型驱动，EE.2.2）
+		boolean sampleFrame = TimelinePerfSampler.isEnabled();
+		int drawnRows = 0;
+		int viewportRows = 0;
+		float windowTop = sampleFrame ? ImGui.getWindowPosY() : 0f;
+		float windowBottom = sampleFrame ? windowTop + ImGui.getWindowHeight() : 0f;
 		if (visibleRows.visibleRowCount() > 0) {
 			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
 				int logical = visibleRows.layout().logicalIndexForVisible(vis);
@@ -229,8 +234,20 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 					&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 					canControlPlayback = true;
 				}
+				if (sampleFrame) {
+					float rowScreenY = layout.getVisibleRowScreenY(vis);
+					if (rowScreenY + rowHeight > windowTop && rowScreenY < windowBottom) {
+						viewportRows++;
+					}
+				}
+				long headerStart = sampleFrame ? System.nanoTime() : 0L;
 				trackRenderer.drawVisibleRowHeader(rowY, rowHeight, row, trackListState,
 					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, timeline, clock);
+				if (headerStart != 0L) {
+					TimelinePerfSampler.recordHeaderRender(System.nanoTime() - headerStart);
+				}
+				drawnRows++;
+				long contentStart = sampleFrame ? System.nanoTime() : 0L;
 				if (row.trackId() != null && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 					float rowScreenY = layout.getVisibleRowScreenY(vis);
 					Integer customColor = dynamicCustomColors.get(row.trackId());
@@ -257,6 +274,17 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 						toolbarState, interactionState,
 						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
 				}
+				if (contentStart != 0L) {
+					TimelinePerfSampler.recordContentRender(System.nanoTime() - contentStart);
+				}
+			}
+			if (sampleFrame) {
+				TimelinePerfSampler.recordRowCounts(
+					visibleRows.logicalRowCount(),
+					visibleRows.visibleRowCount(),
+					viewportRows,
+					drawnRows);
+				TimelinePerfSampler.setTotalEvents(countTimelineEvents(timeline));
 			}
 		} else {
 			for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
@@ -319,6 +347,21 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				layout.contentTop + layout.contentHeight
 			);
 		}
+	}
+
+	private static int countTimelineEvents(@Nullable Timeline timeline) {
+		if (timeline == null) {
+			return 0;
+		}
+		int total = 0;
+		for (Track track : timeline.getTracks()) {
+			for (Clip clip : track.getClips()) {
+				if (clip != null && clip.getEvents() != null) {
+					total += clip.getEvents().size();
+				}
+			}
+		}
+		return total;
 	}
 
 	/** 在指定屏幕 Y 范围内绘制播放头竖线；超出可见时间范围时不绘制。 */

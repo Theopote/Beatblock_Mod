@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.1 baseline instrumentation started. Editor frame times are **NOT MEASURED**.  
-**Baseline:** `97fe722` + EE.2.5.1 commit
+**Status:** EE.2.5.1a capture in progress. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `3b99569f` (EE.2.5.1) + EE.2.5.1a commit
 
 ## Goals
 
@@ -24,11 +24,19 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 baseline report
+## EE.2.5.1 / EE.2.5.1a
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
 
-Minecraft client frame times remain **NOT MEASURED**. The JVM layout-build probe is recorded there and is not a CI gate.
+Minecraft client frame times remain **NOT MEASURED**. The optional JVM probe is `.\gradlew.bat timelinePerf` and is excluded from `test`. It is not a CI gate and not a client frame measurement.
+
+Owner client capture, when a Minecraft session is available:
+
+1. Launch with `-Dbeatblock.timelinePerf=true`.
+2. Optional: `-Dbeatblock.timelinePerfScenario=playback` and `-Dbeatblock.timelinePerfExport=timeline-perf-report.txt`.
+3. Exercise one scenario: idle, playback, horizontal scroll, vertical scroll, zoom, track reorder, event drag, event trim, box selection, group fold, project switch, config recovery, or long playback.
+4. Exit the client. The shutdown hook writes the report.
+5. Keep JVM layout numbers and client frame numbers in separate sections. Client scenarios that were not run stay **NOT MEASURED**.
 
 ## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
 

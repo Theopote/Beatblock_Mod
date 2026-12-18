@@ -161,12 +161,19 @@ public final class EventRenderer {
 		double ve = view.getViewEndTimeSeconds();
 		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过。
 		// BB-426: Effective Start can reorder vs authored timeSeconds — do not early-break.
+		boolean sampleEvents = TimelinePerfSampler.isEnabled();
 		for (TimelineAnimationEvent e : events) {
+			if (sampleEvents) {
+				TimelinePerfSampler.addVisitedEvent();
+			}
 			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
 			double t = interval.startSeconds();
 			if (t > ve) continue;
 			double end = interval.endSeconds();
 			if (end < vs) continue;
+			if (sampleEvents) {
+				TimelinePerfSampler.addDrawnEvent();
+			}
             float x = view.timeToScreen(t);
             float w = (float) (interval.durationSeconds() * view.getZoom());
             w = Math.max(8f, Math.min(w, layout.timelineWidth - x + 1));

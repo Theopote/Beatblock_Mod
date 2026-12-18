@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `97fe7224bd105ac82e29ae740984bcf4a7dd410a` (EE.2.4.6)  
-**This report:** part of the EE.2.5.1 commit that follows that baseline.  
-**Scope:** measure and record. No layout rewrite, no EE.2.5.2, no EE.3, no AE.4.
+**Parent baseline:** `3b99569f9a9aed055192ee1d2afe17d0d56155e4` (EE.2.5.1)  
+**This update:** EE.2.5.1a capture closure. EE.2.5 is not complete.  
+**Scope:** measurement accuracy and capture. No viewport culling, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -114,12 +114,34 @@ Not confirmed as bottlenecks:
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
 
+## EE.2.5.1a capture
+
+| ID | State |
+|----|--------|
+| EE-252 | Frame samples, layout count, row/event counters, and render/hit/persist timers are wired. Client numbers remain **NOT MEASURED**. |
+| EE-253 | Persist requested / deferred / succeeded / failed are separate from actual disk read and disk write. Backoff is deferred and is not a disk write. |
+| EE-254 | Each open frame accumulates into one reused `FrameSample`. The ring is fixed at 256. Percentiles run only on export. |
+| EE-255 | The 1,000-sample probe is `.\gradlew.bat timelinePerf`. It is excluded from `test`. Its output is a JVM probe, not a client frame time. |
+| EE-256 | `visibleByRowId` hides row content. The visible-row model still keeps the row. This phase does not change that product behavior. Collapse still removes child rows from the visible model. |
+| EE-257 | Default `test` excludes the `perf` tag. |
+
+Collection boundaries:
+
+- Layout duration is one `TimelineVisibleRowBuilder.build` call.
+- Frame CPU is `TimelineEditor.beginFrameLayout` through `renderTrackArea`.
+- Header duration and content duration are separate. Waveform duration is nested inside content and is also recorded on its own.
+- Hit-test duration is `TimelineHitTest.hitTestTrackContent` only.
+- Persist duration is the persist method, including a skipped attempt. Disk write duration starts at the atomic file replace.
+- Disk read duration is `Files.readString`, including a missing file. A simulated read failure is not a disk read.
+
+Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-Regression.md). Scenarios above stay **NOT MEASURED** until that capture is run.
+
 ## EE.2.5.2 priority, pending review
 
-1. Client capture of frame CPU, draw counts, and disk I/O. The JVM layout probe is not a substitute.
-2. Viewport culling and hidden-row treatment in the visible-row model, if client counts show off-screen or hidden rows still drawing.
-3. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
-4. Revisit `hashState` copies only after client allocation data exists.
+1. Run the client capture and compare layout builds per frame with frame CPU. Do not treat the JVM layout P95 as a frame time.
+2. Viewport culling for rows and events outside the current screen and time window.
+3. Layout cache only if the client capture shows repeated builds in one frame.
+4. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
 5. Leave legacy `findRowAtScreenY` sites in place until each caller is classified.
 
 ## EE.2.4 leftovers closed in this phase

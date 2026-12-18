@@ -285,6 +285,7 @@ public final class TimelineRowContentRenderer {
 						if (clip == null) continue;
 						WaveformData clipWaveform = resolveClipWaveformData(timeline, clip, stemKey);
 						if (clipWaveform == null) continue;
+						long waveformStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 						waveformRenderer.renderWaveformSegment(
 							rowY,
 							rowHeight,
@@ -297,15 +298,22 @@ public final class TimelineRowContentRenderer {
 							clip.getEndTimeSeconds(),
 							TimelineAudioBindingSupport.getSourceStartSeconds(timeline, clip.getId())
 						);
+						if (waveformStart != 0L) {
+							TimelinePerfSampler.recordWaveformRender(System.nanoTime() - waveformStart);
+						}
 						renderedSegment = true;
 					}
 				}
 				if (!renderedSegment) {
+					long waveformStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 					if (stemKey != null) {
 						WaveformData stemWf = timeline.getStemWaveform(stemKey);
 						waveformRenderer.renderStemWaveform(rowY, rowHeight, stemWf, color, timeline, layout, viewState);
 					} else {
 						waveformRenderer.render(rowY, rowHeight, timeline, layout, viewState);
+					}
+					if (waveformStart != 0L) {
+						TimelinePerfSampler.recordWaveformRender(System.nanoTime() - waveformStart);
 					}
 				} else {
 					ImGui.setCursorPosY(rowY + rowHeight);

@@ -592,6 +592,8 @@ public final class TimelineUiStateStore {
 			return false;
 		}
 		if (!canWriteProjectKey(projectKey)) {
+			TimelinePerfSampler.recordPersistRequested();
+			TimelinePerfSampler.recordPersistDeferred();
 			queuePendingWrite(projectKey, data, retireKeyFor(projectKey));
 			return false;
 		}
@@ -657,12 +659,18 @@ public final class TimelineUiStateStore {
 		@org.jspecify.annotations.Nullable String retireProjectKey
 	) {
 		testDiskPersistAttempts++;
-		long writeStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
+		TimelinePerfSampler.recordPersistRequested();
+		long persistStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
+		boolean succeeded = false;
 		try {
-			return persistProjectEntryToDiskBody(projectKey, data, retireProjectKey);
+			succeeded = persistProjectEntryToDiskBody(projectKey, data, retireProjectKey);
+			return succeeded;
 		} finally {
-			if (writeStart != 0L) {
-				TimelinePerfSampler.recordDiskWrite(System.nanoTime() - writeStart);
+			if (persistStart != 0L) {
+				TimelinePerfSampler.recordPersistDuration(System.nanoTime() - persistStart);
+			}
+			if (succeeded) {
+				TimelinePerfSampler.recordPersistSucceeded();
 			}
 		}
 	}
@@ -672,20 +680,20 @@ public final class TimelineUiStateStore {
 		TrackListData data,
 		@org.jspecify.annotations.Nullable String retireProjectKey
 	) {
-		if (!canAttemptWrite()) {
-			return false;
-		}
-		if (persistBlockedKeys.contains(projectKey)) {
+		if (!canAttemptWrite() || persistBlockedKeys.contains(projectKey)) {
+			TimelinePerfSampler.recordPersistDeferred();
 			return false;
 		}
 		if (consumeSimulatedWriteFailure()) {
 			recordWriteFailure();
+			TimelinePerfSampler.recordPersistFailed();
 			return false;
 		}
 		try {
 			FileReadResult fileRead = readUiConfigFromDiskRaw();
 			if (fileRead.status() == UiStateLoadStatus.IO_FAILED) {
 				recordWriteFailure();
+				TimelinePerfSampler.recordPersistFailed();
 				return false;
 			}
 			UiConfig cfg = fileRead.config();
@@ -693,12 +701,17 @@ public final class TimelineUiStateStore {
 			if (retireProjectKey != null && !retireProjectKey.isBlank()) {
 				cfg.projects.remove(retireProjectKey);
 			}
+			long diskWriteStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 			persistConfigAtomically(cfg);
+			if (diskWriteStart != 0L) {
+				TimelinePerfSampler.recordDiskWrite(System.nanoTime() - diskWriteStart);
+			}
 			cacheLastKnownDisk(projectKey, data);
 			return true;
 		} catch (IOException e) {
 			LOGGER.warn("写入 timeline UI 状态失败: {}", filePath, e);
 			recordWriteFailure();
+			TimelinePerfSampler.recordPersistFailed();
 			return false;
 		}
 	}
@@ -754,14 +767,7 @@ public final class TimelineUiStateStore {
 
 	private FileReadResult readUiConfigFromDiskRaw() throws IOException {
 		testDiskReadAttempts++;
-		long readStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
-		try {
-			return readUiConfigFromDiskRawBody();
-		} finally {
-			if (readStart != 0L) {
-				TimelinePerfSampler.recordDiskRead(System.nanoTime() - readStart);
-			}
-		}
+		return readUiConfigFromDiskRawBody();
 	}
 
 	private FileReadResult readUiConfigFromDiskRawBody() throws IOException {
@@ -770,10 +776,15 @@ public final class TimelineUiStateStore {
 			throw new IOException("testSimulateDiskReadFailure");
 		}
 		String json;
+		long readStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
 		try {
 			json = Files.readString(filePath, StandardCharsets.UTF_8);
 		} catch (NoSuchFileException missing) {
 			return new FileReadResult(UiStateLoadStatus.NOT_FOUND, new UiConfig());
+		} finally {
+			if (readStart != 0L) {
+				TimelinePerfSampler.recordDiskRead(System.nanoTime() - readStart);
+			}
 		}
 		UiConfig cfg;
 		try {

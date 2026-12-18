@@ -134,7 +134,17 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 tasks.withType(Test).configureEach {
-	useJUnitPlatform()
+	if (name == 'timelinePerf') {
+		useJUnitPlatform {
+			includeTags 'perf'
+		}
+	} else if (name == 'test') {
+		useJUnitPlatform {
+			excludeTags 'perf'
+		}
+	} else {
+		useJUnitPlatform()
+	}
 	systemProperty 'junit.jupiter.extensions.autodetection.enabled', 'true'
 	// Forward AE.1.4 resource writer gate into the test JVM (BB-376).
 	def writeAe14 = System.getProperty('beatblock.writeAe14Resources', '')
@@ -151,6 +161,14 @@ tasks.withType(Test).configureEach {
 	if (writeAe34) {
 		systemProperty 'beatblock.writeAe34Resources', writeAe34
 	}
+}
+
+tasks.register('timelinePerf', Test) {
+	group = 'verification'
+	description = 'Optional timeline JVM probe. Not a CI gate and not a Minecraft frame measurement.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	dependsOn tasks.named('testClasses')
 }
 
 tasks.register('verifyBundledDependencies') {

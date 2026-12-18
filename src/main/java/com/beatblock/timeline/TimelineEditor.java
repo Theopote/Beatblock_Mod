@@ -237,6 +237,8 @@ public final class TimelineEditor {
 	}
 
 	public void beginFrameLayout() {
+		com.beatblock.timeline.rendering.TimelinePerfSampler.bootstrapFromSystemProperties();
+		com.beatblock.timeline.rendering.TimelinePerfSampler.beginFrame();
 		viewController.beginFrame(renderer);
 	}
 
@@ -358,6 +360,7 @@ public final class TimelineEditor {
 			getFrameTrackSnapshot()
 		);
 		viewController.finishTrackAreaFrame();
+		com.beatblock.timeline.rendering.TimelinePerfSampler.endFrame();
 	}
 
 	/**

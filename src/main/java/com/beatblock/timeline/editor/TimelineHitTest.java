@@ -25,6 +25,17 @@ public final class TimelineHitTest {
 	 * rowY 为当前行 Y，rowHeight 为行高，contentLeftX 与 contentWidth 为内容区。
 	 */
 	public static HitResult hitTestTrackContent(Timeline timeline, String trackId, float mouseX, float mouseY, float contentLeftX, float rowY, float rowHeight, float contentWidth, TimelineViewState viewState) {
+		long hitStart = com.beatblock.timeline.rendering.TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
+		try {
+			return hitTestTrackContentBody(timeline, trackId, mouseX, mouseY, contentLeftX, rowY, rowHeight, contentWidth, viewState);
+		} finally {
+			if (hitStart != 0L) {
+				com.beatblock.timeline.rendering.TimelinePerfSampler.recordHitTest(System.nanoTime() - hitStart);
+			}
+		}
+	}
+
+	private static HitResult hitTestTrackContentBody(Timeline timeline, String trackId, float mouseX, float mouseY, float contentLeftX, float rowY, float rowHeight, float contentWidth, TimelineViewState viewState) {
 		if (timeline == null || trackId == null) return HitResult.empty();
 		if (mouseY < rowY || mouseY > rowY + rowHeight || mouseX < contentLeftX) return HitResult.empty();
 		Track track = timeline.getTrack(trackId);
