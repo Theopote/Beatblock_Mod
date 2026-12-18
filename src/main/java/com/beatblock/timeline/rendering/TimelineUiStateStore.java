@@ -29,6 +29,20 @@ import java.util.UUID;
  */
 public final class TimelineUiStateStore {
 
+	enum UiStateLoadStatus {
+		FOUND,
+		NOT_FOUND,
+		IO_FAILED,
+		CORRUPT_RECOVERED
+	}
+
+	private record PersistedRead(UiStateLoadStatus status, @org.jspecify.annotations.Nullable TrackListData data) {}
+
+	private record PendingUiWrite(
+		TrackListData snapshot,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {}
+
 	private static final Logger LOGGER = LoggerFactory.getLogger("beatblock-timeline-ui-state");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
 	private static final long SAVE_DEBOUNCE_MS = 350L;
@@ -47,14 +61,15 @@ public final class TimelineUiStateStore {
 	private long lastWriteFailureAtMs = 0L;
 	private boolean dirty;
 	private String currentProjectKey = PROJECT_KEY_DEFAULT;
-	private final Map<String, TrackListData> pendingSnapshots = new HashMap<>();
-	/** EE-223: remove stale session bucket after persisting under stable id/path. */
-	private @org.jspecify.annotations.Nullable String identityMigrationRetireKey;
+	private final Map<String, PendingUiWrite> pendingWrites = new HashMap<>();
+	private final Map<String, TrackListData> lastKnownDiskByKey = new HashMap<>();
+	private final Set<String> persistBlockedKeys = new HashSet<>();
 
 	private boolean testSimulateWriteFailure;
 	private boolean testSimulateDiskReadFailure;
 	private boolean testSimulateBackupMoveFailure;
 	private int testDiskWritesToFail;
+	private int testDiskPersistAttempts;
 
 	public TimelineUiStateStore() {
 		Path configRoot = FabricLoader.getInstance().getConfigDir();
@@ -69,13 +84,13 @@ public final class TimelineUiStateStore {
 		if (state == null) return;
 		state.cancelEditingSession();
 		currentProjectKey = resolveProjectKey(timeline);
-		identityMigrationRetireKey = null;
 		loadStateForProjectKey(state, currentProjectKey);
 		finishLoadHashTracking(currentProjectKey, state);
 	}
 
 	public void syncAndFlush(Timeline timeline, TimelineTrackListState state) {
 		if (state == null) return;
+		attemptRecoverIoBlockedProject(state);
 		retryPendingDiskWrites();
 		String key = resolveProjectKey(timeline);
 		if (!key.equals(currentProjectKey)) {
@@ -98,36 +113,51 @@ public final class TimelineUiStateStore {
 		int outgoingHash = hashState(state);
 		boolean identityMigration = isSessionToStableMigration(outgoingKey, newKey, timeline);
 		if (needsPersist(outgoingHash) && !identityMigration) {
-			TrackListData snapshot = TrackListData.fromState(state);
-			if (persistProjectEntryToDisk(outgoingKey, snapshot, null)) {
-				clearPendingSnapshot(outgoingKey);
-			} else {
-				pendingSnapshots.put(outgoingKey, snapshot);
-			}
+			persistOutgoingSnapshot(outgoingKey, TrackListData.fromState(state), null);
 		}
 		state.cancelEditingSession();
 		currentProjectKey = newKey;
 		if (identityMigration) {
-			migratePendingSnapshotKey(outgoingKey, newKey);
-			identityMigrationRetireKey = outgoingKey;
+			migratePendingWriteKey(outgoingKey, newKey, outgoingKey);
+			queuePendingWrite(newKey, TrackListData.fromState(state), outgoingKey);
 			finishLoadHashTracking(newKey, state);
-			dirty = true;
-			lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
-			int migratedHash = hashState(state);
-			if (needsPersist(migratedHash)) {
-				tryPersistCurrentProject(state, migratedHash);
-			}
+			tryPersistCurrentProject(state, hashState(state));
 		} else {
-			identityMigrationRetireKey = null;
 			loadStateForProjectKey(state, newKey);
 			finishLoadHashTracking(newKey, state);
 		}
 	}
 
-	private void migratePendingSnapshotKey(String oldKey, String newKey) {
-		TrackListData pending = pendingSnapshots.remove(oldKey);
+	private void persistOutgoingSnapshot(
+		String projectKey,
+		TrackListData snapshot,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {
+		if (!canAttemptWrite()) {
+			queuePendingWrite(projectKey, snapshot, retireProjectKey);
+			return;
+		}
+		if (persistProjectEntryToDisk(projectKey, snapshot, retireProjectKey)) {
+			clearPendingWrite(projectKey);
+		} else {
+			queuePendingWrite(projectKey, snapshot, retireProjectKey);
+		}
+	}
+
+	private void migratePendingWriteKey(
+		String oldKey,
+		String newKey,
+		@org.jspecify.annotations.Nullable String retireIfNew
+	) {
+		PendingUiWrite pending = pendingWrites.remove(oldKey);
 		if (pending != null) {
-			pendingSnapshots.put(newKey, pending);
+			String retire = pending.retireProjectKey() != null ? pending.retireProjectKey() : retireIfNew;
+			pendingWrites.put(newKey, new PendingUiWrite(pending.snapshot(), retire));
+		} else if (retireIfNew != null) {
+			PendingUiWrite existing = pendingWrites.get(newKey);
+			if (existing != null && existing.retireProjectKey() == null) {
+				pendingWrites.put(newKey, new PendingUiWrite(existing.snapshot(), retireIfNew));
+			}
 		}
 	}
 
@@ -145,21 +175,22 @@ public final class TimelineUiStateStore {
 		return meta != null && session.equals(String.valueOf(meta).trim());
 	}
 
+	/** EE-230: per-project dirty baseline; do not inherit previous project dirty flag. */
 	private void finishLoadHashTracking(String key, TimelineTrackListState state) {
 		lastStateHash = hashState(state);
-		if (pendingSnapshots.containsKey(key)) {
-			dirty = true;
-			lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
-		} else if (!dirty) {
-			lastSuccessfullyPersistedHash = lastStateHash;
-		}
+		dirty = pendingWrites.containsKey(key) || persistBlockedKeys.contains(key);
+		lastSuccessfullyPersistedHash = dirty ? Integer.MIN_VALUE : lastStateHash;
 	}
 
 	private boolean needsPersist(int currentHash) {
-		return dirty || currentHash != lastSuccessfullyPersistedHash;
+		return !persistBlockedKeys.contains(currentProjectKey)
+			&& (dirty || currentHash != lastSuccessfullyPersistedHash);
 	}
 
 	private void tryPersistCurrentProject(TimelineTrackListState state, int hash) {
+		if (persistBlockedKeys.contains(currentProjectKey)) {
+			return;
+		}
 		if (writeStateToProjectKey(currentProjectKey, state)) {
 			lastSuccessfullyPersistedHash = hash;
 			lastStateHash = hash;
@@ -167,19 +198,36 @@ public final class TimelineUiStateStore {
 		}
 	}
 
-	/** EE-220: disk retry must not mutate {@link #pendingSnapshots} inside nested writers. */
-	private void retryPendingDiskWrites() {
-		if (!canAttemptWrite() || pendingSnapshots.isEmpty()) {
+	private void attemptRecoverIoBlockedProject(TimelineTrackListState state) {
+		if (!persistBlockedKeys.contains(currentProjectKey)) {
 			return;
 		}
-		Iterator<Map.Entry<String, TrackListData>> it = pendingSnapshots.entrySet().iterator();
+		PersistedRead read = readPersistedDataForKeyWithStatus(currentProjectKey);
+		if (read.status() != UiStateLoadStatus.FOUND || read.data() == null) {
+			return;
+		}
+		cacheLastKnownDisk(currentProjectKey, read.data());
+		if (!dirty) {
+			applyTrackListData(state, read.data());
+			lastStateHash = hashState(state);
+			lastSuccessfullyPersistedHash = lastStateHash;
+		}
+		persistBlockedKeys.remove(currentProjectKey);
+	}
+
+	private void retryPendingDiskWrites() {
+		if (!canAttemptWrite() || pendingWrites.isEmpty()) {
+			return;
+		}
+		Iterator<Map.Entry<String, PendingUiWrite>> it = pendingWrites.entrySet().iterator();
 		while (it.hasNext()) {
-			Map.Entry<String, TrackListData> entry = it.next();
+			Map.Entry<String, PendingUiWrite> entry = it.next();
 			String key = entry.getKey();
 			if (key.equals(currentProjectKey)) {
 				continue;
 			}
-			if (persistProjectEntryToDisk(key, entry.getValue(), null)) {
+			PendingUiWrite pending = entry.getValue();
+			if (persistProjectEntryToDisk(key, pending.snapshot(), pending.retireProjectKey())) {
 				it.remove();
 				lastWriteFailureAtMs = 0L;
 			} else {
@@ -188,12 +236,15 @@ public final class TimelineUiStateStore {
 		}
 	}
 
-	private boolean canAttemptWrite() {
-		return !shouldFailDiskWrite()
-			&& System.currentTimeMillis() - lastWriteFailureAtMs >= WRITE_RETRY_BACKOFF_MS;
+	private boolean isWriteBackoffActive() {
+		return System.currentTimeMillis() - lastWriteFailureAtMs < WRITE_RETRY_BACKOFF_MS;
 	}
 
-	private boolean shouldFailDiskWrite() {
+	private boolean canAttemptWrite() {
+		return !testSimulateWriteFailure && !isWriteBackoffActive();
+	}
+
+	private boolean consumeSimulatedWriteFailure() {
 		if (testSimulateWriteFailure) {
 			return true;
 		}
@@ -220,35 +271,51 @@ public final class TimelineUiStateStore {
 			return false;
 		}
 		if (!canAttemptWrite()) {
+			queuePendingWrite(projectKey, data, retireKeyFor(projectKey));
 			return false;
 		}
-		String retire = projectKey.equals(currentProjectKey) ? identityMigrationRetireKey : null;
+		String retire = retireKeyFor(projectKey);
 		if (!persistProjectEntryToDisk(projectKey, data, retire)) {
+			queuePendingWrite(projectKey, data, retire);
 			recordWriteFailure();
 			return false;
 		}
-		clearPendingSnapshot(projectKey);
-		if (retire != null) {
-			identityMigrationRetireKey = null;
-		}
+		clearPendingWrite(projectKey);
 		lastWriteFailureAtMs = 0L;
 		return true;
 	}
 
-	private void clearPendingSnapshot(String projectKey) {
-		pendingSnapshots.remove(projectKey);
+	private @org.jspecify.annotations.Nullable String retireKeyFor(String projectKey) {
+		PendingUiWrite pending = pendingWrites.get(projectKey);
+		return pending != null ? pending.retireProjectKey() : null;
 	}
 
-	/**
-	 * Merge one project entry and atomically persist ui.json.
-	 * Does not touch {@link #pendingSnapshots} (EE-220).
-	 */
+	private void queuePendingWrite(
+		String projectKey,
+		TrackListData data,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {
+		PendingUiWrite existing = pendingWrites.get(projectKey);
+		String retire = retireProjectKey != null
+			? retireProjectKey
+			: (existing != null ? existing.retireProjectKey() : null);
+		pendingWrites.put(projectKey, new PendingUiWrite(data, retire));
+	}
+
+	private void clearPendingWrite(String projectKey) {
+		pendingWrites.remove(projectKey);
+	}
+
 	private boolean persistProjectEntryToDisk(
 		String projectKey,
 		TrackListData data,
 		@org.jspecify.annotations.Nullable String retireProjectKey
 	) {
-		if (shouldFailDiskWrite()) {
+		testDiskPersistAttempts++;
+		if (!canAttemptWrite()) {
+			return false;
+		}
+		if (consumeSimulatedWriteFailure()) {
 			recordWriteFailure();
 			return false;
 		}
@@ -259,12 +326,35 @@ public final class TimelineUiStateStore {
 				cfg.projects.remove(retireProjectKey);
 			}
 			persistConfigAtomically(cfg);
+			cacheLastKnownDisk(projectKey, data);
 			return true;
 		} catch (IOException e) {
 			LOGGER.warn("写入 timeline UI 状态失败: {}", filePath, e);
 			recordWriteFailure();
 			return false;
 		}
+	}
+
+	private void cacheLastKnownDisk(String projectKey, TrackListData data) {
+		if (data != null) {
+			lastKnownDiskByKey.put(projectKey, cloneTrackListData(data));
+		}
+	}
+
+	private static TrackListData cloneTrackListData(TrackListData source) {
+		TrackListData d = new TrackListData();
+		d.trackHeaderWidthPx = source.trackHeaderWidthPx;
+		d.audioRowHeightPx = source.audioRowHeightPx;
+		d.locked = source.locked != null ? source.locked.clone() : null;
+		d.customNames = source.customNames != null ? new HashMap<>(source.customNames) : new HashMap<>();
+		d.collapsedGroupRows = source.collapsedGroupRows != null
+			? new HashSet<>(source.collapsedGroupRows) : new HashSet<>();
+		d.visibleByRowId = source.visibleByRowId != null
+			? new HashMap<>(source.visibleByRowId) : new HashMap<>();
+		if (source.visible != null) {
+			d.visible = source.visible.clone();
+		}
+		return d;
 	}
 
 	private void persistConfigAtomically(UiConfig cfg) throws IOException {
@@ -318,12 +408,10 @@ public final class TimelineUiStateStore {
 			}
 			return new UiConfig();
 		}
-		migrateLegacyTimelineTrackList(cfg);
 		normalizeUiConfig(cfg);
 		return cfg;
 	}
 
-	/** @return true when corrupt file was moved aside */
 	private boolean backupCorruptUiFile() {
 		if (testSimulateBackupMoveFailure) {
 			LOGGER.warn("测试：模拟损坏 UI 状态备份失败: {}", filePath);
@@ -344,6 +432,7 @@ public final class TimelineUiStateStore {
 		}
 	}
 
+	/** EE-232: single normalization entry (legacy migration runs after {@code projects} init). */
 	static void normalizeUiConfig(UiConfig cfg) {
 		if (cfg == null) {
 			return;
@@ -351,6 +440,7 @@ public final class TimelineUiStateStore {
 		if (cfg.projects == null) {
 			cfg.projects = new HashMap<>();
 		}
+		migrateLegacyTimelineTrackList(cfg);
 		Iterator<Map.Entry<String, TrackListData>> it = cfg.projects.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<String, TrackListData> entry = it.next();
@@ -366,7 +456,6 @@ public final class TimelineUiStateStore {
 			}
 			entry.setValue(normalized);
 		}
-		migrateLegacyTimelineTrackList(cfg);
 	}
 
 	static @org.jspecify.annotations.Nullable TrackListData normalizeTrackListData(
@@ -421,12 +510,14 @@ public final class TimelineUiStateStore {
 	}
 
 	float readPersistedTrackHeaderWidth(String projectKey) {
-		TrackListData d = readPersistedDataForKey(projectKey);
-		return d != null ? d.trackHeaderWidthPx : TimelineLayout.TRACK_LABEL_WIDTH;
+		PersistedRead read = readPersistedDataForKeyWithStatus(projectKey);
+		return read.data() != null
+			? read.data().trackHeaderWidthPx
+			: TimelineLayout.TRACK_LABEL_WIDTH;
 	}
 
 	boolean hasPendingSnapshot(String projectKey) {
-		return pendingSnapshots.containsKey(projectKey);
+		return pendingWrites.containsKey(projectKey);
 	}
 
 	void setSimulateWriteFailure(boolean simulate) {
@@ -446,6 +537,27 @@ public final class TimelineUiStateStore {
 
 	void setTestDiskWritesToFail(int count) {
 		this.testDiskWritesToFail = Math.max(0, count);
+	}
+
+	void resetTestDiskPersistAttempts() {
+		testDiskPersistAttempts = 0;
+	}
+
+	int testDiskPersistAttempts() {
+		return testDiskPersistAttempts;
+	}
+
+	boolean isDirtyForTests() {
+		return dirty;
+	}
+
+	boolean isPersistBlockedForTests(String projectKey) {
+		return persistBlockedKeys.contains(projectKey);
+	}
+
+	@org.jspecify.annotations.Nullable String pendingRetireKeyForTests(String projectKey) {
+		PendingUiWrite p = pendingWrites.get(projectKey);
+		return p != null ? p.retireProjectKey() : null;
 	}
 
 	String currentProjectKeyForTests() {
@@ -487,17 +599,34 @@ public final class TimelineUiStateStore {
 			return;
 		}
 		state.cancelEditingSession();
-		TrackListData pending = pendingSnapshots.get(key);
+		PendingUiWrite pending = pendingWrites.get(key);
 		if (pending != null) {
-			applyTrackListData(state, pending);
+			applyTrackListData(state, pending.snapshot());
 			return;
 		}
-		TrackListData data = readPersistedDataForKey(key);
-		if (data != null) {
-			applyTrackListData(state, data);
-			return;
+		PersistedRead read = readPersistedDataForKeyWithStatus(key);
+		switch (read.status()) {
+			case FOUND -> {
+				applyTrackListData(state, read.data());
+				if (read.data() != null) {
+					cacheLastKnownDisk(key, read.data());
+				}
+				persistBlockedKeys.remove(key);
+			}
+			case NOT_FOUND, CORRUPT_RECOVERED -> {
+				state.resetToFreshUiDefaults();
+				persistBlockedKeys.remove(key);
+			}
+			case IO_FAILED -> {
+				TrackListData cached = lastKnownDiskByKey.get(key);
+				if (cached != null) {
+					applyTrackListData(state, cached);
+				} else {
+					state.resetToFreshUiDefaults();
+				}
+				persistBlockedKeys.add(key);
+			}
 		}
-		state.resetToFreshUiDefaults();
 	}
 
 	private static void applyTrackListData(TimelineTrackListState state, TrackListData data) {
@@ -506,22 +635,20 @@ public final class TimelineUiStateStore {
 			state.resetToFreshUiDefaults();
 			return;
 		}
-		boolean[] locked = normalized.locked;
-		var customNames = normalized.customNames;
 		state.applyPersistedState(
 			normalized.trackHeaderWidthPx,
 			normalized.audioRowHeightPx,
 			null,
-			locked,
-			customNames,
+			normalized.locked,
+			normalized.customNames,
 			normalized.collapsedGroupRows
 		);
 		state.applyVisibleByRowId(normalized.visibleByRowId);
 	}
 
-	private @org.jspecify.annotations.Nullable TrackListData readPersistedDataForKey(String key) {
+	private PersistedRead readPersistedDataForKeyWithStatus(String key) {
 		if (!Files.exists(filePath)) {
-			return null;
+			return new PersistedRead(UiStateLoadStatus.NOT_FOUND, null);
 		}
 		try {
 			UiConfig cfg = readUiConfigFromDisk();
@@ -529,10 +656,14 @@ public final class TimelineUiStateStore {
 			if (d == null && PROJECT_KEY_DEFAULT.equals(key)) {
 				d = cfg.projects.get(PROJECT_KEY_DEFAULT);
 			}
-			return d != null ? normalizeTrackListData(d) : null;
+			if (d == null) {
+				return new PersistedRead(UiStateLoadStatus.NOT_FOUND, null);
+			}
+			TrackListData normalized = normalizeTrackListData(d);
+			return new PersistedRead(UiStateLoadStatus.FOUND, normalized);
 		} catch (IOException e) {
 			LOGGER.warn("读取 timeline UI 状态失败: {}", filePath, e);
-			return null;
+			return new PersistedRead(UiStateLoadStatus.IO_FAILED, null);
 		}
 	}
 

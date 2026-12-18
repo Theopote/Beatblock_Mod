@@ -1,6 +1,6 @@
 # EE.2.4 — Reliability & Interaction Closure (2.4.1 + 2.4.2)
 
-**Baseline:** `e83ca7f` → `7f4eb5f` (2.4.1) → EE.2.4.2 commit.  
+**Baseline:** `e83ca7f` → `7f4eb5f` (2.4.1) → `d2c607c` (2.4.2) → EE.2.4.3 commit.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.
 
 ---
@@ -18,6 +18,11 @@
 | **EE-221** | `IOException` on read: no backup/move; corrupt JSON only when backup succeeds. |
 | **EE-222** | `normalizeUiConfig()` / `normalizeTrackListData()` — null `projects`, bad widths, migrated arrays. |
 | **EE-223** | Session → `id:` migration keeps live UI; retire `session:` bucket on first persist under stable key (`identityMigrationRetireKey`). |
+| **EE-230** | `finishLoadHashTracking` resets dirty per loaded key (no inheritance). |
+| **EE-231** | `IO_FAILED` → `persistBlockedKeys`; recovery re-reads disk; user edits preserved when dirty. |
+| **EE-232** | `normalizeUiConfig()` only entry; legacy migrate after `projects` init. |
+| **EE-233** | `PendingUiWrite(snapshot, retireProjectKey)`; retire survives project switch. |
+| **EE-234** | `canAttemptWrite()` side-effect free; switch queues pending under backoff. |
 
 ---
 
@@ -27,6 +32,7 @@
 |------------|--------|
 | `Ee241FinalReliabilityTest` | EE-214 A→B→C pending (retry via `syncAndFlush`), EE-216 keys, corrupt backup, atomic write |
 | `Ee242PersistenceHardeningTest` | EE-220 retry path, multi-pending, EE-221/222/223 |
+| `Ee243StateLifecycleTest` | EE-230..234 dirty isolation, IO recovery, legacy NPE, session retire, backoff |
 | `Ee212UiStatePersistReliabilityTest` | EE-212 direct write + outgoing key |
 | `Ee231ProjectUiStateIsolationTest` | Per-project UI buckets |
 | `Ee24DynamicTrackInteractionParityTest` | EE-213/219 interaction + OSC order |

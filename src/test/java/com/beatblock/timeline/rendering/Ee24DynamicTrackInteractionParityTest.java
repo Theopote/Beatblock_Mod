@@ -20,6 +20,8 @@ import com.beatblock.timeline.interaction.TimelineBoxSelectHandler;
 import com.beatblock.timeline.interaction.TimelineEventDragHandler;
 import com.beatblock.timeline.interaction.TimelineInteractionDeleteSupport;
 import com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots;
+import com.beatblock.timeline.interaction.MusicalAnimationBarTrimHandler;
+import com.beatblock.timeline.command.track.DeleteTrackCommand;
 import com.beatblock.timeline.project.OscProjectStore;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRowBuilder;
 import com.beatblock.timeline.TimelineEditor;
@@ -177,7 +179,7 @@ class Ee24DynamicTrackInteractionParityTest {
 	}
 
 	@ParameterizedTest
-	@ValueSource(ints = {32, 33})
+	@ValueSource(ints = {32, 33, 64})
 	void eventDragCommitSupportsRedoOnLegacyExtensionBoundary(int oneBased) {
 		Timeline timeline = timelineWithDynamics(oneBased);
 		String trackId = DynamicAnimationTrackSupport.listTracks(timeline).get(oneBased - 1).getId();
@@ -216,6 +218,55 @@ class Ee24DynamicTrackInteractionParityTest {
 	}
 
 	@Test
+	void lockedDynamicTrackBlocksTrimAndDocumentDelete() {
+		Timeline timeline = timelineWithDynamics(33);
+		String trackId = DynamicAnimationTrackSupport.listTracks(timeline).get(32).getId();
+		timeline.getTrack(trackId).setLocked(true);
+		var clip = TimelineOperations.addClip(timeline.getTrack(trackId), 0, 12);
+		Map<String, Object> params = new java.util.HashMap<>();
+		params.put("durationSeconds", 1.5);
+		params.put("pulseGapSeconds", 0.4);
+		var event = TimelineOperations.addEvent(clip, 2.0, EventType.ANIMATION, params);
+		HitResult hit = HitResult.animationTrimRight(trackId, clip.getId(), event.getId(), 3.0);
+
+		InteractionState interaction = new InteractionState();
+		assertNull(MusicalAnimationBarTrimHandler.tryBeginFromHit(
+			timeline, hit, interaction, new TimelineTrackListState(), 200f, 10f));
+	}
+
+	@Test
+	void hiddenDynamicRowExcludesEventFromBoxSelect() {
+		Timeline timeline = timelineWithDynamics(33);
+		String trackId = DynamicAnimationTrackSupport.listTracks(timeline).get(32).getId();
+		var clip = TimelineOperations.addClip(timeline.getTrack(trackId), 0, 20);
+		var event = TimelineOperations.addEvent(clip, 4.0, EventType.ANIMATION, Map.of());
+
+		TimelineTrackListState trackList = new TimelineTrackListState();
+		var layout = layoutFor(timeline, trackList);
+		var slot = TimelineInteractiveTrackSlots.buildForLayout(timeline, layout).stream()
+			.filter(s -> trackId.equals(s.trackId()))
+			.findFirst()
+			.orElseThrow();
+		trackList.applyVisibleByRowId(Map.of(slot.rowId(), false));
+
+		layout = layoutFor(timeline, trackList);
+		var geom = TimelineInteractiveTrackSlots.slotContentGeometry(layout, trackList, slot);
+
+		TimelineViewState viewState = new TimelineViewState();
+		viewState.setZoom(50f);
+		float eventX = layout.contentLeft + viewState.timeToScreen(4.0);
+		float midY = geom.screenY() + geom.height() * 0.5f;
+
+		SelectionBox box = new SelectionBox();
+		box.setStart(eventX - 5, midY - 5);
+		box.setEnd(eventX + 5, midY + 5);
+		box.setActive(true);
+		SelectionState selection = new SelectionState();
+		TimelineBoxSelectHandler.applySelection(timeline, layout, viewState, trackList, box, selection);
+		assertFalse(selection.isEventSelected(event.getId()));
+	}
+
+	@Test
 	void lockedDynamicTrackBlocksDeleteSelection() {
 		Timeline timeline = timelineWithDynamics(33);
 		String trackId = DynamicAnimationTrackSupport.listTracks(timeline).get(32).getId();
@@ -241,8 +292,11 @@ class Ee24DynamicTrackInteractionParityTest {
 	}
 
 	private static TimelineLayout layoutFor(Timeline timeline) {
+		return layoutFor(timeline, new TimelineTrackListState());
+	}
+
+	private static TimelineLayout layoutFor(Timeline timeline, TimelineTrackListState state) {
 		var dynamic = TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline);
-		TimelineTrackListState state = new TimelineTrackListState();
 		state.beginDocumentFrame(timeline, dynamic);
 		var model = TimelineVisibleRowBuilder.build(
 			timeline,
