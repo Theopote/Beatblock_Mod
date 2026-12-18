@@ -734,8 +734,11 @@ public final class TimelinePerfSampler {
 				commitCache = text;
 				return text;
 			}
-		} catch (Exception ignored) {
-			// Packaged clients may not have git on PATH.
+		} catch (IOException ex) {
+			LOGGER.debug("无法读取 git 提交号", ex);
+		} catch (InterruptedException ex) {
+			Thread.currentThread().interrupt();
+			LOGGER.debug("读取 git 提交号被中断", ex);
 		}
 		commitCache = "unavailable";
 		return commitCache;
