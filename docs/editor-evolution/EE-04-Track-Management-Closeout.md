@@ -1,6 +1,6 @@
 # EE.2.3.1 — Track management closeout
 
-**Status:** Done  
+**Status:** Done (EE-212 follow-up in EE.2.4 commit)  
 **Baseline:** `54d3584` → EE.2.3.1 patch commits  
 **Fixes:** EE-210 (project UI isolation), EE-211 (dynamic reorder semantics)
 

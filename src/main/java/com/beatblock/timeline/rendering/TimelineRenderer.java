@@ -46,6 +46,7 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 	/** 组头行专用背景与分段分隔线（增强三段式结构可读性） */
 	private static final int GROUP_ROW_BG = 0xFF_2E_2B_33;
 	private static final int GROUP_SEPARATOR_COLOR = 0x99_6E_7D_96;
+	private static final int ANIMATION_CLIP_DEFAULT_COLOR = 0xFF_FF_CC_66;
 	/** 左侧轨道列表与右侧内容区的竖线分隔（ABGR，供面板贯通绘制） */
 	public static final int TIMELINE_DIVIDER_COLOR = 0x66_88_88_88;
 
@@ -228,18 +229,20 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				}
 				trackRenderer.drawVisibleRowHeader(rowY, rowHeight, row, trackListState,
 					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, timeline, clock);
-				if (i >= 0) {
-					rowContentRenderer.drawRowContent(
-						this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
-						toolbarState, interactionState,
-						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
-				} else if (row.trackId() != null
-					&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
+				if (row.trackId() != null && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 					float rowScreenY = layout.getVisibleRowScreenY(vis);
-					rowContentRenderer.drawDocumentDynamicAnimationRow(
+					int color = ANIMATION_CLIP_DEFAULT_COLOR;
+					for (TrackDefinition td : dynamicAnimationTracks) {
+						if (row.trackId().equals(td.getKey()) && td.hasCustomColor()) {
+							color = td.getColor();
+							break;
+						}
+					}
+					rowContentRenderer.renderDynamicAnimationTrackLane(
 						this,
 						row.trackId(),
 						row.rowId(),
+						i,
 						rowY,
 						rowHeight,
 						rowScreenY,
@@ -249,7 +252,13 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 						layout,
 						trackListState,
 						toolbarState,
-						interactionState);
+						interactionState,
+						color);
+				} else if (i >= 0) {
+					rowContentRenderer.drawRowContent(
+						this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
+						toolbarState, interactionState,
+						audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
 				}
 			}
 		} else {

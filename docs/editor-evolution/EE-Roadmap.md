@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2.3.1 **closeout** · EE.2.4 **partial** (extension clip path).  
-**Baseline at EE.0:** `286f255c` · **EE.2.3:** `54d3584`  
+**Status:** EE.2.4 **clip interaction consistency** (EE-212 + unified lane path).  
+**Baseline:** `1a21855b` (EE.2.3.1)  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  

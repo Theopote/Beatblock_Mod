@@ -31,6 +31,8 @@ public final class TimelineUiStateStore {
 
 	private final Path filePath;
 	private int lastStateHash = Integer.MIN_VALUE;
+	/** Hash last successfully written for {@link #currentProjectKey} (EE-212). */
+	private int lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
 	private long lastChangeAtMs = 0L;
 	private boolean dirty;
 	private String currentProjectKey = PROJECT_KEY_DEFAULT;
@@ -53,6 +55,7 @@ public final class TimelineUiStateStore {
 		loadStateForProjectKey(state, currentProjectKey);
 
 		lastStateHash = hashState(state);
+		lastSuccessfullyPersistedHash = lastStateHash;
 		dirty = false;
 	}
 
@@ -63,11 +66,12 @@ public final class TimelineUiStateStore {
 		if (state == null) return;
 		String key = resolveProjectKey(timeline);
 		if (!key.equals(currentProjectKey)) {
-			flushPendingIfDirty(state);
+			persistOutgoingProjectState(state);
 			state.cancelEditingSession();
 			currentProjectKey = key;
 			loadStateForProjectKey(state, currentProjectKey);
 			lastStateHash = hashState(state);
+			lastSuccessfullyPersistedHash = lastStateHash;
 			dirty = false;
 		}
 		int hash = hashState(state);
@@ -77,45 +81,77 @@ public final class TimelineUiStateStore {
 			lastChangeAtMs = now;
 			dirty = true;
 		}
-		if (dirty && now - lastChangeAtMs >= SAVE_DEBOUNCE_MS) {
-			writeState(state);
+		if (needsPersist(hash) && now - lastChangeAtMs >= SAVE_DEBOUNCE_MS) {
+			tryPersistCurrentProject(state, hash);
+		}
+	}
+
+	private boolean needsPersist(int currentHash) {
+		return dirty || currentHash != lastSuccessfullyPersistedHash;
+	}
+
+	private void persistOutgoingProjectState(TimelineTrackListState state) {
+		int hash = hashState(state);
+		if (!needsPersist(hash)) {
+			return;
+		}
+		if (writeStateToProjectKey(currentProjectKey, state)) {
+			lastSuccessfullyPersistedHash = hash;
 			dirty = false;
 		}
 	}
 
-	private void flushPendingIfDirty(TimelineTrackListState state) {
-		if (dirty && state != null) {
-			writeState(state);
+	private void tryPersistCurrentProject(TimelineTrackListState state, int hash) {
+		if (writeStateToProjectKey(currentProjectKey, state)) {
+			lastSuccessfullyPersistedHash = hash;
+			lastStateHash = hash;
 			dirty = false;
 		}
 	}
 
-	private void writeState(TimelineTrackListState state) {
+	/**
+	 * @return {@code true} when state was written to disk for {@code projectKey}
+	 */
+	boolean writeStateToProjectKey(String projectKey, TimelineTrackListState state) {
+		if (state == null || projectKey == null || projectKey.isBlank()) {
+			return false;
+		}
 		try {
 			Path parent = filePath.getParent();
-			if (parent != null) Files.createDirectories(parent);
+			if (parent != null) {
+				Files.createDirectories(parent);
+			}
 
 			UiConfig cfg;
 			if (Files.exists(filePath)) {
 				String oldJson = Files.readString(filePath, StandardCharsets.UTF_8);
 				cfg = GSON.fromJson(oldJson, UiConfig.class);
-				if (cfg == null) cfg = new UiConfig();
+				if (cfg == null) {
+					cfg = new UiConfig();
+				}
 			} else {
 				cfg = new UiConfig();
 			}
 
-			// 兼容旧版：旧字段迁入 default
 			if (cfg.timelineTrackList != null) {
 				cfg.projects.putIfAbsent(PROJECT_KEY_DEFAULT, cfg.timelineTrackList);
 				cfg.timelineTrackList = null;
 			}
 
-			cfg.projects.put(currentProjectKey, TrackListData.fromState(state));
+			cfg.projects.put(projectKey, TrackListData.fromState(state));
 			String json = GSON.toJson(cfg);
 			Files.writeString(filePath, json, StandardCharsets.UTF_8);
+			return true;
 		} catch (IOException e) {
 			LOGGER.warn("写入 timeline UI 状态失败: {}", filePath, e);
+			return false;
 		}
+	}
+
+	/** Tests: read persisted header width for a project key. */
+	float readPersistedTrackHeaderWidth(String projectKey) {
+		TrackListData d = readPersistedDataForKey(projectKey);
+		return d != null ? d.trackHeaderWidthPx : TimelineLayout.TRACK_LABEL_WIDTH;
 	}
 
 	/**
@@ -202,7 +238,7 @@ public final class TimelineUiStateStore {
 		}
 	}
 
-	private static int hashState(TimelineTrackListState state) {
+	static int hashState(TimelineTrackListState state) {
 		int h = Float.hashCode(state.getTrackHeaderWidth());
 		h = 31 * h + Float.hashCode(state.getAudioRowHeight());
 		h = 31 * h + Arrays.hashCode(state.copyLockedStates());
@@ -213,7 +249,6 @@ public final class TimelineUiStateStore {
 	}
 
 	private static final class UiConfig {
-		// 旧版字段：保留仅用于迁移，不再写入。
 		TrackListData timelineTrackList;
 		Map<String, TrackListData> projects = new HashMap<>();
 	}

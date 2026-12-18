@@ -3,6 +3,10 @@ package com.beatblock.timeline;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.track.CreateAnimationTrackCommand;
 import com.beatblock.timeline.command.track.SwapAdjacentDynamicTracksCommand;
+import com.beatblock.timeline.rendering.TimelineTrackListState;
+import com.beatblock.timeline.rendering.TimelineTrackRowBindings;
+import com.beatblock.timeline.rendering.TrackRegistry;
+import com.beatblock.timeline.rendering.visible.TimelineVisibleRowBuilder;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -76,6 +80,54 @@ class Ee231DynamicTrackReorderTest {
 			}
 		}
 		return out;
+	}
+
+	@Test
+	void undoThenRedoRestoresSwappedOrder() {
+		Timeline timeline = Timeline.createDefault();
+		CommandManager commands = new CommandManager();
+		commands.execute(new CreateAnimationTrackCommand(timeline));
+		commands.execute(new CreateAnimationTrackCommand(timeline));
+		List<String> ids = DynamicAnimationTrackSupport.listTracks(timeline).stream().map(Track::getId).toList();
+
+		assertTrue(commands.execute(new SwapAdjacentDynamicTracksCommand(timeline, ids.get(1), true)));
+		commands.undo();
+		assertEquals(ids, DynamicAnimationTrackSupport.listTracks(timeline).stream().map(Track::getId).toList());
+		commands.redo();
+		assertEquals(List.of(ids.get(1), ids.get(0)),
+			DynamicAnimationTrackSupport.listTracks(timeline).stream().map(Track::getId).toList());
+	}
+
+	@Test
+	void consecutiveSwapsMatchDocumentAndVisibleRowOrder() {
+		Timeline timeline = Timeline.createDefault();
+		CommandManager commands = new CommandManager();
+		commands.execute(new CreateAnimationTrackCommand(timeline));
+		commands.execute(new CreateAnimationTrackCommand(timeline));
+		commands.execute(new CreateAnimationTrackCommand(timeline));
+		List<String> ids = DynamicAnimationTrackSupport.listTracks(timeline).stream().map(Track::getId).toList();
+
+		assertTrue(commands.execute(new SwapAdjacentDynamicTracksCommand(timeline, ids.get(2), true)));
+		assertTrue(commands.execute(new SwapAdjacentDynamicTracksCommand(timeline, ids.get(2), true)));
+
+		List<String> docOrder = DynamicAnimationTrackSupport.listTracks(timeline).stream().map(Track::getId).toList();
+		assertEquals(List.of(ids.get(2), ids.get(0), ids.get(1)), docOrder);
+
+		var dynamic = TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline);
+		TimelineTrackListState state = new TimelineTrackListState();
+		state.beginDocumentFrame(timeline, dynamic);
+		var model = TimelineVisibleRowBuilder.build(
+			timeline,
+			state,
+			TrackRegistry.buildAudioSubTracks(timeline),
+			TrackRegistry.buildBlockAnimationControlTracks(timeline),
+			dynamic,
+			TrackRegistry.buildBuildLayerTracks(timeline));
+		var rowTrackIds = model.rowsInOrder().stream()
+			.map(r -> r.trackId())
+			.filter(id -> id != null && DynamicAnimationTrackSupport.isDynamicAnimationTrackId(id))
+			.toList();
+		assertEquals(docOrder, rowTrackIds);
 	}
 
 	private static int indexOf(List<Track> tracks, String id) {

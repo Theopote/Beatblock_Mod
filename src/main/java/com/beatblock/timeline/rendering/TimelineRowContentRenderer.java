@@ -130,17 +130,22 @@ public final class TimelineRowContentRenderer {
 				return;
 			}
 			TrackDefinition td = dynamicAnimationTracks.get(slot);
-			TimelineAudioDropHandler.renderAnimationTrackDropTarget(
-				dropHost, rowIndex, rowHeight, timeline, layout,
-				viewState, toolbarState, interactionState, selectionState);
-			eventRenderer.renderAnimationEventBlocks(
+			renderDynamicAnimationTrackLane(
+				dropHost,
+				td.getKey(),
+				null,
+				rowIndex,
 				rowY,
-				timeline.getAnimationEvents(td.getKey()),
-				layout,
+				rowHeight,
+				rowScreenY,
+				timeline,
 				viewState,
 				selectionState,
-				td.hasCustomColor() ? td.getColor() : ANIMATION_CLIP_DEFAULT_COLOR
-			);
+				layout,
+				trackListState,
+				toolbarState,
+				interactionState,
+				td.hasCustomColor() ? td.getColor() : ANIMATION_CLIP_DEFAULT_COLOR);
 		} else if (TimelineTrackMeta.isBuildLayerSubRow(rowIndex)) {
 			int slot = TimelineTrackMeta.buildLayerSubRowSlot(rowIndex);
 			if (slot < 0 || slot >= buildLayerTracks.size()) {
@@ -182,15 +187,60 @@ public final class TimelineRowContentRenderer {
 		TimelineToolbarState toolbarState,
 		InteractionState interactionState
 	) {
+		renderDynamicAnimationTrackLane(
+			dropHost,
+			trackId,
+			stableRowId,
+			-1,
+			rowCursorY,
+			rowHeight,
+			rowScreenY,
+			timeline,
+			viewState,
+			selectionState,
+			layout,
+			trackListState,
+			toolbarState,
+			interactionState,
+			ANIMATION_CLIP_DEFAULT_COLOR);
+	}
+
+	/** Shared lane draw for legacy-slot and extension dynamic animation tracks (EE.2.4). */
+	void renderDynamicAnimationTrackLane(
+		TimelineAudioDropHost dropHost,
+		String trackId,
+		@org.jspecify.annotations.Nullable String stableRowId,
+		int legacyRowIndexOrMinusOne,
+		float rowCursorY,
+		float rowHeight,
+		float rowScreenY,
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		TimelineLayout layout,
+		@org.jspecify.annotations.Nullable TimelineTrackListState trackListState,
+		TimelineToolbarState toolbarState,
+		InteractionState interactionState,
+		int barColor
+	) {
 		if (trackId == null || !DynamicAnimationTrackSupport.isDynamicAnimationTrackId(trackId)) {
 			return;
 		}
-		if (trackListState != null && stableRowId != null && !trackListState.isRowVisibleById(stableRowId, -1)) {
+		if (trackListState != null) {
+			int legacyFallback = legacyRowIndexOrMinusOne;
+			if (stableRowId != null && !trackListState.isRowVisibleById(stableRowId, legacyFallback)) {
+				return;
+			}
+			if (legacyFallback >= 0 && !trackListState.isVisible(legacyFallback)) {
+				return;
+			}
+		}
+		if (rowScreenY < 0) {
 			return;
 		}
 		TimelineAudioDropHandler.renderAnimationTrackDropTargetAtScreen(
 			dropHost,
-			-1,
+			legacyRowIndexOrMinusOne,
 			trackId,
 			stableRowId,
 			rowScreenY,
@@ -209,7 +259,7 @@ public final class TimelineRowContentRenderer {
 			layout,
 			viewState,
 			selectionState,
-			ANIMATION_CLIP_DEFAULT_COLOR);
+			barColor);
 		ImGui.popClipRect();
 	}
 
