@@ -160,8 +160,8 @@ class Ee251aTimelinePerfCaptureTest {
 			TimelinePerfSampler.endFrame();
 		}
 		String report = TimelinePerfSampler.exportReport();
-		assertTrue(report.contains("frameCpu.session.samples=" + (TimelinePerfSampler.CAPACITY + 1)));
-		assertTrue(report.contains("recent.frameCpu.samples=" + TimelinePerfSampler.CAPACITY));
+		assertTrue(report.contains("timelineElapsed.session.samples=" + (TimelinePerfSampler.CAPACITY + 1)));
+		assertTrue(report.contains("recent.timelineElapsed.samples=" + TimelinePerfSampler.CAPACITY));
 		assertTrue(report.contains("percentile=approximate-log2-histogram"));
 	}
 
@@ -211,11 +211,16 @@ class Ee251aTimelinePerfCaptureTest {
 	@Test
 	void emptyExportStillListsTheAgreedMetrics() {
 		String report = TimelinePerfSampler.exportReport();
-		assertTrue(report.contains("frameCpu.session.samples=0"));
+		assertTrue(report.contains("timelineElapsed.session.samples=0"));
 		assertTrue(report.contains("layoutBuildsPerFrame.session.samples=0"));
 		assertTrue(report.contains("submittedRows.session.samples=0"));
+		assertTrue(report.contains("modelRows.session.samples=0"));
+		assertTrue(report.contains("viewportCandidateRows.session.samples=0"));
+		assertTrue(report.contains("culledRows.session.samples=0"));
+		assertTrue(report.contains("rowRangeCompute.session.samples=0"));
 		assertTrue(report.contains("diskWriteAttempts=0"));
 		assertTrue(report.contains("not the whole Minecraft frame"));
+		assertTrue(report.contains("not pure CPU time"));
 	}
 
 	@Test

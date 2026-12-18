@@ -45,7 +45,7 @@ public final class TimelinePerfSampler {
 	private static String scenario = "unspecified";
 	private static String lastExportMessage = "";
 	private static long sessionStartedNanos;
-	private static final TimelinePerfHistogram sessionFrameCpu = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionTimelineElapsed = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionLayout = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionLayoutBuildsPerFrame = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionHeader = new TimelinePerfHistogram();
@@ -59,7 +59,11 @@ public final class TimelinePerfSampler {
 	private static final TimelinePerfHistogram sessionLogicalRows = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionVisibleRows = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionViewportRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCandidateRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCulledRows = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionSubmittedRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionRowRangeCompute = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAnimationSkipped = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionTotalEvents = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionAnimationVisited = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionAnimationSubmitted = new TimelinePerfHistogram();
@@ -144,7 +148,7 @@ public final class TimelinePerfSampler {
 			slowCount = 0;
 			sessionStartedNanos = 0L;
 			lastExportMessage = "";
-			sessionFrameCpu.clear();
+			sessionTimelineElapsed.clear();
 			sessionLayout.clear();
 			sessionLayoutBuildsPerFrame.clear();
 			sessionHeader.clear();
@@ -158,7 +162,11 @@ public final class TimelinePerfSampler {
 			sessionLogicalRows.clear();
 			sessionVisibleRows.clear();
 			sessionViewportRows.clear();
+			sessionCandidateRows.clear();
+			sessionCulledRows.clear();
 			sessionSubmittedRows.clear();
+			sessionRowRangeCompute.clear();
+			sessionAnimationSkipped.clear();
 			sessionTotalEvents.clear();
 			sessionAnimationVisited.clear();
 			sessionAnimationSubmitted.clear();
@@ -271,15 +279,29 @@ public final class TimelinePerfSampler {
 	}
 
 	public static void recordRowCounts(int logicalRows, int visibleModelRows, int viewportRows, int drawnRows) {
+		recordCullCounts(logicalRows, visibleModelRows, viewportRows, Math.max(0, visibleModelRows - drawnRows), drawnRows, 0L);
+	}
+
+	public static void recordCullCounts(
+		int logicalRows,
+		int modelRows,
+		int viewportCandidateRows,
+		int culledRows,
+		int submittedRows,
+		long rowRangeComputeNs
+	) {
 		if (!enabled) {
 			return;
 		}
 		synchronized (LOCK) {
 			if (frameOpen) {
 				current.logicalRows = logicalRows;
-				current.visibleModelRows = visibleModelRows;
-				current.viewportRows = viewportRows;
-				current.drawnRows = drawnRows;
+				current.visibleModelRows = modelRows;
+				current.viewportRows = viewportCandidateRows;
+				current.viewportCandidateRows = viewportCandidateRows;
+				current.culledRows = culledRows;
+				current.drawnRows = submittedRows;
+				current.rowRangeComputeNs = rowRangeComputeNs;
 			}
 		}
 	}
@@ -404,6 +426,7 @@ public final class TimelinePerfSampler {
 			}
 			current.visitedEvents += visited;
 			current.drawnEvents += submitted;
+			current.skippedEvents += Math.max(0, visited - submitted);
 		}
 	}
 
@@ -543,7 +566,9 @@ public final class TimelinePerfSampler {
 			long elapsedMs = sessionStartedNanos == 0L ? 0L : (System.nanoTime() - sessionStartedNanos) / 1_000_000L;
 			StringBuilder out = new StringBuilder(2048);
 			out.append("BeatBlock timeline performance report\n");
-			out.append("note=frameCpu covers TimelineEditor.beginFrameLayout through renderTrackArea, not the whole Minecraft frame\n");
+			out.append("note=timelineElapsedNs is wall-clock time from TimelineEditor.beginFrameLayout through renderTrackArea. It is not pure CPU time and not the whole Minecraft frame.\n");
+			out.append("sessionPercentile=approximate-log2-histogram; use recent exact percentiles for fine comparisons\n");
+			out.append("timelineClipEvents=refreshed at most every 30 sampled frames\n");
 			out.append("commit=").append(sha).append('\n');
 			out.append("java=").append(System.getProperty("java.version", "unknown")).append('\n');
 			out.append("os=").append(System.getProperty("os.name", "unknown")).append('\n');
@@ -567,11 +592,12 @@ public final class TimelinePerfSampler {
 			out.append("animationEventCounters=renderAnimationEventBlocks only\n");
 			out.append("otherTrackEventCounters=NOT COUNTED\n");
 			out.append("submittedMeans=ImGui draw submission, not pixels confirmed on screen\n");
-			appendSession(out, "frameCpu", sessionFrameCpu);
+			appendSession(out, "timelineElapsed", sessionTimelineElapsed);
 			appendSession(out, "layoutBuild", sessionLayout);
 			appendSession(out, "layoutBuildsPerFrame", sessionLayoutBuildsPerFrame);
-			appendSession(out, "header", sessionHeader);
-			appendSession(out, "content", sessionContent);
+			appendSession(out, "headerRender", sessionHeader);
+			appendSession(out, "contentRender", sessionContent);
+			appendSession(out, "rowRangeCompute", sessionRowRangeCompute);
 			appendSession(out, "waveform", sessionWaveform);
 			appendSession(out, "hitTest", sessionHit);
 			appendSession(out, "hash", sessionHash);
@@ -579,13 +605,17 @@ public final class TimelinePerfSampler {
 			appendSession(out, "diskRead", sessionDiskRead);
 			appendSession(out, "diskWrite", sessionDiskWrite);
 			appendSession(out, "logicalRows", sessionLogicalRows);
+			appendSession(out, "modelRows", sessionVisibleRows);
 			appendSession(out, "visibleModelRows", sessionVisibleRows);
 			appendSession(out, "viewportRows", sessionViewportRows);
+			appendSession(out, "viewportCandidateRows", sessionCandidateRows);
+			appendSession(out, "culledRows", sessionCulledRows);
 			appendSession(out, "submittedRows", sessionSubmittedRows);
 			appendSession(out, "timelineClipEvents", sessionTotalEvents);
 			appendSession(out, "animationEventsVisited", sessionAnimationVisited);
 			appendSession(out, "animationEventsSubmitted", sessionAnimationSubmitted);
-			appendPercentiles(out, "recent.frameCpu", frameTotalNanos, retained);
+			appendSession(out, "animationEventsSkipped", sessionAnimationSkipped);
+			appendPercentiles(out, "recent.timelineElapsed", frameTotalNanos, retained);
 			appendPercentiles(out, "recent.layoutBuild", layoutBuildNanos, Math.min(layoutCount, CAPACITY));
 			appendPercentiles(out, "recent.hash", hashNanos, Math.min(hashCount, CAPACITY));
 			appendPercentiles(out, "recent.diskRead", diskReadNanos, Math.min(diskReadCount, CAPACITY));
@@ -646,20 +676,24 @@ public final class TimelinePerfSampler {
 	}
 
 	private static void observeFrame(FrameSample frame) {
-		sessionFrameCpu.observe(frame.totalCpuNanos);
+		sessionTimelineElapsed.observe(frame.totalCpuNanos);
 		sessionLayoutBuildsPerFrame.observe(frame.layoutBuildCount);
 		sessionHeader.observe(frame.headerNanos);
 		sessionContent.observe(frame.contentNanos);
+		sessionRowRangeCompute.observe(frame.rowRangeComputeNs);
 		sessionWaveform.observe(frame.waveformNanos);
 		sessionHit.observe(frame.hitTestNanos);
 		sessionPersist.observe(frame.persistNanos);
 		sessionLogicalRows.observe(frame.logicalRows);
 		sessionVisibleRows.observe(frame.visibleModelRows);
 		sessionViewportRows.observe(frame.viewportRows);
+		sessionCandidateRows.observe(frame.viewportCandidateRows);
+		sessionCulledRows.observe(frame.culledRows);
 		sessionSubmittedRows.observe(frame.drawnRows);
 		sessionTotalEvents.observe(frame.totalEvents);
 		sessionAnimationVisited.observe(frame.visitedEvents);
 		sessionAnimationSubmitted.observe(frame.drawnEvents);
+		sessionAnimationSkipped.observe(frame.skippedEvents);
 	}
 
 	private static void rememberSlow(FrameSample frame) {
@@ -706,12 +740,18 @@ public final class TimelinePerfSampler {
 				.append(" hashNs=").append(frame.hashNanos)
 				.append(" persistNs=").append(frame.persistNanos)
 				.append(" logicalRows=").append(frame.logicalRows)
+				.append(" modelRows=").append(frame.visibleModelRows)
 				.append(" visibleModelRows=").append(frame.visibleModelRows)
-				.append(" viewportRows=").append(frame.viewportRows)
+				.append(" viewportCandidateRows=").append(frame.viewportCandidateRows)
+				.append(" culledRows=").append(frame.culledRows)
 				.append(" submittedRows=").append(frame.drawnRows)
+				.append(" rowRangeComputeNs=").append(frame.rowRangeComputeNs)
+				.append(" headerRenderNs=").append(frame.headerNanos)
+				.append(" contentRenderNs=").append(frame.contentNanos)
 				.append(" timelineClipEvents=").append(frame.totalEvents)
 				.append(" animationVisited=").append(frame.visitedEvents)
 				.append(" animationSubmitted=").append(frame.drawnEvents)
+				.append(" animationSkipped=").append(frame.skippedEvents)
 				.append(" diskReads=").append(frame.diskReadCount)
 				.append(" diskWrites=").append(frame.diskWriteCount)
 				.append('\n');
@@ -770,10 +810,14 @@ public final class TimelinePerfSampler {
 		int logicalRows;
 		int visibleModelRows;
 		int viewportRows;
+		int viewportCandidateRows;
+		int culledRows;
 		int drawnRows;
 		int totalEvents;
 		int visitedEvents;
 		int drawnEvents;
+		int skippedEvents;
+		long rowRangeComputeNs;
 		long headerNanos;
 		long contentNanos;
 		long waveformNanos;
@@ -793,10 +837,14 @@ public final class TimelinePerfSampler {
 			logicalRows = 0;
 			visibleModelRows = 0;
 			viewportRows = 0;
+			viewportCandidateRows = 0;
+			culledRows = 0;
 			drawnRows = 0;
 			totalEvents = 0;
 			visitedEvents = 0;
 			drawnEvents = 0;
+			skippedEvents = 0;
+			rowRangeComputeNs = 0L;
 			headerNanos = 0L;
 			contentNanos = 0L;
 			waveformNanos = 0L;
@@ -817,10 +865,14 @@ public final class TimelinePerfSampler {
 			logicalRows = other.logicalRows;
 			visibleModelRows = other.visibleModelRows;
 			viewportRows = other.viewportRows;
+			viewportCandidateRows = other.viewportCandidateRows;
+			culledRows = other.culledRows;
 			drawnRows = other.drawnRows;
 			totalEvents = other.totalEvents;
 			visitedEvents = other.visitedEvents;
 			drawnEvents = other.drawnEvents;
+			skippedEvents = other.skippedEvents;
+			rowRangeComputeNs = other.rowRangeComputeNs;
 			headerNanos = other.headerNanos;
 			contentNanos = other.contentNanos;
 			waveformNanos = other.waveformNanos;

@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `3b99569f9a9aed055192ee1d2afe17d0d56155e4` (EE.2.5.1)  
-**This update:** EE.2.5.1a capture closure. EE.2.5 is not complete.  
-**Scope:** measurement accuracy and capture. No viewport culling, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `3b2aeaa6a134aedf3ec3c220d05c57a4d149e317` (EE.2.5.1b, Build #313)  
+**This update:** EE.2.5.2a vertical viewport culling. EE.2.5 is not complete.  
+**Scope:** track-area vertical cull plus the small capture corrections EE-266..269. No horizontal event index, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -80,7 +80,7 @@ Hit-test duration, header rendering, content rendering, and waveform rendering a
 | ID | What the code does | Measured? |
 |----|--------------------|-----------|
 | EE-224 | `TimelineViewController.attachTrackAreaContext` calls `TimelineVisibleRowBuilder.build` once per track-area attach. Tests call `build` directly. | Production call count per client frame: **NOT MEASURED**. Unit probe counted its own builds. |
-| EE-225 | `TimelineRenderer` loops `visibleRowCount()` for row backgrounds and row content. Those loops do not skip rows outside the viewport Y range. `TimelineRowContentRenderer` returns early when a dynamic row is hidden by `visibleByRowId`. `TimelineVisibleRowModel` visibility does not consult `visibleByRowId`. | Client draw counts: **NOT MEASURED**. |
+| EE-225 | EE.2.5.2a now submits only the track-child viewport rows, plus one buffer row. Hide still keeps the row in the visible model. | Client draw counts: **NOT MEASURED**. JVM cull counts are in the EE.2.5.2a section. |
 | EE-226 | Every `syncAndFlush` calls `hashState`, which copies locked flags, custom names, collapsed groups, and `visibleByRowId`. | JVM hash time above. Per-frame allocation in the client: **NOT MEASURED**. |
 | EE-227 | `TimelineViewController.finishTrackAreaFrame` calls `syncAndFlush` on the UI thread. Disk read/write duration counters exist and stay off unless the sampler is enabled. | Client disk timing table: **NOT MEASURED**. |
 | EE-228 | Drag and zoom layout rebuilds were not exercised. | **NOT MEASURED** |
@@ -114,6 +114,36 @@ Not confirmed as bottlenecks:
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
 
+## EE.2.5.2a vertical cull
+
+Viewport is the track child content region (`##TimelineTracks`), not the dock window. `TimelineVisibleRowLayout.fillIntersecting` binary-searches the existing prefix sums. Background, header, and content reuse one `VisibleRowRange`. `ImGui.dummy` still reserves the full content height. Mute sync, drop targets, playhead, selection, and document data stay outside the cull.
+
+Fixture: default timeline plus N dynamic tracks, 240 px viewport at the top of the track child, one buffer row. These are JVM layout counts, not Minecraft frames.
+
+| Dynamic tracks | Model rows | Candidate rows | Submitted rows | Culled rows |
+|----------------|------------|----------------|----------------|-------------|
+| 8 | 15 | 10 | 11 | 4 |
+| 32 | 39 | 10 | 11 | 28 |
+| 64 | 71 | 10 | 11 | 60 |
+| 128 | 135 | 10 | 11 | 124 |
+| 256 | 263 | 10 | 11 | 252 |
+
+Before this change the same loops submitted every model row. After the change a 240 px top viewport submits 11 rows, including the one-row buffer.
+
+`rowRangeComputeNs` on the 256-track fixture, 1,000 JVM samples after 200 warmups: P50 1,600 ns, P95 1,900 ns, P99 4,800 ns, max 34,700 ns. This is range math only.
+
+`countTimelineEvents` on 64 tracks × 100 events (6,400 events): mean 13,193 ns over 200 JVM calls. Capture now refreshes that total at most every 30 sampled frames.
+
+| ID | State |
+|----|--------|
+| EE-265 | Row backgrounds, headers, and content submit only the shared visible range. |
+| EE-266 | Export names the span `timelineElapsed`. It is wall-clock time from `beginFrameLayout` through `renderTrackArea`, not pure CPU and not the whole Minecraft frame. |
+| EE-267 | Session log2 P95/P99 stay approximate. Recent-ring percentiles stay exact. Do not use the histogram for a fine optimization threshold. |
+| EE-268 | Event totals are cached across sampled frames. The 13 µs JVM walk is not a client bottleneck measurement. |
+| EE-269 | Reports now include `modelRows`, `viewportCandidateRows`, `culledRows`, `submittedRows`, and `rowRangeComputeNs`. Animation skip counts are visited minus submitted on drawn lanes only. |
+
+Client idle / play / scroll / zoom / drag frames remain **NOT MEASURED**.
+
 ## EE.2.5.1b correction
 
 | ID | State |
@@ -131,13 +161,13 @@ Client scenarios remain **NOT MEASURED**. `.\gradlew.bat timelinePerf` prints `s
 Synthetic export shape from the unit tests, not a Minecraft measurement:
 
 ```
-note=frameCpu covers TimelineEditor.beginFrameLayout through renderTrackArea, not the whole Minecraft frame
+note=timelineElapsedNs is wall-clock time from TimelineEditor.beginFrameLayout through renderTrackArea. It is not pure CPU time and not the whole Minecraft frame.
 scenario=zoom
 frameSamplesTotal=1
 frameSamplesRetained=1
 diskWriteAttempts=1
 diskWriteFailed=1
-frameCpu.session.samples=1 ... percentile=approximate-log2-histogram
+timelineElapsed.session.samples=1 ... percentile=approximate-log2-histogram
 layoutBuild.session.samples=1000 max=50000000
 recent.layoutBuild.samples=256
 animationVisited=6
@@ -159,7 +189,7 @@ otherTrackEventCounters=NOT COUNTED
 Collection boundaries:
 
 - Layout duration is one `TimelineVisibleRowBuilder.build` call.
-- Frame CPU is `TimelineEditor.beginFrameLayout` through `renderTrackArea`.
+- `timelineElapsedNs` is wall-clock time from `TimelineEditor.beginFrameLayout` through `renderTrackArea`.
 - Header duration and content duration are separate. Waveform duration is nested inside content and is also recorded on its own.
 - Hit-test duration is `TimelineHitTest.hitTestTrackContent` only.
 - Persist duration is the persist method, including a skipped attempt. Disk write duration starts at the atomic file replace.
@@ -167,13 +197,13 @@ Collection boundaries:
 
 Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-Regression.md). Scenarios above stay **NOT MEASURED** until that capture is run.
 
-## EE.2.5.2 priority, pending review
+## EE.2.5.2 next, pending review
 
-1. Run the client capture and compare layout builds per frame with frame CPU. Do not treat the JVM layout P95 as a frame time.
-2. Viewport culling for rows and events outside the current screen and time window.
-3. Layout cache only if the client capture shows repeated builds in one frame.
-4. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
-5. Leave legacy `findRowAtScreenY` sites in place until each caller is classified.
+1. Review EE.2.5.2a. Do not start EE.2.5.2b, EE.3, or AE.4 in this commit.
+2. Run the client capture. Do not treat JVM layout or range times as Minecraft frame times.
+3. Horizontal event indexing stays out of EE.2.5.2a.
+4. Layout cache only if the client capture shows repeated builds in one frame.
+5. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
 
 ## EE.2.4 leftovers closed in this phase
 

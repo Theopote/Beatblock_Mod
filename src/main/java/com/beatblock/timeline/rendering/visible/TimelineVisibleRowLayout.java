@@ -122,6 +122,81 @@ public final class TimelineVisibleRowLayout {
 		return -1;
 	}
 
+	/**
+	 * Rows whose pixel band touches {@code [viewTopY, viewBottomY]} in content-local Y.
+	 * {@code paddingRows} expands one extra row on each side. No allocation.
+	 */
+	public void fillIntersecting(VisibleRowRange out, float viewTopY, float viewBottomY, int paddingRows) {
+		if (out == null) {
+			return;
+		}
+		out.viewTopY = viewTopY;
+		out.viewBottomY = viewBottomY;
+		if (visibleRowCount <= 0 || viewBottomY < viewTopY) {
+			out.strictFirst = 0;
+			out.strictLast = 0;
+			out.firstInclusive = 0;
+			out.lastExclusive = 0;
+			return;
+		}
+		int first = lowerBoundBottomAtOrAfter(viewTopY);
+		int last = upperBoundTopAtOrBefore(viewBottomY);
+		if (first > last) {
+			first = last;
+		}
+		out.strictFirst = first;
+		out.strictLast = last;
+		int pad = Math.max(0, paddingRows);
+		if (first >= last) {
+			out.firstInclusive = first;
+			out.lastExclusive = last;
+			if (pad > 0 && visibleRowCount > 0) {
+				if (last == 0 && viewBottomY >= -visibleHeights[0] - rowGapPx) {
+					out.firstInclusive = 0;
+					out.lastExclusive = Math.min(visibleRowCount, pad);
+				} else if (first == visibleRowCount) {
+					float lastBottom = visibleTopY[visibleRowCount - 1] + visibleHeights[visibleRowCount - 1];
+					if (viewTopY <= lastBottom + visibleHeights[visibleRowCount - 1] + rowGapPx) {
+						out.firstInclusive = Math.max(0, visibleRowCount - pad);
+						out.lastExclusive = visibleRowCount;
+					}
+				}
+			}
+			return;
+		}
+		out.firstInclusive = Math.max(0, first - pad);
+		out.lastExclusive = Math.min(visibleRowCount, last + pad);
+	}
+
+	private int lowerBoundBottomAtOrAfter(float viewTopY) {
+		int lo = 0;
+		int hi = visibleRowCount;
+		while (lo < hi) {
+			int mid = (lo + hi) >>> 1;
+			float bottom = visibleTopY[mid] + visibleHeights[mid];
+			if (bottom < viewTopY) {
+				lo = mid + 1;
+			} else {
+				hi = mid;
+			}
+		}
+		return lo;
+	}
+
+	private int upperBoundTopAtOrBefore(float viewBottomY) {
+		int lo = 0;
+		int hi = visibleRowCount;
+		while (lo < hi) {
+			int mid = (lo + hi) >>> 1;
+			if (visibleTopY[mid] > viewBottomY) {
+				hi = mid;
+			} else {
+				lo = mid + 1;
+			}
+		}
+		return lo;
+	}
+
 	/** Hit-test in content-local Y; returns visible index or -1 (gaps between rows miss). */
 	public int findVisibleRowAtY(float contentY) {
 		if (visibleRowCount <= 0 || contentY < 0f) {

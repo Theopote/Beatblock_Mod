@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.1b capture correction. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `3b99569f` (EE.2.5.1) + EE.2.5.1a commit
+**Status:** EE.2.5.2a vertical viewport culling. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `3b2aeaa6` (EE.2.5.1b, Build #313)
 
 ## Goals
 
@@ -24,9 +24,11 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 / EE.2.5.1a
+## EE.2.5.1 / EE.2.5.2a
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
+
+EE.2.5.2a culls track-area rows to the child viewport. Structural coverage is `Ee252VerticalViewportCullTest`. Client submitted-row counts remain **NOT MEASURED**.
 
 Minecraft client frame times remain **NOT MEASURED**. The optional JVM probe is `.\gradlew.bat timelinePerf` and is excluded from `test`. It is not a CI gate and not a client frame measurement.
 
@@ -43,7 +45,7 @@ Owner client capture, when a Minecraft session is available. The same session ca
 | ID | Entry | Notes |
 |----|--------|--------|
 | **EE-224** | `TimelineVisibleRowBuilder.build` | Called from layout/renderer; check per-frame rebuild. |
-| **EE-225** | `TimelineRenderer` row loop, event draw in `TimelineRowContentRenderer` | Off-screen clip culling. |
+| **EE-225** | `TimelineRenderer` row loop, event draw in `TimelineRowContentRenderer` | Vertical row cull landed in EE.2.5.2a. Horizontal event index is still open. |
 | **EE-226** | `TimelineUiStateStore.hashState` | `copyLockedStates` / maps every `syncAndFlush` frame. |
 | **EE-227** | `TimelineUiStateStore.syncAndFlush` | Debounced full-file read/merge/write; `retryPendingDiskWrites`. |
 | **EE-228** | `TimelineLayout` / `TimelineEventDragHandler.applyDuringDrag` | Layout invalidation during drag. |

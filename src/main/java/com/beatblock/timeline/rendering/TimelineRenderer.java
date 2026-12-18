@@ -8,8 +8,10 @@ import com.beatblock.audio.assets.AudioAsset;
 import com.beatblock.timeline.*;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRow;
 import com.beatblock.timeline.DynamicAnimationTrackSupport;
+import com.beatblock.timeline.rendering.visible.TimelineVerticalCull;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRowKind;
 import com.beatblock.timeline.rendering.visible.TimelineVisibleRowModel;
+import com.beatblock.timeline.rendering.visible.VisibleRowRange;
 import com.beatblock.timeline.generation.AnimationDropTargetResolver;
 import com.beatblock.timeline.editor.SelectionBox;
 import com.beatblock.timeline.editor.InteractionState;
@@ -68,6 +70,13 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 	/** 静音回调读取的最新轨快照（与本帧 render 一致）。 */
 	private TimelineFrameTrackSnapshot muteListenerSnapshot = TimelineFrameTrackSnapshot.empty();
 	private final Supplier<BeatBlockContext> contextSource;
+	private final VisibleRowRange visibleRowRange = new VisibleRowRange();
+	private float trackClipTopScreenY;
+	private float trackClipBottomScreenY;
+	private long lastRowRangeComputeNs;
+	private @Nullable Timeline cachedEventCountTimeline;
+	private int cachedTimelineEventCount = -1;
+	private int eventCountFramesUntilRefresh;
 
 	public TimelineRenderer() {
 		this(BeatBlock::getContext);
@@ -175,12 +184,31 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		// 预留轨道区总高度，使子窗口滚动范围正确
 		ImGui.dummy(0, layout.contentHeight);
 
-		// 轨道槽交替背景（仅可见行），轨道与轨道之间靠 ROW_GAP 留白
+		boolean sampleFrame = TimelinePerfSampler.isEnabled();
+		sampleTrackChildClip();
+		long rangeStart = sampleFrame ? System.nanoTime() : 0L;
+		TimelineVerticalCull.fill(
+			layout.visibleRowModel().layout(),
+			visibleRowRange,
+			layout.contentTop,
+			trackClipTopScreenY,
+			trackClipBottomScreenY);
+		lastRowRangeComputeNs = rangeStart != 0L ? System.nanoTime() - rangeStart : 0L;
+
+		if (interactionState != null && interactionState.isImpactMarkerPreviewActive()) {
+			EventRenderer.setImpactMarkerPreview(
+				interactionState.getImpactMarkerPreviewEventId(),
+				interactionState.getImpactMarkerPreviewSeconds());
+		} else {
+			EventRenderer.clearImpactMarkerPreview();
+		}
+
+		// 轨道槽交替背景（仅视口附近的行），轨道与轨道之间靠 ROW_GAP 留白
 		float x0 = layout.trackHeaderLeft;
 		float x1 = layout.contentLeft + layout.contentWidth;
 		TimelineVisibleRowModel visibleRows = layout.visibleRowModel();
 		if (visibleRows.visibleRowCount() > 0) {
-			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
+			for (int vis = visibleRowRange.firstInclusive; vis < visibleRowRange.lastExclusive; vis++) {
 				float rowScreenY = layout.getVisibleRowScreenY(vis);
 				float rowH = layout.getVisibleRowHeight(vis);
 				TimelineVisibleRow row = visibleRows.rowsInOrder().get(visibleRows.layout().logicalIndexForVisible(vis));
@@ -194,6 +222,10 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				if (!layout.isRowVisible(i)) continue;
 				float rowScreenY = layout.getRowScreenY(i);
 				float rowH = layout.getRowHeight(i);
+				if (!TimelineVerticalCull.screenBandIntersects(
+					rowScreenY, rowH, trackClipTopScreenY, trackClipBottomScreenY, TimelineLayout.ROW_STRIDE)) {
+					continue;
+				}
 				int bg = TimelineTrackMeta.isGroupRow(i) ? GROUP_ROW_BG : ((layout.getVisibleIndex(i) % 2 == 0) ? ROW_BG_EVEN : ROW_BG_ODD);
 				ImGui.getWindowDrawList().addRectFilled(x0, rowScreenY, x1, rowScreenY + rowH, bg);
 			}
@@ -214,19 +246,12 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 
 		Map<String, Integer> dynamicCustomColors = buildDynamicCustomColorIndex(dynamicAnimationTracks);
 
-		// 轨道名 + 内容区（可见行模型驱动，EE.2.2）
-		boolean sampleFrame = TimelinePerfSampler.isEnabled();
+		// 轨道名 + 内容区（可见行模型驱动，EE.2.2）。纵向裁剪只跳过提交，不改文档或播放状态。
 		int drawnRows = 0;
-		int viewportRows = 0;
-		float windowTop = 0f;
-		float windowBottom = 0f;
-		if (sampleFrame) {
-			float originY = ImGui.getWindowPosY();
-			windowTop = originY + ImGui.getWindowContentRegionMin().y;
-			windowBottom = originY + ImGui.getWindowContentRegionMax().y;
-		}
+		int modelRows = 0;
 		if (visibleRows.visibleRowCount() > 0) {
-			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
+			modelRows = visibleRows.visibleRowCount();
+			for (int vis = visibleRowRange.firstInclusive; vis < visibleRowRange.lastExclusive; vis++) {
 				int logical = visibleRows.layout().logicalIndexForVisible(vis);
 				TimelineVisibleRow row = visibleRows.rowsInOrder().get(logical);
 				int i = row.legacyRowIndex();
@@ -238,12 +263,6 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 				if (i < 0 && row.trackId() != null
 					&& DynamicAnimationTrackSupport.isDynamicAnimationTrackId(row.trackId())) {
 					canControlPlayback = true;
-				}
-				if (sampleFrame) {
-					float rowScreenY = layout.getVisibleRowScreenY(vis);
-					if (rowScreenY + rowHeight > windowTop && rowScreenY < windowBottom) {
-						viewportRows++;
-					}
 				}
 				long headerStart = sampleFrame ? System.nanoTime() : 0L;
 				trackRenderer.drawVisibleRowHeader(rowY, rowHeight, row, trackListState,
@@ -283,19 +302,17 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 					TimelinePerfSampler.recordContentRender(System.nanoTime() - contentStart);
 				}
 			}
-			if (sampleFrame) {
-				TimelinePerfSampler.recordRowCounts(
-					visibleRows.logicalRowCount(),
-					visibleRows.visibleRowCount(),
-					viewportRows,
-					drawnRows);
-				TimelinePerfSampler.setTotalEvents(countTimelineEvents(timeline));
-			}
 		} else {
 			for (int i = 0; i < TimelineLayout.CONTENT_ROW_COUNT; i++) {
 				if (!layout.isRowVisible(i)) continue;
+				modelRows++;
 				float rowY = layout.getRowCursorY(i);
 				float rowHeight = layout.getRowHeight(i);
+				float rowScreenY = layout.getRowScreenY(i);
+				if (!TimelineVerticalCull.screenBandIntersects(
+					rowScreenY, rowHeight, trackClipTopScreenY, trackClipBottomScreenY, TimelineLayout.ROW_STRIDE)) {
+					continue;
+				}
 				boolean isGroup = TimelineTrackMeta.isGroupRow(i);
 				String displayName = TimelineRowLabelResolver.resolveDisplayName(
 					i, trackListState, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
@@ -303,14 +320,37 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 					|| isActiveDynamicAnimationRow(i, dynamicAnimationTracks);
 				String rowTypeLabel = TimelineRowLabelResolver.resolveTypeLabel(
 					i, audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				long headerStart = sampleFrame ? System.nanoTime() : 0L;
 				trackRenderer.drawTrackLabel(rowY, rowHeight, i, displayName, isGroup, trackListState,
 					layout.trackHeaderLeft, layout.trackHeaderWidth, canControlPlayback, rowTypeLabel,
 					timeline, clock);
+				if (headerStart != 0L) {
+					TimelinePerfSampler.recordHeaderRender(System.nanoTime() - headerStart);
+				}
+				drawnRows++;
+				long contentStart = sampleFrame ? System.nanoTime() : 0L;
 				rowContentRenderer.drawRowContent(
 					this, i, rowY, timeline, viewState, selectionState, layout, trackListState,
 					toolbarState, interactionState,
 					audioSubTracks, animationSubTracks, buildLayerTracks, dynamicAnimationTracks);
+				if (contentStart != 0L) {
+					TimelinePerfSampler.recordContentRender(System.nanoTime() - contentStart);
+				}
 			}
+		}
+		if (sampleFrame) {
+			int candidateRows = visibleRows.visibleRowCount() > 0
+				? visibleRowRange.candidateCount()
+				: drawnRows;
+			int culledRows = Math.max(0, modelRows - drawnRows);
+			TimelinePerfSampler.recordCullCounts(
+				visibleRows.logicalRowCount() > 0 ? visibleRows.logicalRowCount() : modelRows,
+				modelRows,
+				candidateRows,
+				culledRows,
+				drawnRows,
+				lastRowRangeComputeNs);
+			TimelinePerfSampler.setTotalEvents(cachedEventCount(timeline));
 		}
 
 		// 建造图层拖放：Director 风格整画布 invisibleButton（置于所有轨道绘制之后）
@@ -354,7 +394,29 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		}
 	}
 
-	private static int countTimelineEvents(@Nullable Timeline timeline) {
+	private void sampleTrackChildClip() {
+		float originY = ImGui.getWindowPosY();
+		trackClipTopScreenY = originY + ImGui.getWindowContentRegionMin().y;
+		trackClipBottomScreenY = originY + ImGui.getWindowContentRegionMax().y;
+	}
+
+	private int cachedEventCount(@Nullable Timeline timeline) {
+		if (timeline == null) {
+			cachedEventCountTimeline = null;
+			cachedTimelineEventCount = 0;
+			return 0;
+		}
+		if (timeline != cachedEventCountTimeline || cachedTimelineEventCount < 0 || eventCountFramesUntilRefresh <= 0) {
+			cachedEventCountTimeline = timeline;
+			cachedTimelineEventCount = countTimelineEvents(timeline);
+			eventCountFramesUntilRefresh = 30;
+		} else {
+			eventCountFramesUntilRefresh--;
+		}
+		return cachedTimelineEventCount;
+	}
+
+	static int countTimelineEvents(@Nullable Timeline timeline) {
 		if (timeline == null) {
 			return 0;
 		}
@@ -394,14 +456,12 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		if (layout == null) return;
 		TimelineVisibleRowModel rows = layout.visibleRowModel();
 		if (rows.visibleRowCount() > 0) {
-			boolean pastFirstGroup = false;
-			for (int vis = 0; vis < rows.visibleRowCount(); vis++) {
+			for (int vis = visibleRowRange.firstInclusive; vis < visibleRowRange.lastExclusive; vis++) {
 				TimelineVisibleRow row = rows.rowsInOrder().get(rows.layout().logicalIndexForVisible(vis));
 				if (row.kind() != TimelineVisibleRowKind.GROUP_HEADER) {
 					continue;
 				}
-				if (!pastFirstGroup) {
-					pastFirstGroup = true;
+				if (!hasEarlierGroupHeader(rows, vis)) {
 					continue;
 				}
 				float y = layout.getVisibleRowScreenY(vis) - Math.max(1f, TimelineLayout.ROW_GAP * 0.5f);
@@ -417,9 +477,24 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		for (int idx = 1; idx < groupRows.length; idx++) {
 			int row = groupRows[idx];
 			if (!layout.isRowVisible(row)) continue;
-			float y = layout.getRowScreenY(row) - Math.max(1f, TimelineLayout.ROW_GAP * 0.5f);
+			float rowScreenY = layout.getRowScreenY(row);
+			if (!TimelineVerticalCull.screenBandIntersects(
+				rowScreenY, layout.getRowHeight(row), trackClipTopScreenY, trackClipBottomScreenY, TimelineLayout.ROW_STRIDE)) {
+				continue;
+			}
+			float y = rowScreenY - Math.max(1f, TimelineLayout.ROW_GAP * 0.5f);
 			ImGui.getWindowDrawList().addLine(x0, y, x1, y, GROUP_SEPARATOR_COLOR, 1.2f);
 		}
+	}
+
+	private static boolean hasEarlierGroupHeader(TimelineVisibleRowModel rows, int visibleIndex) {
+		for (int vis = 0; vis < visibleIndex; vis++) {
+			TimelineVisibleRow row = rows.rowsInOrder().get(rows.layout().logicalIndexForVisible(vis));
+			if (row.kind() == TimelineVisibleRowKind.GROUP_HEADER) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private void drawAlignmentGuides(TimelineViewState viewState, TimelineLayout layout, InteractionState interactionState) {

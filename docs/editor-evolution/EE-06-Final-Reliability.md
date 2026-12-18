@@ -2,7 +2,7 @@
 
 **Baseline:** `97fe722` (EE.2.4.6). EE.2.4 persistence development is closed for automation.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.  
-**Next:** [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Client frame times are **NOT MEASURED**.
+**Next:** EE.2.5.2a review — [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Client frame times are **NOT MEASURED**.
 
 ---
 
@@ -69,4 +69,4 @@
 
 ## Next
 
-**EE.2.5.1** review — [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Do not start EE.2.5.2 until that review.
+**EE.2.5.2a** review — [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md). Persistence behavior is unchanged.
