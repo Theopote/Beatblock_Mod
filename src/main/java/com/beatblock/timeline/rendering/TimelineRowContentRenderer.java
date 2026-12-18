@@ -377,14 +377,13 @@ public final class TimelineRowContentRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY();
-		double vs = viewState.getViewStartTimeSeconds();
-		double ve = viewState.getViewEndTimeSeconds();
+		TimelineVisibleTimeWindow window = TimelineEventTimeCull.window(viewState, layout.contentWidth);
 
 		for (Clip clip : audioTrack.getClips()) {
 			if (clip == null) continue;
 			double start = clip.getStartTimeSeconds();
 			double end = clip.getEndTimeSeconds();
-			if (end < vs || start > ve) continue;
+			if (!window.intersects(start, end)) continue;
 
 			float x0 = baseX + viewState.timeToScreen(start);
 			float x1 = baseX + viewState.timeToScreen(end);

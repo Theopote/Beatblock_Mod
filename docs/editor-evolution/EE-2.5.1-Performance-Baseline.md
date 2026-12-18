@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `3b2aeaa6a134aedf3ec3c220d05c57a4d149e317` (EE.2.5.1b, Build #313)  
-**This update:** EE.2.5.2a vertical viewport culling. EE.2.5 is not complete.  
-**Scope:** track-area vertical cull plus the small capture corrections EE-266..269. No horizontal event index, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `9b01f7eec1bbb111ef5a5a043cf58a1e2fb4157b` (EE.2.5.2a, Build #314)  
+**This update:** EE.2.5.2b horizontal event culling. EE.2.5 is not complete.  
+**Scope:** safe time-window filtering, cull counters, EE-270..272. No render-index cache, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -114,6 +114,38 @@ Not confirmed as bottlenecks:
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
 
+## EE.2.5.2b horizontal event cull
+
+Visible time comes from `TimelineViewState.screenToTime` over the track content width, plus a 24 px pad. The dock window width is not used. Animation bars use Effective Timing intervals and never `break` on authored order. A bar that starts left of the window still draws if its end reaches the padded window.
+
+EE.2.5.2b.2 index work is deferred. No client measurement yet shows that the remaining visible-row walk is the bottleneck.
+
+JVM fixture, not a Minecraft frame: 500 animation events spaced 0.05 s, duration 0.04 s, view start 5 s, zoom 100 px/s, content width 400 px.
+
+| Pass | Candidates | Culled | Submitted |
+|------|------------|--------|-----------|
+| Before time filter | 500 | 0 | 500 |
+| After EE.2.5.2b filter | 90 | 410 | 90 |
+
+Submitted means the event passed the time filter and would receive an ImGui draw call. It is not a confirmed pixel.
+
+| Event type | Time | Width | Cull rule |
+|------------|------|-------|-----------|
+| Animation / dynamic / build-layer / feature animation | Effective interval | duration × zoom, min 8 px | interval intersects padded window |
+| Feature impulse bars | authored point | beat-relative half width | sorted lower-bound on padded window |
+| Camera clips | clip start/end | clip duration, min 6 px | interval intersects padded window |
+| Camera keyframes | authored point | 6 px triangle | point inside padded window |
+| Global events | authored point | 5 px circle | point inside padded window |
+| Audio clips | clip start/end | clip duration | interval intersects padded window |
+
+Hit testing, drag, trim, box select, undo, save, and playback still read Timeline data. They do not depend on whether a bar was submitted this frame.
+
+| ID | State |
+|----|--------|
+| EE-270 | Group separators find the first group header once, then compare indices. |
+| EE-271 | `timelineClipEvents` is labeled `sampled-estimate refreshEverySampledFrames=30`. |
+| EE-272 | Client vertical scroll, auto-scroll, cross-viewport drag/drop, and box select stay **NOT MEASURED**. JVM range tests do not close that gap. |
+
 ## EE.2.5.2a vertical cull
 
 Viewport is the track child content region (`##TimelineTracks`), not the dock window. `TimelineVisibleRowLayout.fillIntersecting` binary-searches the existing prefix sums. Background, header, and content reuse one `VisibleRowRange`. `ImGui.dummy` still reserves the full content height. Mute sync, drop targets, playhead, selection, and document data stay outside the cull.
@@ -199,9 +231,9 @@ Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-R
 
 ## EE.2.5.2 next, pending review
 
-1. Review EE.2.5.2a. Do not start EE.2.5.2b, EE.3, or AE.4 in this commit.
-2. Run the client capture. Do not treat JVM layout or range times as Minecraft frame times.
-3. Horizontal event indexing stays out of EE.2.5.2a.
+1. Review EE.2.5.2b. Do not start EE.3 or AE.4 in this commit.
+2. Run the client capture, including EE-272 interaction checks. Do not treat JVM cull counts as Minecraft frame times.
+3. Build a render-only event index only if client data shows the visible-row walk is costly.
 4. Layout cache only if the client capture shows repeated builds in one frame.
 5. Skip the no-edit recovery write (EE-251) without changing session migration or failed-write retry.
 

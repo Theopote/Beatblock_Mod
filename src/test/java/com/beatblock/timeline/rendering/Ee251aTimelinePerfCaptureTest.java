@@ -218,6 +218,12 @@ class Ee251aTimelinePerfCaptureTest {
 		assertTrue(report.contains("viewportCandidateRows.session.samples=0"));
 		assertTrue(report.contains("culledRows.session.samples=0"));
 		assertTrue(report.contains("rowRangeCompute.session.samples=0"));
+		assertTrue(report.contains("modelEventCount.session.samples=0"));
+		assertTrue(report.contains("visibleRowEventCount.session.samples=0"));
+		assertTrue(report.contains("timeWindowCandidateCount.session.samples=0"));
+		assertTrue(report.contains("culledEventCount.session.samples=0"));
+		assertTrue(report.contains("submittedEventCount.session.samples=0"));
+		assertTrue(report.contains("timelineClipEvents=sampled-estimate refreshEverySampledFrames=30"));
 		assertTrue(report.contains("diskWriteAttempts=0"));
 		assertTrue(report.contains("not the whole Minecraft frame"));
 		assertTrue(report.contains("not pure CPU time"));

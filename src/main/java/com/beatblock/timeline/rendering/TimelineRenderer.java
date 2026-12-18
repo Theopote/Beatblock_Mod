@@ -456,12 +456,13 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		if (layout == null) return;
 		TimelineVisibleRowModel rows = layout.visibleRowModel();
 		if (rows.visibleRowCount() > 0) {
+			int firstGroupVis = firstGroupHeaderIndex(rows);
 			for (int vis = visibleRowRange.firstInclusive; vis < visibleRowRange.lastExclusive; vis++) {
 				TimelineVisibleRow row = rows.rowsInOrder().get(rows.layout().logicalIndexForVisible(vis));
 				if (row.kind() != TimelineVisibleRowKind.GROUP_HEADER) {
 					continue;
 				}
-				if (!hasEarlierGroupHeader(rows, vis)) {
+				if (firstGroupVis < 0 || vis == firstGroupVis) {
 					continue;
 				}
 				float y = layout.getVisibleRowScreenY(vis) - Math.max(1f, TimelineLayout.ROW_GAP * 0.5f);
@@ -487,14 +488,15 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		}
 	}
 
-	private static boolean hasEarlierGroupHeader(TimelineVisibleRowModel rows, int visibleIndex) {
-		for (int vis = 0; vis < visibleIndex; vis++) {
-			TimelineVisibleRow row = rows.rowsInOrder().get(rows.layout().logicalIndexForVisible(vis));
+	private static int firstGroupHeaderIndex(TimelineVisibleRowModel rows) {
+		List<TimelineVisibleRow> ordered = rows.rowsInOrder();
+		for (int vis = 0; vis < rows.visibleRowCount(); vis++) {
+			TimelineVisibleRow row = ordered.get(rows.layout().logicalIndexForVisible(vis));
 			if (row.kind() == TimelineVisibleRowKind.GROUP_HEADER) {
-				return true;
+				return vis;
 			}
 		}
-		return false;
+		return -1;
 	}
 
 	private void drawAlignmentGuides(TimelineViewState viewState, TimelineLayout layout, InteractionState interactionState) {

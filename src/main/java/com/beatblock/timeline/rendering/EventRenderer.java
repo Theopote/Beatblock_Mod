@@ -20,8 +20,8 @@ import java.util.function.ToDoubleFunction;
 
 /**
  * 绘制时间线事件：动画块、关键帧、全局事件、特征轨柱状点。
- * 所有渲染方法假定传入列表已按 timeSeconds 升序，使用二分查找做视口裁剪，
- * 仅绘制 [viewStart, viewEnd] 范围内的事件，避免 O(n) 全量遍历。
+ * 横向裁剪使用内容区时间窗加像素缓冲。动画事件按 Effective Timing 做区间相交，
+ * 不按原始 timeSeconds 提前 break。特征轨与已排序关键帧仍可用二分缩小起点。
  */
 public final class EventRenderer {
 
@@ -63,6 +63,7 @@ public final class EventRenderer {
 	private static boolean impactPreviewActive;
 	private static @Nullable String impactPreviewEventId;
 	private static double impactPreviewSeconds;
+	private final TimelineVisibleTimeWindow visibleTimeWindow = new TimelineVisibleTimeWindow();
 
 	public static void setImpactMarkerPreview(@Nullable String eventId, double impactSeconds) {
 		impactPreviewActive = eventId != null && !eventId.isBlank();
@@ -115,13 +116,13 @@ public final class EventRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY();
-		double vs = view.getViewStartTimeSeconds();
-		double ve = view.getViewEndTimeSeconds();
-
 		float pxPerSecond = view.timeToScreen(1.0) - view.timeToScreen(0.0);
 		double beatDur = bpm > 1e-6 ? (60.0 / bpm) : 0.5;
 		float beatWidthPx = (float) (pxPerSecond * beatDur);
 		float barHalfW = Math.max(MIN_BAR_HALF_WIDTH, beatWidthPx * Math.max(0.08f, widthRatio) * 0.5f);
+		visibleTimeWindow.fill(view, layout.contentWidth, Math.max(TimelineEventTimeCull.PIXEL_PAD, barHalfW + 2f));
+		double vs = visibleTimeWindow.startSeconds;
+		double ve = visibleTimeWindow.endSeconds;
 
 		float bottomY = baseY + rowHeight - 2f;
 		float maxBarH = Math.max(6f, rowHeight - 6f);
@@ -157,25 +158,33 @@ public final class EventRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
-		double vs = view.getViewStartTimeSeconds();
-		double ve = view.getViewEndTimeSeconds();
+		visibleTimeWindow.fill(view, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
 		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过。
 		// BB-426: Effective Start can reorder vs authored timeSeconds — do not early-break.
 		boolean sampleEvents = TimelinePerfSampler.isEnabled();
+		long renderStart = sampleEvents ? System.nanoTime() : 0L;
+		long cullNanos = 0L;
 		int visitedAnimationEvents = 0;
+		int candidateAnimationEvents = 0;
 		int submittedAnimationEvents = 0;
 		for (TimelineAnimationEvent e : events) {
 			if (sampleEvents) {
 				visitedAnimationEvents++;
 			}
+			long cullStart = sampleEvents ? System.nanoTime() : 0L;
 			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
-			double t = interval.startSeconds();
-			if (t > ve) continue;
-			double end = interval.endSeconds();
-			if (end < vs) continue;
+			boolean visible = visibleTimeWindow.intersects(interval.startSeconds(), interval.endSeconds());
+			if (cullStart != 0L) {
+				cullNanos += System.nanoTime() - cullStart;
+			}
+			if (!visible) {
+				continue;
+			}
 			if (sampleEvents) {
+				candidateAnimationEvents++;
 				submittedAnimationEvents++;
 			}
+			double t = interval.startSeconds();
             float x = view.timeToScreen(t);
             float w = (float) (interval.durationSeconds() * view.getZoom());
             w = Math.max(8f, Math.min(w, layout.timelineWidth - x + 1));
@@ -206,6 +215,13 @@ public final class EventRenderer {
 	        }
 		if (sampleEvents) {
 			TimelinePerfSampler.addAnimationEventCounts(visitedAnimationEvents, submittedAnimationEvents);
+			TimelinePerfSampler.addEventCullCounts(
+				visitedAnimationEvents,
+				candidateAnimationEvents,
+				Math.max(0, visitedAnimationEvents - candidateAnimationEvents),
+				submittedAnimationEvents,
+				cullNanos,
+				System.nanoTime() - renderStart);
 		}
 		ImGui.setCursorPosY(rowY + layout.rowHeight);
 	}
@@ -440,8 +456,9 @@ public final class EventRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
-		double vs = view.getViewStartTimeSeconds();
-		double ve = view.getViewEndTimeSeconds();
+		visibleTimeWindow.fill(view, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
+		double vs = visibleTimeWindow.startSeconds;
+		double ve = visibleTimeWindow.endSeconds;
 		int start = lowerBound(keyframes, CameraKeyframe::getTimeSeconds, vs);
 		for (int i = start; i < keyframes.size(); i++) {
 			CameraKeyframe k = keyframes.get(i);
@@ -474,15 +491,14 @@ public final class EventRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
-		double vs = view.getViewStartTimeSeconds();
-		double ve = view.getViewEndTimeSeconds();
+		visibleTimeWindow.fill(view, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
 		var dl = ImGui.getWindowDrawList();
 
 		for (Clip clip : cam.getClips()) {
 			if (clip == null) continue;
 			double cs = clip.getStartTimeSeconds();
 			double ce = clip.getEndTimeSeconds();
-			if (ce < vs || cs > ve) continue;
+			if (!visibleTimeWindow.intersects(cs, ce)) continue;
 			TimelineEvent seg = CameraTrackFactory.findSegmentHeadEvent(clip);
 			if (seg != null) {
 				CameraSegmentKind kind = CameraSegmentKind.fromParam(seg.getParameters().get("kind"));
@@ -518,7 +534,7 @@ public final class EventRenderer {
 					kf.sort(Comparator.comparingDouble(TimelineEvent::getTimeSeconds));
 					for (TimelineEvent e : kf) {
 						double t = e.getTimeSeconds();
-						if (t < vs || t > ve) continue;
+						if (!visibleTimeWindow.containsPoint(t)) continue;
 						float x = baseX + view.timeToScreen(t);
 						dl.addTriangleFilled(
 							x, baseY - 6,
@@ -541,7 +557,7 @@ public final class EventRenderer {
 			for (TimelineEvent e : clip.getEvents()) {
 				if (e.getType() != EventType.CAMERA_KEYFRAME) continue;
 				double t = e.getTimeSeconds();
-				if (t < vs || t > ve) continue;
+				if (!visibleTimeWindow.containsPoint(t)) continue;
 				float x = baseX + view.timeToScreen(t);
 				dl.addTriangleFilled(
 					x, baseY - 6,
@@ -563,13 +579,12 @@ public final class EventRenderer {
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
-		double vs = view.getViewStartTimeSeconds();
-		double ve = view.getViewEndTimeSeconds();
-		int start = lowerBound(events, GlobalEvent::getTimeSeconds, vs);
-		for (int i = start; i < events.size(); i++) {
-			GlobalEvent e = events.get(i);
+		visibleTimeWindow.fill(view, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
+		for (GlobalEvent e : events) {
 			double t = e.getTimeSeconds();
-			if (t > ve) break;
+			if (!visibleTimeWindow.containsPoint(t)) {
+				continue;
+			}
 			ImGui.getWindowDrawList().addCircleFilled(baseX + view.timeToScreen(t), baseY, 5f, GLOBAL_EVENT_COLOR);
 		}
 		ImGui.setCursorPosY(rowY + layout.rowHeight);
