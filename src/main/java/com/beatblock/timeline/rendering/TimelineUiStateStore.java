@@ -9,6 +9,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.nio.file.NoSuchFileException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -41,8 +42,14 @@ public final class TimelineUiStateStore {
 
 	private record FileReadResult(UiStateLoadStatus status, UiConfig config) {}
 
+	/**
+	 * {@code ready == false} is a blocked delta: {@code snapshot} is the temporary UI and
+	 * {@code blockedBaseline} is the display baseline. It must be merged with disk before write.
+	 */
 	private record PendingUiWrite(
+		boolean ready,
 		TrackListData snapshot,
+		@org.jspecify.annotations.Nullable TrackListData blockedBaseline,
 		@org.jspecify.annotations.Nullable String retireProjectKey
 	) {}
 
@@ -129,33 +136,53 @@ public final class TimelineUiStateStore {
 		int outgoingHash = hashState(state);
 		boolean identityMigration = isSessionToStableMigration(outgoingKey, newKey, timeline);
 		if (hasUnsavedUserEdits(outgoingHash) && !identityMigration) {
-			TrackListData outgoingSnapshot = TrackListData.fromState(state);
-			if (persistBlockedKeys.contains(outgoingKey)) {
-				TrackListData baseline = blockedDisplayBaseline.get(outgoingKey);
-				TrackListData disk = lastKnownDiskByKey.get(outgoingKey);
-				if (baseline != null && disk != null) {
-					outgoingSnapshot = mergeUserEditsOntoDisk(baseline, outgoingSnapshot, disk);
-				}
-				// Pending write is authoritative for this key until disk accepts it.
-				clearPersistBlock(outgoingKey);
-			}
-			persistOutgoingSnapshot(
-				outgoingKey,
-				outgoingSnapshot,
-				retireKeyFor(outgoingKey)
-			);
+			rememberOutgoingEdits(outgoingKey, TrackListData.fromState(state));
 		}
 		state.cancelEditingSession();
 		currentProjectKey = newKey;
 		if (identityMigration) {
-			migratePendingWriteKey(outgoingKey, newKey, outgoingKey);
-			queuePendingWrite(newKey, TrackListData.fromState(state), outgoingKey);
+			migrateIdentityProtection(outgoingKey, newKey, TrackListData.fromState(state));
 			finishLoadHashTracking(newKey, state);
-			tryPersistCurrentProject(state, hashState(state));
+			if (!persistBlockedKeys.contains(newKey)) {
+				tryPersistCurrentProject(state, hashState(state));
+			}
 		} else {
 			loadStateForProjectKey(state, newKey);
 			finishLoadHashTracking(newKey, state);
 		}
+	}
+
+	/** EE-240: do not drop persist protection until a disk-backed snapshot exists. */
+	private void rememberOutgoingEdits(String outgoingKey, TrackListData live) {
+		String retire = retireKeyFor(outgoingKey);
+		if (persistBlockedKeys.contains(outgoingKey)) {
+			TrackListData baseline = blockedDisplayBaseline.get(outgoingKey);
+			TrackListData disk = lastKnownDiskByKey.get(outgoingKey);
+			if (baseline != null && disk != null) {
+				TrackListData merged = mergeUserEditsOntoDisk(baseline, live, disk);
+				clearPersistBlock(outgoingKey);
+				persistOutgoingSnapshot(outgoingKey, merged, retire);
+			} else {
+				queueBlockedDelta(outgoingKey, live, baseline != null ? baseline : live, retire);
+			}
+			return;
+		}
+		persistOutgoingSnapshot(outgoingKey, live, retire);
+	}
+
+	/** EE-242: move block, baseline, and retire binding with the new project id. */
+	private void migrateIdentityProtection(String oldKey, String newKey, TrackListData live) {
+		migratePendingWriteKey(oldKey, newKey, oldKey);
+		boolean blocked = persistBlockedKeys.remove(oldKey);
+		TrackListData baseline = blockedDisplayBaseline.remove(oldKey);
+		if (blocked) {
+			persistBlockedKeys.add(newKey);
+			TrackListData keptBaseline = baseline != null ? baseline : live;
+			blockedDisplayBaseline.put(newKey, keptBaseline);
+			queueBlockedDelta(newKey, live, keptBaseline, oldKey);
+			return;
+		}
+		queuePendingWrite(newKey, live, oldKey);
 	}
 
 	private void persistOutgoingSnapshot(
@@ -183,11 +210,13 @@ public final class TimelineUiStateStore {
 		PendingUiWrite pending = pendingWrites.remove(oldKey);
 		if (pending != null) {
 			String retire = pending.retireProjectKey() != null ? pending.retireProjectKey() : retireIfNew;
-			pendingWrites.put(newKey, new PendingUiWrite(pending.snapshot(), retire));
+			pendingWrites.put(newKey, new PendingUiWrite(
+				pending.ready(), pending.snapshot(), pending.blockedBaseline(), retire));
 		} else if (retireIfNew != null) {
 			PendingUiWrite existing = pendingWrites.get(newKey);
 			if (existing != null && existing.retireProjectKey() == null) {
-				pendingWrites.put(newKey, new PendingUiWrite(existing.snapshot(), retireIfNew));
+				pendingWrites.put(newKey, new PendingUiWrite(
+					existing.ready(), existing.snapshot(), existing.blockedBaseline(), retireIfNew));
 			}
 		}
 	}
@@ -214,7 +243,7 @@ public final class TimelineUiStateStore {
 		lastStateHash = hashState(state);
 		dirty = pendingWrites.containsKey(key);
 		if (persistBlockedKeys.contains(key)) {
-			blockedDisplayBaseline.put(key, TrackListData.fromState(state));
+			blockedDisplayBaseline.putIfAbsent(key, TrackListData.fromState(state));
 			lastSuccessfullyPersistedHash = Integer.MIN_VALUE;
 		} else {
 			blockedDisplayBaseline.remove(key);
@@ -241,7 +270,17 @@ public final class TimelineUiStateStore {
 	private void tryPersistCurrentProject(TimelineTrackListState state, int hash) {
 		if (!canWriteProjectKey(currentProjectKey)) {
 			if (hasUnsavedUserEdits(hash)) {
-				queuePendingWrite(currentProjectKey, TrackListData.fromState(state), retireKeyFor(currentProjectKey));
+				TrackListData live = TrackListData.fromState(state);
+				if (persistBlockedKeys.contains(currentProjectKey)) {
+					TrackListData baseline = blockedDisplayBaseline.get(currentProjectKey);
+					queueBlockedDelta(
+						currentProjectKey,
+						live,
+						baseline != null ? baseline : live,
+						retireKeyFor(currentProjectKey));
+				} else {
+					queuePendingWrite(currentProjectKey, live, retireKeyFor(currentProjectKey));
+				}
 			}
 			return;
 		}
@@ -324,17 +363,94 @@ public final class TimelineUiStateStore {
 		if (Float.compare(live.audioRowHeightPx, baseline.audioRowHeightPx) != 0) {
 			out.audioRowHeightPx = live.audioRowHeightPx;
 		}
-		if (!Arrays.equals(live.locked, baseline.locked)) {
-			out.locked = live.locked != null ? live.locked.clone() : null;
+		out.locked = mergeLockedByIndex(baseline.locked, live.locked, out.locked);
+		out.customNames = mergeMapDelta(baseline.customNames, live.customNames, out.customNames);
+		out.collapsedGroupRows = mergeSetDelta(
+			baseline.collapsedGroupRows, live.collapsedGroupRows, out.collapsedGroupRows);
+		out.visibleByRowId = mergeStringMapDelta(baseline.visibleByRowId, live.visibleByRowId, out.visibleByRowId);
+		return out;
+	}
+
+	private static boolean[] mergeLockedByIndex(boolean[] baseline, boolean[] live, boolean[] disk) {
+		int n = disk != null ? disk.length : (live != null ? live.length : 0);
+		boolean[] out = disk != null ? disk.clone() : new boolean[n];
+		if (baseline == null || live == null) {
+			return out;
 		}
-		if (!live.customNames.equals(baseline.customNames)) {
-			out.customNames = new HashMap<>(live.customNames);
+		int limit = Math.min(out.length, Math.min(baseline.length, live.length));
+		for (int i = 0; i < limit; i++) {
+			if (live[i] != baseline[i]) {
+				out[i] = live[i];
+			}
 		}
-		if (!live.collapsedGroupRows.equals(baseline.collapsedGroupRows)) {
-			out.collapsedGroupRows = new HashSet<>(live.collapsedGroupRows);
+		return out;
+	}
+
+	private static <T> Map<Integer, T> mergeMapDelta(
+		Map<Integer, T> baseline,
+		Map<Integer, T> live,
+		Map<Integer, T> disk
+	) {
+		Map<Integer, T> base = baseline != null ? baseline : Map.of();
+		Map<Integer, T> now = live != null ? live : Map.of();
+		Map<Integer, T> out = disk != null ? new HashMap<>(disk) : new HashMap<>();
+		Set<Integer> keys = new HashSet<>();
+		keys.addAll(base.keySet());
+		keys.addAll(now.keySet());
+		for (Integer key : keys) {
+			T before = base.get(key);
+			T after = now.get(key);
+			if (java.util.Objects.equals(before, after)) {
+				continue;
+			}
+			if (after == null) {
+				out.remove(key);
+			} else {
+				out.put(key, after);
+			}
 		}
-		if (!live.visibleByRowId.equals(baseline.visibleByRowId)) {
-			out.visibleByRowId = new HashMap<>(live.visibleByRowId);
+		return out;
+	}
+
+	private static <T> Map<String, T> mergeStringMapDelta(
+		Map<String, T> baseline,
+		Map<String, T> live,
+		Map<String, T> disk
+	) {
+		Map<String, T> base = baseline != null ? baseline : Map.of();
+		Map<String, T> now = live != null ? live : Map.of();
+		Map<String, T> out = disk != null ? new HashMap<>(disk) : new HashMap<>();
+		Set<String> keys = new HashSet<>();
+		keys.addAll(base.keySet());
+		keys.addAll(now.keySet());
+		for (String key : keys) {
+			T before = base.get(key);
+			T after = now.get(key);
+			if (java.util.Objects.equals(before, after)) {
+				continue;
+			}
+			if (after == null) {
+				out.remove(key);
+			} else {
+				out.put(key, after);
+			}
+		}
+		return out;
+	}
+
+	private static Set<Integer> mergeSetDelta(Set<Integer> baseline, Set<Integer> live, Set<Integer> disk) {
+		Set<Integer> base = baseline != null ? baseline : Set.of();
+		Set<Integer> now = live != null ? live : Set.of();
+		Set<Integer> out = disk != null ? new HashSet<>(disk) : new HashSet<>();
+		for (Integer added : now) {
+			if (!base.contains(added)) {
+				out.add(added);
+			}
+		}
+		for (Integer removed : base) {
+			if (!now.contains(removed)) {
+				out.remove(removed);
+			}
 		}
 		return out;
 	}
@@ -345,25 +461,79 @@ public final class TimelineUiStateStore {
 	}
 
 	private void retryPendingDiskWrites() {
-		if (!canAttemptWrite() || pendingWrites.isEmpty()) {
+		if (pendingWrites.isEmpty()) {
 			return;
 		}
+		java.util.List<String> retiredAfterLoop = new java.util.ArrayList<>();
 		Iterator<Map.Entry<String, PendingUiWrite>> it = pendingWrites.entrySet().iterator();
 		while (it.hasNext()) {
 			Map.Entry<String, PendingUiWrite> entry = it.next();
 			String key = entry.getKey();
-			if (key.equals(currentProjectKey) || persistBlockedKeys.contains(key)) {
+			if (key.equals(currentProjectKey)) {
 				continue;
 			}
 			PendingUiWrite pending = entry.getValue();
-			if (persistProjectEntryToDisk(key, pending.snapshot(), pending.retireProjectKey())) {
+			TrackListData snapshot = pending.snapshot();
+			if (!pending.ready() || persistBlockedKeys.contains(key)) {
+				if (isReadBackoffActive()) {
+					return;
+				}
+				TrackListData resolved = resolveBlockedDelta(key, pending);
+				if (resolved == null) {
+					return;
+				}
+				snapshot = resolved;
+				clearPersistBlock(key);
+			}
+			if (!canAttemptWrite()) {
+				return;
+			}
+			if (persistProjectEntryToDisk(key, snapshot, pending.retireProjectKey())) {
 				it.remove();
-				clearRetiredIdentityCaches(pending.retireProjectKey());
+				if (pending.retireProjectKey() != null) {
+					retiredAfterLoop.add(pending.retireProjectKey());
+				}
 				lastWriteFailureAtMs = 0L;
 			} else {
 				return;
 			}
 		}
+		for (String retireKey : retiredAfterLoop) {
+			clearRetiredIdentityCaches(retireKey);
+		}
+	}
+
+	private @org.jspecify.annotations.Nullable TrackListData resolveBlockedDelta(String key, PendingUiWrite pending) {
+		if (pending.ready() && !persistBlockedKeys.contains(key)) {
+			return pending.snapshot();
+		}
+		String readKey = pending.retireProjectKey() != null
+			&& pending.retireProjectKey().startsWith("session:")
+			? pending.retireProjectKey()
+			: key;
+		TrackListData disk = lastKnownDiskByKey.get(readKey);
+		if (disk == null) {
+			disk = lastKnownDiskByKey.get(key);
+		}
+		if (disk == null) {
+			PersistedRead read = readPersistedDataForKeyWithStatus(readKey);
+			if (read.status() == UiStateLoadStatus.IO_FAILED) {
+				return null;
+			}
+			if (read.status() == UiStateLoadStatus.FOUND && read.data() != null) {
+				disk = read.data();
+				cacheLastKnownDisk(readKey, disk);
+			} else {
+				return pending.snapshot();
+			}
+		}
+		TrackListData baseline = pending.blockedBaseline() != null
+			? pending.blockedBaseline()
+			: blockedDisplayBaseline.get(key);
+		if (baseline == null) {
+			return pending.snapshot();
+		}
+		return mergeUserEditsOntoDisk(baseline, pending.snapshot(), disk);
 	}
 
 	private long nowMs() {
@@ -442,7 +612,20 @@ public final class TimelineUiStateStore {
 		String retire = retireProjectKey != null
 			? retireProjectKey
 			: (existing != null ? existing.retireProjectKey() : null);
-		pendingWrites.put(projectKey, new PendingUiWrite(data, retire));
+		pendingWrites.put(projectKey, new PendingUiWrite(true, data, null, retire));
+	}
+
+	private void queueBlockedDelta(
+		String projectKey,
+		TrackListData live,
+		TrackListData baseline,
+		@org.jspecify.annotations.Nullable String retireProjectKey
+	) {
+		PendingUiWrite existing = pendingWrites.get(projectKey);
+		String retire = retireProjectKey != null
+			? retireProjectKey
+			: (existing != null ? existing.retireProjectKey() : null);
+		pendingWrites.put(projectKey, new PendingUiWrite(false, live, baseline, retire));
 	}
 
 	private void clearPendingWrite(String projectKey) {
@@ -546,15 +729,17 @@ public final class TimelineUiStateStore {
 	}
 
 	private FileReadResult readUiConfigFromDiskRaw() throws IOException {
-		if (!Files.exists(filePath)) {
-			return new FileReadResult(UiStateLoadStatus.NOT_FOUND, new UiConfig());
-		}
 		testDiskReadAttempts++;
 		if (testSimulateDiskReadFailure) {
 			recordReadFailure();
 			throw new IOException("testSimulateDiskReadFailure");
 		}
-		String json = Files.readString(filePath, StandardCharsets.UTF_8);
+		String json;
+		try {
+			json = Files.readString(filePath, StandardCharsets.UTF_8);
+		} catch (NoSuchFileException missing) {
+			return new FileReadResult(UiStateLoadStatus.NOT_FOUND, new UiConfig());
+		}
 		UiConfig cfg;
 		try {
 			cfg = GSON.fromJson(json, UiConfig.class);

@@ -237,6 +237,8 @@ class Ee24DynamicTrackInteractionParityTest {
 		selection.selectEvent(event.getId());
 		assertFalse(TimelineInteractionDeleteSupport.hasDeletableSelection(
 			timeline, selection, new TimelineTrackListState()));
+		TimelineInteractionDeleteSupport.deleteSelectedEntries(timeline, selection, new TimelineTrackListState());
+		assertNotNull(clip.getEvent(event.getId()));
 	}
 
 	@Test

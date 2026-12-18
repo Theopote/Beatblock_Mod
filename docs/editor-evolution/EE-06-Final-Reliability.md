@@ -1,6 +1,6 @@
 # EE.2.4 — Reliability & Interaction Closure (2.4.1 + 2.4.2)
 
-**Baseline:** `e83ca7f` → … → `67fb47f` (2.4.3) → EE.2.4.4 commit.  
+**Baseline:** `1f5cdc1` (2.4.4) → EE.2.4.5 commit.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.
 
 ---
@@ -28,6 +28,11 @@
 | **EE-237** | `hasUnsavedUserEdits` vs `canWriteProjectKey`; blocked switch queues pending. |
 | **EE-238** | Switch persist uses `retireKeyFor(outgoing)`; retire clears caches. |
 | **EE-239** | 2s read-recovery backoff + throttled read logs; testable clock. |
+| **EE-240** | Blocked edits stay deltas until disk is read; persist block is not cleared on switch without a cache. |
+| **EE-241** | Map / set / lock-array merges are per element. |
+| **EE-242** | Session→id migration carries the read block and retires the old key only after the merged write. |
+| **EE-243** | Missing file is `NoSuchFileException`; other IO errors stay `IO_FAILED`. |
+| **EE-244** | Retired-key cleanup runs after the pending-write iteration. |
 
 ---
 
