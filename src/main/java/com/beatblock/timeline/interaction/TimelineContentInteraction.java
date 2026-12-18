@@ -29,7 +29,6 @@ import java.util.function.BiConsumer;
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.CAMERA_EDGE_HIT_PX;
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_DELETE_CONFIRM;
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_EVENT_CONTEXT;
-import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.InteractiveTrackSlot;
 import static com.beatblock.timeline.interaction.TimelineInteractiveTrackSlots.buildForLayout;
 
 /**
@@ -386,12 +385,11 @@ final class TimelineContentInteraction {
 				return;
 			}
 		}
-		for (InteractiveTrackSlot slot : buildForLayout(timeline, layout)) {
+		for (var slot : buildForLayout(timeline, layout)) {
 			if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, slot.trackId())) {
 				continue;
 			}
-			var geom = layout.contentGeometryForSlot(
-				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
+			var geom = TimelineInteractiveTrackSlots.slotContentGeometry(layout, trackListState, slot);
 			if (!geom.visible()) {
 				continue;
 			}

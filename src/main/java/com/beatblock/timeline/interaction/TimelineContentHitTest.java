@@ -36,8 +36,7 @@ public final class TimelineContentHitTest {
 		float my
 	) {
 		for (var slot : buildForLayout(timeline, layout)) {
-			var geom = layout.contentGeometryForSlot(
-				slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
+			var geom = TimelineInteractiveTrackSlots.slotContentGeometry(layout, trackListState, slot);
 			if (!geom.visible()) {
 				continue;
 			}

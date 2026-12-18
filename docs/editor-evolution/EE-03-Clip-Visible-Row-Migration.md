@@ -1,6 +1,6 @@
 # EE.2.4 — Clip 绘制与交互迁移（Visible Row / Track ID）
 
-**Status:** EE.2.4 in progress — unified dynamic lane draw + slot matrix tests; EE-212 persist on switch.  
+**Status:** EE.2.4 code complete — unified lane path + interaction parity tests; **in-client** drag/trim/drop QA pending.  
 **Baseline:** `482ce8cb` (EE.2.3)  
 **Resolves:** EE-209 — 扩展轨道仅有表头、无 Clip 内容路径
 
@@ -65,13 +65,18 @@
 - `TimelineRenderer` + `renderDynamicAnimationTrackLane` — one draw/drop/hit path for all dynamic document tracks (legacy slot or extension row).
 - `Ee24DynamicTrackEditMatrixTest` — ordinals 1 / 32 / 33 / 64.
 
+## Tests (EE.2.4)
+
+- `Ee24DynamicTrackEditMatrixTest` — ordinals 1/32/33/64 hit + hide.
+- `Ee24DynamicTrackInteractionParityTest` — drag, box select, lock, delete+swap, persist order.
+- `Ee24ExtensionTrackClipPathTest`, `Ee212*`, `Ee231*`.
+
 ## 停止条件
 
-- 第 1～64 条动态动画轨命中与隐藏语义一致（自动化矩阵 + 真机拖放/修剪）。  
-- CI：`test` + `spotbugsCheck` + NullAway 通过。  
-- 独立 commit + 路线图更新；**不** 启动 EE.3 全轨 Clip NLE。
+- 自动化：上述 + CI green.  
+- **Product:** in-client matrix (拖放/拖动/修剪) on 1 & 33 — EE.2.4 正式签收.  
+- **不** 启动 EE.3 全轨 Clip NLE.
 
-## 下一相位（EE.2.5 / EE.3 预备）
+## 下一相位
 
-- 逐步让 `findRowAtScreenY` 调用方改读 `findVisibleRowAtScreenY` 或 track-id 槽位。  
-- 评估收缩 `MAX_DYNAMIC_ANIMATION_ROWS` legacy 槽位或双路径绘制合一。
+[EE-05-Performance-Regression.md](EE-05-Performance-Regression.md) — layout stress + legacy hit-test migration.

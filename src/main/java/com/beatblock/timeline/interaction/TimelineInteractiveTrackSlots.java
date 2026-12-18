@@ -39,6 +39,19 @@ public final class TimelineInteractiveTrackSlots {
 		}
 	}
 
+	/** EE.2.4: shared content-area geometry for hit-test, box select, and context menu. */
+	public static TimelineLayout.ContentRowGeometry slotContentGeometry(
+		TimelineLayout layout,
+		@org.jspecify.annotations.Nullable TimelineTrackListState trackListState,
+		InteractiveTrackSlot slot
+	) {
+		if (layout == null || slot == null) {
+			return new TimelineLayout.ContentRowGeometry(-1f, TimelineLayout.ROW_HEIGHT, false);
+		}
+		return layout.contentGeometryForSlot(
+			slot.rowIndex(), slot.visibleRowIndex(), slot.rowId(), trackListState);
+	}
+
 	public static List<InteractiveTrackSlot> build(Timeline timeline) {
 		return build(timeline, TimelineTrackRowBindings.buildDynamicAnimationTrackDefinitions(timeline));
 	}
