@@ -88,6 +88,7 @@ public final class TimelineUiStateStore {
 	private boolean testSimulateWriteFailure;
 	private boolean testSimulateDiskReadFailure;
 	private boolean testSimulateBackupMoveFailure;
+	private boolean testThrowDuringAtomicWrite;
 	private int testDiskWritesToFail;
 	/** Succeed this many real writes, then fail the next one. {@code -1} disables. */
 	private int testWritesBeforeFailure = -1;
@@ -702,9 +703,14 @@ public final class TimelineUiStateStore {
 				cfg.projects.remove(retireProjectKey);
 			}
 			long diskWriteStart = TimelinePerfSampler.isEnabled() ? System.nanoTime() : 0L;
-			persistConfigAtomically(cfg);
-			if (diskWriteStart != 0L) {
-				TimelinePerfSampler.recordDiskWrite(System.nanoTime() - diskWriteStart);
+			boolean wrote = false;
+			try {
+				persistConfigAtomically(cfg);
+				wrote = true;
+			} finally {
+				if (diskWriteStart != 0L) {
+					TimelinePerfSampler.recordDiskWriteAttempt(System.nanoTime() - diskWriteStart, wrote);
+				}
 			}
 			cacheLastKnownDisk(projectKey, data);
 			return true;
@@ -750,6 +756,9 @@ public final class TimelineUiStateStore {
 			: Path.of(filePath.toString() + ".tmp");
 		try {
 			Files.writeString(temp, json, StandardCharsets.UTF_8);
+			if (testThrowDuringAtomicWrite) {
+				throw new IOException("testThrowDuringAtomicWrite");
+			}
 			try {
 				Files.move(temp, filePath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
 			} catch (AtomicMoveNotSupportedException e) {
@@ -938,6 +947,10 @@ public final class TimelineUiStateStore {
 		if (!simulate) {
 			lastReadFailureAtMs = 0L;
 		}
+	}
+
+	void setTestThrowDuringAtomicWrite(boolean simulate) {
+		this.testThrowDuringAtomicWrite = simulate;
 	}
 
 	void setTestSimulateBackupMoveFailure(boolean simulate) {

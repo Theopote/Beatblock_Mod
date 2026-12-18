@@ -1,6 +1,6 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2.4 persistence development **closed (automation)** · EE.2.5.1a capture · editor frame times **NOT MEASURED**. EE.2.5 is not complete.  
+**Status:** EE.2.4 persistence development **closed (automation)** · EE.2.5.1b capture correction · editor frame times **NOT MEASURED**. EE.2.5 is not complete.  
 **Baseline:** `3b99569f` (EE.2.5.1) + EE.2.5.1a commit  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
@@ -73,5 +73,5 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-1. **EE.2.5.1a** review. Client frame times remain **NOT MEASURED** until an Owner capture. [EE-05](EE-05-Performance-Regression.md).  
-2. **EE.2.5.2** viewport culling only after that review. **EE.3** only after the EE.2.5 regression gate.
+1. **EE.2.5.1b** review. Client frame times remain **NOT MEASURED** until an Owner capture from the Performance Monitor panel. [EE-05](EE-05-Performance-Regression.md).  
+2. **EE.2.5.2a** vertical viewport culling only after that review. **EE.3** only after the EE.2.5 regression gate.

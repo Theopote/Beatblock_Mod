@@ -5,15 +5,25 @@ import com.beatblock.client.BeatBlockClientDriver;
 import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.layout.BeatBlockDockPanelBegin;
 import com.beatblock.ui.layout.BeatBlockDockSpaceLayoutBuilder;
+import com.beatblock.timeline.rendering.TimelinePerfSampler;
 import com.beatblock.ui.performance.PerformanceMonitor;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
+import imgui.type.ImString;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /** 性能与诊断面板：FPS/内存/引擎指标，以及时间线动作执行状态。 */
 public final class PerformanceMonitorPanel {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(PerformanceMonitorPanel.class);
 	private static final int WINDOW_FLAGS = ImGuiWindowFlags.NoCollapse;
+	private final ImString captureScenario = new ImString(64);
+
+	public PerformanceMonitorPanel() {
+		captureScenario.set("playback");
+	}
 
 	public void render(ImBoolean pOpen) {
 		if (!pOpen.get()) {
@@ -69,9 +79,46 @@ public final class PerformanceMonitorPanel {
 				);
 			}
 			ImGui.spacing();
+			renderTimelineCapture();
+			ImGui.spacing();
 			renderTimelineActionDiagnostics();
 		} finally {
 			BeatBlockDockPanelBegin.endWithRecord(BeatBlockDockSpaceLayoutBuilder.performanceMonitorWindow());
+		}
+	}
+
+	private void renderTimelineCapture() {
+		ImGui.textDisabled(BBTexts.get("beatblock.performance.capture_section"));
+		ImGui.separator();
+		String status = TimelinePerfSampler.isEnabled()
+			? BBTexts.get("beatblock.performance.capture_running")
+			: BBTexts.get("beatblock.performance.capture_stopped");
+		ImGui.text(BBTexts.get("beatblock.performance.capture_status", status));
+		ImGui.text(BBTexts.get("beatblock.performance.capture_scenario"));
+		ImGui.inputText("##timelinePerfScenario", captureScenario);
+		if (ImGui.button(BBTexts.get("beatblock.performance.capture_start"))) {
+			TimelinePerfSampler.setScenario(captureScenario.get());
+			TimelinePerfSampler.start();
+		}
+		ImGui.sameLine();
+		if (ImGui.button(BBTexts.get("beatblock.performance.capture_stop"))) {
+			TimelinePerfSampler.stop();
+		}
+		if (ImGui.button(BBTexts.get("beatblock.performance.capture_reset"))) {
+			TimelinePerfSampler.reset();
+		}
+		ImGui.sameLine();
+		if (ImGui.button(BBTexts.get("beatblock.performance.capture_export"))) {
+			var path = TimelinePerfSampler.defaultExportPath();
+			try {
+				TimelinePerfSampler.exportTo(path);
+			} catch (Exception ex) {
+				LOGGER.warn("时间轴性能报告写出失败: {}", path, ex);
+			}
+		}
+		String message = TimelinePerfSampler.lastExportMessage();
+		if (!message.isBlank()) {
+			ImGui.textWrapped(message);
 		}
 	}
 

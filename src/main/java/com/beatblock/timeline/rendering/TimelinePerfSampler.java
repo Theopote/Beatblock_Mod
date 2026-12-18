@@ -1,6 +1,8 @@
 package com.beatblock.timeline.rendering;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -14,7 +16,9 @@ import java.util.Arrays;
  */
 public final class TimelinePerfSampler {
 
+	private static final Logger LOGGER = LoggerFactory.getLogger(TimelinePerfSampler.class);
 	public static final int CAPACITY = 256;
+	public static final int SLOW_KEEP = 12;
 
 	private static volatile boolean enabled;
 	private static volatile boolean bootstrapped;
@@ -31,12 +35,36 @@ public final class TimelinePerfSampler {
 	private static int hashCount;
 	private static int diskReadCount;
 	private static int diskWriteCount;
+	private static int diskWriteSuccessCount;
+	private static int diskWriteFailureCount;
 	private static int frameCount;
 	private static int persistRequested;
 	private static int persistDeferred;
 	private static int persistSucceeded;
 	private static int persistFailed;
 	private static String scenario = "unspecified";
+	private static String lastExportMessage = "";
+	private static long sessionStartedNanos;
+	private static final TimelinePerfHistogram sessionFrameCpu = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionLayout = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionLayoutBuildsPerFrame = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionHeader = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionContent = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionWaveform = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionHit = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionHash = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionPersist = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionDiskRead = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionDiskWrite = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionLogicalRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionVisibleRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionViewportRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionSubmittedRows = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionTotalEvents = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAnimationVisited = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAnimationSubmitted = new TimelinePerfHistogram();
+	private static final FrameSample[] slowest = new FrameSample[SLOW_KEEP];
+	private static int slowCount;
 
 	private static boolean frameOpen;
 	private static long frameStartNanos;
@@ -46,6 +74,9 @@ public final class TimelinePerfSampler {
 	static {
 		for (int i = 0; i < CAPACITY; i++) {
 			frames[i] = new FrameSample();
+		}
+		for (int i = 0; i < SLOW_KEEP; i++) {
+			slowest[i] = new FrameSample();
 		}
 	}
 
@@ -94,8 +125,9 @@ public final class TimelinePerfSampler {
 			String export = System.getProperty("beatblock.timelinePerfExport", "timeline-perf-report.txt");
 			try {
 				exportTo(Path.of(export));
-			} catch (IOException ignored) {
-				// Diagnostic export must not affect editor shutdown.
+				LOGGER.info("时间轴性能报告已写出: {}", export);
+			} catch (IOException e) {
+				LOGGER.warn("时间轴性能报告写出失败: {}", export, e);
 			}
 		}, "beatblock-timeline-perf-export"));
 	}
@@ -106,7 +138,33 @@ public final class TimelinePerfSampler {
 			hashCount = 0;
 			diskReadCount = 0;
 			diskWriteCount = 0;
+			diskWriteSuccessCount = 0;
+			diskWriteFailureCount = 0;
 			frameCount = 0;
+			slowCount = 0;
+			sessionStartedNanos = 0L;
+			lastExportMessage = "";
+			sessionFrameCpu.clear();
+			sessionLayout.clear();
+			sessionLayoutBuildsPerFrame.clear();
+			sessionHeader.clear();
+			sessionContent.clear();
+			sessionWaveform.clear();
+			sessionHit.clear();
+			sessionHash.clear();
+			sessionPersist.clear();
+			sessionDiskRead.clear();
+			sessionDiskWrite.clear();
+			sessionLogicalRows.clear();
+			sessionVisibleRows.clear();
+			sessionViewportRows.clear();
+			sessionSubmittedRows.clear();
+			sessionTotalEvents.clear();
+			sessionAnimationVisited.clear();
+			sessionAnimationSubmitted.clear();
+			for (FrameSample slow : slowest) {
+				slow.clear();
+			}
 			persistRequested = 0;
 			persistDeferred = 0;
 			persistSucceeded = 0;
@@ -135,6 +193,9 @@ public final class TimelinePerfSampler {
 			current.frameId = frameId;
 			frameStartNanos = System.nanoTime();
 			frameOpen = true;
+			if (sessionStartedNanos == 0L) {
+				sessionStartedNanos = frameStartNanos;
+			}
 		}
 	}
 
@@ -150,6 +211,8 @@ public final class TimelinePerfSampler {
 			int slot = frameCount % CAPACITY;
 			frames[slot].copyFrom(current);
 			frameTotalNanos[slot] = current.totalCpuNanos;
+			observeFrame(current);
+			rememberSlow(current);
 			frameCount++;
 			frameOpen = false;
 		}
@@ -162,6 +225,10 @@ public final class TimelinePerfSampler {
 		synchronized (LOCK) {
 			layoutBuildNanos[layoutCount % CAPACITY] = nanos;
 			layoutCount++;
+			sessionLayout.observe(nanos);
+			if (sessionStartedNanos == 0L) {
+				sessionStartedNanos = System.nanoTime();
+			}
 			if (frameOpen) {
 				current.layoutBuildCount++;
 				current.layoutBuildNanos += nanos;
@@ -176,6 +243,7 @@ public final class TimelinePerfSampler {
 		synchronized (LOCK) {
 			hashNanos[hashCount % CAPACITY] = nanos;
 			hashCount++;
+			sessionHash.observe(nanos);
 			if (frameOpen) {
 				current.hashNanos += nanos;
 			}
@@ -240,28 +308,6 @@ public final class TimelinePerfSampler {
 		}
 	}
 
-	public static void addVisitedEvent() {
-		if (!enabled) {
-			return;
-		}
-		synchronized (LOCK) {
-			if (frameOpen) {
-				current.visitedEvents++;
-			}
-		}
-	}
-
-	public static void addDrawnEvent() {
-		if (!enabled) {
-			return;
-		}
-		synchronized (LOCK) {
-			if (frameOpen) {
-				current.drawnEvents++;
-			}
-		}
-	}
-
 	public static void setTotalEvents(int totalEvents) {
 		if (!enabled) {
 			return;
@@ -316,6 +362,7 @@ public final class TimelinePerfSampler {
 		synchronized (LOCK) {
 			diskReadNanos[diskReadCount % CAPACITY] = nanos;
 			diskReadCount++;
+			sessionDiskRead.observe(nanos);
 			if (frameOpen) {
 				current.diskReadCount++;
 				current.diskReadNanos += nanos;
@@ -324,16 +371,39 @@ public final class TimelinePerfSampler {
 	}
 
 	public static void recordDiskWrite(long nanos) {
+		recordDiskWriteAttempt(nanos, true);
+	}
+
+	public static void recordDiskWriteAttempt(long nanos, boolean succeeded) {
 		if (!enabled) {
 			return;
 		}
 		synchronized (LOCK) {
 			diskWriteNanos[diskWriteCount % CAPACITY] = nanos;
 			diskWriteCount++;
+			sessionDiskWrite.observe(nanos);
+			if (succeeded) {
+				diskWriteSuccessCount++;
+			} else {
+				diskWriteFailureCount++;
+			}
 			if (frameOpen) {
 				current.diskWriteCount++;
 				current.diskWriteNanos += nanos;
 			}
+		}
+	}
+
+	public static void addAnimationEventCounts(int visited, int submitted) {
+		if (!enabled || (visited == 0 && submitted == 0)) {
+			return;
+		}
+		synchronized (LOCK) {
+			if (!frameOpen) {
+				return;
+			}
+			current.visitedEvents += visited;
+			current.drawnEvents += submitted;
 		}
 	}
 
@@ -358,6 +428,47 @@ public final class TimelinePerfSampler {
 	public static int diskWriteCount() {
 		synchronized (LOCK) {
 			return diskWriteCount;
+		}
+	}
+
+	public static int diskWriteSuccessCount() {
+		synchronized (LOCK) {
+			return diskWriteSuccessCount;
+		}
+	}
+
+	public static int diskWriteFailureCount() {
+		synchronized (LOCK) {
+			return diskWriteFailureCount;
+		}
+	}
+
+	public static long sessionLayoutSampleCount() {
+		synchronized (LOCK) {
+			return sessionLayout.samples();
+		}
+	}
+
+	public static long sessionLayoutMaxNanos() {
+		synchronized (LOCK) {
+			return sessionLayout.max();
+		}
+	}
+
+	public static String lastExportMessage() {
+		synchronized (LOCK) {
+			return lastExportMessage;
+		}
+	}
+
+	public static Path defaultExportPath() {
+		try {
+			return net.fabricmc.loader.api.FabricLoader.getInstance()
+				.getConfigDir()
+				.resolve("beatblock")
+				.resolve("timeline-perf-report.txt");
+		} catch (RuntimeException ex) {
+			return Path.of("timeline-perf-report.txt");
 		}
 	}
 
@@ -426,13 +537,20 @@ public final class TimelinePerfSampler {
 	}
 
 	public static String exportReport() {
+		String sha = commitSha();
 		synchronized (LOCK) {
 			int retained = Math.min(frameCount, CAPACITY);
-			StringBuilder out = new StringBuilder(1024);
+			long elapsedMs = sessionStartedNanos == 0L ? 0L : (System.nanoTime() - sessionStartedNanos) / 1_000_000L;
+			StringBuilder out = new StringBuilder(2048);
 			out.append("BeatBlock timeline performance report\n");
+			out.append("note=frameCpu covers TimelineEditor.beginFrameLayout through renderTrackArea, not the whole Minecraft frame\n");
+			out.append("commit=").append(sha).append('\n');
+			out.append("java=").append(System.getProperty("java.version", "unknown")).append('\n');
+			out.append("os=").append(System.getProperty("os.name", "unknown")).append('\n');
 			out.append("scenario=").append(scenario).append('\n');
 			out.append("enabled=").append(enabled).append('\n');
-			out.append("capacity=").append(CAPACITY).append('\n');
+			out.append("durationMs=").append(elapsedMs).append('\n');
+			out.append("recentCapacity=").append(CAPACITY).append('\n');
 			out.append("frameSamplesTotal=").append(frameCount).append('\n');
 			out.append("frameSamplesRetained=").append(retained).append('\n');
 			out.append("layoutBuildCount=").append(layoutCount).append('\n');
@@ -442,23 +560,57 @@ public final class TimelinePerfSampler {
 			out.append("persistSucceeded=").append(persistSucceeded).append('\n');
 			out.append("persistFailed=").append(persistFailed).append('\n');
 			out.append("diskReadCount=").append(diskReadCount).append('\n');
-			out.append("diskWriteCount=").append(diskWriteCount).append('\n');
-			appendPercentiles(out, "frameTotal", frameTotalNanos, retained);
-			appendPercentiles(out, "layoutBuild", layoutBuildNanos, Math.min(layoutCount, CAPACITY));
-			appendPercentiles(out, "hash", hashNanos, Math.min(hashCount, CAPACITY));
-			appendPercentiles(out, "diskRead", diskReadNanos, Math.min(diskReadCount, CAPACITY));
-			appendPercentiles(out, "diskWrite", diskWriteNanos, Math.min(diskWriteCount, CAPACITY));
-			appendSlowFrames(out, retained);
+			out.append("diskWriteAttempts=").append(diskWriteCount).append('\n');
+			out.append("diskWriteSucceeded=").append(diskWriteSuccessCount).append('\n');
+			out.append("diskWriteFailed=").append(diskWriteFailureCount).append('\n');
+			out.append("viewport=track child content region, not the dock window that contains the toolbar and ruler\n");
+			out.append("animationEventCounters=renderAnimationEventBlocks only\n");
+			out.append("otherTrackEventCounters=NOT COUNTED\n");
+			out.append("submittedMeans=ImGui draw submission, not pixels confirmed on screen\n");
+			appendSession(out, "frameCpu", sessionFrameCpu);
+			appendSession(out, "layoutBuild", sessionLayout);
+			appendSession(out, "layoutBuildsPerFrame", sessionLayoutBuildsPerFrame);
+			appendSession(out, "header", sessionHeader);
+			appendSession(out, "content", sessionContent);
+			appendSession(out, "waveform", sessionWaveform);
+			appendSession(out, "hitTest", sessionHit);
+			appendSession(out, "hash", sessionHash);
+			appendSession(out, "persist", sessionPersist);
+			appendSession(out, "diskRead", sessionDiskRead);
+			appendSession(out, "diskWrite", sessionDiskWrite);
+			appendSession(out, "logicalRows", sessionLogicalRows);
+			appendSession(out, "visibleModelRows", sessionVisibleRows);
+			appendSession(out, "viewportRows", sessionViewportRows);
+			appendSession(out, "submittedRows", sessionSubmittedRows);
+			appendSession(out, "timelineClipEvents", sessionTotalEvents);
+			appendSession(out, "animationEventsVisited", sessionAnimationVisited);
+			appendSession(out, "animationEventsSubmitted", sessionAnimationSubmitted);
+			appendPercentiles(out, "recent.frameCpu", frameTotalNanos, retained);
+			appendPercentiles(out, "recent.layoutBuild", layoutBuildNanos, Math.min(layoutCount, CAPACITY));
+			appendPercentiles(out, "recent.hash", hashNanos, Math.min(hashCount, CAPACITY));
+			appendPercentiles(out, "recent.diskRead", diskReadNanos, Math.min(diskReadCount, CAPACITY));
+			appendPercentiles(out, "recent.diskWrite", diskWriteNanos, Math.min(diskWriteCount, CAPACITY));
+			appendSlowFrames(out);
 			return out.toString();
 		}
 	}
 
 	public static void exportTo(Path path) throws IOException {
-		Path parent = path.getParent();
-		if (parent != null) {
-			Files.createDirectories(parent);
+		try {
+			Path parent = path.getParent();
+			if (parent != null) {
+				Files.createDirectories(parent);
+			}
+			Files.writeString(path, exportReport(), StandardCharsets.UTF_8);
+			synchronized (LOCK) {
+				lastExportMessage = path.toString();
+			}
+		} catch (IOException e) {
+			synchronized (LOCK) {
+				lastExportMessage = "export failed: " + e.getMessage();
+			}
+			throw e;
 		}
-		Files.writeString(path, exportReport(), StandardCharsets.UTF_8);
 	}
 
 	static long percentileForTests(long[] values, double percentile) {
@@ -493,19 +645,56 @@ public final class TimelinePerfSampler {
 			.append('\n');
 	}
 
-	private static void appendSlowFrames(StringBuilder out, int retained) {
-		if (retained <= 0) {
-			out.append("slowFrames=0\n");
+	private static void observeFrame(FrameSample frame) {
+		sessionFrameCpu.observe(frame.totalCpuNanos);
+		sessionLayoutBuildsPerFrame.observe(frame.layoutBuildCount);
+		sessionHeader.observe(frame.headerNanos);
+		sessionContent.observe(frame.contentNanos);
+		sessionWaveform.observe(frame.waveformNanos);
+		sessionHit.observe(frame.hitTestNanos);
+		sessionPersist.observe(frame.persistNanos);
+		sessionLogicalRows.observe(frame.logicalRows);
+		sessionVisibleRows.observe(frame.visibleModelRows);
+		sessionViewportRows.observe(frame.viewportRows);
+		sessionSubmittedRows.observe(frame.drawnRows);
+		sessionTotalEvents.observe(frame.totalEvents);
+		sessionAnimationVisited.observe(frame.visitedEvents);
+		sessionAnimationSubmitted.observe(frame.drawnEvents);
+	}
+
+	private static void rememberSlow(FrameSample frame) {
+		if (slowCount < SLOW_KEEP) {
+			slowest[slowCount].copyFrom(frame);
+			slowCount++;
 			return;
 		}
-		long threshold = percentile(frameTotalNanos, retained, 0.95);
-		int listed = 0;
-		out.append("slowFrameThresholdNs=").append(threshold).append('\n');
-		for (int i = 0; i < retained && listed < 12; i++) {
-			FrameSample frame = frames[i];
-			if (frame.totalCpuNanos < threshold) {
-				continue;
+		int slowestSlot = 0;
+		for (int i = 1; i < SLOW_KEEP; i++) {
+			if (slowest[i].totalCpuNanos < slowest[slowestSlot].totalCpuNanos) {
+				slowestSlot = i;
 			}
+		}
+		if (frame.totalCpuNanos > slowest[slowestSlot].totalCpuNanos) {
+			slowest[slowestSlot].copyFrom(frame);
+		}
+	}
+
+	private static void appendSession(StringBuilder out, String name, TimelinePerfHistogram histogram) {
+		out.append(name)
+			.append(".session.samples=").append(histogram.samples())
+			.append(" min=").append(histogram.min())
+			.append(" mean=").append(histogram.mean())
+			.append(" approxP50=").append(histogram.approximatePercentile(0.50))
+			.append(" approxP95=").append(histogram.approximatePercentile(0.95))
+			.append(" approxP99=").append(histogram.approximatePercentile(0.99))
+			.append(" max=").append(histogram.max())
+			.append(" percentile=approximate-log2-histogram\n");
+	}
+
+	private static void appendSlowFrames(StringBuilder out) {
+		out.append("sessionSlowFrames=").append(slowCount).append('\n');
+		for (int i = 0; i < slowCount; i++) {
+			FrameSample frame = slowest[i];
 			out.append("slowFrame id=").append(frame.frameId)
 				.append(" totalNs=").append(frame.totalCpuNanos)
 				.append(" layoutCount=").append(frame.layoutBuildCount)
@@ -516,13 +705,40 @@ public final class TimelinePerfSampler {
 				.append(" hitNs=").append(frame.hitTestNanos)
 				.append(" hashNs=").append(frame.hashNanos)
 				.append(" persistNs=").append(frame.persistNanos)
-				.append(" drawnRows=").append(frame.drawnRows)
+				.append(" logicalRows=").append(frame.logicalRows)
+				.append(" visibleModelRows=").append(frame.visibleModelRows)
 				.append(" viewportRows=").append(frame.viewportRows)
-				.append(" drawnEvents=").append(frame.drawnEvents)
+				.append(" submittedRows=").append(frame.drawnRows)
+				.append(" timelineClipEvents=").append(frame.totalEvents)
+				.append(" animationVisited=").append(frame.visitedEvents)
+				.append(" animationSubmitted=").append(frame.drawnEvents)
+				.append(" diskReads=").append(frame.diskReadCount)
+				.append(" diskWrites=").append(frame.diskWriteCount)
 				.append('\n');
-			listed++;
 		}
-		out.append("slowFramesListed=").append(listed).append('\n');
+	}
+
+	private static volatile String commitCache;
+
+	private static String commitSha() {
+		String cached = commitCache;
+		if (cached != null) {
+			return cached;
+		}
+		try {
+			Process process = new ProcessBuilder("git", "rev-parse", "--short=12", "HEAD")
+				.redirectErrorStream(true)
+				.start();
+			String text = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+			if (process.waitFor() == 0 && !text.isEmpty() && !text.contains(" ")) {
+				commitCache = text;
+				return text;
+			}
+		} catch (Exception ignored) {
+			// Packaged clients may not have git on PATH.
+		}
+		commitCache = "unavailable";
+		return commitCache;
 	}
 
 	private static long percentile(long[] ring, int size, double percentile) {

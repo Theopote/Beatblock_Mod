@@ -138,6 +138,105 @@ class Ee251aTimelinePerfCaptureTest {
 	}
 
 	@Test
+	void sessionStatsKeepAnEarlySpikeAfterTheRingWraps() {
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.recordLayoutBuild(50_000_000L);
+		for (int i = 1; i < 1000; i++) {
+			TimelinePerfSampler.recordLayoutBuild(100L);
+		}
+		assertEquals(1000L, TimelinePerfSampler.sessionLayoutSampleCount());
+		assertEquals(50_000_000L, TimelinePerfSampler.sessionLayoutMaxNanos());
+		assertEquals(1000, TimelinePerfSampler.layoutBuildCount());
+		assertEquals(100L, TimelinePerfSampler.maxLayoutNanos());
+	}
+
+	@Test
+	void sessionFrameMaxSurvivesRecentRingWrap() {
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.beginFrame();
+		TimelinePerfSampler.endFrame();
+		for (int i = 0; i < TimelinePerfSampler.CAPACITY; i++) {
+			TimelinePerfSampler.beginFrame();
+			TimelinePerfSampler.endFrame();
+		}
+		String report = TimelinePerfSampler.exportReport();
+		assertTrue(report.contains("frameCpu.session.samples=" + (TimelinePerfSampler.CAPACITY + 1)));
+		assertTrue(report.contains("recent.frameCpu.samples=" + TimelinePerfSampler.CAPACITY));
+		assertTrue(report.contains("percentile=approximate-log2-histogram"));
+	}
+
+	@Test
+	void batchedAnimationCountsLandOnTheOpenFrame() {
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.beginFrame();
+		TimelinePerfSampler.addAnimationEventCounts(4, 1);
+		TimelinePerfSampler.addAnimationEventCounts(2, 2);
+		TimelinePerfSampler.endFrame();
+		String report = TimelinePerfSampler.exportReport();
+		assertTrue(report.contains("animationVisited=6"));
+		assertTrue(report.contains("animationSubmitted=3"));
+		assertTrue(report.contains("otherTrackEventCounters=NOT COUNTED"));
+	}
+
+	@Test
+	void incompleteFrameDoesNotLeakIntoTheNextFrame() {
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.beginFrame();
+		TimelinePerfSampler.recordLayoutBuild(10L);
+		TimelinePerfSampler.beginFrame();
+		TimelinePerfSampler.endFrame();
+		assertEquals(1, TimelinePerfSampler.frameCount());
+		assertEquals(0, TimelinePerfSampler.currentLayoutBuildCount());
+	}
+
+	@Test
+	void resetClearsSessionAndRecentBeforeTheNextScenario() {
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.setScenario("drag");
+		for (int i = 0; i < 5; i++) {
+			TimelinePerfSampler.beginFrame();
+			TimelinePerfSampler.endFrame();
+		}
+		TimelinePerfSampler.reset();
+		TimelinePerfSampler.setEnabled(true);
+		TimelinePerfSampler.setScenario("zoom");
+		TimelinePerfSampler.beginFrame();
+		TimelinePerfSampler.endFrame();
+		String report = TimelinePerfSampler.exportReport();
+		assertTrue(report.contains("scenario=zoom"));
+		assertTrue(report.contains("frameSamplesTotal=1"));
+		assertFalse(report.contains("scenario=drag"));
+	}
+
+	@Test
+	void emptyExportStillListsTheAgreedMetrics() {
+		String report = TimelinePerfSampler.exportReport();
+		assertTrue(report.contains("frameCpu.session.samples=0"));
+		assertTrue(report.contains("layoutBuildsPerFrame.session.samples=0"));
+		assertTrue(report.contains("submittedRows.session.samples=0"));
+		assertTrue(report.contains("diskWriteAttempts=0"));
+		assertTrue(report.contains("not the whole Minecraft frame"));
+	}
+
+	@Test
+	void realDiskWriteFailureIsStillTimed() throws Exception {
+		Path uiFile = tempDir.resolve("ui.json");
+		TimelineUiStateStore store = new TimelineUiStateStore(uiFile);
+		Timeline project = Timeline.createDefault();
+		project.setMetadata("projectId", "atomic-fail");
+		TimelineTrackListState state = new TimelineTrackListState();
+		store.loadTrackListState(project, state);
+		state.setTrackHeaderWidth(275f);
+		TimelinePerfSampler.setEnabled(true);
+		store.setTestThrowDuringAtomicWrite(true);
+		assertFalse(store.writeStateToProjectKey("id:atomic-fail", state));
+		assertEquals(1, TimelinePerfSampler.diskWriteCount());
+		assertEquals(0, TimelinePerfSampler.diskWriteSuccessCount());
+		assertEquals(1, TimelinePerfSampler.diskWriteFailureCount());
+		assertEquals(1, TimelinePerfSampler.persistFailedCount());
+	}
+
+	@Test
 	void exportIncludesScenarioAndSampleCount() throws Exception {
 		TimelinePerfSampler.setEnabled(true);
 		TimelinePerfSampler.setScenario("playback");

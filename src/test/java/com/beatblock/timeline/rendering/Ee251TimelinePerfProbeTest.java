@@ -72,6 +72,8 @@ class Ee251TimelinePerfProbeTest {
 			+ " logicalRows=" + model.logicalRowCount()
 			+ " visibleRows=" + model.visibleRowCount()
 			+ " samples=" + TimelinePerfSampler.layoutBuildCount()
+			+ " sessionSamples=" + TimelinePerfSampler.sessionLayoutSampleCount()
+			+ " sessionMaxNs=" + TimelinePerfSampler.sessionLayoutMaxNanos()
 			+ " p50ns=" + TimelinePerfSampler.percentileLayoutNanos(0.50)
 			+ " p95ns=" + TimelinePerfSampler.percentileLayoutNanos(0.95)
 			+ " p99ns=" + TimelinePerfSampler.percentileLayoutNanos(0.99)

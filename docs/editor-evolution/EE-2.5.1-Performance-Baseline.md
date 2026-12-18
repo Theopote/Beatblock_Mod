@@ -114,6 +114,37 @@ Not confirmed as bottlenecks:
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
 
+## EE.2.5.1b correction
+
+| ID | State |
+|----|--------|
+| EE-258 | Session log2 histograms keep min, mean, approximate P50/P95/P99, and exact max for the whole capture. The 256-frame ring is recent-only. |
+| EE-259 | Animation event counts are local totals, submitted once per lane. Disabled capture does not take those locks. |
+| EE-260 | Export lists session and recent stats, row counts, animation visit/submit counts, disk attempts, and the slowest frames kept across the session. |
+| EE-261 | A thrown atomic write still records a failed disk-write attempt and its duration. Backoff stays deferred. |
+| EE-262 | Viewport rows use the track child content region. Toolbar and ruler are outside that child. Horizontal time culling is **NOT MEASURED** and waits for EE.2.5.2. |
+| EE-263 | `timelineClipEvents` counts clip events. `animationEventsVisited` / `animationEventsSubmitted` cover `renderAnimationEventBlocks` only. Other track events are **NOT COUNTED**. Submitted means an ImGui draw call, not a confirmed pixel. |
+| EE-264 | Performance Monitor has Start, Stop, Reset, Export, and a scenario name. `-Dbeatblock.timelinePerf=true` still works. Export failure is logged. |
+
+Client scenarios remain **NOT MEASURED**. `.\gradlew.bat timelinePerf` prints `sessionSamples`, which covers every probe iteration rather than the last 256.
+
+Synthetic export shape from the unit tests, not a Minecraft measurement:
+
+```
+note=frameCpu covers TimelineEditor.beginFrameLayout through renderTrackArea, not the whole Minecraft frame
+scenario=zoom
+frameSamplesTotal=1
+frameSamplesRetained=1
+diskWriteAttempts=1
+diskWriteFailed=1
+frameCpu.session.samples=1 ... percentile=approximate-log2-histogram
+layoutBuild.session.samples=1000 max=50000000
+recent.layoutBuild.samples=256
+animationVisited=6
+animationSubmitted=3
+otherTrackEventCounters=NOT COUNTED
+```
+
 ## EE.2.5.1a capture
 
 | ID | State |

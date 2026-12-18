@@ -162,9 +162,11 @@ public final class EventRenderer {
 		// 动画块有时长：起点 < vs 的块可能仍与视口重叠，不能跳过。
 		// BB-426: Effective Start can reorder vs authored timeSeconds — do not early-break.
 		boolean sampleEvents = TimelinePerfSampler.isEnabled();
+		int visitedAnimationEvents = 0;
+		int submittedAnimationEvents = 0;
 		for (TimelineAnimationEvent e : events) {
 			if (sampleEvents) {
-				TimelinePerfSampler.addVisitedEvent();
+				visitedAnimationEvents++;
 			}
 			EffectiveTiming.DisplayInterval interval = EffectiveTiming.displayInterval(e);
 			double t = interval.startSeconds();
@@ -172,7 +174,7 @@ public final class EventRenderer {
 			double end = interval.endSeconds();
 			if (end < vs) continue;
 			if (sampleEvents) {
-				TimelinePerfSampler.addDrawnEvent();
+				submittedAnimationEvents++;
 			}
             float x = view.timeToScreen(t);
             float w = (float) (interval.durationSeconds() * view.getZoom());
@@ -202,6 +204,9 @@ public final class EventRenderer {
 	                ImGui.getWindowDrawList().addRect(baseX + x, y0, baseX + x + w, y1, SELECTED_BORDER_COLOR, 0f, 0, 2f);
 	            }
 	        }
+		if (sampleEvents) {
+			TimelinePerfSampler.addAnimationEventCounts(visitedAnimationEvents, submittedAnimationEvents);
+		}
 		ImGui.setCursorPosY(rowY + layout.rowHeight);
 	}
 

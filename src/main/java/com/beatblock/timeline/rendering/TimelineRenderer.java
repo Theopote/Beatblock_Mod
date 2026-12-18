@@ -218,8 +218,13 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 		boolean sampleFrame = TimelinePerfSampler.isEnabled();
 		int drawnRows = 0;
 		int viewportRows = 0;
-		float windowTop = sampleFrame ? ImGui.getWindowPosY() : 0f;
-		float windowBottom = sampleFrame ? windowTop + ImGui.getWindowHeight() : 0f;
+		float windowTop = 0f;
+		float windowBottom = 0f;
+		if (sampleFrame) {
+			float originY = ImGui.getWindowPosY();
+			windowTop = originY + ImGui.getWindowContentRegionMin().y;
+			windowBottom = originY + ImGui.getWindowContentRegionMax().y;
+		}
 		if (visibleRows.visibleRowCount() > 0) {
 			for (int vis = 0; vis < visibleRows.visibleRowCount(); vis++) {
 				int logical = visibleRows.layout().logicalIndexForVisible(vis);

@@ -1,6 +1,6 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.1a capture in progress. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Status:** EE.2.5.1b capture correction. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
 **Baseline:** `3b99569f` (EE.2.5.1) + EE.2.5.1a commit
 
 ## Goals
@@ -30,7 +30,7 @@ Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md
 
 Minecraft client frame times remain **NOT MEASURED**. The optional JVM probe is `.\gradlew.bat timelinePerf` and is excluded from `test`. It is not a CI gate and not a client frame measurement.
 
-Owner client capture, when a Minecraft session is available:
+Owner client capture, when a Minecraft session is available. The same session can record several scenarios from View → Performance Monitor: set the scenario name, then Start, Stop, Reset, and Export. JVM startup remains available:
 
 1. Launch with `-Dbeatblock.timelinePerf=true`.
 2. Optional: `-Dbeatblock.timelinePerfScenario=playback` and `-Dbeatblock.timelinePerfExport=timeline-perf-report.txt`.
