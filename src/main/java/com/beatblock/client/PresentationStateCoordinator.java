@@ -135,6 +135,9 @@ public final class PresentationStateCoordinator {
 		GlobalVisualEffectOverlay.clear();
 		EnvironmentLightingRuntime.clear();
 		releaseWeatherToBaselineOrLeave();
+		if (EditorWeatherIsolation.isActive()) {
+			EditorWeatherIsolation.setPresentationClear();
+		}
 		releaseOwnedAudioChannels();
 		if (baseline.pendingAudioRelease) {
 			// BB-297: release soft-failed — keep audio capture + pending; drop weather only.
@@ -214,6 +217,10 @@ public final class PresentationStateCoordinator {
 	}
 
 	public void restoreClientWeather(float rainGradient, float thunderGradient) {
+		if (EditorWeatherIsolation.isActive()) {
+			EditorWeatherIsolation.setPresentation(rainGradient, thunderGradient);
+			return;
+		}
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client == null || client.world == null) {
 			return;
@@ -381,6 +388,9 @@ public final class PresentationStateCoordinator {
 	}
 
 	private boolean ensureWeatherBaseline() {
+		if (EditorWeatherIsolation.isActive()) {
+			return true;
+		}
 		MinecraftClient client = MinecraftClient.getInstance();
 		if (client == null || client.world == null) {
 			return false;
@@ -414,6 +424,14 @@ public final class PresentationStateCoordinator {
 	}
 
 	private void releaseWeatherToBaselineOrLeave() {
+		if (EditorWeatherIsolation.isActive()) {
+			// Stop / event end returns to the editor default clear, not native weather.
+			EditorWeatherIsolation.setPresentationClear();
+			baseline.weatherOwned = false;
+			baseline.weatherCaptured = false;
+			baseline.worldIdentity = 0;
+			return;
+		}
 		if (!baseline.weatherOwned) {
 			return;
 		}
@@ -610,6 +628,10 @@ public final class PresentationStateCoordinator {
 		String weather = payload.weatherType().toLowerCase(Locale.ROOT);
 		boolean rain = "rain".equals(weather) || "thunder".equals(weather) || "storm".equals(weather);
 		boolean thunder = "thunder".equals(weather) || "storm".equals(weather);
+		if (EditorWeatherIsolation.isActive()) {
+			EditorWeatherIsolation.setPresentation(rain ? 1.0f : 0.0f, thunder ? 1.0f : 0.0f);
+			return true;
+		}
 		client.world.setRainGradient(rain ? 1.0f : 0.0f);
 		client.world.setThunderGradient(thunder ? 1.0f : 0.0f);
 		return true;

@@ -45,6 +45,7 @@ final class CameraTrackCompiler {
 			));
 		}
 		clips.sort(Comparator.comparingDouble(CompiledCameraTrack.CameraClip::startTimeSeconds));
+		// Overlap is a document error (TimelineValidator). Do not silently drop or rewrite clips here.
 		return new CompiledCameraTrack(clips);
 	}
 }

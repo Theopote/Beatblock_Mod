@@ -340,6 +340,10 @@ public final class DragController {
 			}
 			clampedStart = legalStart;
 		}
+		if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(track)) {
+			clampedStart = com.beatblock.timeline.editing.CameraClipEditPolicy.resolveBlockedMoveStart(
+				track, clipId, clampedStart, clipDuration, clip.getStartTimeSeconds());
+		}
 
 		clip.setStartTimeSeconds(clampedStart);
 		clip.setEndTimeSeconds(clampedStart + clipDuration);

@@ -513,6 +513,7 @@ public final class TimelineInteractionClipboard {
 		record PlannedClip(ClipboardClip src, Track track, double start, double end) {}
 		List<PlannedClip> planned = new ArrayList<>();
 		List<double[]> plannedAudioIntervals = new ArrayList<>();
+		List<double[]> plannedCameraIntervals = new ArrayList<>();
 
 		for (ClipboardClip src : clips) {
 			double start = Math.max(0, anchorTimeSeconds + (src.startTimeSeconds() - baseTime));
@@ -533,6 +534,15 @@ public final class TimelineInteractionClipboard {
 			}
 			if (com.beatblock.timeline.editing.AudioClipEditConstraints.isAudioTrack(targetTrack)) {
 				plannedAudioIntervals.add(new double[]{start, end});
+			}
+			if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(targetTrack)
+				&& (com.beatblock.timeline.editing.CameraClipEditPolicy.wouldOverlap(
+					targetTrack, null, start, end)
+					|| plannedCameraOverlaps(plannedCameraIntervals, start, end))) {
+				return null;
+			}
+			if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(targetTrack)) {
+				plannedCameraIntervals.add(new double[]{start, end});
 			}
 			planned.add(new PlannedClip(src, targetTrack, start, end));
 		}
@@ -838,6 +848,17 @@ public final class TimelineInteractionClipboard {
 			: Collections.unmodifiableMap(new HashMap<>(source));
 	}
 
+	private static boolean plannedCameraOverlaps(List<double[]> additional, double start, double end) {
+		if (additional == null || additional.isEmpty()) return false;
+		for (double[] interval : additional) {
+			if (com.beatblock.timeline.editing.CameraClipEditPolicy.intervalsOverlapHalfOpen(
+				start, end, interval[0], interval[1])) {
+				return true;
+			}
+		}
+		return false;
+	}
+
 	private static boolean plannedAudioOverlaps(List<double[]> additional, double start, double end) {
 		if (additional == null || additional.isEmpty()) return false;
 		for (double[] interval : additional) {
@@ -919,6 +940,7 @@ public final class TimelineInteractionClipboard {
 		@Nullable String contextClipId
 	) {
 		List<double[]> plannedAudio = new ArrayList<>();
+		List<double[]> plannedCamera = new ArrayList<>();
 		if (clips != null) {
 			for (ClipboardClip src : clips) {
 				double start = Math.max(0, anchorTimeSeconds + (src.startTimeSeconds() - baseTime));
@@ -934,6 +956,15 @@ public final class TimelineInteractionClipboard {
 				}
 				if (com.beatblock.timeline.editing.AudioClipEditConstraints.isAudioTrack(target)) {
 					plannedAudio.add(new double[]{start, end});
+				}
+				if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(target)
+					&& (com.beatblock.timeline.editing.CameraClipEditPolicy.wouldOverlap(
+						target, null, start, end)
+						|| plannedCameraOverlaps(plannedCamera, start, end))) {
+					return false;
+				}
+				if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(target)) {
+					plannedCamera.add(new double[]{start, end});
 				}
 			}
 		}

@@ -47,11 +47,12 @@ public final class TimelineTrackListState {
 	private float trackHeaderWidthPx = 220f;
 	private static final float TRACK_HEADER_WIDTH_MIN = 160f;
 	private static final float TRACK_HEADER_WIDTH_MAX = 420f;
-	private static final float AUDIO_ROW_HEIGHT_MIN = TimelineLayout.ROW_HEIGHT;
+	/** Matches {@link TimelineUiStateStore} persisted audio-row height floor. */
+	private static final float AUDIO_ROW_HEIGHT_MIN = 16f;
 	private static final float AUDIO_ROW_HEIGHT_MAX = 64f;
 	private static final float AUDIO_ROW_HEIGHT_DEFAULT = TimelineLayout.ROW_HEIGHT;
 
-	/** 音频子轨（波形/低中高频）行高，可通过 Alt+滚轮调整。 */
+	/** Content-row height (audio, camera, animation, VFX). Group headers stay fixed. */
 	private float audioRowHeightPx = TimelineLayout.ROW_HEIGHT;
 
 	/** 已折叠的组轨道行号（0=音频，5=动画），折叠后其子轨道不显示 */

@@ -265,7 +265,7 @@ public final class CameraViewCaptureService {
 			if (c == null) continue;
 			double s = c.getStartTimeSeconds();
 			double e = c.getEndTimeSeconds();
-			if (t + 1e-6 < s || t > e + 1e-6) continue;
+			if (!com.beatblock.timeline.editing.CameraClipEditPolicy.containsTime(s, e, t)) continue;
 			if (s > bestStart) {
 				bestStart = s;
 				best = c;

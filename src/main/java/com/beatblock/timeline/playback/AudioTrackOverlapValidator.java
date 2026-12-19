@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * Main audio track: half-open clip intervals must not overlap (no mix in Phase 1.2).
- * Animation / BUILD / VFX / camera overlaps remain allowed.
+ * Animation / BUILD / VFX overlaps remain allowed. Camera clips are exclusive.
  */
 final class AudioTrackOverlapValidator implements TimelineValidationRule {
 

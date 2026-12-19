@@ -98,6 +98,7 @@ public class BeatBlockClient implements ClientModInitializer {
 			while (keyTogglePlayback.wasPressed()) {
 				BeatBlockClientDriver.togglePlayback();
 			}
+			com.beatblock.client.EditorWeatherIsolation.tick(client);
 		});
 		
 		ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> {
@@ -107,6 +108,7 @@ public class BeatBlockClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			com.beatblock.client.camera.TimelineCameraController.getInstance().onTimelineUiClosed();
 			com.beatblock.client.camera.CameraRuntime.getInstance().endBeatBlockSession();
+			com.beatblock.client.EditorWeatherIsolation.abandon();
 			BeatBlockClientDriver.onWorldLeft();
 			BuildLayerWorldStore.onWorldLeft(client);
 		});

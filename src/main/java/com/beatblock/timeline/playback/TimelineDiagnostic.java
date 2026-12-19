@@ -82,6 +82,8 @@ public record TimelineDiagnostic(
 			|| "negative_global_time".equals(ruleId)
 			|| "non_finite_beat_time".equals(ruleId)
 			|| "invalid_clip_range".equals(ruleId)
+			|| "camera_clip_overlap".equals(ruleId)
+			|| "invalid_camera_clip_range".equals(ruleId)
 			|| "invalid_bpm".equals(ruleId)
 			|| "compiler_internal_error".equals(ruleId)
 			|| "duplicate_event_id".equals(ruleId)

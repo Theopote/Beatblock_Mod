@@ -159,6 +159,13 @@ final class ClipTimingPropertiesPresenter {
 				metadata.put(key, "");
 			}
 		}
+		boolean cameraTrack = ref.track() != null
+			&& com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(ref.track());
+		if (cameraTrack && clipId != null && !clipId.isBlank()
+			&& !com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
+				ref.track(), clipId, applyStart, applyEnd)) {
+			return new ApplyResult.Err(BBTexts.get("beatblock.message.camera_clip_overlap"));
+		}
 		Map<String, Double> existingTimes = new HashMap<>();
 		for (TimelineEvent ev : ref.clip().getEvents()) {
 			existingTimes.put(ev.getId(), ev.getTimeSeconds());

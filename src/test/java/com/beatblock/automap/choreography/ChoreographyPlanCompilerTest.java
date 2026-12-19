@@ -349,7 +349,7 @@ class ChoreographyPlanCompilerTest {
 	void compileSectionPreservesOtherGeneratorsInSameSection() {
 		Timeline timeline = Timeline.createDefault();
 		CameraTrackFactory.addOrbitSegment(
-			timeline, 5.0, 2.0,
+			timeline, 10.0, 2.0,
 			0, 64, 0,
 			8, 4, 0, 90,
 			new com.beatblock.timeline.generation.TimelineGenerationMetadata(
@@ -408,7 +408,7 @@ class ChoreographyPlanCompilerTest {
 
 		List<ChoreographyPlan.CameraPhrase> cameras = new java.util.ArrayList<>();
 		for (int i = 0; i < 10; i++) {
-			cameras.add(new ChoreographyPlan.CameraPhrase(1.0 + i, "PAN", 0));
+			cameras.add(new ChoreographyPlan.CameraPhrase(1.0 + i * 3.0, "PAN", 0));
 		}
 		List<ChoreographyVfx> vfx = new java.util.ArrayList<>();
 		for (int i = 0; i < 20; i++) {

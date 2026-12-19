@@ -75,7 +75,7 @@ ActiveGlobalEffectState.resolve(compiled.globalEvents, t)
   → audioMixByChannel：每通道独立 last-writer（BB-273）
   → Preview/Formal/Export overlays：PresentationStateCoordinator.applyResolved
        · Lighting（含 legacy Lighting→EnvironmentLighting）/ Tint / Flash
-       · Weather：仅在有事件时接管；否则不写世界（PresentationBaseline）
+       · Weather：编辑器打开期间由 EditorWeatherIsolation 接管视觉天气；时间轴事件覆盖默认晴天；关闭 UI 后恢复原生梯度
        · AudioMix（BB-281/282）：baseline + 全通道合成一次 `StemMixer.applyResolvedGains`
             effective = clamp(masterGain × stem.gain)；master 是总线增益，不是茎覆盖
        · IMPULSE（ParticleBurst）不 reconstruct

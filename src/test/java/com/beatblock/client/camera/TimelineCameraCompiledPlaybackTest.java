@@ -51,7 +51,7 @@ class TimelineCameraCompiledPlaybackTest {
 	@Test
 	void cameraDoesNotHoldOutsideClipBounds() {
 		Timeline timeline = Timeline.createDefault();
-		var clip = TimelineOperations.addClip(timeline.getTrack(Timeline.TRACK_ID_CAMERA), 5.0, 2.0);
+		var clip = TimelineOperations.addClip(timeline.getTrack(Timeline.TRACK_ID_CAMERA), 5.0, 7.0);
 		TimelineOperations.addEvent(clip, 5.0, EventType.CAMERA_KEYFRAME,
 			Map.of("x", 1.0, "y", 2.0, "z", 3.0, "yawDeg", 0.0, "pitchDeg", 0.0));
 		var snapshot = TimelineCompiler.compile(timeline);
@@ -69,7 +69,7 @@ class TimelineCameraCompiledPlaybackTest {
 		Timeline timeline = Timeline.createDefault();
 		var camera = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
 		var first = TimelineOperations.addClip(camera, 0.0, 2.0);
-		var second = TimelineOperations.addClip(camera, 4.0, 2.0);
+		var second = TimelineOperations.addClip(camera, 4.0, 6.0);
 		TimelineOperations.addEvent(first, 0.0, EventType.CAMERA_KEYFRAME,
 			Map.of("x", 1.0, "y", 2.0, "z", 3.0));
 		TimelineOperations.addEvent(second, 4.0, EventType.CAMERA_KEYFRAME,

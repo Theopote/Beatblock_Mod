@@ -11,6 +11,27 @@ final class CameraTrackValidator implements TimelineValidationRule {
 		if (track == null) return;
 		for (var clip : track.getClips()) {
 			if (clip == null) continue;
+			double start = clip.getStartTimeSeconds();
+			double end = clip.getEndTimeSeconds();
+			if (!com.beatblock.timeline.editing.CameraClipEditPolicy.isValidInterval(start, end)) {
+				diagnostics.add(TimelineDiagnostic.error(
+					TimelineValidator.RULE_INVALID_CAMERA_CLIP_RANGE,
+					"Camera clip \"" + clip.getId() + "\" has an invalid range [" + start + ", " + end + ")",
+					clip.getId(),
+					start));
+			}
+		}
+		for (var overlap : com.beatblock.timeline.editing.CameraClipEditPolicy.findOverlaps(track)) {
+			diagnostics.add(TimelineDiagnostic.error(
+				TimelineValidator.RULE_CAMERA_CLIP_OVERLAP,
+				"Camera clips overlap: \"" + overlap.clipIdA() + "\" [" + overlap.startA() + ", " + overlap.endA()
+					+ ") and \"" + overlap.clipIdB() + "\" [" + overlap.startB() + ", " + overlap.endB()
+					+ ") over [" + overlap.overlapStart() + ", " + overlap.overlapEnd() + ")",
+				overlap.clipIdA(),
+				overlap.overlapStart()));
+		}
+		for (var clip : track.getClips()) {
+			if (clip == null) continue;
 			double clipStart = clip.getStartTimeSeconds();
 			for (var event : clip.getEvents()) {
 				if (event == null) continue;

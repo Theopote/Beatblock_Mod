@@ -84,6 +84,7 @@ class CameraViewCaptureServiceTest {
 		var existing = timeline.getTrack(Timeline.TRACK_ID_CAMERA).getClips().getFirst();
 		editor.getSelectionState().selectClip(existing.getId());
 		commands.clear();
+		editor.getClock().setCurrentTimeSeconds(existing.getEndTimeSeconds());
 
 		var result = CameraViewCaptureService.createPathFromCurrentView(
 			timeline, editor, new CapturedCameraPose(9, 70, 1, 20, -4));

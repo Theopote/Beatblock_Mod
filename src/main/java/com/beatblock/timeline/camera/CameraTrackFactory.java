@@ -57,6 +57,9 @@ public final class CameraTrackFactory {
 		if (t == null) return;
 		double start = Math.max(0, timeSeconds);
 		double end = start + Math.max(0.05, durationSeconds);
+		if (!com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(t, null, start, end)) {
+			return;
+		}
 		Clip clip = TimelineOperations.addClip(t, start, end);
 		if (clip == null) return;
 		Map<String, Object> segment = segmentParams(CameraSegmentKind.PATH, metadata);
@@ -262,6 +265,9 @@ public final class CameraTrackFactory {
 		if (t == null) return;
 		double start = Math.max(0, timeSeconds);
 		double end = start + Math.max(0.05, durationSeconds);
+		if (!com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(t, null, start, end)) {
+			return;
+		}
 		Clip clip = TimelineOperations.addClip(t, start, end);
 		if (clip == null) return;
 		Map<String, Object> p = segmentParams(kind, metadata);

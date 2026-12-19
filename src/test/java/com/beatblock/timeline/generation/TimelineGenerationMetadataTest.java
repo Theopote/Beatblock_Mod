@@ -140,21 +140,21 @@ class TimelineGenerationMetadataTest {
 			null
 		);
 		CameraTrackFactory.addOrbitSegment(
-			timeline, 2.0, 2.0,
+			timeline, 3.0, 2.0,
 			0, 64, 0,
 			8, 4, 0, 90,
 			smartAutomapSection3,
 			null
 		);
 		CameraTrackFactory.addOrbitSegment(
-			timeline, 3.0, 2.0,
+			timeline, 5.0, 2.0,
 			0, 64, 0,
 			8, 4, 0, 90,
 			aiDirectorSection3,
 			null
 		);
 		CameraTrackFactory.addOrbitSegment(
-			timeline, 4.0, 2.0,
+			timeline, 7.0, 2.0,
 			0, 64, 0,
 			8, 4, 0, 90,
 			templateSection3,

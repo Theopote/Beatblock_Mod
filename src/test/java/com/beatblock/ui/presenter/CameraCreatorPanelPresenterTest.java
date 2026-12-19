@@ -163,7 +163,7 @@ class CameraCreatorPanelPresenterTest {
 		var existing = timeline.getTrack(Timeline.TRACK_ID_CAMERA).getClips().getFirst();
 		editor.getSelectionState().selectClip(existing.getId());
 		editor.getCommandManager().clear();
-		editor.getClock().setCurrentTimeSeconds(3.0);
+		editor.getClock().setCurrentTimeSeconds(existing.getEndTimeSeconds());
 
 		var outcome = presenter.captureCurrentView();
 

@@ -11,7 +11,9 @@
 		"MouseMixin",
 		"RenderSystemMixin",
 		"WindowFocusMixin",
-		"WorldRendererMixin"
+		"WorldRendererMixin",
+		"WorldWeatherIsolationMixin",
+		"ClientWorldWeatherIsolationMixin"
 	],
 	"client": [],
 	"injectors": {

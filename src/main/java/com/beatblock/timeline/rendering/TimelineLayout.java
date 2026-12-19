@@ -150,8 +150,10 @@ public final class TimelineLayout {
 		float backupY = ImGui.getCursorPosY();
 		startY = backupY;
 		float availX = ImGui.getContentRegionAvailX();
-		float rightPad = Math.max(8f, ImGui.getStyle().getScrollbarSize() * 0.5f + 4f);
-		contentWidth = Math.max(200f, availX - headerW - rightPad);
+		// Reserve the full vertical scrollbar so the track child does not grow a
+		// horizontal scrollbar (EE-292). Do not force a 200px floor past the window.
+		float rightPad = Math.max(8f, ImGui.getStyle().getScrollbarSize() + 6f);
+		contentWidth = Math.max(1f, availX - headerW - rightPad);
 		trackHeaderWidth = headerW;
 		rowHeight = ROW_HEIGHT;
 		timelineWidth = contentWidth;
@@ -192,6 +194,9 @@ public final class TimelineLayout {
 	}
 
 	private void sampleTrackAreaAnchor() {
+		if (ImGui.getScrollX() != 0f) {
+			ImGui.setScrollX(0f);
+		}
 		float backupX = ImGui.getCursorPosX();
 		float backupY = ImGui.getCursorPosY();
 		ImGui.setCursorPos(backupX, backupY);
@@ -199,6 +204,12 @@ public final class TimelineLayout {
 		trackHeaderLeft = ImGui.getCursorScreenPosX();
 		contentLeft = trackHeaderLeft + trackHeaderWidth;
 		contentTop = trackHeaderTop;
+		float childAvail = ImGui.getContentRegionAvailX();
+		if (childAvail > 0f) {
+			contentWidth = Math.max(1f, childAvail - trackHeaderWidth);
+			timelineWidth = contentWidth;
+			rulerWidth = contentWidth;
+		}
 		ImGui.setCursorPos(backupX, backupY);
 	}
 
@@ -335,10 +346,10 @@ public final class TimelineLayout {
 
 	private static float resolveRowHeight(int rowIndex, TimelineTrackListState state) {
 		if (state == null) return ROW_HEIGHT;
-		if (TimelineTrackMeta.isAudioSubRow(rowIndex)) {
-			return state.getAudioRowHeight();
+		if (TimelineTrackMeta.isGroupRow(rowIndex)) {
+			return ROW_HEIGHT;
 		}
-		return ROW_HEIGHT;
+		return state.getAudioRowHeight();
 	}
 
 	private static boolean isRowVisible(int rowIndex, TimelineTrackListState state, int activeAudioSubRowCount,
@@ -528,6 +539,12 @@ public final class TimelineLayout {
 	/** 内容区是否包含点 (screenX, screenY) */
 	public boolean contentContains(float screenX, float screenY) {
 		return screenX >= contentLeft && screenX <= contentLeft + contentWidth
+			&& screenY >= contentTop && screenY < contentTop + contentHeight;
+	}
+
+	/** Left track-header column of the scrolled track area. */
+	public boolean headerContains(float screenX, float screenY) {
+		return screenX >= trackHeaderLeft && screenX < contentLeft
 			&& screenY >= contentTop && screenY < contentTop + contentHeight;
 	}
 }

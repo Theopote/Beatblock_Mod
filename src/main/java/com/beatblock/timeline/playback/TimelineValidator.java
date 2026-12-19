@@ -18,6 +18,8 @@ public final class TimelineValidator {
 	public static final String RULE_DUPLICATE_CLIP_ID = "duplicate_clip_id";
 	public static final String RULE_EMPTY_CLIP_ID = "empty_clip_id";
 	public static final String RULE_AUDIO_CLIP_OVERLAP = "audio_clip_overlap";
+	public static final String RULE_CAMERA_CLIP_OVERLAP = "camera_clip_overlap";
+	public static final String RULE_INVALID_CAMERA_CLIP_RANGE = "invalid_camera_clip_range";
 	public static final String RULE_INVALID_DURATION = "invalid_duration";
 	public static final String RULE_NON_FINITE_EVENT_TIME = "non_finite_event_time";
 	public static final String RULE_NON_FINITE_EVENT_DURATION = "non_finite_event_duration";

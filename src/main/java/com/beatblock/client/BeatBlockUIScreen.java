@@ -39,6 +39,7 @@ public class BeatBlockUIScreen extends Screen {
 		super(Text.translatable("gui.beatblock.title"));
 		MinecraftClient client = MinecraftClient.getInstance();
 		CameraRuntime.getInstance().beginBeatBlockSession();
+		EditorWeatherIsolation.acquire(client);
 		muteVanillaBackgroundMusic(client);
 		if (client != null && client.mouse != null) {
 			client.mouse.unlockCursor();
@@ -111,6 +112,7 @@ public class BeatBlockUIScreen extends Screen {
 		MinecraftClient client = MinecraftClient.getInstance();
 		BeatBlockClientDriver.stopPlayback();
 		CameraRuntime.getInstance().endBeatBlockSession();
+		EditorWeatherIsolation.release(client);
 		restoreVanillaBackgroundMusic(client);
 		BeatBlockInputSystem.resetInputState();
 		BeatBlockWorldPick.clear();

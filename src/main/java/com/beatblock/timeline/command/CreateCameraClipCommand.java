@@ -83,6 +83,12 @@ public final class CreateCameraClipCommand implements AppliedCommand {
 		if (created == null) {
 			return;
 		}
+		if (!com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
+			afterTrack, created.getId(), created.getStartTimeSeconds(), created.getEndTimeSeconds())) {
+			afterTrack.removeClip(created.getId());
+			timeline.setDurationSeconds(previousDurationSeconds);
+			return;
+		}
 		createdClipId = created.getId();
 		frozenClip = copyClip(created);
 		frozenMetadataByPrefix = TimelineInteractionClipboard.captureClipMetadataByPrefix(
@@ -121,7 +127,11 @@ public final class CreateCameraClipCommand implements AppliedCommand {
 		if (track == null) {
 			return false;
 		}
-		return track.getClip(createdClipId) == null;
+		if (track.getClip(createdClipId) != null) {
+			return false;
+		}
+		return com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
+			track, createdClipId, frozenClip.getStartTimeSeconds(), frozenClip.getEndTimeSeconds());
 	}
 
 	private void restoreFrozenClip() {

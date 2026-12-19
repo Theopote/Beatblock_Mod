@@ -94,10 +94,16 @@ public final class CameraShotTimelineWriter {
 		TimelineGenerationMetadata meta = metadata != null
 			? metadata
 			: TimelineGenerationMetadata.fromOrigin(TimelineEventOrigin.GENERATED);
-		if (draft.pose() != null) {
-			return writePoseAnchored(timeline, shot, draft.pose(), meta);
-		}
-		return writeFramingResolved(timeline, shot, meta);
+		int before = cameraClipCount(timeline);
+		boolean wrote = draft.pose() != null
+			? writePoseAnchored(timeline, shot, draft.pose(), meta)
+			: writeFramingResolved(timeline, shot, meta);
+		return wrote && cameraClipCount(timeline) > before;
+	}
+
+	private static int cameraClipCount(Timeline timeline) {
+		var track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		return track != null ? track.getClips().size() : 0;
 	}
 
 	private static boolean writeFramingResolved(

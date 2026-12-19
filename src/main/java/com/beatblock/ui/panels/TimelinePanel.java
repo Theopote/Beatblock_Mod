@@ -94,6 +94,11 @@ public class TimelinePanel {
 			// the outer ImGui.end() hits "Must call EndChild() and not End()!".
 			ImGui.beginChild("##TimelineTracks", 0, -1, false);
 			try {
+				// EE-292: ImGui ScrollX would move track headers with the time area.
+				// Horizontal time navigation stays on TimelineViewState.
+				if (ImGui.getScrollX() != 0f) {
+					ImGui.setScrollX(0f);
+				}
 				if (editor != null) {
 					editor.renderTrackArea();
 				}

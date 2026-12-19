@@ -106,7 +106,11 @@ public final class TimelineCameraEvaluator {
 		CompiledCameraTrack.CameraClip best = null;
 		double bestStart = -1;
 		for (var clip : track.clips()) {
-			if (timeSeconds + 1e-6 < clip.startTimeSeconds() || timeSeconds > clip.endTimeSeconds() + 1e-6) continue;
+			if (!com.beatblock.timeline.editing.CameraClipEditPolicy.containsTime(
+				clip.startTimeSeconds(), clip.endTimeSeconds(), timeSeconds)) {
+				continue;
+			}
+			// Legacy overlaps are blocked from formal play. Preview keeps the later start.
 			if (clip.startTimeSeconds() > bestStart) {
 				bestStart = clip.startTimeSeconds();
 				best = clip;
@@ -236,7 +240,7 @@ public final class TimelineCameraEvaluator {
 			if (c == null) continue;
 			double s = c.getStartTimeSeconds();
 			double e = c.getEndTimeSeconds();
-			if (t + 1e-6 < s || t > e + 1e-6) continue;
+			if (!com.beatblock.timeline.editing.CameraClipEditPolicy.containsTime(s, e, t)) continue;
 			if (s > bestStart) {
 				bestStart = s;
 				best = c;

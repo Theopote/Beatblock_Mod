@@ -252,6 +252,16 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		float wheel = ImGui.getIO().getMouseWheel();
 		if (ImGui.getIO().getKeyCtrl() && wheel != 0 && layout.rulerContains(mx, my)) {
 			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
+			ImGui.getIO().setMouseWheel(0f);
+		}
+		if (!alt && !ImGui.getIO().getKeyCtrl() && layout.rulerContains(mx, my)) {
+			float wheelH = ImGui.getIO().getMouseWheelH();
+			if (wheelH != 0f || (ImGui.getIO().getKeyShift() && wheel != 0f)) {
+				float panWheel = wheelH != 0f ? wheelH : wheel;
+				viewState.pan(panWheel * 48f);
+				ImGui.getIO().setMouseWheel(0f);
+				ImGui.getIO().setMouseWheelH(0f);
+			}
 		}
 
 		PlayheadScrubInteraction.updateLoopHandleHoverCursor(toolbarState, interactionState, viewState, layout, mx, my);

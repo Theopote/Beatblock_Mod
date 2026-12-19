@@ -161,22 +161,31 @@ final class TimelineContentInteraction {
 		}
 
 		float wheel = ImGui.getIO().getMouseWheel();
-		if (ImGui.getIO().getKeyCtrl() && wheel != 0
-			&& (layout.contentContains(mx, my) || layout.rulerContains(mx, my))) {
+		boolean overTime = layout.contentContains(mx, my) || layout.rulerContains(mx, my);
+		boolean overTracks = layout.contentContains(mx, my) || layout.headerContains(mx, my);
+		if (ImGui.getIO().getKeyCtrl() && wheel != 0 && overTime) {
 			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
+			ImGui.getIO().setMouseWheel(0f);
 		}
-		if (trackListState != null && alt && wheel != 0 && layout.contentContains(mx, my)) {
-			int hoveredRow = layout.findRowAtScreenY(my);
-			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
-				trackListState.adjustAudioRowHeight(wheel * 2f);
+		if (!alt && !ImGui.getIO().getKeyCtrl() && overTime) {
+			float wheelH = ImGui.getIO().getMouseWheelH();
+			boolean shift = ImGui.getIO().getKeyShift();
+			if (wheelH != 0f || (shift && wheel != 0f)) {
+				float panWheel = wheelH != 0f ? wheelH : wheel;
+				viewState.pan(panWheel * 48f);
+				ImGui.getIO().setMouseWheel(0f);
+				ImGui.getIO().setMouseWheelH(0f);
 			}
 		}
-		if (trackListState != null && alt && ImGui.isMouseClicked(2) && layout.contentContains(mx, my)) {
-			int hoveredRow = layout.findRowAtScreenY(my);
-			if (hoveredRow >= TimelineTrackMeta.ROW_AUDIO_SUBS_START && hoveredRow <= TimelineTrackMeta.ROW_AUDIO_SUBS_END) {
-				trackListState.resetAudioRowHeight();
-				return true;
-			}
+		if (trackListState != null && alt && wheel != 0 && overTracks
+			&& TimelineTrackHeightInteraction.isContentRowAt(layout, my)) {
+			TimelineTrackHeightInteraction.adjust(trackListState, layout, my, wheel * 2f);
+			ImGui.getIO().setMouseWheel(0f);
+		}
+		if (trackListState != null && alt && ImGui.isMouseClicked(2) && overTracks
+			&& TimelineTrackHeightInteraction.isContentRowAt(layout, my)) {
+			TimelineTrackHeightInteraction.reset(trackListState, layout, my);
+			return true;
 		}
 		return false;
 	}

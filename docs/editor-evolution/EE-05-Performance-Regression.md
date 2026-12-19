@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.3 client performance and final regression acceptance. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `7dfd2f92` (EE.2.5.2e, Build #318)
+**Status:** EE.2.5.3a manual-acceptance fixes are in code. Editor frame times and the four client checks remain **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `79feca5e` (EE.2.5.3 drawn-frame counters)
 
 ## Goals
 
@@ -110,6 +110,10 @@ Functional client checks still open: play, pause, seek, clip drag/trim, box sele
 | **EE-227** | `TimelineUiStateStore.syncAndFlush` | Debounced full-file read/merge/write; `retryPendingDiskWrites`. |
 | **EE-228** | `TimelineLayout` / `TimelineEventDragHandler.applyDuringDrag` | Layout invalidation during drag. |
 | **EE-229** | `TimelineInteractiveTrackSlots`, `TimelineTrackMeta` legacy row indices | Legacy cleanup target list. |
+
+## EE.2.5.3a
+
+Code fixes for EE-292, EE-293, EE-294, and EE-295 are in the tree. Automated tests cover camera interval policy, overlap diagnostics, bidirectional content-row height, and weather-isolation state. Client confirmation of header lock, Alt+wheel, camera editing, and weather isolation is **NOT MEASURED**.
 
 ## Stop
 

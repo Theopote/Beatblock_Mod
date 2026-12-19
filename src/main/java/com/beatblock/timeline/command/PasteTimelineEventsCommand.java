@@ -162,6 +162,11 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 					track, null, created.startTimeSeconds(), created.endTimeSeconds())) {
 				return false;
 			}
+			if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(track)
+				&& !com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
+					track, created.clipId(), created.startTimeSeconds(), created.endTimeSeconds())) {
+				return false;
+			}
 		}
 		for (ModifiedClipBounds modified : result.modifiedClips()) {
 			Track track = timeline.getTrack(modified.trackId());
@@ -174,6 +179,11 @@ public final class PasteTimelineEventsCommand implements AppliedCommand {
 			if (clip == null) return false;
 			if (AudioClipEditConstraints.isAudioTrack(track)
 				&& AudioClipEditConstraints.wouldOverlap(
+					track, modified.clipId(), modified.newStartSeconds(), modified.newEndSeconds())) {
+				return false;
+			}
+			if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(track)
+				&& !com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
 					track, modified.clipId(), modified.newStartSeconds(), modified.newEndSeconds())) {
 				return false;
 			}

@@ -161,7 +161,7 @@ public final class TimelineVisibleRowBuilder {
 			@Nullable String parentRowId = parentLegacy == TimelineTrackMeta.NO_PARENT
 				? null
 				: legacyGroupRowId.getOrDefault(parentLegacy, TimelineVisibleRowIds.groupForLegacyRow(parentLegacy));
-			float h = TimelineTrackMeta.isAudioSubRow(legacyIndex) ? state.getAudioRowHeight() : TimelineLayout.ROW_HEIGHT;
+			float h = state.getAudioRowHeight();
 			@Nullable String trackId = trackIdForLegacySubRow(legacyIndex, audioDefs, controlDefs, buildDefs, timeline, dynamicDefs);
 			String rowId = rowIdForFeatureOrBuildSubRow(legacyIndex, audioDefs, controlDefs, trackId);
 			return new TimelineVisibleRow(
@@ -200,7 +200,7 @@ public final class TimelineVisibleRowBuilder {
 			parentRowId != null ? 1 : 0,
 			TimelineRowLabelResolver.resolveDisplayName(legacyIndex, state, audioDefs, controlDefs, buildDefs, dynamicDefs),
 			TimelineTrackMeta.getCategoryTypeLabel(legacyIndex),
-			TimelineLayout.ROW_HEIGHT,
+			state.getAudioRowHeight(),
 			clipEditable,
 			false,
 			legacyIndex
@@ -259,7 +259,7 @@ public final class TimelineVisibleRowBuilder {
 			display,
 			TimelineTrackMeta.getCategoryTypeLabel(
 				legacyIndex >= 0 ? legacyIndex : TimelineTrackMeta.ROW_DYNAMIC_ANIM_START),
-			TimelineLayout.ROW_HEIGHT,
+			state != null ? state.getAudioRowHeight() : TimelineLayout.ROW_HEIGHT,
 			true,
 			true,
 			legacyIndex
