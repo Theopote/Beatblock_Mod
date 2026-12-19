@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.3b interaction consistency + weather isolation are in code. Editor frame times and client checks remain **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `9c86cee` (EE.2.5.3a NullAway camera policy)
+**Status:** EE.2.5.3c closeout is in code on `e1ac61df`. Editor frame times remain **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `e1ac61df`
 
 ## Goals
 
@@ -139,9 +139,17 @@ Baseline `f16b2817`. Two closeout defects:
 | EE-300 | `SoundManager` immediate, delayed, and next-tick play drop vanilla thunder, impact, and rain while isolation is active. Opening the editor stops sounds already playing. Timeline storm presentation does not reopen the gate. |
 | EE-301 | Track child and timeline window use `NoScrollWithMouse`. `TimelineWheelArbitration` applies one action after that: plain scroll, Alt height (including min/max and gaps), Ctrl zoom, Shift pan. |
 
-Client re-check of thunder silence and Alt-wheel exclusivity remains **NOT MEASURED**.
+Client re-check of thunder silence and Alt-wheel exclusivity was accepted by the Owner on the `e1ac61df` session (no new interaction defect). Frame times for that session were not exported.
+
+### EE.2 final closeout
+
+- Weather filter now requires the `minecraft` namespace (`EditorWeatherSoundGate`).
+- Wheel arbitration is unchanged. Empty space under the last row scrolls (`e1ac61df`). No further wheel defect was proven in code.
+- Stray `imgui/flag/ImGuiWindowFlags.java` and `imgui/ImFontConfig.java` are removed. They were imgui-java sources copied into the repo, not the dependency.
+
+Capture steps and the still-empty table: [EE-09](EE-09-NLE-Implementation-Plan.md). All P50/P95/P99 rows stay **NOT MEASURED**.
 
 ## Stop
 
 - EE.2.4 signed off in-client.
-- No EE.3 feature work in this phase.
+- EE.3.0 is documentation only. EE.3.1 is not started.

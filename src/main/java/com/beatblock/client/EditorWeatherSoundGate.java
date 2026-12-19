@@ -10,7 +10,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Filters vanilla weather sounds while {@link EditorWeatherIsolation} owns the editor session.
- * BeatBlock music and authored cues are not matched by these vanilla event paths.
+ * Match requires the {@code minecraft} namespace. A future BeatBlock cue that reuses these
+ * paths must carry its own source; path equality alone is not a BeatBlock sound.
  */
 public final class EditorWeatherSoundGate {
 
@@ -22,7 +23,7 @@ public final class EditorWeatherSoundGate {
 	private EditorWeatherSoundGate() {}
 
 	public static boolean isVanillaWeatherSound(@Nullable Identifier id) {
-		if (id == null) {
+		if (id == null || !Identifier.DEFAULT_NAMESPACE.equals(id.getNamespace())) {
 			return false;
 		}
 		String path = id.getPath();

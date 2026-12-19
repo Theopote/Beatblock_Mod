@@ -38,6 +38,17 @@ class EditorWeatherSoundGateTest {
 	}
 
 	@Test
+	void samePathOutsideMinecraftNamespaceIsNotBlocked() {
+		EditorWeatherIsolation.acquireForTest(1f, 1f);
+		assertFalse(EditorWeatherSoundGate.shouldBlock(
+			Identifier.of("othermod", EditorWeatherSoundGate.THUNDER)));
+		assertFalse(EditorWeatherSoundGate.shouldBlock(
+			Identifier.of("beatblock", EditorWeatherSoundGate.RAIN)));
+		assertFalse(EditorWeatherSoundGate.isVanillaWeatherSound(
+			Identifier.of("othermod", EditorWeatherSoundGate.IMPACT)));
+	}
+
+	@Test
 	void nonWeatherSoundsAreNotBlocked() {
 		EditorWeatherIsolation.acquireForTest(1f, 1f);
 		assertFalse(EditorWeatherSoundGate.shouldBlock(Identifier.of("minecraft", "block.note_block.harp")));
