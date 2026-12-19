@@ -44,7 +44,7 @@ public final class TimelineRecordModePresenter {
 		if (editor == null || toolbarState == null || !toolbarState.isRecordMode()) {
 			return;
 		}
-		if (ImGui.getIO().getWantCaptureKeyboard()) {
+		if (ImGui.getIO().getWantTextInput()) {
 			return;
 		}
 		if (!ImGui.isKeyPressed(ImGuiKey.Space)) {

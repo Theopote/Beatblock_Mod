@@ -4,7 +4,10 @@ import com.beatblock.ui.presenter.TimelineActionDispatcher;
 import com.beatblock.ui.presenter.TimelineActionId;
 import imgui.ImGui;
 
-/** 全局快捷键处理：在 ImGui 未捕获键盘时响应可配置组合键（语义权威：{@link ShortcutChord}）。 */
+/**
+ * 全局快捷键：未在文本框输入时处理 Undo/Redo/文件类；编辑类仅在场景焦点
+ *（{@code !WantCaptureKeyboard}）下处理，时间线焦点由 {@code TimelineInteraction} 接管。
+ */
 public final class BeatBlockShortcutHandler {
 
 	public interface MenuActions {
@@ -21,7 +24,10 @@ public final class BeatBlockShortcutHandler {
 		TimelineActionDispatcher actions,
 		MenuActions menuActions
 	) {
-		if (ImGui.getIO() == null || ImGui.getIO().getWantCaptureKeyboard()) {
+		var io = ImGui.getIO();
+		// Block only while typing. WantCaptureKeyboard is true for any focused ImGui panel
+		// (including the timeline); edit chords there are owned by TimelineInteraction.
+		if (io == null || io.getWantTextInput()) {
 			return;
 		}
 		if (actions == null) {
@@ -38,6 +44,11 @@ public final class BeatBlockShortcutHandler {
 			if (isPressed(BeatBlockShortcutId.SAVE_PROJECT)) menuActions.saveProject();
 			if (isPressed(BeatBlockShortcutId.OPEN_PROJECT)) menuActions.openProject();
 			if (isPressed(BeatBlockShortcutId.GENERATE_RHYTHM_DROP)) menuActions.generateRhythmDrop();
+		}
+		// Scene / non-ImGui focus: keep edit shortcuts here. Timeline focus uses local handlers
+		// (paste-at-cursor, delete confirm, Space, arrows).
+		if (io.getWantCaptureKeyboard()) {
+			return;
 		}
 		if (isPressed(BeatBlockShortcutId.COPY)) actions.execute(TimelineActionId.COPY);
 		if (isPressed(BeatBlockShortcutId.CUT)) actions.execute(TimelineActionId.CUT);

@@ -6,6 +6,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.camera.CameraPathMetadata;
+import com.beatblock.timeline.editing.TimelineSelectionNudge;
 import com.beatblock.timeline.editor.HitResult;
 import com.beatblock.timeline.editor.HitType;
 import com.beatblock.timeline.editor.InteractionMode;
@@ -19,12 +20,15 @@ import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
 import com.beatblock.timeline.rendering.TimelineTrackMeta;
+import com.beatblock.ui.preferences.BeatBlockShortcutHandler;
+import com.beatblock.ui.preferences.BeatBlockShortcutId;
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiMouseCursor;
 import org.jspecify.annotations.Nullable;
 
 import java.util.function.BiConsumer;
+import java.util.function.DoubleConsumer;
 
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.CAMERA_EDGE_HIT_PX;
 import static com.beatblock.timeline.interaction.TimelineInteractionConstants.POPUP_DELETE_CONFIRM;
@@ -134,30 +138,45 @@ final class TimelineContentInteraction {
 		@Nullable TimelineTrackListState trackListState,
 		TimelineLayout layout,
 		TimelineInteractionPopupState popupState,
+		@Nullable TimelineToolbarState toolbarState,
+		@Nullable InteractionState interactionState,
 		float mx,
 		float my,
 		boolean alt,
+		boolean allowKeyboard,
+		boolean allowWheel,
 		Runnable onCopy,
 		Runnable onCut,
-		java.util.function.DoubleConsumer onPasteAt
+		DoubleConsumer onPasteAt,
+		Runnable onDuplicate,
+		Runnable onSplit,
+		Runnable onTogglePlayback,
+		DoubleConsumer onNudgePlayhead
 	) {
-		if (ImGui.isKeyPressed(ImGuiKey.Delete)
-			&& TimelineInteractionDeleteSupport.hasDeletableSelection(timeline, selectionState, trackListState)) {
-			ImGui.openPopup(POPUP_DELETE_CONFIRM);
+		if (allowKeyboard && ImGui.getIO() != null && !ImGui.getIO().getWantTextInput()) {
+			handleEditKeyboardShortcuts(
+				timeline,
+				viewState,
+				selectionState,
+				trackListState,
+				layout,
+				popupState,
+				toolbarState,
+				interactionState,
+				mx,
+				my,
+				onCopy,
+				onCut,
+				onPasteAt,
+				onDuplicate,
+				onSplit,
+				onTogglePlayback,
+				onNudgePlayhead
+			);
 		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.C)) {
-			onCopy.run();
-		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.X)) {
-			onCut.run();
-		}
-		if (ImGui.getIO().getKeyCtrl() && ImGui.isKeyPressed(ImGuiKey.V)) {
-			double anchor = popupState.contextTimeSeconds;
-			if (layout.contentContains(mx, my)) {
-				float localX = Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth));
-				anchor = viewState.screenToTime(localX);
-			}
-			onPasteAt.accept(anchor);
+
+		if (!allowWheel) {
+			return false;
 		}
 
 		float wheel = ImGui.getIO().getMouseWheel();
@@ -188,6 +207,66 @@ final class TimelineContentInteraction {
 			return true;
 		}
 		return false;
+	}
+
+	private static void handleEditKeyboardShortcuts(
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		TimelineLayout layout,
+		TimelineInteractionPopupState popupState,
+		@Nullable TimelineToolbarState toolbarState,
+		@Nullable InteractionState interactionState,
+		float mx,
+		float my,
+		Runnable onCopy,
+		Runnable onCut,
+		DoubleConsumer onPasteAt,
+		Runnable onDuplicate,
+		Runnable onSplit,
+		Runnable onTogglePlayback,
+		DoubleConsumer onNudgePlayhead
+	) {
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.DELETE)
+			&& TimelineInteractionDeleteSupport.hasDeletableSelection(timeline, selectionState, trackListState)) {
+			ImGui.openPopup(POPUP_DELETE_CONFIRM);
+		}
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.COPY)) {
+			onCopy.run();
+		}
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.CUT)) {
+			onCut.run();
+		}
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.PASTE)) {
+			double anchor = popupState.contextTimeSeconds;
+			if (layout.contentContains(mx, my)) {
+				float localX = Math.max(0, Math.min(mx - layout.contentLeft, layout.contentWidth));
+				anchor = viewState.screenToTime(localX);
+			}
+			onPasteAt.accept(anchor);
+		}
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.DUPLICATE)) {
+			onDuplicate.run();
+		}
+		if (BeatBlockShortcutHandler.isPressed(BeatBlockShortcutId.SPLIT)) {
+			onSplit.run();
+		}
+
+		boolean recording = toolbarState != null && toolbarState.isRecordMode();
+		if (!recording && ImGui.isKeyPressed(ImGuiKey.Space)) {
+			onTogglePlayback.run();
+		}
+
+		boolean gestureBusy = interactionState != null && interactionState.getMode() != InteractionMode.NONE;
+		if (!gestureBusy
+			&& (ImGui.isKeyPressed(ImGuiKey.LeftArrow) || ImGui.isKeyPressed(ImGuiKey.RightArrow))) {
+			boolean right = ImGui.isKeyPressed(ImGuiKey.RightArrow);
+			boolean coarse = ImGui.getIO().getKeyShift();
+			double step = TimelineSelectionNudge.stepSeconds(coarse, viewState);
+			double delta = right ? step : -step;
+			onNudgePlayhead.accept(delta);
+		}
 	}
 
 	void updateHoverCursors(

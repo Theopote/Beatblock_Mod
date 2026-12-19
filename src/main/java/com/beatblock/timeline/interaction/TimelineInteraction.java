@@ -14,7 +14,10 @@ import com.beatblock.timeline.editor.TimelineViewState;
 import com.beatblock.timeline.rendering.TimelineLayout;
 import com.beatblock.timeline.rendering.TimelineToolbarState;
 import com.beatblock.timeline.rendering.TimelineTrackListState;
+import com.beatblock.client.BeatBlockClientDriver;
+import com.beatblock.timeline.editing.TimelineSelectionNudge;
 import imgui.ImGui;
+import imgui.flag.ImGuiFocusedFlags;
 import imgui.flag.ImGuiHoveredFlags;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiMouseCursor;
@@ -148,15 +151,34 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			return;
 		}
 
-		if (!isHoveredForTimelineInput()) return;
+		boolean hovered = isHoveredForTimelineInput();
+		boolean keyboardFocus = hovered || isFocusedForTimelineKeyboard();
 		boolean alt = ImGui.getIO().getKeyAlt();
 
 		if (contentInteraction.handleShortcutsAndWheel(
-			timeline, viewState, selectionState, trackListState, layout, popupState, mx, my, alt,
+			timeline, viewState, selectionState, trackListState, layout, popupState, toolbarState,
+			interactionState, mx, my, alt, keyboardFocus, hovered,
 			() -> copySelectedEvents(timeline, selectionState),
 			() -> cutSelectedEvents(timeline, selectionState, trackListState),
-			anchor -> pasteClipboardEvents(timeline, selectionState, anchor, trackListState)
+			anchor -> pasteClipboardEvents(timeline, selectionState, anchor, trackListState),
+			() -> {
+				if (editSession != null) {
+					editSession.duplicateSelection();
+				}
+			},
+			() -> {
+				if (editSession != null) {
+					editSession.splitAtPlayhead();
+				}
+			},
+			BeatBlockClientDriver::togglePlayback,
+			delta -> nudgeSelectionOrPlayhead(
+				timeline, viewState, selectionState, trackListState, interactionState, clock, layout, delta)
 		)) {
+			return;
+		}
+
+		if (!hovered) {
 			return;
 		}
 
@@ -448,5 +470,39 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		return ImGui.isWindowHovered(
 			ImGuiHoveredFlags.AllowWhenBlockedByActiveItem | ImGuiHoveredFlags.AllowWhenBlockedByPopup
 		);
+	}
+
+	private static boolean isFocusedForTimelineKeyboard() {
+		return ImGui.isWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
+	}
+
+	private void nudgeSelectionOrPlayhead(
+		Timeline timeline,
+		TimelineViewState viewState,
+		SelectionState selectionState,
+		@Nullable TimelineTrackListState trackListState,
+		InteractionState interactionState,
+		TimelineClock clock,
+		TimelineLayout layout,
+		double deltaSeconds
+	) {
+		if (interactionState != null && interactionState.getMode() != InteractionMode.NONE) {
+			return;
+		}
+		boolean hasSelection = selectionState != null
+			&& (!selectionState.getSelectedClips().isEmpty() || !selectionState.getSelectedEvents().isEmpty());
+		if (hasSelection) {
+			if (editSession != null) {
+				TimelineSelectionNudge.nudgeSelection(
+					timeline, selectionState, trackListState, editSession.commands(), deltaSeconds);
+			}
+			return;
+		}
+		if (clock == null) {
+			return;
+		}
+		double duration = resolveDuration(timeline, viewState, layout);
+		double next = Math.max(0.0, Math.min(clock.getCurrentTimeSeconds() + deltaSeconds, duration));
+		seekClockAndMusic(clock, next);
 	}
 }
