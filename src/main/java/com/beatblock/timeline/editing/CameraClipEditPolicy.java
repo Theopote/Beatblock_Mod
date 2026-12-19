@@ -48,7 +48,7 @@ public final class CameraClipEditPolicy {
 		double start,
 		double end
 	) {
-		if (!isCameraTrack(track) || !isValidInterval(start, end)) {
+		if (track == null || !isCameraTrack(track) || !isValidInterval(start, end)) {
 			return false;
 		}
 		for (Clip other : track.getClips()) {
@@ -87,7 +87,7 @@ public final class CameraClipEditPolicy {
 		double durationSeconds,
 		double currentStart
 	) {
-		if (!isCameraTrack(track) || !(durationSeconds > 0.0) || !Double.isFinite(desiredStart)) {
+		if (track == null || !isCameraTrack(track) || !(durationSeconds > 0.0) || !Double.isFinite(desiredStart)) {
 			return Math.max(0.0, desiredStart);
 		}
 		double current = Math.max(0.0, currentStart);
@@ -127,7 +127,7 @@ public final class CameraClipEditPolicy {
 	) {
 		double min = minDuration > 0.0 ? minDuration : MIN_DURATION_SECONDS;
 		double start = Math.max(0.0, Math.min(proposedStart, end - min));
-		if (!isCameraTrack(track)) {
+		if (track == null || !isCameraTrack(track)) {
 			return start;
 		}
 		for (Clip other : track.getClips()) {
@@ -152,7 +152,7 @@ public final class CameraClipEditPolicy {
 	) {
 		double min = minDuration > 0.0 ? minDuration : MIN_DURATION_SECONDS;
 		double end = Math.max(start + min, proposedEnd);
-		if (!isCameraTrack(track)) {
+		if (track == null || !isCameraTrack(track)) {
 			return end;
 		}
 		for (Clip other : track.getClips()) {
@@ -197,7 +197,7 @@ public final class CameraClipEditPolicy {
 
 	public static List<Overlap> findOverlaps(@Nullable Track track) {
 		List<Overlap> out = new ArrayList<>();
-		if (!isCameraTrack(track)) {
+		if (track == null || !isCameraTrack(track)) {
 			return out;
 		}
 		List<Clip> clips = new ArrayList<>();
