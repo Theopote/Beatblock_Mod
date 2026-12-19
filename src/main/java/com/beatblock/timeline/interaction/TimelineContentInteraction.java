@@ -208,10 +208,9 @@ final class TimelineContentInteraction {
 				ImGui.getIO().setMouseWheelH(0f);
 			}
 			case VERTICAL_SCROLL -> {
-				if (overTracks) {
-					float delta = TimelineWheelArbitration.verticalScrollDelta(wheel, ImGui.getFontSize());
-					ImGui.setScrollY(Math.max(0f, ImGui.getScrollY() - delta));
-				}
+				// The track child owns this handler, including empty space under the last row.
+				float delta = TimelineWheelArbitration.verticalScrollDelta(wheel, ImGui.getFontSize());
+				ImGui.setScrollY(Math.max(0f, ImGui.getScrollY() - delta));
 				ImGui.getIO().setMouseWheel(0f);
 			}
 			case NONE -> {
