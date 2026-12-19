@@ -116,11 +116,11 @@ public final class TimelineCameraClipResizeHandler {
 			if (interactionState.isResizeLeft()) {
 				newStart = Math.max(0.0, Math.min(snapped, session.initialEnd() - CAMERA_MIN_CLIP_DURATION));
 				newStart = com.beatblock.timeline.editing.CameraClipEditPolicy.clampTrimStart(
-					ct, c.getId(), newStart, session.initialEnd(), CAMERA_MIN_CLIP_DURATION);
+					ct, c.getId(), newStart, session.initialEnd(), CAMERA_MIN_CLIP_DURATION, session.initialStart());
 			} else {
 				newEnd = Math.max(session.initialStart() + CAMERA_MIN_CLIP_DURATION, snapped);
 				newEnd = com.beatblock.timeline.editing.CameraClipEditPolicy.clampTrimEnd(
-					ct, c.getId(), session.initialStart(), newEnd, CAMERA_MIN_CLIP_DURATION);
+					ct, c.getId(), session.initialStart(), newEnd, CAMERA_MIN_CLIP_DURATION, session.initialEnd());
 			}
 			c.setStartTimeSeconds(newStart);
 			c.setEndTimeSeconds(newEnd);

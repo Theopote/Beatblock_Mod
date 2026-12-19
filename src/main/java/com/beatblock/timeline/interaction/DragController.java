@@ -341,8 +341,8 @@ public final class DragController {
 			clampedStart = legalStart;
 		}
 		if (com.beatblock.timeline.editing.CameraClipEditPolicy.isCameraTrack(track)) {
-			clampedStart = com.beatblock.timeline.editing.CameraClipEditPolicy.resolveBlockedMoveStart(
-				track, clipId, clampedStart, clipDuration, clip.getStartTimeSeconds());
+			// Preview may cross neighbors; commit validates and reverts illegal drops.
+			clampedStart = com.beatblock.timeline.editing.CameraClipEditPolicy.resolveDragPreviewStart(clampedStart);
 		}
 
 		clip.setStartTimeSeconds(clampedStart);

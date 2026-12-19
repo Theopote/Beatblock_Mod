@@ -168,8 +168,9 @@ public final class TimelineClipDragCoordinator {
 		float dx = mx - interactionState.getMouseStartX();
 		float dy = my - interactionState.getMouseStartY();
 		boolean belowThreshold = dx * dx + dy * dy < DRAG_THRESHOLD_PX * DRAG_THRESHOLD_PX;
-		if (belowThreshold) {
-			if (selectionState != null) {
+		boolean illegalCameraDrop = isIllegalCameraDrop(timeline, interactionState);
+		if (belowThreshold || illegalCameraDrop) {
+			if (belowThreshold && selectionState != null) {
 				selectionState.clearClips();
 				selectionState.selectClip(interactionState.getActiveClipId());
 			}
@@ -178,5 +179,22 @@ public final class TimelineClipDragCoordinator {
 			TimelineDragCommitSupport.commitClipDrag(timeline, editor, session.undoSnapshot());
 		}
 		session.clear();
+	}
+
+	/** Camera may preview across neighbors; only legal gaps may commit. */
+	private static boolean isIllegalCameraDrop(Timeline timeline, InteractionState interactionState) {
+		if (timeline == null || interactionState == null) {
+			return false;
+		}
+		if (!Timeline.TRACK_ID_CAMERA.equals(interactionState.getActiveTrackId())) {
+			return false;
+		}
+		Track track = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		Clip clip = track != null ? track.getClip(interactionState.getActiveClipId()) : null;
+		if (clip == null) {
+			return false;
+		}
+		return !com.beatblock.timeline.editing.CameraClipEditPolicy.isProposedBoundsLegal(
+			track, clip.getId(), clip.getStartTimeSeconds(), clip.getEndTimeSeconds());
 	}
 }

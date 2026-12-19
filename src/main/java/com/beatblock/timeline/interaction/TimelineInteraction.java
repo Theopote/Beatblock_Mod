@@ -489,13 +489,15 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		if (interactionState != null && interactionState.getMode() != InteractionMode.NONE) {
 			return;
 		}
-		boolean hasSelection = selectionState != null
-			&& (!selectionState.getSelectedClips().isEmpty() || !selectionState.getSelectedEvents().isEmpty());
-		if (hasSelection) {
-			if (editSession != null) {
-				TimelineSelectionNudge.nudgeSelection(
-					timeline, selectionState, trackListState, editSession.commands(), deltaSeconds);
+		if (editSession != null) {
+			TimelineSelectionNudge.NudgeResult result = TimelineSelectionNudge.nudgeSelection(
+				timeline, selectionState, trackListState, editSession.commands(), deltaSeconds);
+			if (result != TimelineSelectionNudge.NudgeResult.NO_SELECTION) {
+				// APPLIED or BLOCKED: never move the playhead as a fallback.
+				return;
 			}
+		} else if (selectionState != null
+			&& (!selectionState.getSelectedClips().isEmpty() || !selectionState.getSelectedEvents().isEmpty())) {
 			return;
 		}
 		if (clock == null) {

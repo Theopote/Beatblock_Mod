@@ -10,10 +10,15 @@ import org.jspecify.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Exclusive camera-track intervals. Half-open {@code [start, end)}.
  * Touching endpoints are legal. Animation tracks are out of scope.
+ * <p>
+ * Mouse drag may preview across neighbors and only commit legal gaps.
+ * Keyboard nudge keeps neighbor-barrier clamping, but legacy overlaps may escape
+ * into a legal gap.
  */
 public final class CameraClipEditPolicy {
 
@@ -26,8 +31,12 @@ public final class CameraClipEditPolicy {
 			&& (track.getType() == TrackType.CAMERA || Timeline.TRACK_ID_CAMERA.equals(track.getId()));
 	}
 
+	/** Finite, non-negative start, strictly positive length. */
 	public static boolean isValidInterval(double start, double end) {
-		return Double.isFinite(start) && Double.isFinite(end) && end > start;
+		return Double.isFinite(start)
+			&& Double.isFinite(end)
+			&& start >= 0.0
+			&& end > start;
 	}
 
 	/** Half-open overlap: {@code a.start < b.end && b.start < a.end}. */
@@ -48,12 +57,24 @@ public final class CameraClipEditPolicy {
 		double start,
 		double end
 	) {
+		return wouldOverlap(track, excludeClipId, start, end, Set.of());
+	}
+
+	public static boolean wouldOverlap(
+		@Nullable Track track,
+		@Nullable String excludeClipId,
+		double start,
+		double end,
+		@Nullable Set<String> alsoExclude
+	) {
 		if (track == null || !isCameraTrack(track) || !isValidInterval(start, end)) {
 			return false;
 		}
 		for (Clip other : track.getClips()) {
 			if (other == null) continue;
-			if (excludeClipId != null && excludeClipId.equals(other.getId())) continue;
+			String id = other.getId();
+			if (excludeClipId != null && excludeClipId.equals(id)) continue;
+			if (alsoExclude != null && alsoExclude.contains(id)) continue;
 			if (intervalsOverlapHalfOpen(start, end, other.getStartTimeSeconds(), other.getEndTimeSeconds())) {
 				return true;
 			}
@@ -77,8 +98,19 @@ public final class CameraClipEditPolicy {
 	}
 
 	/**
-	 * Keep clip duration and stop at the neighboring camera clip boundary.
-	 * A legacy overlapping clip stays at {@code currentStart} until the user repairs it.
+	 * Mouse-drag preview start: free horizontal placement (may overlap while dragging).
+	 * Commit must still require {@link #isProposedBoundsLegal}.
+	 */
+	public static double resolveDragPreviewStart(double desiredStart) {
+		if (!Double.isFinite(desiredStart)) {
+			return 0.0;
+		}
+		return Math.max(0.0, desiredStart);
+	}
+
+	/**
+	 * Keyboard / blocked move: keep duration and stop at neighbor boundaries.
+	 * Legacy overlapping clips may move into any legal gap (not locked in place).
 	 */
 	public static double resolveBlockedMoveStart(
 		@Nullable Track track,
@@ -87,18 +119,40 @@ public final class CameraClipEditPolicy {
 		double durationSeconds,
 		double currentStart
 	) {
+		return resolveBlockedMoveStart(track, clipId, desiredStart, durationSeconds, currentStart, Set.of());
+	}
+
+	public static double resolveBlockedMoveStart(
+		@Nullable Track track,
+		@Nullable String clipId,
+		double desiredStart,
+		double durationSeconds,
+		double currentStart,
+		@Nullable Set<String> alsoExclude
+	) {
 		if (track == null || !isCameraTrack(track) || !(durationSeconds > 0.0) || !Double.isFinite(desiredStart)) {
 			return Math.max(0.0, desiredStart);
 		}
 		double current = Math.max(0.0, currentStart);
-		if (wouldOverlap(track, clipId, current, current + durationSeconds)) {
+		Set<String> exclude = alsoExclude != null ? alsoExclude : Set.of();
+		boolean currentlyOverlapping = wouldOverlap(
+			track, clipId, current, current + durationSeconds, exclude);
+		double desired = Math.max(0.0, desiredStart);
+		if (currentlyOverlapping) {
+			// Escape path for legacy projects: allow any legal drop, else stay put.
+			if (isProposedBoundsLegal(track, clipId, desired, desired + durationSeconds)
+				&& !wouldOverlap(track, clipId, desired, desired + durationSeconds, exclude)) {
+				return desired;
+			}
 			return current;
 		}
 		double low = 0.0;
 		double high = Double.POSITIVE_INFINITY;
 		for (Clip other : track.getClips()) {
 			if (other == null) continue;
-			if (clipId != null && clipId.equals(other.getId())) continue;
+			String id = other.getId();
+			if (clipId != null && clipId.equals(id)) continue;
+			if (exclude.contains(id)) continue;
 			double os = other.getStartTimeSeconds();
 			double oe = other.getEndTimeSeconds();
 			if (!isValidInterval(os, oe)) continue;
@@ -111,11 +165,10 @@ public final class CameraClipEditPolicy {
 		if (high < low) {
 			return current;
 		}
-		double start = Math.max(0.0, desiredStart);
+		double start = desired;
 		if (start < low) start = low;
 		if (start > high) start = high;
-		if (start < 0.0) start = 0.0;
-		return start;
+		return Math.max(0.0, start);
 	}
 
 	public static double clampTrimStart(
@@ -124,6 +177,20 @@ public final class CameraClipEditPolicy {
 		double proposedStart,
 		double end,
 		double minDuration
+	) {
+		return clampTrimStart(track, clipId, proposedStart, end, minDuration, proposedStart);
+	}
+
+	/**
+	 * @param currentStart fallback when the trimmed interval would be illegal
+	 */
+	public static double clampTrimStart(
+		@Nullable Track track,
+		@Nullable String clipId,
+		double proposedStart,
+		double end,
+		double minDuration,
+		double currentStart
 	) {
 		double min = minDuration > 0.0 ? minDuration : MIN_DURATION_SECONDS;
 		double start = Math.max(0.0, Math.min(proposedStart, end - min));
@@ -140,7 +207,15 @@ public final class CameraClipEditPolicy {
 				start = Math.max(start, oe);
 			}
 		}
-		return Math.min(start, end - min);
+		start = Math.min(start, end - min);
+		if (!isValidInterval(start, end) || wouldOverlap(track, clipId, start, end)) {
+			double fallback = Math.max(0.0, Math.min(currentStart, end - min));
+			if (!isValidInterval(fallback, end) || wouldOverlap(track, clipId, fallback, end)) {
+				return currentStart;
+			}
+			return fallback;
+		}
+		return start;
 	}
 
 	public static double clampTrimEnd(
@@ -149,6 +224,20 @@ public final class CameraClipEditPolicy {
 		double start,
 		double proposedEnd,
 		double minDuration
+	) {
+		return clampTrimEnd(track, clipId, start, proposedEnd, minDuration, proposedEnd);
+	}
+
+	/**
+	 * @param currentEnd fallback when the trimmed interval would be illegal
+	 */
+	public static double clampTrimEnd(
+		@Nullable Track track,
+		@Nullable String clipId,
+		double start,
+		double proposedEnd,
+		double minDuration,
+		double currentEnd
 	) {
 		double min = minDuration > 0.0 ? minDuration : MIN_DURATION_SECONDS;
 		double end = Math.max(start + min, proposedEnd);
@@ -165,7 +254,15 @@ public final class CameraClipEditPolicy {
 				end = Math.min(end, os);
 			}
 		}
-		return Math.max(end, start + min);
+		end = Math.max(end, start + min);
+		if (!isValidInterval(start, end) || wouldOverlap(track, clipId, start, end)) {
+			double fallback = Math.max(start + min, currentEnd);
+			if (!isValidInterval(start, fallback) || wouldOverlap(track, clipId, start, fallback)) {
+				return currentEnd;
+			}
+			return fallback;
+		}
+		return end;
 	}
 
 	public static boolean plannedIntervalsConflict(@Nullable List<double[]> intervals) {

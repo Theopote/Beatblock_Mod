@@ -16,7 +16,7 @@ class EditorWeatherIsolationTest {
 
 	@Test
 	void acquireDefaultsToClearAndKeepsNativeBaseline() {
-		EditorWeatherIsolation.acquireForTest(7, 0.8f, 0.4f);
+		EditorWeatherIsolation.acquireForTest(0.8f, 0.4f);
 		assertTrue(EditorWeatherIsolation.isActive());
 		assertEquals(0f, EditorWeatherIsolation.visualRain(), 1e-6f);
 		assertEquals(0f, EditorWeatherIsolation.visualThunder(), 1e-6f);
@@ -26,7 +26,7 @@ class EditorWeatherIsolationTest {
 
 	@Test
 	void timelineWeatherDoesNotReplaceNativeBaseline() {
-		EditorWeatherIsolation.acquireForTest(7, 1f, 1f);
+		EditorWeatherIsolation.acquireForTest(1f, 1f);
 		EditorWeatherIsolation.setPresentation(1f, 0f);
 		assertEquals(1f, EditorWeatherIsolation.visualRain(), 1e-6f);
 		assertEquals(0f, EditorWeatherIsolation.visualThunder(), 1e-6f);
@@ -37,18 +37,18 @@ class EditorWeatherIsolationTest {
 	}
 
 	@Test
-	void stormPresentationAllowsLightningVisuals() {
-		EditorWeatherIsolation.acquireForTest(3, 0f, 0f);
+	void editorSessionAlwaysSuppressesNativeLightningFlash() {
+		EditorWeatherIsolation.acquireForTest(0f, 0f);
 		EditorWeatherIsolation.setPresentation(1f, 1f);
-		assertFalse(EditorWeatherIsolation.suppressNativeLightning());
+		assertTrue(EditorWeatherIsolation.suppressNativeLightning());
 	}
 
 	@Test
 	void releaseTargetsAreTheLatestNativeValues() {
-		EditorWeatherIsolation.acquireForTest(9, 0.5f, 0f);
-		assertTrue(EditorWeatherIsolation.captureNativeRain(null, 0.1f) == false);
+		EditorWeatherIsolation.acquireForTest(0.5f, 0f);
+		assertFalse(EditorWeatherIsolation.captureNativeRain(null, 0.1f));
 		EditorWeatherIsolation.resetForTest();
-		EditorWeatherIsolation.acquireForTest(9, 0.5f, 0.2f);
+		EditorWeatherIsolation.acquireForTest(0.5f, 0.2f);
 		assertEquals(0.5f, EditorWeatherIsolation.nativeRain(), 1e-6f);
 		assertEquals(0.2f, EditorWeatherIsolation.nativeThunder(), 1e-6f);
 	}

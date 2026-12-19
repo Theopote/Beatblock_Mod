@@ -11,12 +11,13 @@ import org.jspecify.annotations.Nullable;
  * <p>
  * Priority while the BeatBlock UI is open: export / timeline presentation, then default clear.
  * Native weather is shown only after {@link #release(MinecraftClient)}.
+ * World identity uses the live {@link World} reference, not {@code identityHashCode}.
  */
 public final class EditorWeatherIsolation {
 
 	private static boolean active;
 	private static boolean applying;
-	private static int worldIdentity;
+	private static @Nullable World boundWorld;
 	private static float nativeRain;
 	private static float nativeThunder;
 	private static float visualRain;
@@ -52,18 +53,18 @@ public final class EditorWeatherIsolation {
 	}
 
 	static void acquireWorld(World world) {
-		int id = System.identityHashCode(world);
-		if (active && worldIdentity == id) {
+		if (active && boundWorld == world) {
 			applyVisual(world);
 			return;
 		}
-		if (active && worldIdentity != id) {
+		if (active && boundWorld != null && boundWorld != world) {
 			// Previous world is gone or replaced. Do not write its baseline onto the new world.
 			active = false;
+			boundWorld = null;
 		}
 		nativeRain = clamp(world.getRainGradient(1f));
 		nativeThunder = clamp(world.getThunderGradient(1f));
-		worldIdentity = id;
+		boundWorld = world;
 		visualRain = 0f;
 		visualThunder = 0f;
 		active = true;
@@ -79,11 +80,11 @@ public final class EditorWeatherIsolation {
 		if (!active) {
 			return;
 		}
-		if (world != null && System.identityHashCode(world) == worldIdentity) {
+		if (world != null && world == boundWorld) {
 			applyRaw(world, nativeRain, nativeThunder);
 		}
 		active = false;
-		worldIdentity = 0;
+		boundWorld = null;
 		visualRain = 0f;
 		visualThunder = 0f;
 	}
@@ -91,7 +92,7 @@ public final class EditorWeatherIsolation {
 	/** Drop isolation without writing gradients (disconnect / missing world). */
 	public static void abandon() {
 		active = false;
-		worldIdentity = 0;
+		boundWorld = null;
 		visualRain = 0f;
 		visualThunder = 0f;
 	}
@@ -100,8 +101,7 @@ public final class EditorWeatherIsolation {
 		visualRain = clamp(rain);
 		visualThunder = clamp(thunder);
 		MinecraftClient client = MinecraftClient.getInstance();
-		if (active && client != null && client.world != null
-			&& System.identityHashCode(client.world) == worldIdentity) {
+		if (active && client != null && client.world != null && client.world == boundWorld) {
 			applyVisual(client.world);
 		}
 	}
@@ -126,7 +126,7 @@ public final class EditorWeatherIsolation {
 			}
 			return;
 		}
-		if (!active || worldIdentity != System.identityHashCode(world)) {
+		if (!active || boundWorld != world) {
 			acquireWorld(world);
 			return;
 		}
@@ -154,26 +154,30 @@ public final class EditorWeatherIsolation {
 		return true;
 	}
 
+	/**
+	 * Suppress Minecraft lightning sky flash for the whole editor session so random native
+	 * storms cannot pollute show repeatability. BeatBlock presentation owns storm look.
+	 */
 	public static boolean suppressNativeLightning() {
-		return active && visualThunder < 0.9f;
+		return active;
 	}
 
 	/** Test hook: reset process-wide isolation without touching a world. */
 	static void resetForTest() {
 		active = false;
 		applying = false;
-		worldIdentity = 0;
+		boundWorld = null;
 		nativeRain = 0f;
 		nativeThunder = 0f;
 		visualRain = 0f;
 		visualThunder = 0f;
 	}
 
-	/** Test hook: acquire against a synthetic world identity and native gradients. */
-	static void acquireForTest(int identity, float rain, float thunder) {
+	/** Test hook: acquire without a real World (capture/match require a live world). */
+	static void acquireForTest(float rain, float thunder) {
 		nativeRain = clamp(rain);
 		nativeThunder = clamp(thunder);
-		worldIdentity = identity;
+		boundWorld = null;
 		visualRain = 0f;
 		visualThunder = 0f;
 		active = true;
@@ -183,7 +187,7 @@ public final class EditorWeatherIsolation {
 		return !applying
 			&& active
 			&& world != null
-			&& System.identityHashCode(world) == worldIdentity;
+			&& world == boundWorld;
 	}
 
 	private static void applyVisual(World world) {

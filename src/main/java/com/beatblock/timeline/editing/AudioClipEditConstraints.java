@@ -7,6 +7,8 @@ import com.beatblock.timeline.TrackType;
 
 import org.jspecify.annotations.Nullable;
 
+import java.util.Set;
+
 /**
  * Shared audio-clip layout constraints (BB-174).
  * <p>
@@ -47,10 +49,22 @@ public final class AudioClipEditConstraints {
 		double start,
 		double end
 	) {
+		return wouldOverlap(track, excludeClipId, start, end, Set.of());
+	}
+
+	public static boolean wouldOverlap(
+		@Nullable Track track,
+		@Nullable String excludeClipId,
+		double start,
+		double end,
+		@Nullable Set<String> alsoExclude
+	) {
 		if (track == null || !isAudioTrack(track) || !(end > start)) return false;
 		for (Clip other : track.getClips()) {
 			if (other == null) continue;
-			if (excludeClipId != null && excludeClipId.equals(other.getId())) continue;
+			String id = other.getId();
+			if (excludeClipId != null && excludeClipId.equals(id)) continue;
+			if (alsoExclude != null && alsoExclude.contains(id)) continue;
 			if (intervalsOverlapHalfOpen(
 				start, end, other.getStartTimeSeconds(), other.getEndTimeSeconds())) {
 				return true;
@@ -70,12 +84,24 @@ public final class AudioClipEditConstraints {
 		double durationSeconds,
 		double fallbackStart
 	) {
+		return resolveNonOverlappingMoveStart(
+			track, clipId, desiredStart, durationSeconds, fallbackStart, Set.of());
+	}
+
+	public static double resolveNonOverlappingMoveStart(
+		@Nullable Track track,
+		@Nullable String clipId,
+		double desiredStart,
+		double durationSeconds,
+		double fallbackStart,
+		@Nullable Set<String> alsoExclude
+	) {
 		if (!isAudioTrack(track) || !(durationSeconds > 0.0)) {
 			return Math.max(0.0, desiredStart);
 		}
 		double start = Math.max(0.0, desiredStart);
 		double end = start + durationSeconds;
-		if (!wouldOverlap(track, clipId, start, end)) {
+		if (!wouldOverlap(track, clipId, start, end, alsoExclude)) {
 			return start;
 		}
 		return Math.max(0.0, fallbackStart);

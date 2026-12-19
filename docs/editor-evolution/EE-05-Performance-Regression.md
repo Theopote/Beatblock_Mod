@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.3a manual-acceptance fixes are in code. Editor frame times and the four client checks remain **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `79feca5e` (EE.2.5.3 drawn-frame counters)
+**Status:** EE.2.5.3b interaction consistency + weather isolation are in code. Editor frame times and client checks remain **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `9c86cee` (EE.2.5.3a NullAway camera policy)
 
 ## Goals
 
@@ -114,6 +114,21 @@ Functional client checks still open: play, pause, seek, clip drag/trim, box sele
 ## EE.2.5.3a
 
 Code fixes for EE-292, EE-293, EE-294, and EE-295 are in the tree. Automated tests cover camera interval policy, overlap diagnostics, bidirectional content-row height, and weather-isolation state. Client confirmation of header lock, Alt+wheel, camera editing, and weather isolation is **NOT MEASURED**.
+
+## EE.2.5.3b
+
+Interaction consistency closeout on baseline `9c86cee`:
+
+| ID | Fix |
+|----|-----|
+| EE-294 boundary | Camera drag may preview across neighbors; illegal drops revert. Legacy overlaps may escape into legal gaps. Nudge keeps neighbor barrier. Trim re-validates final interval. |
+| EE-296 | `TimelineSelectionNudge.NudgeResult` (`NO_SELECTION` / `APPLIED` / `BLOCKED`); only `NO_SELECTION` moves the playhead. |
+| EE-297 | Camera/animation nudge snapshots omit full audio feature copies; features captured only when audio clips move. |
+| EE-298 | Nudge reuses `CameraClipEditPolicy` / `AudioClipEditConstraints`; multi-event nudge keeps uniform delta. |
+| EE-299 | Nudge builds before/after snapshots then commits via `ApplyClipDragCommand` without live mutate-then-capture. |
+| EE-295 follow-up | Weather binds `World` reference identity; native lightning flash suppressed for the whole editor session. |
+
+Automated coverage: `CameraClipEditPolicyTest`, `TimelineSelectionNudgeTest`, `EditorWeatherIsolationTest`. Client confirmation remains **NOT MEASURED**. Direction-key long-press allocation / P50–P99 client timings remain **NOT MEASURED**.
 
 ## Stop
 

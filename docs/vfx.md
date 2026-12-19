@@ -89,7 +89,7 @@ Stop / seek-with-no-active-lighting → neutral. Preset **Environment Reset** in
 
 ## Editor weather isolation (EE-295)
 
-While BeatBlock is open, the client isolates Minecraft weather visually. The default show weather is clear. Timeline Rain / Storm / Clear events still drive the presentation. Stop returns to the editor clear default. Closing BeatBlock restores the latest native rain and thunder gradients captured from the running world. Isolation does not send `/weather` or `/gamerule`, and it does not rewind the world weather timer. Audio mix and environment lighting keep their existing baseline lifecycle.
+While BeatBlock is open, the client isolates Minecraft weather visually. The default show weather is clear. Timeline Rain / Storm / Clear events still drive the presentation. Stop returns to the editor clear default. Closing BeatBlock restores the latest native rain and thunder gradients captured from the running world. Isolation binds the live `World` reference (not `identityHashCode`) and suppresses native lightning sky flash for the whole editor session so random vanilla storms cannot pollute show repeatability. Isolation does not send `/weather` or `/gamerule`, and it does not rewind the world weather timer. Audio mix and environment lighting keep their existing baseline lifecycle.
 
 `PlaybackEngine.seek(RECONSTRUCT_STATE)` advances past all globals ≤ t but only dispatches cues that are still active (`GlobalEffectActiveWindow`). Sample-at-time resolve: `ActiveGlobalEffectState.resolve(events, t)` (tint + flash for export/scrub). Driver clears overlays before reconstruct and syncs tint/flash envelopes on each formal tick.
 

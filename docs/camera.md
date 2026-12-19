@@ -81,7 +81,7 @@ Camera Creator 的主路径是：
 
 The camera track is exclusive. Intervals are half-open `[start, end)`. Adjacent clips may touch. Ordinary camera clips must not overlap, and runtime does not pick a winner by priority.
 
-Editing blocks a drag or trim at the neighboring clip boundary. Create, paste, and property edits refuse a conflicting range. Loading an older project that already contains overlaps keeps every clip and reports `camera_clip_overlap` with both clip ids, both ranges, and the overlap interval. Formal playback and export stay blocked until the conflict is repaired. Gaps between clips keep the previous release behavior.
+Mouse drag may preview across neighboring clips and only commits into a legal gap; illegal drops revert. Keyboard nudge keeps the neighbor-boundary barrier, but a legacy overlapping clip may move into any legal gap. Trim re-validates the final interval and keeps the previous bounds when no legal trim exists. Create, paste, and property edits refuse a conflicting range. Loading an older project that already contains overlaps keeps every clip and reports `camera_clip_overlap` with both clip ids, both ranges, and the overlap interval. Formal playback and export stay blocked until the conflict is repaired. Gaps between clips keep the previous release behavior.
 
 ## 相关代码
 
