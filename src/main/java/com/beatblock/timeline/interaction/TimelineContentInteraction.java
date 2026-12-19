@@ -180,29 +180,44 @@ final class TimelineContentInteraction {
 		}
 
 		float wheel = ImGui.getIO().getMouseWheel();
+		float wheelH = ImGui.getIO().getMouseWheelH();
 		boolean overTime = layout.contentContains(mx, my) || layout.rulerContains(mx, my);
 		boolean overTracks = layout.contentContains(mx, my) || layout.headerContains(mx, my);
-		if (ImGui.getIO().getKeyCtrl() && wheel != 0 && overTime) {
-			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
-			ImGui.getIO().setMouseWheel(0f);
-		}
-		if (!alt && !ImGui.getIO().getKeyCtrl() && overTime) {
-			float wheelH = ImGui.getIO().getMouseWheelH();
-			boolean shift = ImGui.getIO().getKeyShift();
-			if (wheelH != 0f || (shift && wheel != 0f)) {
-				float panWheel = wheelH != 0f ? wheelH : wheel;
-				viewState.pan(panWheel * 48f);
+		TimelineWheelArbitration.Action wheelAction = TimelineWheelArbitration.decide(
+			ImGui.getIO().getKeyCtrl(), alt, ImGui.getIO().getKeyShift(), wheel, wheelH);
+		switch (wheelAction) {
+			case TIME_ZOOM -> {
+				if (overTime) {
+					PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
+				}
+				ImGui.getIO().setMouseWheel(0f);
+			}
+			case TRACK_HEIGHT -> {
+				// Consume even at min/max and over group headers or gaps. Child uses NoScrollWithMouse.
+				if (trackListState != null) {
+					TimelineTrackHeightInteraction.adjust(trackListState, layout, my, wheel * 2f);
+				}
+				ImGui.getIO().setMouseWheel(0f);
+			}
+			case TIME_PAN -> {
+				if (overTime) {
+					float panWheel = wheelH != 0f ? wheelH : wheel;
+					viewState.pan(panWheel * 48f);
+				}
 				ImGui.getIO().setMouseWheel(0f);
 				ImGui.getIO().setMouseWheelH(0f);
 			}
+			case VERTICAL_SCROLL -> {
+				if (overTracks) {
+					float delta = TimelineWheelArbitration.verticalScrollDelta(wheel, ImGui.getFontSize());
+					ImGui.setScrollY(Math.max(0f, ImGui.getScrollY() - delta));
+				}
+				ImGui.getIO().setMouseWheel(0f);
+			}
+			case NONE -> {
+			}
 		}
-		if (trackListState != null && alt && wheel != 0 && overTracks
-			&& TimelineTrackHeightInteraction.isContentRowAt(layout, my)) {
-			TimelineTrackHeightInteraction.adjust(trackListState, layout, my, wheel * 2f);
-			ImGui.getIO().setMouseWheel(0f);
-		}
-		if (trackListState != null && alt && ImGui.isMouseClicked(2) && overTracks
-			&& TimelineTrackHeightInteraction.isContentRowAt(layout, my)) {
+		if (trackListState != null && alt && ImGui.isMouseClicked(2) && overTracks) {
 			TimelineTrackHeightInteraction.reset(trackListState, layout, my);
 			return true;
 		}

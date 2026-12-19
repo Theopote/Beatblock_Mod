@@ -130,6 +130,17 @@ Interaction consistency closeout on baseline `9c86cee`:
 
 Automated coverage: `CameraClipEditPolicyTest`, `TimelineSelectionNudgeTest`, `EditorWeatherIsolationTest`. Client confirmation remains **NOT MEASURED**. Direction-key long-press allocation / P50–P99 client timings remain **NOT MEASURED**.
 
+## EE.2.5.3c
+
+Baseline `f16b2817`. Two closeout defects:
+
+| ID | Fix |
+|----|-----|
+| EE-300 | `SoundManager` immediate, delayed, and next-tick play drop vanilla thunder, impact, and rain while isolation is active. Opening the editor stops sounds already playing. Timeline storm presentation does not reopen the gate. |
+| EE-301 | Track child and timeline window use `NoScrollWithMouse`. `TimelineWheelArbitration` applies one action after that: plain scroll, Alt height (including min/max and gaps), Ctrl zoom, Shift pan. |
+
+Client re-check of thunder silence and Alt-wheel exclusivity remains **NOT MEASURED**.
+
 ## Stop
 
 - EE.2.4 signed off in-client.

@@ -25,7 +25,12 @@ import java.util.function.Supplier;
 public class TimelinePanel {
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(TimelinePanel.class);
-	private static final int WINDOW_FLAGS = ImGuiWindowFlags.NoCollapse;
+	private static final int WINDOW_FLAGS = ImGuiWindowFlags.NoCollapse | ImGuiWindowFlags.NoScrollWithMouse;
+
+	/** Child does not consume wheel itself. {@link com.beatblock.timeline.interaction.TimelineWheelArbitration} applies one action. */
+	public static int trackAreaChildFlags() {
+		return ImGuiWindowFlags.NoScrollWithMouse;
+	}
 	private final TimelineToolbar toolbar = new TimelineToolbar();
 	private final TimelinePanelPresenter presenter;
 	private final Supplier<BeatBlockContext> context;
@@ -92,7 +97,7 @@ public class TimelinePanel {
 
 			// BeginChild/EndChild must pair even when renderTrackArea throws; otherwise
 			// the outer ImGui.end() hits "Must call EndChild() and not End()!".
-			ImGui.beginChild("##TimelineTracks", 0, -1, false);
+			ImGui.beginChild("##TimelineTracks", 0, -1, false, trackAreaChildFlags());
 			try {
 				// EE-292: ImGui ScrollX would move track headers with the time area.
 				// Horizontal time navigation stays on TimelineViewState.

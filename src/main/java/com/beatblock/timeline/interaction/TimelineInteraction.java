@@ -286,17 +286,20 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		if (!isHoveredForTimelineInput()) return;
 		boolean alt = ImGui.getIO().getKeyAlt();
 		float wheel = ImGui.getIO().getMouseWheel();
-		if (ImGui.getIO().getKeyCtrl() && wheel != 0 && layout.rulerContains(mx, my)) {
-			PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
-			ImGui.getIO().setMouseWheel(0f);
-		}
-		if (!alt && !ImGui.getIO().getKeyCtrl() && layout.rulerContains(mx, my)) {
-			float wheelH = ImGui.getIO().getMouseWheelH();
-			if (wheelH != 0f || (ImGui.getIO().getKeyShift() && wheel != 0f)) {
+		float wheelH = ImGui.getIO().getMouseWheelH();
+		if (layout.rulerContains(mx, my)) {
+			TimelineWheelArbitration.Action rulerWheel = TimelineWheelArbitration.decide(
+				ImGui.getIO().getKeyCtrl(), alt, ImGui.getIO().getKeyShift(), wheel, wheelH);
+			if (rulerWheel == TimelineWheelArbitration.Action.TIME_ZOOM) {
+				PlayheadScrubInteraction.applyZoomWheel(viewState, layout, mx, wheel);
+				ImGui.getIO().setMouseWheel(0f);
+			} else if (rulerWheel == TimelineWheelArbitration.Action.TIME_PAN) {
 				float panWheel = wheelH != 0f ? wheelH : wheel;
 				viewState.pan(panWheel * 48f);
 				ImGui.getIO().setMouseWheel(0f);
 				ImGui.getIO().setMouseWheelH(0f);
+			} else if (rulerWheel == TimelineWheelArbitration.Action.TRACK_HEIGHT) {
+				ImGui.getIO().setMouseWheel(0f);
 			}
 		}
 		if (ImGui.isMouseClicked(2)

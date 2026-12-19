@@ -13,7 +13,8 @@
 		"WindowFocusMixin",
 		"WorldRendererMixin",
 		"WorldWeatherIsolationMixin",
-		"ClientWorldWeatherIsolationMixin"
+		"ClientWorldWeatherIsolationMixin",
+		"SoundManagerWeatherIsolationMixin"
 	],
 	"client": [],
 	"injectors": {

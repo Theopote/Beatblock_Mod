@@ -2,7 +2,7 @@
 
 **Baseline:** `97fe722` (EE.2.4.6). EE.2.4 persistence development is closed for automation.  
 **Scope:** UI state persistence identity and safety; interaction test depth. **Not** EE.3 / AE.4.  
-**Next:** EE.2.5.3b Owner client confirmation for EE-292..299, then EE.2.5.3 client capture. Client frame times are **NOT MEASURED**.
+**Next:** EE.2.5.3c Owner client confirmation for EE-300 weather sound isolation and EE-301 Alt-wheel exclusivity. Client frame times are **NOT MEASURED**.
 
 ---
 

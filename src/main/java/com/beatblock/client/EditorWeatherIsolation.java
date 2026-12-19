@@ -69,6 +69,7 @@ public final class EditorWeatherIsolation {
 		visualThunder = 0f;
 		active = true;
 		applyVisual(world);
+		EditorWeatherSoundGate.stopPlayingVanillaWeather();
 	}
 
 	public static void release(@Nullable MinecraftClient client) {
