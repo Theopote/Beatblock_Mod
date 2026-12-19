@@ -8,6 +8,7 @@ import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineOperations;
 import com.beatblock.timeline.command.CommandManager;
 import com.beatblock.timeline.command.CreateCameraClipCommand;
+import com.beatblock.timeline.editing.CameraClipEditPolicy;
 import com.beatblock.timeline.interaction.DragController;
 import com.beatblock.timeline.interaction.TimelineCameraClipResizeHandler;
 import com.beatblock.timeline.editor.InteractionState;
@@ -80,7 +81,7 @@ class Ee253aCameraOverlapTest {
 	}
 
 	@Test
-	void dragStopsAtNeighborAndDoesNotMoveTheOtherClip() {
+	void dragPreviewMayCrossNeighborAndMarksOverlapIllegalForCommit() {
 		Timeline timeline = Timeline.createDefault();
 		var camera = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
 		Clip parked = TimelineOperations.addClip(camera, 8.0, 12.0);
@@ -91,13 +92,39 @@ class Ee253aCameraOverlapTest {
 		toolbar.setSnapToGrid(false);
 		toolbar.setSnapToBeat(false);
 		toolbar.setMagnetSnap(false);
+		// Preview into the parked clip. Commit path must refuse this; parked stays put.
 		DragController.dragClip(
 			timeline, Timeline.TRACK_ID_CAMERA, moving.getId(),
-			20.0, 0.0, 0.0, 3.0, toolbar, view, null);
-		assertEquals(5.0, moving.getStartTimeSeconds(), 1e-6);
-		assertEquals(8.0, moving.getEndTimeSeconds(), 1e-6);
+			6.0, 0.0, 0.0, 3.0, toolbar, view, null);
+		assertEquals(6.0, moving.getStartTimeSeconds(), 1e-6);
+		assertEquals(9.0, moving.getEndTimeSeconds(), 1e-6);
+		assertFalse(CameraClipEditPolicy.isProposedBoundsLegal(
+			camera, moving.getId(), moving.getStartTimeSeconds(), moving.getEndTimeSeconds()));
 		assertEquals(8.0, parked.getStartTimeSeconds(), 1e-9);
 		assertEquals(12.0, parked.getEndTimeSeconds(), 1e-9);
+	}
+
+	@Test
+	void dragPreviewCanJumpIntoLegalGapPastNeighbor() {
+		Timeline timeline = Timeline.createDefault();
+		var camera = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		Clip parked = TimelineOperations.addClip(camera, 4.0, 7.0);
+		Clip moving = TimelineOperations.addClip(camera, 0.0, 2.0);
+		TimelineViewState view = new TimelineViewState();
+		view.setZoom(100f);
+		TimelineToolbarState toolbar = new TimelineToolbarState();
+		toolbar.setSnapToGrid(false);
+		toolbar.setSnapToBeat(false);
+		toolbar.setMagnetSnap(false);
+		DragController.dragClip(
+			timeline, Timeline.TRACK_ID_CAMERA, moving.getId(),
+			8.0, 0.0, 0.0, 2.0, toolbar, view, null);
+		assertEquals(8.0, moving.getStartTimeSeconds(), 1e-6);
+		assertEquals(10.0, moving.getEndTimeSeconds(), 1e-6);
+		assertTrue(CameraClipEditPolicy.isProposedBoundsLegal(
+			camera, moving.getId(), moving.getStartTimeSeconds(), moving.getEndTimeSeconds()));
+		assertEquals(4.0, parked.getStartTimeSeconds(), 1e-9);
+		assertEquals(7.0, parked.getEndTimeSeconds(), 1e-9);
 	}
 
 	@Test
