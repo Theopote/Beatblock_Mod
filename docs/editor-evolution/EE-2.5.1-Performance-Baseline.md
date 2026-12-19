@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `7e967bc500d8b8aee31803b591eaee5d55ba2c06` (EE.2.5.2d, Build #317)  
-**This update:** EE.2.5.2e final diagnostics and lifecycle closure. EE.2.5 is not complete.  
-**Scope:** camera cache lifecycle independent of row visibility, full typed report export, exact stat assertions, AE.0 snapshot writer gate. No event index, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `7dfd2f924e29de224a339bb3314be7c8fb894e94` (EE.2.5.2e, Build #318)  
+**This update:** EE.2.5.3 client performance and final regression acceptance prep. EE.2.5 is not complete.  
+**Scope:** empty-Timeline cache release, typed session scope and drawn-frame counts, real project open/close cache checks, Owner client capture steps. No event index, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -113,6 +113,28 @@ Not confirmed as bottlenecks:
 - Drag-time layout rebuilds
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
+
+## EE.2.5.3 client acceptance prep
+
+Minecraft client frames remain **NOT MEASURED**. No client scenario was run in this environment. JVM probe times are not client frame times. No client bottleneck is confirmed.
+
+| ID | State |
+|----|--------|
+| EE-289 | `prepareFrame(null)` now releases the camera keyframe cache before returning. |
+| EE-290 | Typed session means include every sampled frame. Undrawn rows contribute zero. `totalFrames` and `*DrawnFrames` are exported so visible-row pressure can be read separately. |
+| EE-291 | Automated checks cover `openProject`, `closeBeatBlock`, and Undo retention. Real ImGui open/close/switch stays on the Owner client checklist. |
+
+Existing fixtures reused for Owner capture, no new OSC files:
+
+| Need | Existing resource |
+|------|-------------------|
+| Ordinary show | `creator-alpha-showcase.osc` or `ae0-s02-genesis.osc` |
+| Dense animation | `stress-10k.osc` |
+| Camera PATH keyframes | `camera-vfx.osc`, `creator-alpha-showcase.osc` |
+| Feature density low / mid / high | `three-band.osc` / `ae0-s01-binary.osc` / `ae0-s02-genesis.osc` |
+| 64 dynamic tracks | No committed 64-track OSC. Create 64 dynamic tracks in the client on an ordinary project. |
+
+EE.2.5 cannot close until the EE-05 client rows are measured.
 
 ## EE.2.5.2e diagnostics and lifecycle closure
 
@@ -284,7 +306,7 @@ Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-R
 
 ## EE.2.5.2 next, pending review
 
-1. Review EE.2.5.2e. Do not start EE.2.5.3, EE.3, or AE.4 in this commit.
+1. Review EE.2.5.3. Do not start EE.3 or AE.4. EE.2.5 stays open until client rows are measured.
 2. Run the client capture in EE-05. Do not treat JVM hotspot times as Minecraft frame times.
 3. Build a render-only event index only if client data shows the visible-row walk is costly.
 4. Layout cache only if the client capture shows repeated builds in one frame.

@@ -95,8 +95,10 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 	 * 且在布局使用的轨快照构建之前调用，避免渲染路径改写 Timeline。
 	 */
 	public void prepareFrame(@Nullable Timeline timeline) {
-		if (timeline == null) return;
 		eventRenderer.syncCameraKeyframeCache(timeline);
+		if (timeline == null) {
+			return;
+		}
 		denseFeatureApplier.applyPendingUpdates(ctx(), timeline);
 		denseFeatureApplier.tryAutoApplyAnalyzedBeatmap(this, timeline);
 	}

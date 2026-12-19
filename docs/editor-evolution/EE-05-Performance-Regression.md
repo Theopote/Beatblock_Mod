@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.2e final diagnostics and lifecycle closure. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `7e967bc5` (EE.2.5.2d, Build #317)
+**Status:** EE.2.5.3 client performance and final regression acceptance. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `7dfd2f92` (EE.2.5.2e, Build #318)
 
 ## Goals
 
@@ -24,7 +24,7 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c / EE.2.5.2d / EE.2.5.2e
+## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c / EE.2.5.2d / EE.2.5.2e / EE.2.5.3
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
 
@@ -56,29 +56,49 @@ Minecraft client frame times remain **NOT MEASURED**. The optional JVM probe is 
 
 Owner client capture, when a Minecraft session is available. Use View → Performance Monitor. Each scenario gets its own name, then Reset, Start, the timed action, Stop, and Export. Repeat the same action once with sampling off and once with sampling on.
 
-| Scenario | Duration | Result |
-|----------|----------|--------|
-| Idle | 30 s | **NOT MEASURED** |
-| Ordinary project playback | 60 s | **NOT MEASURED** |
-| 64 dynamic-track playback | 60 s | **NOT MEASURED** |
-| Vertical scroll | 20 s | **NOT MEASURED** |
-| Horizontal scroll and zoom | 20 s | **NOT MEASURED** |
-| Event drag and trim | 20 s | **NOT MEASURED** |
-| Cross-viewport box select and drag-drop | 20 s | **NOT MEASURED** |
-| Group fold and track reorder | 20 s | **NOT MEASURED** |
-| Long playback memory | 10 min | **NOT MEASURED** |
+The capture table is the EE.2.5.3 list below. JVM startup remains available with `-Dbeatblock.timelinePerf=true`. A typed count of 0 with `*Drawn.last=false` means that row was not submitted this frame. Client scenarios that were not run stay **NOT MEASURED**. Do not fill those rows with JVM numbers.
 
-From each export, keep `timelineElapsed` P50/P95/P99 and max, visible/submitted rows, per-type Total/Visited/Candidate/Submitted, `*Drawn.last`, layout builds, hash, disk I/O, and memory. A typed count of 0 with `*Drawn.last=false` means that row was not submitted this frame. JVM startup remains available with `-Dbeatblock.timelinePerf=true`. Client scenarios that were not run stay **NOT MEASURED**. Do not fill those rows with JVM numbers.
+### EE.2.5.3 client capture
 
-### EE.2.5.3 client capture, after this review
+No Minecraft client session was available for this update. Every row below stays **NOT MEASURED**. Launch with `.\gradlew.bat runClient` when a client can run.
 
-Do not start EE.2.5.3 until EE.2.5.2e is accepted. When a Minecraft session is available:
+Reuse existing projects. Do not generate a new OSC pack for this capture.
+
+| Need | Project |
+|------|---------|
+| Ordinary show | `src/test/resources/projects/creator-alpha-showcase.osc` or `ae0-s02-genesis.osc` |
+| Dense animation | `stress-10k.osc` |
+| Camera clips and PATH keyframes | `camera-vfx.osc` or `creator-alpha-showcase.osc` |
+| Feature low / mid / high | `three-band.osc` / `ae0-s01-binary.osc` / `ae0-s02-genesis.osc` |
+| 64 dynamic tracks | No committed fixture. Add 64 dynamic tracks in the editor. |
+
+Owner steps:
 
 1. Open View → Performance Monitor.
 2. Name the scenario, Reset, Start, perform the timed action, Stop, Export.
 3. Repeat once with sampling off and once with sampling on.
-4. Also scroll so the camera row leaves the viewport, switch or close the project, and confirm the editor stays responsive. Cache maintenance cost is part of this capture.
-5. Leave any scenario that was not run as **NOT MEASURED**. Do not copy JVM probe numbers into those rows.
+4. Keep `timelineElapsed` P50/P95/P99/Max, visible/submitted rows, six-type Total/Visited/Candidate/Submitted, `*Drawn.last`, `*DrawnFrames`, `totalFrames`, layout builds, hash, disk I/O, slow frames, and memory.
+5. Typed session means include undrawn frames as zero. Use `*DrawnFrames` when judging visible-row pressure.
+6. Leave any unrun scenario as **NOT MEASURED**. Do not copy JVM probe numbers into those rows.
+
+| Scenario | Duration | Result |
+|----------|----------|--------|
+| Ordinary project idle | 30 s | **NOT MEASURED** |
+| Ordinary project playback | 60 s | **NOT MEASURED** |
+| 64 dynamic-track playback | 60 s | **NOT MEASURED** |
+| Vertical scroll | 20 s | **NOT MEASURED** |
+| Horizontal scroll and zoom | 20 s | **NOT MEASURED** |
+| Clip drag and trim | 20 s | **NOT MEASURED** |
+| Cross-viewport box select and drag-drop | 20 s | **NOT MEASURED** |
+| Track fold and reorder | 20 s | **NOT MEASURED** |
+| Camera clip delete, Undo, Redo | full action | **NOT MEASURED** |
+| Hide camera track, then switch project | full action | **NOT MEASURED** |
+| Close and reopen the editor | full action | **NOT MEASURED** |
+| Project A → B → A | full action | **NOT MEASURED** |
+| Long playback memory | 10 min | **NOT MEASURED** |
+| Sampling on vs off | same scene | **NOT MEASURED** |
+
+Functional client checks still open: play, pause, seek, clip drag/trim, box select, fold, reorder, Undo/Redo, save/load, camera keyframe edit, project switch.
 
 ## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
 

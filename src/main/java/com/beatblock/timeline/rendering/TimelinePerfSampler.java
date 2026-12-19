@@ -103,6 +103,12 @@ public final class TimelinePerfSampler {
 	private static final TimelinePerfHistogram sessionGlobalVisited = new TimelinePerfHistogram();
 	private static final FrameSample[] slowest = new FrameSample[SLOW_KEEP];
 	private static int slowCount;
+	private static long animationDrawnFrames;
+	private static long cameraClipDrawnFrames;
+	private static long cameraKeyframeDrawnFrames;
+	private static long audioDrawnFrames;
+	private static long featureDrawnFrames;
+	private static long globalDrawnFrames;
 
 	private static boolean frameOpen;
 	private static long frameStartNanos;
@@ -235,6 +241,12 @@ public final class TimelinePerfSampler {
 			sessionFeatureTotal.clear();
 			sessionGlobalTotal.clear();
 			sessionGlobalVisited.clear();
+			animationDrawnFrames = 0L;
+			cameraClipDrawnFrames = 0L;
+			cameraKeyframeDrawnFrames = 0L;
+			audioDrawnFrames = 0L;
+			featureDrawnFrames = 0L;
+			globalDrawnFrames = 0L;
 			for (FrameSample slow : slowest) {
 				slow.clear();
 			}
@@ -774,6 +786,8 @@ public final class TimelinePerfSampler {
 			out.append("unmeasuredEventTiming=cameraClip,cameraKeyframe,audio,feature,global NOT MEASURED\n");
 			out.append("zeroTypedCount=either the row was not drawn this frame or the drawn scope submitted no objects; check *Drawn.last\n");
 			out.append("typedCountMean=exact arithmetic mean; typedCountPercentile=approximate-log2-histogram\n");
+			out.append("typedSessionScope=all sampled frames, including undrawn rows counted as zero\n");
+			out.append("typedDrawnFrames=frames where that row submitted stats; divide session sums by drawnFrames for visible-row pressure\n");
 			out.append("visibleTimeWindow=UI-thread call-scoped reuse, not shared across threads\n");
 			out.append("commit=").append(sha).append('\n');
 			out.append("java=").append(System.getProperty("java.version", "unknown")).append('\n');
@@ -783,6 +797,13 @@ public final class TimelinePerfSampler {
 			out.append("durationMs=").append(elapsedMs).append('\n');
 			out.append("recentCapacity=").append(CAPACITY).append('\n');
 			out.append("frameSamplesTotal=").append(frameCount).append('\n');
+			out.append("totalFrames=").append(frameCount).append('\n');
+			out.append("animationDrawnFrames=").append(animationDrawnFrames).append('\n');
+			out.append("cameraClipDrawnFrames=").append(cameraClipDrawnFrames).append('\n');
+			out.append("cameraKeyframeDrawnFrames=").append(cameraKeyframeDrawnFrames).append('\n');
+			out.append("audioDrawnFrames=").append(audioDrawnFrames).append('\n');
+			out.append("featureDrawnFrames=").append(featureDrawnFrames).append('\n');
+			out.append("globalDrawnFrames=").append(globalDrawnFrames).append('\n');
 			out.append("frameSamplesRetained=").append(retained).append('\n');
 			out.append("layoutBuildCount=").append(layoutCount).append('\n');
 			out.append("hashCount=").append(hashCount).append('\n');
@@ -952,6 +973,24 @@ public final class TimelinePerfSampler {
 	}
 
 	private static void observeFrame(FrameSample frame) {
+		if (frame.animationDrawn) {
+			animationDrawnFrames++;
+		}
+		if (frame.cameraClipDrawn) {
+			cameraClipDrawnFrames++;
+		}
+		if (frame.cameraKeyframeDrawn) {
+			cameraKeyframeDrawnFrames++;
+		}
+		if (frame.audioDrawn) {
+			audioDrawnFrames++;
+		}
+		if (frame.featureDrawn) {
+			featureDrawnFrames++;
+		}
+		if (frame.globalDrawn) {
+			globalDrawnFrames++;
+		}
 		sessionTimelineElapsed.observe(frame.totalCpuNanos);
 		sessionLayoutBuildsPerFrame.observe(frame.layoutBuildCount);
 		sessionHeader.observe(frame.headerNanos);
