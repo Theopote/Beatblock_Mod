@@ -20,6 +20,8 @@ public final class TimelinePerfSampler {
 	private static final Logger LOGGER = LoggerFactory.getLogger(TimelinePerfSampler.class);
 	public static final int CAPACITY = 256;
 	public static final int SLOW_KEEP = 12;
+	/** Caller did not time this path. Do not treat as a measured zero. */
+	public static final long NOT_MEASURED = -1L;
 
 	private static volatile boolean enabled;
 	private static volatile boolean bootstrapped;
@@ -75,6 +77,19 @@ public final class TimelinePerfSampler {
 	private static final TimelinePerfHistogram sessionSubmittedEvents = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionEventCullCompute = new TimelinePerfHistogram();
 	private static final TimelinePerfHistogram sessionEventRenderElapsed = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAnimationCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAnimationSubmittedTyped = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCameraClipCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCameraClipSubmitted = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCameraKeyframeCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionCameraKeyframeSubmitted = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAudioCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionAudioSubmitted = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionFeatureVisited = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionFeatureCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionFeatureSubmitted = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionGlobalCandidates = new TimelinePerfHistogram();
+	private static final TimelinePerfHistogram sessionGlobalSubmitted = new TimelinePerfHistogram();
 	private static final FrameSample[] slowest = new FrameSample[SLOW_KEEP];
 	private static int slowCount;
 
@@ -185,6 +200,19 @@ public final class TimelinePerfSampler {
 			sessionSubmittedEvents.clear();
 			sessionEventCullCompute.clear();
 			sessionEventRenderElapsed.clear();
+			sessionAnimationCandidates.clear();
+			sessionAnimationSubmittedTyped.clear();
+			sessionCameraClipCandidates.clear();
+			sessionCameraClipSubmitted.clear();
+			sessionCameraKeyframeCandidates.clear();
+			sessionCameraKeyframeSubmitted.clear();
+			sessionAudioCandidates.clear();
+			sessionAudioSubmitted.clear();
+			sessionFeatureVisited.clear();
+			sessionFeatureCandidates.clear();
+			sessionFeatureSubmitted.clear();
+			sessionGlobalCandidates.clear();
+			sessionGlobalSubmitted.clear();
 			for (FrameSample slow : slowest) {
 				slow.clear();
 			}
@@ -431,7 +459,9 @@ public final class TimelinePerfSampler {
 		}
 	}
 
-	public enum EventCullKind { ANIMATION, CAMERA, AUDIO, FEATURE, GLOBAL }
+	public enum EventCullKind {
+		ANIMATION, CAMERA, CAMERA_CLIP, CAMERA_KEYFRAME, AUDIO, FEATURE, GLOBAL
+	}
 
 	public static void addEventCullCounts(
 		int visibleRowEventCount,
@@ -444,6 +474,7 @@ public final class TimelinePerfSampler {
 		addTypedEventCullCounts(
 			EventCullKind.ANIMATION,
 			visibleRowEventCount,
+			visibleRowEventCount,
 			timeWindowCandidateCount,
 			submittedEventCount,
 			eventCullComputeNs,
@@ -452,6 +483,19 @@ public final class TimelinePerfSampler {
 
 	public static void addTypedEventCullCounts(
 		EventCullKind kind,
+		int visited,
+		int candidates,
+		int submitted,
+		long eventCullComputeNs,
+		long eventRenderElapsedNs
+	) {
+		addTypedEventCullCounts(
+			kind, visited, visited, candidates, submitted, eventCullComputeNs, eventRenderElapsedNs);
+	}
+
+	public static void addTypedEventCullCounts(
+		EventCullKind kind,
+		int total,
 		int visited,
 		int candidates,
 		int submitted,
@@ -470,13 +514,21 @@ public final class TimelinePerfSampler {
 			current.timeWindowCandidateCount += candidates;
 			current.culledEventCount += culled;
 			current.submittedEventCount += submitted;
-			current.eventCullComputeNs += eventCullComputeNs;
-			current.eventRenderElapsedNs += eventRenderElapsedNs;
+			if (eventCullComputeNs >= 0L) {
+				current.eventCullComputeNs += eventCullComputeNs;
+				current.eventCullMeasured = true;
+			}
+			if (eventRenderElapsedNs >= 0L) {
+				current.eventRenderElapsedNs += eventRenderElapsedNs;
+				current.eventRenderMeasured = true;
+			}
 			if (kind == null) {
 				return;
 			}
 			switch (kind) {
 				case ANIMATION -> {
+					current.animationTotalCount += total;
+					current.animationVisitedCount += visited;
 					current.animationCandidateCount += candidates;
 					current.animationSubmittedCount += submitted;
 				}
@@ -484,15 +536,37 @@ public final class TimelinePerfSampler {
 					current.cameraCandidateCount += candidates;
 					current.cameraSubmittedCount += submitted;
 				}
+				case CAMERA_CLIP -> {
+					current.cameraClipTotalCount += total;
+					current.cameraClipVisitedCount += visited;
+					current.cameraClipCandidateCount += candidates;
+					current.cameraClipSubmittedCount += submitted;
+					current.cameraCandidateCount += candidates;
+					current.cameraSubmittedCount += submitted;
+				}
+				case CAMERA_KEYFRAME -> {
+					current.cameraKeyframeTotalCount += total;
+					current.cameraKeyframeVisitedCount += visited;
+					current.cameraKeyframeCandidateCount += candidates;
+					current.cameraKeyframeSubmittedCount += submitted;
+					current.cameraCandidateCount += candidates;
+					current.cameraSubmittedCount += submitted;
+				}
 				case AUDIO -> {
+					current.audioTotalCount += total;
+					current.audioVisitedCount += visited;
 					current.audioCandidateCount += candidates;
 					current.audioSubmittedCount += submitted;
 				}
 				case FEATURE -> {
+					current.featureTotalCount += total;
+					current.featureVisitedCount += visited;
 					current.featureCandidateCount += candidates;
 					current.featureSubmittedCount += submitted;
 				}
 				case GLOBAL -> {
+					current.globalTotalCount += total;
+					current.globalVisitedCount += visited;
 					current.globalCandidateCount += candidates;
 					current.globalSubmittedCount += submitted;
 				}
@@ -655,7 +729,21 @@ public final class TimelinePerfSampler {
 			out.append("timelineClipEvents=sampled-estimate refreshEverySampledFrames=30\n");
 			out.append("eventCullIndex=not built; EE.2.5.2b.2 waits for measured traversal cost\n");
 			out.append("submittedEventMeans=ImGui draw submission, not pixels confirmed on screen\n");
-			out.append("eventCullScope=animation+camera+audio+feature+global draw paths; aggregate is not every timeline event\n");
+			out.append("eventCullScope=animation+cameraClip+cameraKeyframe+audio+feature+global draw paths; aggregate is not every timeline event\n");
+			out.append("eventStatUnit.animation=animation events\n");
+			out.append("eventStatUnit.cameraClip=camera clips\n");
+			out.append("eventStatUnit.cameraKeyframe=camera keyframes on submitted PATH clips and leftover keyframe clips\n");
+			out.append("eventStatUnit.audio=audio clips\n");
+			out.append("eventStatUnit.feature=feature events\n");
+			out.append("eventStatUnit.global=global events\n");
+			out.append("eventStatMeaning.total=objects in the current draw scope\n");
+			out.append("eventStatMeaning.visited=objects actually walked\n");
+			out.append("eventStatMeaning.candidate=objects that passed the time window\n");
+			out.append("eventStatMeaning.submitted=ImGui draw submissions\n");
+			out.append("featureVisited=lower-bound walk, not events.size()\n");
+			out.append("eventCullComputeScope=animation renderAnimationEventBlocks only\n");
+			out.append("eventRenderElapsedScope=animation renderAnimationEventBlocks only\n");
+			out.append("unmeasuredEventTiming=cameraClip,cameraKeyframe,audio,feature,global NOT MEASURED\n");
 			out.append("visibleTimeWindow=UI-thread call-scoped reuse, not shared across threads\n");
 			out.append("commit=").append(sha).append('\n');
 			out.append("java=").append(System.getProperty("java.version", "unknown")).append('\n');
@@ -711,12 +799,31 @@ public final class TimelinePerfSampler {
 			out.append("animationSubmittedCount.last=").append(lastTyped(frame -> frame.animationSubmittedCount)).append('\n');
 			out.append("cameraCandidateCount.last=").append(lastTyped(frame -> frame.cameraCandidateCount)).append('\n');
 			out.append("cameraSubmittedCount.last=").append(lastTyped(frame -> frame.cameraSubmittedCount)).append('\n');
+			out.append("cameraClipCandidateCount.last=").append(lastTyped(frame -> frame.cameraClipCandidateCount)).append('\n');
+			out.append("cameraClipSubmittedCount.last=").append(lastTyped(frame -> frame.cameraClipSubmittedCount)).append('\n');
+			out.append("cameraKeyframeCandidateCount.last=").append(lastTyped(frame -> frame.cameraKeyframeCandidateCount)).append('\n');
+			out.append("cameraKeyframeSubmittedCount.last=").append(lastTyped(frame -> frame.cameraKeyframeSubmittedCount)).append('\n');
 			out.append("audioCandidateCount.last=").append(lastTyped(frame -> frame.audioCandidateCount)).append('\n');
 			out.append("audioSubmittedCount.last=").append(lastTyped(frame -> frame.audioSubmittedCount)).append('\n');
+			out.append("featureTotalCount.last=").append(lastTyped(frame -> frame.featureTotalCount)).append('\n');
+			out.append("featureVisitedCount.last=").append(lastTyped(frame -> frame.featureVisitedCount)).append('\n');
 			out.append("featureCandidateCount.last=").append(lastTyped(frame -> frame.featureCandidateCount)).append('\n');
 			out.append("featureSubmittedCount.last=").append(lastTyped(frame -> frame.featureSubmittedCount)).append('\n');
 			out.append("globalCandidateCount.last=").append(lastTyped(frame -> frame.globalCandidateCount)).append('\n');
 			out.append("globalSubmittedCount.last=").append(lastTyped(frame -> frame.globalSubmittedCount)).append('\n');
+			appendSession(out, "animationCandidateCount", sessionAnimationCandidates);
+			appendSession(out, "animationSubmittedCount", sessionAnimationSubmittedTyped);
+			appendSession(out, "cameraClipCandidateCount", sessionCameraClipCandidates);
+			appendSession(out, "cameraClipSubmittedCount", sessionCameraClipSubmitted);
+			appendSession(out, "cameraKeyframeCandidateCount", sessionCameraKeyframeCandidates);
+			appendSession(out, "cameraKeyframeSubmittedCount", sessionCameraKeyframeSubmitted);
+			appendSession(out, "audioCandidateCount", sessionAudioCandidates);
+			appendSession(out, "audioSubmittedCount", sessionAudioSubmitted);
+			appendSession(out, "featureVisitedCount", sessionFeatureVisited);
+			appendSession(out, "featureCandidateCount", sessionFeatureCandidates);
+			appendSession(out, "featureSubmittedCount", sessionFeatureSubmitted);
+			appendSession(out, "globalCandidateCount", sessionGlobalCandidates);
+			appendSession(out, "globalSubmittedCount", sessionGlobalSubmitted);
 			appendSession(out, "animationEventsVisited", sessionAnimationVisited);
 			appendSession(out, "animationEventsSubmitted", sessionAnimationSubmitted);
 			appendSession(out, "animationEventsSkipped", sessionAnimationSkipped);
@@ -808,11 +915,28 @@ public final class TimelinePerfSampler {
 		sessionTimeWindowCandidates.observe(frame.timeWindowCandidateCount);
 		sessionCulledEvents.observe(frame.culledEventCount);
 		sessionSubmittedEvents.observe(frame.submittedEventCount);
-		sessionEventCullCompute.observe(frame.eventCullComputeNs);
-		sessionEventRenderElapsed.observe(frame.eventRenderElapsedNs);
+		if (frame.eventCullMeasured) {
+			sessionEventCullCompute.observe(frame.eventCullComputeNs);
+		}
+		if (frame.eventRenderMeasured) {
+			sessionEventRenderElapsed.observe(frame.eventRenderElapsedNs);
+		}
 		sessionAnimationVisited.observe(frame.visitedEvents);
 		sessionAnimationSubmitted.observe(frame.drawnEvents);
 		sessionAnimationSkipped.observe(frame.skippedEvents);
+		sessionAnimationCandidates.observe(frame.animationCandidateCount);
+		sessionAnimationSubmittedTyped.observe(frame.animationSubmittedCount);
+		sessionCameraClipCandidates.observe(frame.cameraClipCandidateCount);
+		sessionCameraClipSubmitted.observe(frame.cameraClipSubmittedCount);
+		sessionCameraKeyframeCandidates.observe(frame.cameraKeyframeCandidateCount);
+		sessionCameraKeyframeSubmitted.observe(frame.cameraKeyframeSubmittedCount);
+		sessionAudioCandidates.observe(frame.audioCandidateCount);
+		sessionAudioSubmitted.observe(frame.audioSubmittedCount);
+		sessionFeatureVisited.observe(frame.featureVisitedCount);
+		sessionFeatureCandidates.observe(frame.featureCandidateCount);
+		sessionFeatureSubmitted.observe(frame.featureSubmittedCount);
+		sessionGlobalCandidates.observe(frame.globalCandidateCount);
+		sessionGlobalSubmitted.observe(frame.globalSubmittedCount);
 	}
 
 	private static void rememberSlow(FrameSample frame) {
@@ -877,14 +1001,18 @@ public final class TimelinePerfSampler {
 				.append(" animationSubmittedCount=").append(frame.animationSubmittedCount)
 				.append(" cameraCandidateCount=").append(frame.cameraCandidateCount)
 				.append(" cameraSubmittedCount=").append(frame.cameraSubmittedCount)
+				.append(" cameraClipCandidateCount=").append(frame.cameraClipCandidateCount)
+				.append(" cameraKeyframeCandidateCount=").append(frame.cameraKeyframeCandidateCount)
 				.append(" audioCandidateCount=").append(frame.audioCandidateCount)
 				.append(" audioSubmittedCount=").append(frame.audioSubmittedCount)
+				.append(" featureTotalCount=").append(frame.featureTotalCount)
+				.append(" featureVisitedCount=").append(frame.featureVisitedCount)
 				.append(" featureCandidateCount=").append(frame.featureCandidateCount)
 				.append(" featureSubmittedCount=").append(frame.featureSubmittedCount)
 				.append(" globalCandidateCount=").append(frame.globalCandidateCount)
 				.append(" globalSubmittedCount=").append(frame.globalSubmittedCount)
-				.append(" eventCullComputeNs=").append(frame.eventCullComputeNs)
-				.append(" eventRenderElapsedNs=").append(frame.eventRenderElapsedNs)
+				.append(" eventCullComputeNs=").append(frame.eventCullMeasured ? frame.eventCullComputeNs : NOT_MEASURED)
+				.append(" eventRenderElapsedNs=").append(frame.eventRenderMeasured ? frame.eventRenderElapsedNs : NOT_MEASURED)
 				.append(" animationVisited=").append(frame.visitedEvents)
 				.append(" animationSubmitted=").append(frame.drawnEvents)
 				.append(" animationSkipped=").append(frame.skippedEvents)
@@ -957,19 +1085,37 @@ public final class TimelinePerfSampler {
 		int timeWindowCandidateCount;
 		int culledEventCount;
 		int submittedEventCount;
+		int animationTotalCount;
+		int animationVisitedCount;
 		int animationCandidateCount;
 		int animationSubmittedCount;
 		int cameraCandidateCount;
 		int cameraSubmittedCount;
+		int cameraClipTotalCount;
+		int cameraClipVisitedCount;
+		int cameraClipCandidateCount;
+		int cameraClipSubmittedCount;
+		int cameraKeyframeTotalCount;
+		int cameraKeyframeVisitedCount;
+		int cameraKeyframeCandidateCount;
+		int cameraKeyframeSubmittedCount;
+		int audioTotalCount;
+		int audioVisitedCount;
 		int audioCandidateCount;
 		int audioSubmittedCount;
+		int featureTotalCount;
+		int featureVisitedCount;
 		int featureCandidateCount;
 		int featureSubmittedCount;
+		int globalTotalCount;
+		int globalVisitedCount;
 		int globalCandidateCount;
 		int globalSubmittedCount;
 		long rowRangeComputeNs;
 		long eventCullComputeNs;
 		long eventRenderElapsedNs;
+		boolean eventCullMeasured;
+		boolean eventRenderMeasured;
 		long headerNanos;
 		long contentNanos;
 		long waveformNanos;
@@ -1000,19 +1146,37 @@ public final class TimelinePerfSampler {
 			timeWindowCandidateCount = 0;
 			culledEventCount = 0;
 			submittedEventCount = 0;
+			animationTotalCount = 0;
+			animationVisitedCount = 0;
 			animationCandidateCount = 0;
 			animationSubmittedCount = 0;
 			cameraCandidateCount = 0;
 			cameraSubmittedCount = 0;
+			cameraClipTotalCount = 0;
+			cameraClipVisitedCount = 0;
+			cameraClipCandidateCount = 0;
+			cameraClipSubmittedCount = 0;
+			cameraKeyframeTotalCount = 0;
+			cameraKeyframeVisitedCount = 0;
+			cameraKeyframeCandidateCount = 0;
+			cameraKeyframeSubmittedCount = 0;
+			audioTotalCount = 0;
+			audioVisitedCount = 0;
 			audioCandidateCount = 0;
 			audioSubmittedCount = 0;
+			featureTotalCount = 0;
+			featureVisitedCount = 0;
 			featureCandidateCount = 0;
 			featureSubmittedCount = 0;
+			globalTotalCount = 0;
+			globalVisitedCount = 0;
 			globalCandidateCount = 0;
 			globalSubmittedCount = 0;
 			rowRangeComputeNs = 0L;
 			eventCullComputeNs = 0L;
 			eventRenderElapsedNs = 0L;
+			eventCullMeasured = false;
+			eventRenderMeasured = false;
 			headerNanos = 0L;
 			contentNanos = 0L;
 			waveformNanos = 0L;
@@ -1044,19 +1208,37 @@ public final class TimelinePerfSampler {
 			timeWindowCandidateCount = other.timeWindowCandidateCount;
 			culledEventCount = other.culledEventCount;
 			submittedEventCount = other.submittedEventCount;
+			animationTotalCount = other.animationTotalCount;
+			animationVisitedCount = other.animationVisitedCount;
 			animationCandidateCount = other.animationCandidateCount;
 			animationSubmittedCount = other.animationSubmittedCount;
 			cameraCandidateCount = other.cameraCandidateCount;
 			cameraSubmittedCount = other.cameraSubmittedCount;
+			cameraClipTotalCount = other.cameraClipTotalCount;
+			cameraClipVisitedCount = other.cameraClipVisitedCount;
+			cameraClipCandidateCount = other.cameraClipCandidateCount;
+			cameraClipSubmittedCount = other.cameraClipSubmittedCount;
+			cameraKeyframeTotalCount = other.cameraKeyframeTotalCount;
+			cameraKeyframeVisitedCount = other.cameraKeyframeVisitedCount;
+			cameraKeyframeCandidateCount = other.cameraKeyframeCandidateCount;
+			cameraKeyframeSubmittedCount = other.cameraKeyframeSubmittedCount;
+			audioTotalCount = other.audioTotalCount;
+			audioVisitedCount = other.audioVisitedCount;
 			audioCandidateCount = other.audioCandidateCount;
 			audioSubmittedCount = other.audioSubmittedCount;
+			featureTotalCount = other.featureTotalCount;
+			featureVisitedCount = other.featureVisitedCount;
 			featureCandidateCount = other.featureCandidateCount;
 			featureSubmittedCount = other.featureSubmittedCount;
+			globalTotalCount = other.globalTotalCount;
+			globalVisitedCount = other.globalVisitedCount;
 			globalCandidateCount = other.globalCandidateCount;
 			globalSubmittedCount = other.globalSubmittedCount;
 			rowRangeComputeNs = other.rowRangeComputeNs;
 			eventCullComputeNs = other.eventCullComputeNs;
 			eventRenderElapsedNs = other.eventRenderElapsedNs;
+			eventCullMeasured = other.eventCullMeasured;
+			eventRenderMeasured = other.eventRenderMeasured;
 			headerNanos = other.headerNanos;
 			contentNanos = other.contentNanos;
 			waveformNanos = other.waveformNanos;

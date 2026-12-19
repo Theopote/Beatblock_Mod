@@ -117,7 +117,8 @@ class Ee252cHotspotConvergenceTest {
 		double time = events.get(0).getTimeSeconds();
 		TimelineEventTimeCull.countAnimation(events, TimelineEventTimeCull.window(view(0.0), 400f));
 		TimelinePerfSampler.addTypedEventCullCounts(
-			TimelinePerfSampler.EventCullKind.CAMERA, 4, 2, 2, 10L, 20L);
+			TimelinePerfSampler.EventCullKind.CAMERA, 4, 2, 2,
+			TimelinePerfSampler.NOT_MEASURED, TimelinePerfSampler.NOT_MEASURED);
 		assertEquals(0, TimelinePerfSampler.frameCount());
 		assertEquals(time, events.get(0).getTimeSeconds(), 1e-9);
 	}
@@ -129,12 +130,18 @@ class Ee252cHotspotConvergenceTest {
 		TimelinePerfSampler.addTypedEventCullCounts(
 			TimelinePerfSampler.EventCullKind.ANIMATION, 10, 3, 3, 100L, 200L);
 		TimelinePerfSampler.addTypedEventCullCounts(
-			TimelinePerfSampler.EventCullKind.CAMERA, 4, 2, 2, 0L, 0L);
+			TimelinePerfSampler.EventCullKind.CAMERA_CLIP, 2, 2, 1, 1,
+			TimelinePerfSampler.NOT_MEASURED, TimelinePerfSampler.NOT_MEASURED);
+		TimelinePerfSampler.addTypedEventCullCounts(
+			TimelinePerfSampler.EventCullKind.CAMERA_KEYFRAME, 4, 4, 1, 1,
+			TimelinePerfSampler.NOT_MEASURED, TimelinePerfSampler.NOT_MEASURED);
 		TimelinePerfSampler.endFrame();
 		String report = TimelinePerfSampler.exportReport();
-		assertTrue(report.contains("eventCullScope=animation+camera+audio+feature+global"));
+		assertTrue(report.contains("eventCullScope=animation+cameraClip+cameraKeyframe+audio+feature+global"));
 		assertTrue(report.contains("animationCandidateCount.last=3"));
 		assertTrue(report.contains("cameraCandidateCount.last=2"));
+		assertTrue(report.contains("cameraClipCandidateCount.last=1"));
+		assertTrue(report.contains("cameraKeyframeCandidateCount.last=1"));
 		assertTrue(report.contains("visibleTimeWindow=UI-thread call-scoped reuse"));
 	}
 
@@ -148,16 +155,17 @@ class Ee252cHotspotConvergenceTest {
 			}
 			TimelineEventTimeCull.countAnimation(events, window);
 		}
+		long sink = 0L;
 		long intervalStart = System.nanoTime();
 		for (int i = 0; i < 200; i++) {
 			for (TimelineAnimationEvent event : events) {
-				EffectiveTiming.displayInterval(event);
+				sink += Double.doubleToLongBits(EffectiveTiming.displayInterval(event).startSeconds());
 			}
 		}
 		long intervalNs = (System.nanoTime() - intervalStart) / 200;
 		long cullStart = System.nanoTime();
 		for (int i = 0; i < 200; i++) {
-			TimelineEventTimeCull.countAnimation(events, window);
+			sink += TimelineEventTimeCull.countAnimation(events, window).candidates;
 		}
 		long cullNs = (System.nanoTime() - cullStart) / 200;
 
@@ -170,23 +178,26 @@ class Ee252cHotspotConvergenceTest {
 		cache.sortedKeyframes(clip);
 		long hitStart = System.nanoTime();
 		for (int i = 0; i < 1000; i++) {
-			cache.sortedKeyframes(clip);
+			sink += cache.sortedKeyframes(clip).size();
 		}
 		long hitNs = (System.nanoTime() - hitStart) / 1000;
 
 		TimelineTrackListState state = new TimelineTrackListState();
 		long hashStart = System.nanoTime();
 		for (int i = 0; i < 200; i++) {
-			TimelineUiStateStore.hashState(state);
+			sink += TimelineUiStateStore.hashState(state);
 		}
 		long hashNs = (System.nanoTime() - hashStart) / 200;
 
-		System.out.println("EE.2.5.2c jvm displayInterval500 meanNs=" + intervalNs
+		System.out.println("EE.2.5.2d jvm displayInterval500 meanNs=" + intervalNs
 			+ " cull500 meanNs=" + cullNs
 			+ " cameraCacheHit64 meanNs=" + hitNs
-			+ " hashState meanNs=" + hashNs);
+			+ " hashState meanNs=" + hashNs
+			+ " sink=" + sink
+			+ " note=JVM probe only, not a Minecraft frame time");
 		assertTrue(intervalNs >= 0L);
 		assertTrue(cullNs >= 0L);
+		assertTrue(sink != Long.MIN_VALUE);
 		assertEquals(1, cache.rebuildCount());
 	}
 

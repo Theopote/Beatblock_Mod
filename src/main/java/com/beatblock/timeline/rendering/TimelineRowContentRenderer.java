@@ -380,6 +380,7 @@ public final class TimelineRowContentRenderer {
 		float baseY = ImGui.getCursorScreenPosY();
 		TimelineEventTimeCull.fill(audioClipWindow, viewState, layout.contentWidth, TimelineEventTimeCull.PIXEL_PAD);
 		boolean sampleEvents = TimelinePerfSampler.isEnabled();
+		int totalAudioClips = audioTrack.getClips().size();
 		int visitedAudioClips = 0;
 		int candidateAudioClips = 0;
 		int submittedAudioClips = 0;
@@ -429,11 +430,12 @@ public final class TimelineRowContentRenderer {
 		if (sampleEvents) {
 			TimelinePerfSampler.addTypedEventCullCounts(
 				TimelinePerfSampler.EventCullKind.AUDIO,
+				totalAudioClips,
 				visitedAudioClips,
 				candidateAudioClips,
 				submittedAudioClips,
-				0L,
-				0L);
+				TimelinePerfSampler.NOT_MEASURED,
+				TimelinePerfSampler.NOT_MEASURED);
 		}
 
 		ImGui.setCursorPosY(rowY + rowHeight);

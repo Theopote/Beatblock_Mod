@@ -1,6 +1,7 @@
 package com.beatblock.timeline.rendering;
 
 import com.beatblock.automap.spatial.EffectiveTiming;
+import com.beatblock.timeline.FeatureEvent;
 import com.beatblock.timeline.TimelineAnimationEvent;
 import com.beatblock.timeline.editor.TimelineViewState;
 
@@ -56,10 +57,49 @@ public final class TimelineEventTimeCull {
 		}
 		counts.culled = Math.max(0, counts.visited - counts.candidates);
 		counts.submitted = counts.candidates;
+		counts.total = events.size();
 		return counts;
 	}
 
+	/**
+	 * Feature bars are time-sorted. Visited is the lower-bound walk, not {@code events.size()}.
+	 */
+	public static Counts countFeature(List<FeatureEvent> events, TimelineVisibleTimeWindow window) {
+		Counts counts = new Counts();
+		if (events == null || window == null) {
+			return counts;
+		}
+		counts.total = events.size();
+		int start = lowerBound(events, window.startSeconds);
+		for (int i = start; i < events.size(); i++) {
+			counts.visited++;
+			double time = events.get(i).getTimeSeconds();
+			if (time > window.endSeconds) {
+				break;
+			}
+			counts.candidates++;
+		}
+		counts.culled = Math.max(0, counts.total - counts.candidates);
+		counts.submitted = counts.candidates;
+		return counts;
+	}
+
+	private static int lowerBound(List<FeatureEvent> events, double startSeconds) {
+		int lo = 0;
+		int hi = events.size();
+		while (lo < hi) {
+			int mid = (lo + hi) >>> 1;
+			if (events.get(mid).getTimeSeconds() < startSeconds) {
+				lo = mid + 1;
+			} else {
+				hi = mid;
+			}
+		}
+		return lo;
+	}
+
 	public static final class Counts {
+		public int total;
 		public int visited;
 		public int candidates;
 		public int culled;

@@ -588,6 +588,7 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 
 	/** 释放后台 dense 特征分析线程。 */
 	public void shutdown() {
+		eventRenderer.releaseCameraKeyframeCache();
 		denseFeatureApplier.shutdown();
 	}
 

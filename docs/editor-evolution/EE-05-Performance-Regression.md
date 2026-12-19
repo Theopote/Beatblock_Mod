@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.2c hotspot convergence and client-acceptance prep. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `5f02c7d2` (EE.2.5.2b, Build #315)
+**Status:** EE.2.5.2d cache safety and performance diagnostics closure. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `ab74f157` (EE.2.5.2c, Build #316)
 
 ## Goals
 
@@ -24,9 +24,11 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c
+## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c / EE.2.5.2d
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
+
+EE.2.5.2d closes camera keyframe cache lifetime, exact invalidation, typed session stats, and command-chain regression tests. Structural coverage is `Ee252dCacheSafetyTest`. Client frame times remain **NOT MEASURED**.
 
 EE.2.5.2c records the hotspot evidence table, caches camera PATH keyframe order for render, and splits event cull stats by type. Structural coverage is `Ee252cHotspotConvergenceTest`.
 

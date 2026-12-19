@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `5f02c7d2c02f0b0bc5dcad908516312725e530e0` (EE.2.5.2b, Build #315)  
-**This update:** EE.2.5.2c hotspot convergence and client-acceptance prep. EE.2.5 is not complete.  
-**Scope:** evidence table, camera PATH keyframe render cache, reused time windows, per-type cull stats. No event index, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `ab74f15717ca018af62db1626ca7a7baf6e5c95e` (EE.2.5.2c, Build #316)  
+**This update:** EE.2.5.2d cache safety and performance diagnostics closure. EE.2.5 is not complete.  
+**Scope:** camera keyframe cache lifetime and exact invalidation, typed Total/Visited/Candidate/Submitted stats, session histograms, command-chain regression tests. No event index, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -113,6 +113,21 @@ Not confirmed as bottlenecks:
 - Drag-time layout rebuilds
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
+
+## EE.2.5.2d cache safety and diagnostics
+
+Camera PATH keyframe cache stays render-only. A hit now requires the same event-list reference, the same keyframe objects, and the same times. A 32-bit fingerprint is no longer the correctness check. Deleted clips are dropped by walking cached ids against the live camera track. Timeline identity uses the object reference held by a `WeakReference`, and editor shutdown releases the cache.
+
+| ID | State |
+|----|--------|
+| EE-278 | Deleted camera clips leave the cache. Repeated create/delete does not grow it. Close and reset release it. |
+| EE-279 | Same-id replacement, time edits, and command Undo/Redo rebuild from the live objects. Document event order is unchanged. |
+| EE-280 | Stats distinguish Total, Visited, Candidate, and Submitted. Feature visited is the lower-bound walk. Camera clips and camera keyframes are separate. |
+| EE-281 | Each typed candidate/submit count has session samples, mean, approximate P50/P95, and max. `.last` and slow frames stay. Cull/render nanoseconds are measured only on the animation path; other kinds are **NOT MEASURED**. |
+| EE-282 | `Ee252dCacheSafetyTest` covers command move/undo/redo, same-id replacement, delete, duplicate, project A→B→A, close, equal-time order, document order, multi-frame stats, reset, and disabled sampling. |
+| EE-283 | The JVM probe consumes return values. Those times stay diagnostic. They are not Minecraft frame times and not a CI gate. |
+
+Minecraft client frame times remain **NOT MEASURED**.
 
 ## EE.2.5.2c hotspot evidence
 
@@ -254,7 +269,7 @@ Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-R
 
 ## EE.2.5.2 next, pending review
 
-1. Review EE.2.5.2c. Do not start EE.3 or AE.4 in this commit.
+1. Review EE.2.5.2d. Do not start EE.2.5.3, EE.3, or AE.4 in this commit.
 2. Run the client capture in EE-05. Do not treat JVM hotspot times as Minecraft frame times.
 3. Build a render-only event index only if client data shows the visible-row walk is costly.
 4. Layout cache only if the client capture shows repeated builds in one frame.
