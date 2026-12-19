@@ -116,6 +116,11 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			return;
 		}
 
+		// 中键拖动平移时间轴：允许指针移出子窗口后仍继续平移
+		if (TimelineViewPanInteraction.handleActive(viewState, interactionState, mx)) {
+			return;
+		}
+
 		if (PlayheadScrubInteraction.handleActiveRulerDrag(
 			timeline, timelineEditor, viewState, interactionState, toolbarState, clock, layout, duration, mx,
 			() -> cancelLiveDocumentPreview(timeline, interactionState),
@@ -152,6 +157,12 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 			() -> cutSelectedEvents(timeline, selectionState, trackListState),
 			anchor -> pasteClipboardEvents(timeline, selectionState, anchor, trackListState)
 		)) {
+			return;
+		}
+
+		// Alt+middle 已由高度重置消费；无 Alt 时中键开始时间轴平移
+		if (ImGui.isMouseClicked(2)
+			&& TimelineViewPanInteraction.tryBegin(interactionState, layout, mx, my, alt)) {
 			return;
 		}
 
@@ -230,6 +241,9 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 		float my = ImGui.getMousePosY();
 		double duration = resolveDuration(timeline, viewState, layout);
 
+		if (TimelineViewPanInteraction.handleActive(viewState, interactionState, mx)) {
+			return;
+		}
 		if (PlayheadScrubInteraction.handleActiveRulerDrag(
 			timeline, timelineEditor, viewState, interactionState, toolbarState, clock, layout, duration, mx,
 			() -> cancelLiveDocumentPreview(timeline, interactionState),
@@ -262,6 +276,10 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 				ImGui.getIO().setMouseWheel(0f);
 				ImGui.getIO().setMouseWheelH(0f);
 			}
+		}
+		if (ImGui.isMouseClicked(2)
+			&& TimelineViewPanInteraction.tryBegin(interactionState, layout, mx, my, alt)) {
+			return;
 		}
 
 		PlayheadScrubInteraction.updateLoopHandleHoverCursor(toolbarState, interactionState, viewState, layout, mx, my);
