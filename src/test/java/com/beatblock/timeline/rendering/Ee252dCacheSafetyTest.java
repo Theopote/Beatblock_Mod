@@ -167,21 +167,19 @@ class Ee252dCacheSafetyTest {
 		Timeline projectA = Timeline.createDefault();
 		Clip clipA = TimelineOperations.addClip(projectA, Timeline.TRACK_ID_CAMERA, 0.0, 4.0);
 		TimelineEvent keyA = TimelineOperations.addEvent(clipA, 1.0, EventType.CAMERA_KEYFRAME, Map.of());
-		Track cameraA = projectA.getTrack(Timeline.TRACK_ID_CAMERA);
-		renderer.syncCameraKeyframeCache(projectA, cameraA);
+		renderer.syncCameraKeyframeCache(projectA);
 		assertSame(keyA, renderer.cachedCameraKeyframes(clipA).get(0));
 		assertEquals(1, renderer.cameraKeyframeCacheSize());
 
 		Timeline projectB = Timeline.createDefault();
 		Clip clipB = TimelineOperations.addClip(projectB, Timeline.TRACK_ID_CAMERA, 0.0, 4.0);
 		TimelineEvent keyB = TimelineOperations.addEvent(clipB, 2.0, EventType.CAMERA_KEYFRAME, Map.of());
-		Track cameraB = projectB.getTrack(Timeline.TRACK_ID_CAMERA);
-		renderer.syncCameraKeyframeCache(projectB, cameraB);
+		renderer.syncCameraKeyframeCache(projectB);
 		assertEquals(0, renderer.cameraKeyframeCacheSize());
 		assertSame(keyB, renderer.cachedCameraKeyframes(clipB).get(0));
 		assertEquals(1, renderer.cameraKeyframeCacheSize());
 
-		renderer.syncCameraKeyframeCache(projectA, cameraA);
+		renderer.syncCameraKeyframeCache(projectA);
 		assertEquals(0, renderer.cameraKeyframeCacheSize());
 		assertSame(keyA, renderer.cachedCameraKeyframes(clipA).get(0));
 

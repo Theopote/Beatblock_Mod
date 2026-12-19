@@ -80,6 +80,7 @@ public final class ProjectRuntimeResetService {
 				// Close UI must not clear undo history for the still-open project (BB-229).
 				editor.cancelLiveDocumentPreview();
 				editor.syncClockDuration();
+				editor.releaseRenderCaches();
 			} catch (Throwable error) {
 				BeatBlock.LOGGER.debug("Skip closeUi editor cleanup", error);
 			}

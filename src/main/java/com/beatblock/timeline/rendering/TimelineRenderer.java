@@ -96,8 +96,17 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 	 */
 	public void prepareFrame(@Nullable Timeline timeline) {
 		if (timeline == null) return;
+		eventRenderer.syncCameraKeyframeCache(timeline);
 		denseFeatureApplier.applyPendingUpdates(ctx(), timeline);
 		denseFeatureApplier.tryAutoApplyAnalyzedBeatmap(this, timeline);
+	}
+
+	public int cameraKeyframeCacheSize() {
+		return eventRenderer.cameraKeyframeCacheSize();
+	}
+
+	public List<TimelineEvent> cachedCameraKeyframes(Clip clip) {
+		return eventRenderer.cachedCameraKeyframes(clip);
 	}
 
 	/**
@@ -588,8 +597,12 @@ public final class TimelineRenderer implements TimelineAudioDropHost {
 
 	/** 释放后台 dense 特征分析线程。 */
 	public void shutdown() {
-		eventRenderer.releaseCameraKeyframeCache();
+		releaseCameraKeyframeCache();
 		denseFeatureApplier.shutdown();
+	}
+
+	public void releaseCameraKeyframeCache() {
+		eventRenderer.releaseCameraKeyframeCache();
 	}
 
 	/**

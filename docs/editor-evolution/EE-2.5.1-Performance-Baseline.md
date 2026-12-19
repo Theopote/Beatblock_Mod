@@ -1,8 +1,8 @@
 # EE.2.5.1 — Timeline Performance Baseline
 
-**Parent baseline:** `ab74f15717ca018af62db1626ca7a7baf6e5c95e` (EE.2.5.2c, Build #316)  
-**This update:** EE.2.5.2d cache safety and performance diagnostics closure. EE.2.5 is not complete.  
-**Scope:** camera keyframe cache lifetime and exact invalidation, typed Total/Visited/Candidate/Submitted stats, session histograms, command-chain regression tests. No event index, no layout cache, no EE.3, no AE.4.
+**Parent baseline:** `7e967bc500d8b8aee31803b591eaee5d55ba2c06` (EE.2.5.2d, Build #317)  
+**This update:** EE.2.5.2e final diagnostics and lifecycle closure. EE.2.5 is not complete.  
+**Scope:** camera cache lifecycle independent of row visibility, full typed report export, exact stat assertions, AE.0 snapshot writer gate. No event index, no layout cache, no EE.3, no AE.4.
 
 Minecraft client frame time, play, scroll, zoom, drag, box-select, and long-play memory are **NOT MEASURED**. The numbers below are a headless JVM probe of `TimelineVisibleRowBuilder.build` and `TimelineUiStateStore.hashState` on one machine. They are not editor-frame results and not a CI gate.
 
@@ -113,6 +113,21 @@ Not confirmed as bottlenecks:
 - Drag-time layout rebuilds
 - UI-thread disk I/O duration during playback
 - Long-play memory growth
+
+## EE.2.5.2e diagnostics and lifecycle closure
+
+`TimelineRenderer.prepareFrame` now syncs the camera keyframe cache on every editor frame, including frames where the camera row is outside the vertical viewport. Project switch (`clearTransientEditState`), UI close (`CLOSE_UI`), and editor shutdown release the cache. Invisible camera rows are not forced to draw.
+
+| ID | State |
+|----|--------|
+| EE-284 | Cache identity and deleted-clip cleanup run from `prepareFrame`, not from camera-row draw. Close UI releases the cache without destroying undo history. |
+| EE-285 | `Track.getClip` is a linear scan. `retainLiveClips` is O(cached clips × camera clips) and now runs only when the camera clip-list reference changes. No new index. Client cost remains **NOT MEASURED**. |
+| EE-286 | Animation, camera clip, camera keyframe, audio, feature, and global reports export Total, Visited, Candidate, and Submitted, plus session samples/mean/approx percentiles/max. `*Drawn.last` distinguishes a skipped row from an empty submit. Unmeasured times stay **NOT MEASURED**. |
+| EE-287 | Session tests assert samples, exact mean, max, and histogram edges. Feature candidates 4 then 1 give mean 2.5 and max 4. |
+| EE-288 | `Ae0ShowcaseResourceWriterTest` rewrites committed OSC files only with `-Dbeatblock.writeAe0Resources=true`. Production UUID generation is unchanged. Default `test` no longer regenerates those snapshots. |
+| EE-283 | Rechecked: the JVM probe warms up, consumes return values, and still has no millisecond CI gate. Those times are not Minecraft frame times. |
+
+Minecraft client frame times remain **NOT MEASURED**.
 
 ## EE.2.5.2d cache safety and diagnostics
 
@@ -269,7 +284,7 @@ Owner capture steps are in [EE-05-Performance-Regression.md](EE-05-Performance-R
 
 ## EE.2.5.2 next, pending review
 
-1. Review EE.2.5.2d. Do not start EE.2.5.3, EE.3, or AE.4 in this commit.
+1. Review EE.2.5.2e. Do not start EE.2.5.3, EE.3, or AE.4 in this commit.
 2. Run the client capture in EE-05. Do not treat JVM hotspot times as Minecraft frame times.
 3. Build a render-only event index only if client data shows the visible-row walk is costly.
 4. Layout cache only if the client capture shows repeated builds in one frame.

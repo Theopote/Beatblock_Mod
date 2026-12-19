@@ -154,6 +154,20 @@ public final class TimelineEditor {
 		editSession.clearClipboard();
 		com.beatblock.timeline.clipboard.TimelineClipboard.getInstance().clear();
 		clearUndoHistory();
+		renderer.releaseCameraKeyframeCache();
+	}
+
+	/** Drop render-only camera keyframe cache without destroying the editor. */
+	public void releaseRenderCaches() {
+		renderer.releaseCameraKeyframeCache();
+	}
+
+	public int cameraKeyframeCacheSize() {
+		return renderer.cameraKeyframeCacheSize();
+	}
+
+	public java.util.List<TimelineEvent> cachedCameraKeyframes(Clip clip) {
+		return renderer.cachedCameraKeyframes(clip);
 	}
 
 	/**
@@ -240,6 +254,14 @@ public final class TimelineEditor {
 		com.beatblock.timeline.rendering.TimelinePerfSampler.bootstrapFromSystemProperties();
 		com.beatblock.timeline.rendering.TimelinePerfSampler.beginFrame();
 		viewController.beginFrame(renderer);
+	}
+
+	/**
+	 * Same cache sync as the editor frame, without requiring a camera-row draw.
+	 * Used by lifecycle tests that cannot open an ImGui frame.
+	 */
+	public void prepareRenderCaches() {
+		renderer.prepareFrame(timeline);
 	}
 
 	/** 本帧轨模型（只读）；供测试与调试。 */

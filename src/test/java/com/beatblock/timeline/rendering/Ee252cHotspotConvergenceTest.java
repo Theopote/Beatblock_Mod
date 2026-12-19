@@ -149,13 +149,13 @@ class Ee252cHotspotConvergenceTest {
 	void jvmHotspotProbePrintsWithoutAGate() {
 		List<TimelineAnimationEvent> events = animationLane(500);
 		TimelineVisibleTimeWindow window = TimelineEventTimeCull.window(view(5.0), 400f);
+		long sink = 0L;
 		for (int i = 0; i < 50; i++) {
 			for (TimelineAnimationEvent event : events) {
-				EffectiveTiming.displayInterval(event);
+				sink += Double.doubleToLongBits(EffectiveTiming.displayInterval(event).startSeconds());
 			}
-			TimelineEventTimeCull.countAnimation(events, window);
+			sink += TimelineEventTimeCull.countAnimation(events, window).candidates;
 		}
-		long sink = 0L;
 		long intervalStart = System.nanoTime();
 		for (int i = 0; i < 200; i++) {
 			for (TimelineAnimationEvent event : events) {

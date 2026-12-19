@@ -49,6 +49,11 @@ final class TimelinePerfHistogram {
 		return samples == 0L ? -1L : sum / samples;
 	}
 
+	/** Exact arithmetic mean for count metrics. Timing histograms keep the integer {@link #mean()}. */
+	double meanExact() {
+		return samples == 0L ? -1.0 : (double) sum / (double) samples;
+	}
+
 	/** Lower edge of the bucket that contains the percentile. Approximate. */
 	long approximatePercentile(double percentile) {
 		if (samples <= 0L) {

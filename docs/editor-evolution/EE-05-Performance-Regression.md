@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.2d cache safety and performance diagnostics closure. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `ab74f157` (EE.2.5.2c, Build #316)
+**Status:** EE.2.5.2e final diagnostics and lifecycle closure. Editor frame times are **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `7e967bc5` (EE.2.5.2d, Build #317)
 
 ## Goals
 
@@ -24,9 +24,11 @@
 - Stress layout build with 64 dynamics (`Ee25VisibleRowLayoutStressTest` — structural capacity only; **EE-218** timed benchmarks TBD).
 - Grep gate: no new `findRowAtScreenY` in dynamic-track interaction paths.
 
-## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c / EE.2.5.2d
+## EE.2.5.1 / EE.2.5.2a / EE.2.5.2b / EE.2.5.2c / EE.2.5.2d / EE.2.5.2e
 
 Full report: [EE-2.5.1-Performance-Baseline.md](EE-2.5.1-Performance-Baseline.md).
+
+EE.2.5.2e keeps camera cache cleanup independent of camera-row visibility, exports the full typed Total/Visited/Candidate/Submitted report, and gates AE.0 snapshot rewriting. Structural coverage is `Ee252eDiagnosticsLifecycleTest`. Client frame times remain **NOT MEASURED**.
 
 EE.2.5.2d closes camera keyframe cache lifetime, exact invalidation, typed session stats, and command-chain regression tests. Structural coverage is `Ee252dCacheSafetyTest`. Client frame times remain **NOT MEASURED**.
 
@@ -66,7 +68,17 @@ Owner client capture, when a Minecraft session is available. Use View → Perfor
 | Group fold and track reorder | 20 s | **NOT MEASURED** |
 | Long playback memory | 10 min | **NOT MEASURED** |
 
-From each export, keep `timelineElapsed` P50/P95/P99 and max, visible/submitted rows, per-type event candidate/submit counts, layout builds, hash, disk I/O, and memory. JVM startup remains available with `-Dbeatblock.timelinePerf=true`. Client scenarios that were not run stay **NOT MEASURED**. Do not fill those rows with JVM numbers.
+From each export, keep `timelineElapsed` P50/P95/P99 and max, visible/submitted rows, per-type Total/Visited/Candidate/Submitted, `*Drawn.last`, layout builds, hash, disk I/O, and memory. A typed count of 0 with `*Drawn.last=false` means that row was not submitted this frame. JVM startup remains available with `-Dbeatblock.timelinePerf=true`. Client scenarios that were not run stay **NOT MEASURED**. Do not fill those rows with JVM numbers.
+
+### EE.2.5.3 client capture, after this review
+
+Do not start EE.2.5.3 until EE.2.5.2e is accepted. When a Minecraft session is available:
+
+1. Open View → Performance Monitor.
+2. Name the scenario, Reset, Start, perform the timed action, Stop, Export.
+3. Repeat once with sampling off and once with sampling on.
+4. Also scroll so the camera row leaves the viewport, switch or close the project, and confirm the editor stays responsive. Cache maintenance cost is part of this capture.
+5. Leave any scenario that was not run as **NOT MEASURED**. Do not copy JVM probe numbers into those rows.
 
 ## EE.2.5.1 measurement entry points (no refactor in EE.2.4.x)
 

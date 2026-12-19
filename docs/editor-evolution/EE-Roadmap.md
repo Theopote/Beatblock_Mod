@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2.4 persistence development **closed (automation)** · EE.2.5.2d cache safety and diagnostics · editor frame times **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `ab74f157` (EE.2.5.2c, Build #316)  
+**Status:** EE.2.4 persistence development **closed (automation)** · EE.2.5.2e diagnostics and lifecycle closure · editor frame times **NOT MEASURED**. EE.2.5 is not complete.  
+**Baseline:** `7e967bc5` (EE.2.5.2d, Build #317)  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -16,7 +16,7 @@ Artistic milestones AE.0–AE.3: [docs/artistic-evolution/](../artistic-evolutio
 | **AE.0–AE.3** | Baseline → musical semantics → spatial | — | Code complete; Owner live mostly through |
 | **EE.0** | Editor architecture audit | P0 | **Done (this package)** |
 | **EE.1** | Dynamic track data model + commands + persist | P0 | **Code closed** (review accepted → EE.2) |
-| **EE.2** | Multi-track timeline UI (headers, track management, scroll/fold) | P0 | **In progress** (EE.2.5.2d cache/diagnostics; EE.3 waits) |
+| **EE.2** | Multi-track timeline UI (headers, track management, scroll/fold) | P0 | **In progress** (EE.2.5.2e diagnostics closure; EE.3 waits) |
 | **EE.3** | Clip NLE completeness | P0 | After EE.2 |
 | **EE.4** | Keyframes / automation curves (Linear/Smooth/Step) | P1 | After EE.3 or parallel thin spike |
 | **EE.5** | StageObject multi-track bind + blend | P0 | After EE.1 hooks |
@@ -73,5 +73,5 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-1. **EE.2.5.2d** review. Client frame times and interaction checks remain **NOT MEASURED**. [EE-05](EE-05-Performance-Regression.md).  
+1. **EE.2.5.2e** review. Client frame times and interaction checks remain **NOT MEASURED**. [EE-05](EE-05-Performance-Regression.md).  
 2. **EE.3** only after the EE.2.5 regression gate.

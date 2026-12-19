@@ -66,6 +66,7 @@ public final class EventRenderer {
 	private final TimelineVisibleTimeWindow visibleTimeWindow = new TimelineVisibleTimeWindow();
 	private final CameraPathKeyframeCache cameraPathKeyframeCache = new CameraPathKeyframeCache();
 	private WeakReference<Timeline> cameraCacheOwner = new WeakReference<>(null);
+	private WeakReference<List<Clip>> cameraCacheClips = new WeakReference<>(null);
 
 	public static void setImpactMarkerPreview(@Nullable String eventId, double impactSeconds) {
 		impactPreviewActive = eventId != null && !eventId.isBlank();
@@ -518,7 +519,7 @@ public final class EventRenderer {
 			releaseCameraKeyframeCache();
 			return;
 		}
-		syncCameraKeyframeCache(timeline, cam);
+		syncCameraKeyframeCache(timeline);
 		ImGui.setCursorPosY(rowY);
 		float baseX = layout.contentLeft;
 		float baseY = ImGui.getCursorScreenPosY() + layout.rowHeight * 0.5f;
@@ -695,15 +696,35 @@ public final class EventRenderer {
 	public void releaseCameraKeyframeCache() {
 		cameraPathKeyframeCache.clear();
 		cameraCacheOwner = new WeakReference<>(null);
+		cameraCacheClips = new WeakReference<>(null);
 	}
 
-	void syncCameraKeyframeCache(Timeline timeline, Track cameraTrack) {
+	/**
+	 * Keep the render cache aligned with the live Timeline even when the camera
+	 * row is outside the vertical viewport and is not drawn this frame.
+	 */
+	public void syncCameraKeyframeCache(@Nullable Timeline timeline) {
+		if (timeline == null) {
+			releaseCameraKeyframeCache();
+			return;
+		}
+		Track cameraTrack = timeline.getTrack(Timeline.TRACK_ID_CAMERA);
+		if (cameraTrack == null) {
+			releaseCameraKeyframeCache();
+			return;
+		}
 		Timeline owner = cameraCacheOwner.get();
 		if (owner != timeline) {
 			cameraPathKeyframeCache.clear();
 			cameraCacheOwner = new WeakReference<>(timeline);
+			cameraCacheClips = new WeakReference<>(null);
+		}
+		List<Clip> clips = cameraTrack.getClips();
+		if (clips == cameraCacheClips.get()) {
+			return;
 		}
 		cameraPathKeyframeCache.retainLiveClips(cameraTrack);
+		cameraCacheClips = new WeakReference<>(clips);
 	}
 
 	int cameraKeyframeCacheSize() {

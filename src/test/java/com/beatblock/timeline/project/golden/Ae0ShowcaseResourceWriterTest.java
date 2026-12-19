@@ -5,6 +5,7 @@ import com.beatblock.testutil.MinecraftTestBootstrap;
 import com.beatblock.timeline.project.OscProjectStore;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,9 +17,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Writes AE.0 showcase {@code .osc} resources into {@code src/test/resources/projects}.
- * Safe to re-run; regenerates committed artistic fixtures from {@link Ae0ShowcaseFixtures}.
+ * Not run in ordinary CI unit suites: production clip/event ids are random UUIDs,
+ * so an ungated rewrite would churn committed snapshots on every test run.
+ * <pre>
+ *   ./gradlew test -Dbeatblock.writeAe0Resources=true --tests *.Ae0ShowcaseResourceWriterTest
+ * </pre>
  */
 @WithBeatBlockContext
+@EnabledIfSystemProperty(named = "beatblock.writeAe0Resources", matches = "true")
 class Ae0ShowcaseResourceWriterTest {
 
 	@BeforeAll

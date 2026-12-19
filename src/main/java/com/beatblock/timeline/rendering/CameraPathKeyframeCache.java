@@ -51,6 +51,7 @@ public final class CameraPathKeyframeCache {
 	/**
 	 * Drop entries whose clip is gone. Walks cached ids and asks the track;
 	 * does not build a set of every live clip id.
+	 * {@link Track#getClip(String)} is a linear scan of that track's clips.
 	 */
 	public void retainLiveClips(Track cameraTrack) {
 		if (cameraTrack == null) {
