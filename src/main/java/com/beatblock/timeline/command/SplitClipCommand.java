@@ -11,6 +11,7 @@ import com.beatblock.timeline.TimelineEvent;
 import com.beatblock.timeline.Track;
 import com.beatblock.timeline.camera.CameraPathMetadata;
 import com.beatblock.timeline.camera.CameraTrackFactory;
+import com.beatblock.timeline.editing.AnimationClipSplitSupport;
 import com.beatblock.timeline.editing.CameraPathSplitSupport;
 import com.beatblock.timeline.editor.SelectionState;
 
@@ -91,13 +92,41 @@ public final class SplitClipCommand implements AppliedCommand {
 			&& splitTimeSeconds <= clip.getEndTimeSeconds() - MIN_SIDE_DURATION_SECONDS;
 	}
 
-		public static boolean canSplit(@Nullable Clip clip, double splitTimeSeconds, @Nullable String trackId) {
-			if (!canSplit(clip, splitTimeSeconds)) return false;
-			if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
-				return CameraPathSplitSupport.supportsSplit(clip, splitTimeSeconds);
-			}
-			return true;
+	public static boolean canSplit(@Nullable Clip clip, double splitTimeSeconds, @Nullable String trackId) {
+		if (!canSplit(clip, splitTimeSeconds)) return false;
+		if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+			return CameraPathSplitSupport.supportsSplit(clip, splitTimeSeconds);
 		}
+		// EE.3.1 / NLE-4: animation clips gate on event ownership, not track id alone
+		// (dynamic animation tracks reuse the same single-owned clip shape).
+		if (AnimationClipSplitSupport.appliesTo(clip)) {
+			return AnimationClipSplitSupport.supportsSplit(clip, splitTimeSeconds);
+		}
+		return true;
+	}
+
+	/**
+	 * Human-readable refuse reason for EE-307 feedback. Null when the timed split is allowed.
+	 */
+	public static @Nullable String refuseReason(
+		@Nullable Clip clip,
+		double splitTimeSeconds,
+		@Nullable String trackId
+	) {
+		if (clip == null) {
+			return "missing clip";
+		}
+		if (!canSplit(clip, splitTimeSeconds)) {
+			return "split time leaves a side shorter than the minimum";
+		}
+		if (Timeline.TRACK_ID_CAMERA.equals(trackId)) {
+			return CameraPathSplitSupport.refuseReason(clip, splitTimeSeconds);
+		}
+		if (AnimationClipSplitSupport.appliesTo(clip)) {
+			return AnimationClipSplitSupport.refuseReason(clip, splitTimeSeconds);
+		}
+		return null;
+	}
 
 	@Override
 	public void execute() {

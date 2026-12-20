@@ -117,6 +117,8 @@ class TimelineEditCommandsRegressionTest {
 	void splitBoundaryEventBelongsToRightClip() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0.0, 10.0);
+		// EE.3.1: single-owned animation clips refuse split; keep an event on each side.
+		TimelineOperations.addEvent(clip, 1.0, EventType.ANIMATION, Map.of("k", 0));
 		TimelineEvent atSplit = TimelineOperations.addEvent(clip, 5.0, EventType.ANIMATION, Map.of("k", 1));
 		SelectionState selection = new SelectionState();
 
@@ -212,7 +214,8 @@ class TimelineEditCommandsRegressionTest {
 	void splitRedoKeepsSameRightClipId() {
 		Timeline timeline = Timeline.createDefault();
 		Clip clip = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_ANIMATION_AUTO, 0.0, 10.0);
-		TimelineOperations.addEvent(clip, 7.0, EventType.ANIMATION, Map.of());
+		TimelineOperations.addEvent(clip, 1.0, EventType.ANIMATION, Map.of("side", "left"));
+		TimelineOperations.addEvent(clip, 7.0, EventType.ANIMATION, Map.of("side", "right"));
 		SelectionState selection = new SelectionState();
 		selection.selectClip(clip.getId());
 

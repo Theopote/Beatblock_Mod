@@ -2,6 +2,7 @@ package com.beatblock.ui.presenter;
 
 import com.beatblock.timeline.Timeline;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.timeline.editing.SplitRefuseMessages;
 import com.beatblock.timeline.generation.GenerationReapplyGuard;
 
 import java.util.function.Supplier;
@@ -117,6 +118,23 @@ public final class TimelineActionDispatcher {
 			case BAKE_STEP -> fromOutcome(generatedActions.runBakeStepSequences());
 			case GENERATE_RHYTHM_DROP -> fromOutcome(generatedActions.runGenerateRhythmDrops());
 		};
+	}
+
+	/**
+	 * Split attempt that still returns a brief refuse message when the menu would be disabled
+	 * (EE-307). Used by keyboard shortcuts so Dolly / single-owned animation refusals are not silent.
+	 */
+	public ActionResult trySplitAtPlayhead() {
+		TimelineEditor editor = timelineEditor.get();
+		if (editor == null) {
+			return ActionResult.unavailable();
+		}
+		if (editor.getEditSession().canSplitAtPlayhead()) {
+			boolean ok = editor.getEditSession().splitAtPlayhead();
+			return ActionResult.completed(ok);
+		}
+		String message = SplitRefuseMessages.localize(editor.getEditSession().splitRefuseReasonAtPlayhead());
+		return new ActionResult(true, false, message, 0);
 	}
 
 	private static boolean addMarkerAtPlayhead(TimelineEditor editor) {

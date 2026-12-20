@@ -40,7 +40,11 @@ class TimelineEditSessionTest {
 
 		session.selection().clearEvents();
 		session.selection().selectClip(clip.getId());
-		assertTrue(session.splitAt(1.0));
+		// EE.3.1: single-owned animation clips refuse split — use audio for the split path.
+		var audio = TimelineOperations.addClip(timeline, Timeline.TRACK_ID_AUDIO, 0.0, 4.0);
+		session.selection().clearClips();
+		session.selection().selectClip(audio.getId());
+		assertTrue(session.splitAt(2.0));
 		assertEquals(3, session.commands().undoCount());
 
 		session.clearHistory();

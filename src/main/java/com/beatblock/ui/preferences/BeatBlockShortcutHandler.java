@@ -1,5 +1,6 @@
 package com.beatblock.ui.preferences;
 
+import com.beatblock.ui.notification.ToastNotificationSystem;
 import com.beatblock.ui.presenter.TimelineActionDispatcher;
 import com.beatblock.ui.presenter.TimelineActionId;
 import imgui.ImGui;
@@ -54,7 +55,13 @@ public final class BeatBlockShortcutHandler {
 		if (isPressed(BeatBlockShortcutId.CUT)) actions.execute(TimelineActionId.CUT);
 		if (isPressed(BeatBlockShortcutId.PASTE)) actions.execute(TimelineActionId.PASTE_AT_PLAYHEAD);
 		if (isPressed(BeatBlockShortcutId.DUPLICATE)) actions.execute(TimelineActionId.DUPLICATE);
-		if (isPressed(BeatBlockShortcutId.SPLIT)) actions.execute(TimelineActionId.SPLIT_AT_PLAYHEAD);
+		if (isPressed(BeatBlockShortcutId.SPLIT)) {
+			TimelineActionDispatcher.ActionResult split = actions.trySplitAtPlayhead();
+			if (split != null && !split.success()
+				&& split.message() != null && !split.message().isBlank()) {
+				ToastNotificationSystem.showError(split.message());
+			}
+		}
 		if (isPressed(BeatBlockShortcutId.DELETE)) actions.execute(TimelineActionId.DELETE);
 		if (isPressed(BeatBlockShortcutId.ADD_MARKER)) actions.execute(TimelineActionId.ADD_MARKER_AT_PLAYHEAD);
 	}

@@ -167,8 +167,16 @@ public final class TimelineInteraction implements TimelineInteractionPopupHost {
 				}
 			},
 			() -> {
-				if (editSession != null) {
-					editSession.splitAtPlayhead();
+				if (editSession == null) {
+					return;
+				}
+				if (editSession.splitAtPlayhead()) {
+					return;
+				}
+				String reason = editSession.splitRefuseReasonAtPlayhead();
+				if (reason != null) {
+					com.beatblock.ui.notification.ToastNotificationSystem.showError(
+						com.beatblock.timeline.editing.SplitRefuseMessages.localize(reason));
 				}
 			},
 			BeatBlockClientDriver::togglePlayback,

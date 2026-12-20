@@ -91,6 +91,32 @@ public final class TimelineEditSession {
 		return findSplittableClip(timeSeconds) != null;
 	}
 
+	/**
+	 * Brief refuse reason when split is unavailable at {@code timeSeconds} (EE-307).
+	 * Prefers the current selection / context clip so Dolly and single-owned animation
+	 * refusals surface even though {@link #canSplitAt} is false.
+	 */
+	public @Nullable String splitRefuseReason(double timeSeconds) {
+		for (String clipId : selection.getSelectedClips()) {
+			String reason = refuseForClip(clipId, timeSeconds);
+			if (reason != null) {
+				return reason;
+			}
+		}
+		String contextClipId = interaction.contextClipIdForClipboard();
+		if (contextClipId != null) {
+			String reason = refuseForClip(contextClipId, timeSeconds);
+			if (reason != null) {
+				return reason;
+			}
+		}
+		return null;
+	}
+
+	public @Nullable String splitRefuseReasonAtPlayhead() {
+		return splitRefuseReason(playheadSeconds.getAsDouble());
+	}
+
 	public void copy() {
 		TimelineInteractionClipboard.copy(
 			interaction.clipboardEvents(),
@@ -163,6 +189,18 @@ public final class TimelineEditSession {
 		SplitClipCommand command = new SplitClipCommand(
 			timeline, ref.trackId(), ref.clipId(), timeSeconds, selection);
 		return commands.execute(command);
+	}
+
+	private @Nullable String refuseForClip(String clipId, double timeSeconds) {
+		ClipRef ref = findClipRef(clipId);
+		if (ref == null) {
+			return null;
+		}
+		if (TimelineInteractiveTrackSlots.isTrackLocked(timeline, trackListState, ref.trackId())) {
+			return "track_locked";
+		}
+		String typed = SplitClipCommand.refuseReason(ref.clip(), timeSeconds, ref.trackId());
+		return typed;
 	}
 
 	private @Nullable ClipRef findSplittableClip(double timeSeconds) {

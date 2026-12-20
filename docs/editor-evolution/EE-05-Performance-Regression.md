@@ -1,7 +1,7 @@
 # EE.2.5 — Performance & full regression
 
-**Status:** EE.2.5.3c closeout is in code on `e1ac61df`. Editor frame times remain **NOT MEASURED**. EE.2.5 is not complete.  
-**Baseline:** `e1ac61df`
+**Status:** EE.2 interaction closeout is in code through `6919ccf`. Editor frame times remain **NOT MEASURED**. EE.2.5 is not complete.
+**Baseline:** `6919ccf`
 
 ## Goals
 
@@ -152,4 +152,4 @@ Capture steps and the still-empty table: [EE-09](EE-09-NLE-Implementation-Plan.m
 ## Stop
 
 - EE.2.4 signed off in-client.
-- EE.3.0 is documentation only. EE.3.1 is not started.
+- EE.3.0 audit accepted with NLE-1..4 product corrections. EE.3.1 clip-edit consistency is in progress on `6919ccf`.

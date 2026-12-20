@@ -1,7 +1,7 @@
 # BeatBlock — Editor Evolution (EE) Roadmap
 
-**Status:** EE.2 interaction closeout is in code on `e1ac61df`. Client frame times remain **NOT MEASURED**, so EE.2.5 is not formally closed. EE.3.0 audit is written. EE.3.1 waits for acceptance.  
-**Baseline:** `e1ac61df` (blank-area vertical scroll)  
+**Status:** EE.2 interaction closeout through `6919ccf`. Client frame times remain **NOT MEASURED**, so EE.2.5 is not formally closed. EE.3.0 accepted with NLE-1..4 corrections. EE.3.1 clip-edit consistency in progress.  
+**Baseline:** `6919ccf` (weather sound namespace gate)  
 **Product stance:** Timeline is the only performance authority. EE raises **authoring exposure**; AE.4 visual systems wait.
 
 Historical Phase map (infrastructure / timeline core): [CREATOR_MATURITY_ROADMAP.md](../CREATOR_MATURITY_ROADMAP.md).  
@@ -16,8 +16,8 @@ Artistic milestones AE.0–AE.3: [docs/artistic-evolution/](../artistic-evolutio
 | **AE.0–AE.3** | Baseline → musical semantics → spatial | — | Code complete; Owner live mostly through |
 | **EE.0** | Editor architecture audit | P0 | **Done (this package)** |
 | **EE.1** | Dynamic track data model + commands + persist | P0 | **Code closed** (review accepted → EE.2) |
-| **EE.2** | Multi-track timeline UI (headers, track management, scroll/fold) | P0 | **Code closeout** on `e1ac61df`. Client perf **NOT MEASURED** |
-| **EE.3** | Clip NLE completeness | P0 | **EE.3.0 audit written.** EE.3.1 not started |
+| **EE.2** | Multi-track timeline UI (headers, track management, scroll/fold) | P0 | **Code closeout** on `6919ccf`. Client perf **NOT MEASURED** |
+| **EE.3** | Clip NLE completeness | P0 | **EE.3.0 accepted.** EE.3.1 in progress |
 | **EE.4** | Keyframes / automation curves (Linear/Smooth/Step) | P1 | After EE.3 or parallel thin spike |
 | **EE.5** | StageObject multi-track bind + blend | P0 | After EE.1 hooks |
 | **EE.6** | Smart AutoMap ↔ editable locked clips | P1 | After EE.3 |
@@ -76,6 +76,6 @@ Owner feedback and the EE.0 matrix show **engine capability > UI reach**. Adding
 
 ## Next action
 
-1. Owner accepts the EE.3.0 audit ([EE-07](EE-07-NLE-Capability-Audit.md), [EE-08](EE-08-NLE-Editing-Contract.md), [EE-09](EE-09-NLE-Implementation-Plan.md)).  
+1. Owner client-tests EE.3.1 (audio/camera/animation split + undo; Dolly/Orbit refuse toast).  
 2. One Performance Monitor capture pass. Until those rows exist, client perf stays **NOT MEASURED**. [EE-05](EE-05-Performance-Regression.md).  
-3. EE.3.1 only after that acceptance. Do not start from the audit alone.
+3. Do not start EE.3.2 until Owner closes EE.3.1.
