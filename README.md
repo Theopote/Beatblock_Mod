@@ -371,6 +371,7 @@ beatblock/
 | [docs/multiplayer-sync-protocol.md](docs/multiplayer-sync-protocol.md) | 多人协议演进设计（脚手架；未接线 / 启用前阻断项见文首） |
 | [docs/CREATOR_MATURITY_ROADMAP.md](docs/CREATOR_MATURITY_ROADMAP.md) | **当前产品开发主线**（Phase 0 收口 → Phase 1+） |
 | [docs/QUALITY_BASELINE.md](docs/QUALITY_BASELINE.md) | 版本、测试、覆盖率、CI 与安全限制（实测数字） |
+| [docs/PROJECT_AUDIT_2026-12-26.md](docs/PROJECT_AUDIT_2026-12-26.md) | 本轮系统检查、33 项修改优化清单与首批修复验证 |
 | [docs/OPTIMIZATION_ROADMAP.md](docs/OPTIMIZATION_ROADMAP.md) | 历史架构优化与重构进度看板 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更记录 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | 贡献指南 |

@@ -5,7 +5,10 @@ import org.junit.jupiter.api.Test;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -120,5 +123,95 @@ class VideoExportServiceTest {
 
 		service.clearLastResult();
 		assertNull(service.lastResult());
+	}
+	private static VideoExportSettings settings(String name) {
+		return new VideoExportSettings(Path.of(name), 1280, 720, 30, 0, 1, false);
+	}
+
+	private static VideoExportService.VideoExportResult completed(VideoExportSettings settings) {
+		return new VideoExportService.VideoExportResult(true, settings.outputPath(), "done",
+			VideoExportProgress.starting(settings).withState(VideoExportProgress.State.SUCCEEDED, "done", 100));
+	}
+
+	@Test
+	void completionListenerCanStartNextExportWithoutLosingItsProgress() {
+		var pending = new ArrayList<Runnable>();
+		var service = VideoExportService.createForClient(pending::add);
+		var first = settings("first.mp4");
+		var next = settings("next.mp4");
+		assertTrue(service.startExport(first));
+		service.setCompletionListener(result -> assertTrue(service.startExport(next)));
+
+		service.onCompleted(completed(first));
+
+		assertTrue(service.isExporting());
+		assertEquals(next, service.activeProgress().settings());
+		assertEquals(2, pending.size());
+	}
+
+	@Test
+	void terminalProgressListenerCanStartNextExportWithoutLosingItsProgress() {
+		var service = VideoExportService.createForClient(action -> {});
+		var first = settings("first.mp4");
+		var next = settings("next.mp4");
+		assertTrue(service.startExport(first));
+		service.setProgressListener(progress -> {
+			if (progress.state() == VideoExportProgress.State.SUCCEEDED) {
+				assertTrue(service.startExport(next));
+			}
+		});
+
+		service.onCompleted(completed(first));
+
+		assertTrue(service.isExporting());
+		assertEquals(next, service.activeProgress().settings());
+	}
+
+	@Test
+	void failingProgressListenerDoesNotBlockSubmissionOrCompletion() {
+		var pending = new ArrayList<Runnable>();
+		var service = VideoExportService.createForClient(pending::add);
+		var notified = new AtomicBoolean();
+		service.setProgressListener(progress -> { throw new IllegalStateException("listener failed"); });
+		service.setCompletionListener(result -> notified.set(true));
+		var settings = settings("export.mp4");
+
+		assertTrue(service.startExport(settings));
+		assertEquals(1, pending.size());
+		service.onCompleted(completed(settings));
+
+		assertTrue(notified.get());
+		assertFalse(service.isExporting());
+		assertNull(service.activeProgress());
+		assertTrue(service.lastResult().success());
+	}
+
+	@Test
+	void failingCompletionListenerStillClearsTerminalProgress() {
+		var service = VideoExportService.createForClient(action -> {});
+		var settings = settings("export.mp4");
+		assertTrue(service.startExport(settings));
+		service.setCompletionListener(result -> { throw new IllegalStateException("listener failed"); });
+
+		assertDoesNotThrow(() -> service.onCompleted(completed(settings)));
+		assertNull(service.activeProgress());
+		assertTrue(service.lastResult().success());
+	}
+
+	@Test
+	void rejectedSubmissionLeavesServiceReadyForRetry() {
+		var reject = new AtomicBoolean(true);
+		var service = VideoExportService.createForClient(action -> {
+			if (reject.get()) throw new RejectedExecutionException("client stopped");
+		});
+		var settings = settings("export.mp4");
+
+		assertFalse(service.startExport(settings));
+		assertFalse(service.isExporting());
+		assertNull(service.activeProgress());
+		assertFalse(service.lastResult().success());
+		assertEquals(VideoExportProgress.State.FAILED, service.lastResult().progress().state());
+		reject.set(false);
+		assertTrue(service.startExport(settings));
 	}
 }

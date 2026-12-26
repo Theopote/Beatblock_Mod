@@ -68,6 +68,37 @@ class OscProjectStoreTest {
 	Path tempDir;
 
 	@Test
+	void malformedMarkerDoesNotDiscardFollowingValidMarkers() throws Exception {
+		Path file = tempDir.resolve("partially-damaged-markers.osc");
+		Files.writeString(file, """
+			{"format":"beatblock.osc","schemaVersion":5,"markers":[
+			  {"id":"later","timeSeconds":8},
+			  null,
+			  {"timeSeconds":"invalid"},
+			  {"id":"earlier","timeSeconds":2}
+			]}
+			""");
+
+		assertEquals(List.of("earlier", "later"), OscProjectStore.load(file).getMarkers()
+			.stream().map(TimelineMarker::getId).toList());
+	}
+
+	@Test
+	void nonFiniteMarkerTimesAreSkippedWithoutDiscardingValidMarkers() throws Exception {
+		Path file = tempDir.resolve("non-finite-markers.osc");
+		Files.writeString(file, """
+			{"format":"beatblock.osc","schemaVersion":5,"markers":[
+			  {"timeSeconds":"NaN"},
+			  {"timeSeconds":1e309},
+			  {"id":"valid","timeSeconds":3}
+			]}
+			""");
+
+		assertEquals(List.of("valid"), OscProjectStore.load(file).getMarkers()
+			.stream().map(TimelineMarker::getId).toList());
+	}
+
+	@Test
 	void saveWritesSchemaVersion4NotLegacyVersion() throws Exception {
 		Path file = tempDir.resolve("schema.osc");
 		Timeline timeline = Timeline.createDefault();

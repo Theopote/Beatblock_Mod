@@ -309,12 +309,19 @@ public final class OscProjectStore {
 	private static List<TimelineMarker> parseMarkers(JsonObject root) {
 		List<TimelineMarker> markers = new ArrayList<>();
 		if (root == null || !root.has("markers") || root.get("markers").isJsonNull()) return markers;
-		try {
-			JsonArray arr = root.getAsJsonArray("markers");
-			for (int i = 0; i < arr.size(); i++) {
+		if (!root.get("markers").isJsonArray()) {
+			BeatBlock.LOGGER.warn("Invalid markers section in .osc project, expected an array");
+			return markers;
+		}
+		JsonArray arr = root.getAsJsonArray("markers");
+		for (int i = 0; i < arr.size(); i++) {
+			try {
 				JsonObject obj = arr.get(i).getAsJsonObject();
 				String id = getString(obj, "id", "");
 				double timeSeconds = obj.has("timeSeconds") ? obj.get("timeSeconds").getAsDouble() : 0;
+				if (!Double.isFinite(timeSeconds)) {
+					throw new IllegalArgumentException("marker timeSeconds must be finite");
+				}
 				String name = getString(obj, "name", "");
 				MarkerType type = MarkerType.fromName(getString(obj, "type", "GENERIC"));
 				MarkerOrigin origin = MarkerOrigin.fromValue(getString(obj, "origin", ""));
@@ -326,9 +333,9 @@ public final class OscProjectStore {
 					editState = MarkerEditState.USER_EDITED;
 				}
 				markers.add(new TimelineMarker(id, timeSeconds, name, type, origin, editState));
+			} catch (RuntimeException e) {
+				BeatBlock.LOGGER.warn("Failed to parse marker at index {} from .osc project, skipping entry", i, e);
 			}
-		} catch (RuntimeException e) {
-			BeatBlock.LOGGER.warn("Failed to parse markers from .osc project, skipping malformed entries", e);
 		}
 		markers.sort(java.util.Comparator.comparingDouble(TimelineMarker::getTimeSeconds));
 		return markers;

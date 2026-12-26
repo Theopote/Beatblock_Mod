@@ -1,9 +1,13 @@
 package com.beatblock.video;
 
 import com.beatblock.timeline.playback.CompiledTimelineSnapshot;
+import com.beatblock.ui.i18n.BBTexts;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.nio.file.Path;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Consumer;
 
 /**
@@ -13,6 +17,8 @@ import java.util.function.Consumer;
  * 测试使用 {@link #createForTesting()}。禁止 {@code null} 静默回退为 {@code Runnable::run}。
  */
 public final class VideoExportService {
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(VideoExportService.class);
 
 	private final Consumer<Runnable> clientExecutor;
 	private @Nullable VideoExportProgress activeProgress;
@@ -89,8 +95,16 @@ public final class VideoExportService {
 		lastResult = null;
 		activeProgress = VideoExportProgress.starting(settings);
 		emitProgress();
-		clientExecutor.accept(() -> com.beatblock.client.export.VideoExportCoordinator.getInstance()
-			.start(settings, this, compiledProgram));
+		try {
+			clientExecutor.accept(() -> com.beatblock.client.export.VideoExportCoordinator.getInstance()
+				.start(settings, this, compiledProgram));
+		} catch (RejectedExecutionException failure) {
+			LOGGER.warn("Video export submission rejected", failure);
+			VideoExportProgress failed = VideoExportProgress.starting(settings)
+				.withState(VideoExportProgress.State.FAILED, BBTexts.get("beatblock.export.error.start_failed"), 0);
+			onCompleted(new VideoExportResult(false, null, failed.message(), failed));
+			return false;
+		}
 		return true;
 	}
 
@@ -109,16 +123,30 @@ public final class VideoExportService {
 	public void onCompleted(VideoExportResult result) {
 		lastResult = result;
 		activeProgress = result.progress();
-		emitProgress();
-		if (completionListener != null) {
-			completionListener.accept(result);
+		try {
+			emitProgress();
+			if (completionListener != null) {
+				try {
+					completionListener.accept(result);
+				} catch (RuntimeException failure) {
+					LOGGER.warn("Video export completion listener failed", failure);
+				}
+			}
+		} finally {
+			// A listener may have started another export. Only clear this result's progress.
+			if (activeProgress == result.progress()) {
+				activeProgress = null;
+			}
 		}
-		activeProgress = null;
 	}
 
 	private void emitProgress() {
 		if (progressListener != null && activeProgress != null) {
-			progressListener.accept(activeProgress);
+			try {
+				progressListener.accept(activeProgress);
+			} catch (RuntimeException failure) {
+				LOGGER.warn("Video export progress listener failed", failure);
+			}
 		}
 	}
 
