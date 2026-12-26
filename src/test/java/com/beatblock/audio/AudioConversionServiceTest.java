@@ -7,6 +7,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -65,6 +67,34 @@ class AudioConversionServiceTest {
 			assertTrue(worker.isDaemon());
 		} finally {
 			service.shutdown();
+		}
+	}
+
+	@Test
+	void shutdownCancelsQueuedWorkAndSuppressesDelayedCallbacks() throws Exception {
+		var started = new CountDownLatch(1);
+		var callbacks = new ArrayList<Runnable>();
+		var completed = new AtomicReference<Path>();
+		Path input = Files.writeString(tempDir.resolve("ready.mp3"), "audio");
+		try (var service = AudioConversionService.createForClient(action -> {
+			callbacks.add(action);
+			started.countDown();
+			try {
+				new CountDownLatch(1).await(5, TimeUnit.SECONDS);
+			} catch (InterruptedException ex) {
+				Thread.currentThread().interrupt();
+			}
+		})) {
+			var first = service.convertToMp3Async(input, null, completed::set, error -> {});
+			assertTrue(started.await(3, TimeUnit.SECONDS));
+			var queued = service.convertToMp3Async(input, null, completed::set, error -> {});
+			service.shutdown();
+			first.get(2, TimeUnit.SECONDS);
+			assertTrue(queued.isCancelled());
+			assertThrows(RejectedExecutionException.class,
+				() -> service.convertToMp3Async(input, null, completed::set, error -> {}));
+			callbacks.forEach(Runnable::run);
+			assertNull(completed.get());
 		}
 	}
 }

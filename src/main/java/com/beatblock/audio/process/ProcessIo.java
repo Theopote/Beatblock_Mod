@@ -2,6 +2,7 @@ package com.beatblock.audio.process;
 
 import com.beatblock.audio.AnalysisCancelControl;
 
+import java.util.function.Consumer;
 import java.io.BufferedReader;
 import java.io.Closeable;
 import java.io.IOException;
@@ -150,8 +151,15 @@ public final class ProcessIo {
 		Deadline deadline,
 		AnalysisCancelControl control
 	) throws IOException {
+		return readProcessOutput(process, deadline, control, line -> {});
+	}
+
+	/** Calls onLine on the reader thread, under the same output limits as diagnostic capture. */
+	public static String readProcessOutput(
+		Process process, Deadline deadline, AnalysisCancelControl control, Consumer<String> onLine
+	) throws IOException {
 		FutureTask<String> task = new FutureTask<>(() -> consumeLines(
-			process.getInputStream(), process, new OutputBudget(MAX_OUTPUT_BYTES)));
+			process.getInputStream(), process, new OutputBudget(MAX_OUTPUT_BYTES), onLine));
 		Thread reader = new Thread(task, "beatblock-process-io-reader");
 		reader.setDaemon(true);
 		reader.start();
@@ -418,11 +426,18 @@ public final class ProcessIo {
 	}
 
 	public static String consumeLines(InputStream input, Process process, OutputBudget budget) throws IOException {
+		return consumeLines(input, process, budget, line -> {});
+	}
+
+	private static String consumeLines(
+		InputStream input, Process process, OutputBudget budget, Consumer<String> onLine
+	) throws IOException {
 		BoundedOutput output = new BoundedOutput();
 		try (LineReader reader = new LineReader(input)) {
 			String line;
 			while ((line = reader.readLine(budget, output)) != null) {
 				output.append(line).append("\n");
+				onLine.accept(line);
 			}
 			return output.text();
 		} catch (ProcessOutputException ex) {

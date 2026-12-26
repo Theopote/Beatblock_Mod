@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
@@ -30,6 +31,7 @@ public final class AudioConversionService implements AutoCloseable {
 		return t;
 	});
 	private final MainThreadDispatcher callbackDispatcher;
+	private final AtomicBoolean closed = new AtomicBoolean();
 	private final AtomicReference<AudioConversionCancelControl> activeControl = new AtomicReference<>();
 
 	/**
@@ -73,10 +75,11 @@ public final class AudioConversionService implements AutoCloseable {
 		AudioConversionCancelControl control = new AudioConversionCancelControl();
 		if (!activeControl.compareAndSet(null, control)) {
 			// 理论上单线程 executor 不会并发，但做防御性处理。
-			onError.accept("已有转换任务正在进行。");
+			dispatch(() -> onError.accept("已有转换任务正在进行。"));
 			return;
 		}
 		try {
+			if (closed.get()) return;
 			Path fallbackDir = FabricLoader.getInstance().getGameDir();
 			var outcome = FfmpegService.transcodeToMp3(
 				inputAudio,
@@ -109,24 +112,24 @@ public final class AudioConversionService implements AutoCloseable {
 	}
 
 	private void dispatch(Runnable action) {
-		callbackDispatcher.execute(action);
+		callbackDispatcher.execute(() -> {
+			if (!closed.get()) action.run();
+		});
 	}
 
 	public void shutdown() {
-		AudioConversionCancelControl control = activeControl.get();
-		if (control != null) {
-			control.cancel();
+		if (!closed.compareAndSet(false, true)) return;
+		// shutdownNow drains pending FutureTasks without completing their Futures.
+		for (Runnable queued : executor.shutdownNow()) {
+			if (queued instanceof Future<?> future) future.cancel(false);
 		}
-		executor.shutdown();
+		AudioConversionCancelControl control = activeControl.get();
+		if (control != null) control.cancel();
 		try {
-			if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
-				executor.shutdownNow();
-				if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
-					com.beatblock.BeatBlock.LOGGER.warn("BeatBlock AudioConversionService: executor did not terminate cleanly");
-				}
+			if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
+				com.beatblock.BeatBlock.LOGGER.warn("BeatBlock AudioConversionService: executor did not terminate cleanly");
 			}
 		} catch (InterruptedException e) {
-			executor.shutdownNow();
 			Thread.currentThread().interrupt();
 		}
 	}
