@@ -2,6 +2,7 @@ package com.beatblock.timeline.rendering;
 
 import com.beatblock.creator.timeline.CreatorTimelineProjection;
 import com.beatblock.timeline.TimelineEditor;
+import com.beatblock.ui.i18n.BBTexts;
 import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.presenter.TimelineBindingEditorPresenter;
 import com.beatblock.ui.presenter.TimelineToolbarActionsPresenter;
@@ -88,33 +89,56 @@ public final class TimelineToolbar {
 		double now = transportState.currentTimeSeconds();
 
 		transportStrip.render(editor, transportState, stepSeek);
-		TimelineToolbarImGui.nextGroupOrWrap(0);
 
-		boolean creatorToolbar = CreatorTimelineProjection.isEnabled();
-		if (creatorToolbar) {
-			snapGridControls.renderInline(toolbarState);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
-			loopSpeedControls.renderLoopInlineOnly(toolbarState, seekStep, now);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
-			viewControls.renderZoomInlineOnly(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
+		// Measure the space left after the live timecode. Compact controls are also in More.
+		boolean creator = CreatorTimelineProjection.isEnabled();
+		float right = ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX();
+		float remaining = right - ImGui.getItemRectMaxX();
+		float line = ImGui.getTextLineHeight();
+		boolean full = remaining >= line * (creator ? 60f : 85f);
+		if (creator) {
+			if (full || remaining >= line * 40f) {
+				TimelineToolbarImGui.nextGroupOrWrap(line * 25f);
+				snapGridControls.renderInline(toolbarState);
+			}
+			if (full) {
+				TimelineToolbarImGui.nextGroupOrWrap(line * 12f);
+				loopSpeedControls.renderLoopInlineOnly(toolbarState, seekStep, now);
+				TimelineToolbarImGui.nextGroupOrWrap(line * 10f);
+				viewControls.renderZoomInlineOnly(editor);
+			}
+			nextButton(transportState.playing() ? "beatblock.timeline.preview_stop" : "beatblock.timeline.preview");
 			previewControls.render(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
+			nextButton("beatblock.creator.add.button");
 			addControls.render(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
 		} else {
-			loopSpeedControls.renderInline(editor, toolbarState, seekStep, now);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
-			snapGridControls.renderInline(toolbarState);
-			viewControls.renderInline(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
+			if (full) {
+				TimelineToolbarImGui.nextGroupOrWrap(line * 30f);
+				loopSpeedControls.renderInline(editor, toolbarState, seekStep, now);
+			}
+			if (full || remaining >= line * 45f) {
+				TimelineToolbarImGui.nextGroupOrWrap(line * 25f);
+				snapGridControls.renderInline(toolbarState);
+			}
+			if (full) {
+				TimelineToolbarImGui.nextGroupOrWrap(line * 24f);
+				viewControls.renderInline(editor);
+			}
+			TimelineToolbarImGui.nextGroupOrWrap(TimelineLayout.ROW_HEIGHT);
 			recordControls.renderInline(editor, toolbarState, transportState.playing());
-			TimelineToolbarImGui.nextGroupOrWrap(0);
-			sectionEditControls.renderInline(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
+			if (com.beatblock.automap.choreography.ChoreographyPlanStore.hasPlan(editor.getTimeline())) {
+				nextButton("beatblock.section_edit.toolbar");
+				sectionEditControls.renderInline(editor);
+			}
+			nextButton("beatblock.timeline.track_menu");
 			dynamicAnimationTrackControls.render(editor);
-			TimelineToolbarImGui.nextGroupOrWrap(0);
 		}
+		nextButton("beatblock.timeline.more");
 		overflowMenu.renderButtonAndPopup(editor, toolbarState, seekStep);
+	}
+
+	private static void nextButton(String key) {
+		TimelineToolbarImGui.nextGroupOrWrap(ImGui.calcTextSize(BBTexts.get(key)).x
+			+ 2f * ImGui.getStyle().getFramePaddingX());
 	}
 }

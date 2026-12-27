@@ -10,7 +10,6 @@ import com.beatblock.ui.presenter.TimelinePanelPresenter;
 import com.beatblock.timeline.TimelineEditor;
 import com.beatblock.timeline.rendering.TimelineToolbar;
 import imgui.ImGui;
-import imgui.ImVec2;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import org.slf4j.Logger;
@@ -79,13 +78,9 @@ public class TimelinePanel {
 					editor.getToolbarState(),
 					editor.getPlaybackSession().isPlaying()
 				);
+			} else {
+				ImGui.textDisabled(viewState.positionDisplay());
 			}
-			String timeDisplay = viewState.positionDisplay();
-			ImVec2 timeSize = ImGui.calcTextSize(timeDisplay);
-			float rightPadding = 12f;
-			float targetX = Math.max(ImGui.getCursorPosX(), ImGui.getWindowContentRegionMaxX() - timeSize.x - rightPadding);
-			ImGui.sameLine(targetX);
-			ImGui.textDisabled(timeDisplay);
 
 			ImGui.separator();
 			if (editor != null) {

@@ -130,7 +130,10 @@ public final class QuickStartWizardPanel {
 			return;
 		}
 
-		ImGui.setNextWindowSize(WINDOW_WIDTH, 0, ImGuiCond.Always);
+		float maxWidth = Math.max(1f, ImGui.getMainViewport().getWorkSizeX() - 24f);
+		float maxHeight = Math.max(1f, ImGui.getMainViewport().getWorkSizeY() - 24f);
+		ImGui.setNextWindowSizeConstraints(Math.min(320f, maxWidth), Math.min(180f, maxHeight), maxWidth, maxHeight);
+		ImGui.setNextWindowSize(Math.min(WINDOW_WIDTH, maxWidth), 0, ImGuiCond.Always);
 		ImGui.setNextWindowPos(ImGui.getIO().getDisplaySizeX() * 0.5f, ImGui.getIO().getDisplaySizeY() * 0.35f,
 			ImGuiCond.FirstUseEver, 0.5f, 0.35f);
 
@@ -139,8 +142,7 @@ public final class QuickStartWizardPanel {
 			return;
 		}
 
-		float contentWidth = WINDOW_WIDTH - ImGui.getStyle().getWindowPaddingX() * 2f;
-		ImGui.pushItemWidth(contentWidth);
+		ImGui.pushItemWidth(-1f);
 
 		try {
 			if (!windowOpen.get()) {
@@ -148,7 +150,7 @@ public final class QuickStartWizardPanel {
 				return;
 			}
 
-			ImGui.textDisabled(BBTexts.get("beatblock.wizard.tagline"));
+			ImGui.textWrapped(BBTexts.get("beatblock.wizard.tagline"));
 			ImGui.spacing();
 			renderStepIndicator(presenter.viewState().step());
 			renderAnalysisBanner();
@@ -186,12 +188,14 @@ public final class QuickStartWizardPanel {
 			case SELECT_BLOCKS -> 2;
 			case GENERATE, GENERATING, DONE -> 3;
 		};
+		float right = ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX();
+		float spacing = ImGui.getStyle().getItemInnerSpacingX();
 		for (int i = 0; i < labels.length; i++) {
-			if (i > 0) {
-				ImGui.sameLine(0f, ImGui.getStyle().getItemInnerSpacingX());
-			}
 			String mark = i < currentIndex ? "✓ " : i == currentIndex ? "▶ " : "";
 			String label = mark + (i + 1) + " " + labels[i];
+			if (i > 0 && ImGui.getItemRectMaxX() + spacing + ImGui.calcTextSize(label).x <= right) {
+				ImGui.sameLine(0f, spacing);
+			}
 			float[] color = i < currentIndex
 				? new float[]{0.4f, 1f, 0.4f, 1f}
 				: i == currentIndex

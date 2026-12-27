@@ -57,9 +57,16 @@ public final class StageExplorerPresenter {
 	}
 
 	public List<ToolPanelPresenter.StageObjectListItem> filteredPerformanceObjects(@Nullable String query) {
+		return filterPerformanceObjects(performanceObjects(), query);
+	}
+
+	public static List<ToolPanelPresenter.StageObjectListItem> filterPerformanceObjects(
+		List<ToolPanelPresenter.StageObjectListItem> objects, @Nullable String query
+	) {
 		String normalized = normalizeSearchQuery(query);
+		if (normalized.isEmpty()) return objects;
 		List<ToolPanelPresenter.StageObjectListItem> out = new ArrayList<>();
-		for (ToolPanelPresenter.StageObjectListItem item : performanceObjects()) {
+		for (ToolPanelPresenter.StageObjectListItem item : objects) {
 			if (performanceObjectMatchesFilter(item, normalized)) {
 				out.add(item);
 			}

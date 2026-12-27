@@ -31,6 +31,7 @@ public final class StageExplorerPanel {
 	private final ImString searchBuffer = new ImString(SEARCH_CAPACITY);
 	private String pendingDeleteStageObjectId;
 	private boolean requestDeleteStageObjectPopup;
+	private String revealObjectId = "";
 	private String statusMessage = "";
 	private String explorerStatusMessage = "";
 
@@ -43,11 +44,19 @@ public final class StageExplorerPanel {
 		this.layerSection = layerSection;
 	}
 
+	/** Explicit wizard navigation must reveal the target even after a previous search. */
+	public void revealObject(String id) {
+		if (id == null || id.isBlank()) return;
+		searchBuffer.set("");
+		revealObjectId = id;
+	}
+
 	public void render(ImBoolean pOpen) {
 		if (!pOpen.get()) {
 			BeatBlockDockPanelBegin.markClosed(BeatBlockDockSpaceLayoutBuilder.stageExplorerWindow());
 			return;
 		}
+		if (!revealObjectId.isEmpty()) ImGui.setNextWindowFocus();
 		if (!BeatBlockDockPanelBegin.begin(BeatBlockDockSpaceLayoutBuilder.stageExplorerWindow(), pOpen, WINDOW_FLAGS)) {
 			return;
 		}
@@ -82,12 +91,20 @@ public final class StageExplorerPanel {
 
 	private void renderSearchBar() {
 		ImGui.spacing();
-		ImGui.setNextItemWidth(-1f);
+		String clear = BBTexts.get("beatblock.stage_explorer.clear_search");
+		float buttonWidth = ImGui.calcTextSize(clear).x + 2f * ImGui.getStyle().getFramePaddingX();
+		float inputWidth = ImGui.getContentRegionAvailX() - buttonWidth - ImGui.getStyle().getItemSpacingX();
+		boolean inline = inputWidth >= 100f;
+		ImGui.setNextItemWidth(inline ? inputWidth : -1f);
 		ImGui.inputTextWithHint("##StageExplorerSearch",
 			BBTexts.get("beatblock.stage_explorer.search"), searchBuffer);
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.stage_explorer.search.tooltip"));
 		}
+		if (inline) ImGui.sameLine();
+		ImGui.beginDisabled(searchBuffer.get().isEmpty());
+		if (ImGui.button(clear + "##clearExplorerSearch")) searchBuffer.set("");
+		ImGui.endDisabled();
 	}
 
 	private void renderSelectionFooter() {
@@ -109,29 +126,39 @@ public final class StageExplorerPanel {
 
 	private void renderPerformanceObjectsSection() {
 		var allObjects = presenter.performanceObjects();
-		var objects = presenter.filteredPerformanceObjects(searchBuffer.get());
+		var objects = StageExplorerPresenter.filterPerformanceObjects(allObjects, searchBuffer.get());
 		String header = performanceObjectsHeader(allObjects.size(), objects.size());
-		ImGui.setNextItemOpen(true, ImGuiCond.FirstUseEver);
-		if (!ImGui.collapsingHeader(header + "##stageExplorerPerformance", ImGuiTreeNodeFlags.DefaultOpen)) {
+		ImGui.setNextItemOpen(true, revealObjectId.isEmpty() ? ImGuiCond.FirstUseEver : ImGuiCond.Always);
+		if (!ImGui.collapsingHeader(header + "###stageExplorerPerformance", ImGuiTreeNodeFlags.DefaultOpen)) {
 			return;
 		}
 
 		if (allObjects.isEmpty()) {
+			revealObjectId = "";
 			ImGui.textDisabled(BBTexts.get("beatblock.stage_explorer.no_performance_objects"));
 			return;
 		}
 		if (objects.isEmpty()) {
+			revealObjectId = "";
 			ImGui.textDisabled(BBTexts.get("beatblock.stage_explorer.no_filter_matches"));
 			return;
 		}
 
-		float listHeight = Math.min(objects.size() * 28f + 8f, 240f);
-		if (ImGui.beginChild("##StageExplorerPerformanceList", 0, listHeight, true)) {
-			for (var obj : objects) {
-				renderPerformanceObjectRow(obj);
+		float rowHeight = 3f * ImGui.getTextLineHeightWithSpacing() + 4f;
+		float listHeight = Math.min(objects.size() * rowHeight + 2f * ImGui.getStyle().getWindowPaddingY(), 240f);
+		if (!revealObjectId.isEmpty()) ImGui.setScrollY(ImGui.getCursorPosY());
+		boolean visible = ImGui.beginChild("##StageExplorerPerformanceList", 0, listHeight, true);
+		try {
+			// Parent scrolling takes effect next frame. Wait until the list can submit rows.
+			if (visible) {
+				for (var obj : objects) {
+					renderPerformanceObjectRow(obj);
+				}
+				revealObjectId = "";
 			}
+		} finally {
+			ImGui.endChild();
 		}
-		ImGui.endChild();
 	}
 
 	private static String performanceObjectsHeader(int total, int visible) {
@@ -154,6 +181,7 @@ public final class StageExplorerPanel {
 		if (selected) {
 			ImGui.popStyleColor(2);
 		}
+		if (obj.id().equals(revealObjectId)) ImGui.setScrollHereY(0.5f);
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.stage_explorer.performance_row_tooltip"));
 		}

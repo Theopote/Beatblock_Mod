@@ -14,14 +14,9 @@ final class TimelineToolbarDynamicAnimationTrackControls {
 			return;
 		}
 		var timeline = editor.getTimeline();
-		if (!DynamicAnimationTrackSupport.canCreateMore(timeline)) {
-			ImGui.beginDisabled();
-		}
+		// Keep the menu accessible at the limit so it can explain why Add is disabled.
 		if (ImGui.button(BBTexts.get("beatblock.timeline.track_menu") + "##eeTrackMenu")) {
 			ImGui.openPopup("##eeAnimationTrackMenu");
-		}
-		if (!DynamicAnimationTrackSupport.canCreateMore(timeline)) {
-			ImGui.endDisabled();
 		}
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.timeline.track_menu.tooltip"));

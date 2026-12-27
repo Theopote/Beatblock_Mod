@@ -109,7 +109,7 @@ public class LayerPanel {
 		try {
 			ImGui.setNextItemOpen(true, ImGuiCond.FirstUseEver);
 			if (!ImGui.collapsingHeader(
-				buildLayersExplorerHeader() + "##stageExplorerBuildLayers",
+				buildLayersExplorerHeader() + "###stageExplorerBuildLayers",
 				ImGuiTreeNodeFlags.DefaultOpen
 			)) {
 				return;
@@ -141,8 +141,9 @@ public class LayerPanel {
 			int selCount = presenter.worldSelectionCount();
 			ImGui.textDisabled(BBTexts.get("beatblock.layer.current_selection", selCount));
 
+			ImGui.textWrapped(BBTexts.get("beatblock.layer.name"));
 			ImGui.setNextItemWidth(-1f);
-			ImGui.inputText(BBTexts.get("beatblock.layer.name") + "##layerName", newLayerNameBuffer);
+			ImGui.inputText("##layerName", newLayerNameBuffer);
 
 			if (selCount <= 0) ImGui.beginDisabled();
 			if (ImGui.button(BBTexts.get("beatblock.layer.create_from_selection") + "##layerCreate", -1f, 0f)) {
@@ -165,12 +166,17 @@ public class LayerPanel {
 		}
 	}
 
+	private static void sameLineIfFits(String label) {
+		float right = ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX();
+		float needed = ImGui.calcTextSize(label).x + 2f * ImGui.getStyle().getFramePaddingX();
+		if (ImGui.getItemRectMaxX() + ImGui.getStyle().getItemSpacingX() + needed <= right) ImGui.sameLine();
+	}
+
 	private void renderLayerToolbar() {
 		int selectedCount = presenter.selectedLayerIds().size();
 		if (selectedCount < 2) ImGui.beginDisabled();
-		ImGui.setNextItemWidth(120f);
-		ImGui.inputText(BBTexts.get("beatblock.layer.group_name") + "##groupName", groupNameBuffer);
-		ImGui.sameLine();
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputTextWithHint("##groupName", BBTexts.get("beatblock.layer.group_name"), groupNameBuffer);
 		if (ImGui.button(BBTexts.get("beatblock.layer.group") + "##layerGroup")) {
 			var outcome = presenter.groupSelectedLayers(groupNameBuffer.get());
 			statusMessage = outcome.result().messageOrEmpty();
@@ -178,16 +184,18 @@ public class LayerPanel {
 		if (selectedCount < 2) ImGui.endDisabled();
 
 		if (selectedCount < 1) ImGui.beginDisabled();
-		ImGui.sameLine();
-		if (ImGui.button(BBTexts.get("beatblock.layer.ungroup") + "##layerUngroup")) {
+		String ungroup = BBTexts.get("beatblock.layer.ungroup");
+		sameLineIfFits(ungroup);
+		if (ImGui.button(ungroup + "##layerUngroup")) {
 			var outcome = presenter.ungroupSelectedLayers();
 			statusMessage = outcome.result().messageOrEmpty();
 		}
 		if (selectedCount < 1) ImGui.endDisabled();
 
 		if (selectedCount < 2) ImGui.beginDisabled();
-		ImGui.sameLine();
-		if (ImGui.button(BBTexts.get("beatblock.layer.merge") + "##layerMerge")) {
+		String merge = BBTexts.get("beatblock.layer.merge");
+		sameLineIfFits(merge);
+		if (ImGui.button(merge + "##layerMerge")) {
 			var outcome = presenter.mergeSelectedLayers("");
 			statusMessage = outcome.result().messageOrEmpty();
 		}

@@ -173,6 +173,7 @@
   "beatblock.tool.stage_objects_use_explorer": "Created objects appear in Stage Explorer.",
   "beatblock.stage_explorer.title": "Stage Explorer",
   "beatblock.stage_explorer.hint": "Browse animation targets and build layers in one place. • = performance object; build layers support hide/show and timeline bind.",
+  "beatblock.stage_explorer.clear_search": "Clear search",
   "beatblock.stage_explorer.search": "Search objects and layers...",
   "beatblock.stage_explorer.search.tooltip": "Filter by name, id, bound clip, or state (hidden / bound).",
   "beatblock.stage_explorer.no_filter_matches": "No objects or layers match your search.",

@@ -62,7 +62,7 @@ final class TimelineToolbarTransportStrip {
 			transport.seekTo(editor, transportState.durationSeconds());
 		}
 		transportTooltip = TimelineToolbarImGui.hoveredTooltip(transportTooltip, BBTexts.get("beatblock.timeline.transport.to_end"));
-		TimelineToolbarImGui.nextGroup();
+		TimelineToolbarImGui.nextGroupOrWrap(4 * buttonSize + 3 * TimelineToolbarImGui.ITEM_SPACING);
 
 		if (ImGui.button(Icons.Action.ARROW_LEFT + "##tlPrevEvt", buttonSize, buttonSize)) {
 			transport.jumpToNearbyEvent(editor, false);
@@ -92,7 +92,7 @@ final class TimelineToolbarTransportStrip {
 		IconButtonStyle.popBeatBlockIconButton();
 		if (transportTooltip != null) ImGui.setTooltip(transportTooltip);
 
-		TimelineToolbarImGui.nextGroup();
+		TimelineToolbarImGui.nextGroupOrWrap(ImGui.calcTextSize(transportState.positionDisplay()).x);
 		ImGui.textDisabled(transportState.positionDisplay());
 	}
 }

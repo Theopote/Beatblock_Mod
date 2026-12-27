@@ -196,6 +196,8 @@ public class BeatBlockUIManager {
 
 	private void openStageExplorerFromWizard() {
 		panelVisibility.stageExplorer.set(true);
+		String targetId = quickStartWizardPanel.lastGenerateStageObjectId();
+		if (targetId != null) stageExplorerPanel.revealObject(targetId);
 		focusQuickStartStageObjectInExplorer();
 		ToastNotificationSystem.showSuccess(BBTexts.get("beatblock.wizard.done.open_stage_explorer.toast"));
 	}

@@ -20,7 +20,7 @@ final class TimelineToolbarViewControls {
 		if (editor == null) return;
 		renderZoom(editor, BBTexts.get("beatblock.timeline.zoom"), "");
 		TimelineToolbarImGui.nextItemInGroup();
-		renderFit(editor, BBTexts.get("beatblock.timeline.fit"), "", 130f);
+		renderFit(editor, BBTexts.get("beatblock.timeline.fit"), "");
 		TimelineToolbarImGui.nextItemInGroup();
 		trackHeight.renderInline(editor);
 	}
@@ -35,7 +35,7 @@ final class TimelineToolbarViewControls {
 		ImGui.separator();
 		ImGui.textDisabled(BBTexts.get("beatblock.timeline.view"));
 		renderZoom(editor, BBTexts.get("beatblock.timeline.zoom") + "##tlMoreZoom", BBTexts.get("beatblock.timeline.zoom.tooltip"));
-		renderFit(editor, BBTexts.get("beatblock.timeline.fit") + "##tlMoreFit", BBTexts.get("beatblock.timeline.fit.tooltip"), 16f);
+		renderFit(editor, BBTexts.get("beatblock.timeline.fit") + "##tlMoreFit", BBTexts.get("beatblock.timeline.fit.tooltip"));
 		trackHeight.renderCompact(editor);
 	}
 
@@ -51,10 +51,9 @@ final class TimelineToolbarViewControls {
 		}
 	}
 
-	private void renderFit(TimelineEditor editor, String label, String tooltipOverride, float widthPadding) {
+	private void renderFit(TimelineEditor editor, String label, String tooltipOverride) {
 		if (ImGui.button(label)) {
-			TimelineToolbarViewPresenter.fitToDuration(
-				editor, editor.getTimeline(), ImGui.getContentRegionAvailX() - widthPadding);
+			editor.requestFitToDuration();
 		}
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(tooltipOverride.isEmpty() ? BBTexts.get("beatblock.timeline.fit.tooltip") : tooltipOverride);

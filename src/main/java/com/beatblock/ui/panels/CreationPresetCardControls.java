@@ -45,7 +45,12 @@ final class CreationPresetCardControls {
 		ImGui.pushStyleVar(ImGuiStyleVar.ChildBorderSize, isSelected ? 2f : 1f);
 
 		float cardW = ImGui.getContentRegionAvailX();
-		float cardH = ImGui.getTextLineHeightWithSpacing() * 2f + 14f;
+		String title = BBTexts.get(preset.titleKey());
+		String description = BBTexts.get(preset.cardDescKey());
+		float wrapWidth = Math.max(1f, cardW - 2f * ImGui.getStyle().getWindowPaddingX() - 4f);
+		float cardH = ImGui.calcTextSize(title, false, wrapWidth).y
+			+ ImGui.calcTextSize(description, false, wrapWidth).y
+			+ ImGui.getStyle().getItemSpacingY() + 2f * ImGui.getStyle().getWindowPaddingY() + 4f;
 		ImGui.beginChild("##preset_" + preset.name(), cardW, cardH, true);
 		ImGui.popStyleVar(2);
 		ImGui.popStyleColor(2);
@@ -58,8 +63,10 @@ final class CreationPresetCardControls {
 				ImGui.setTooltip(BBTexts.get(preset.tooltipKey()));
 			}
 
-			ImGui.text(BBTexts.get(preset.titleKey()));
-			ImGui.textDisabled(BBTexts.get(preset.cardDescKey()));
+			ImGui.textWrapped(title);
+			ImGui.pushTextWrapPos(0f);
+			ImGui.textDisabled(description);
+			ImGui.popTextWrapPos();
 		} finally {
 			ImGui.endChild();
 		}

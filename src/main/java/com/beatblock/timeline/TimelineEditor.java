@@ -325,6 +325,28 @@ public final class TimelineEditor {
 			&& phase != com.beatblock.timeline.playback.PlaybackPhase.RECONSTRUCTING;
 	}
 
+	private boolean fitRequested;
+	private double lastRulerDuration;
+
+	/** Defer fitting until the ruler knows its width, independently of the toolbar or popup. */
+	public void requestFitToDuration() {
+		fitRequested = true;
+	}
+
+	void applyRulerFit(double duration, float width) {
+		if (duration <= 0 || width <= 0) return;
+		TimelineViewState view = state.getViewState();
+		// A one-minute project has the same end time as the default viewport.
+		// Never use that value alone to reset the user's zoom on every frame.
+		boolean initialRange = lastRulerDuration != duration && view.getViewEndTimeSeconds() == 60.0
+			&& view.getViewStartTimeSeconds() == 0.0;
+		lastRulerDuration = duration;
+		if (fitRequested || initialRange) {
+			fitRequested = false;
+			view.fitToDuration(duration, width);
+		}
+	}
+
 	/**
 	 * 固定区域：只绘制时间刻度（标尺）行，并占位，不随滚动条滚动。在 TimelinePanel 中先调用此方法，再 BeginChild。
 	 *
@@ -343,11 +365,8 @@ public final class TimelineEditor {
 		double duration = playbackSession.isFormalBound()
 			? (playbackSession.durationSeconds() > 0 ? playbackSession.durationSeconds() : 60.0)
 			: (timeline.getDurationSeconds() > 0 ? timeline.getDurationSeconds() : 60.0);
-		TimelineViewState viewState = state.getViewState();
-		if (viewState.getViewEndTimeSeconds() >= 59 && viewState.getViewEndTimeSeconds() <= 61 && duration > 0 && layout.contentWidth > 0) {
-			viewState.fitToDuration(duration, layout.contentWidth);
-		}
-		renderer.renderRulerRow(layout, viewState, timeline.getBpm(), getToolbarState(), timeline);
+		applyRulerFit(duration, layout.contentWidth);
+		renderer.renderRulerRow(layout, state.getViewState(), timeline.getBpm(), getToolbarState(), timeline);
 	}
 
 	/**

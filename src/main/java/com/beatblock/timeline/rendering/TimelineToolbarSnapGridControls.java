@@ -16,7 +16,6 @@ final class TimelineToolbarSnapGridControls {
 		renderMagnet(toolbarState, BBTexts.get("beatblock.timeline.magnet"), false);
 		TimelineToolbarImGui.nextGroupOrWrap(0);
 		renderLoop(toolbarState, BBTexts.get("beatblock.timeline.loop"), false);
-		TimelineToolbarImGui.nextGroupOrWrap(0);
 	}
 
 	void renderCompact(TimelineToolbarState toolbarState) {

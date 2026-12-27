@@ -173,6 +173,7 @@
   "beatblock.tool.stage_objects_use_explorer": "创建的对象会出现在舞台浏览器中。",
   "beatblock.stage_explorer.title": "舞台浏览器",
   "beatblock.stage_explorer.hint": "在此统一浏览动画目标与建造图层。• = 演出对象；建造图层支持显隐与时间线绑定。",
+  "beatblock.stage_explorer.clear_search": "清空搜索",
   "beatblock.stage_explorer.search": "搜索对象与图层…",
   "beatblock.stage_explorer.search.tooltip": "按名称、ID、绑定片段或状态（隐藏 / 已绑定）筛选。",
   "beatblock.stage_explorer.no_filter_matches": "没有匹配的对象或图层。",
