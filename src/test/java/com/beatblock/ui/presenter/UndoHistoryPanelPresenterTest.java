@@ -48,6 +48,8 @@ class UndoHistoryPanelPresenterTest {
 
 		var before = presenter.viewState();
 		assertTrue(before.editorReady());
+		assertTrue(before.canUndo());
+		assertFalse(before.canRedo());
 		assertEquals(2, before.undoCount());
 		assertEquals(0, before.redoCount());
 		assertEquals(2, before.undoDescriptions().size());
@@ -56,6 +58,16 @@ class UndoHistoryPanelPresenterTest {
 		var afterUndo = presenter.viewState();
 		assertEquals(1, afterUndo.undoCount());
 		assertEquals(1, afterUndo.redoCount());
+		assertTrue(afterUndo.canUndo());
+		assertTrue(afterUndo.canRedo());
+		var commands = editor.getCommandManager();
+		var pending = new AddTimelineAnimationEventCommand(timeline, Timeline.TRACK_ID_ANIMATION_BLOCK, ev2);
+		assertTrue(commands.beginPending(pending, com.beatblock.timeline.command.CommandManager.PendingKind.COMMIT));
+		var busy = presenter.viewState();
+		assertTrue(busy.pending());
+		assertFalse(busy.canUndo());
+		assertFalse(busy.canRedo());
+		assertTrue(commands.cancelPending(pending));
 
 		assertTrue(presenter.redo());
 		var afterRedo = presenter.viewState();

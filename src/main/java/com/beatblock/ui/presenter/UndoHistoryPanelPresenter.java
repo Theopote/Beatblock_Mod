@@ -10,6 +10,10 @@ public final class UndoHistoryPanelPresenter {
 
 	public record ViewState(
 		boolean editorReady,
+		boolean canUndo,
+		boolean canRedo,
+		boolean pending,
+		boolean corrupt,
 		int undoCount,
 		int redoCount,
 		List<String> undoDescriptions,
@@ -30,11 +34,15 @@ public final class UndoHistoryPanelPresenter {
 	public ViewState viewState() {
 		TimelineEditor editor = timelineEditor.get();
 		if (editor == null) {
-			return new ViewState(false, 0, 0, List.of(), List.of());
+			return new ViewState(false, false, false, false, false, 0, 0, List.of(), List.of());
 		}
 		CommandManager commands = editor.getCommandManager();
 		return new ViewState(
 			true,
+			commands.canUndo(),
+			commands.canRedo(),
+			commands.hasPendingDocumentTransaction(),
+			commands.isHistoryCorrupt(),
 			commands.undoCount(),
 			commands.redoCount(),
 			commands.undoDescriptionsNewestFirst(),

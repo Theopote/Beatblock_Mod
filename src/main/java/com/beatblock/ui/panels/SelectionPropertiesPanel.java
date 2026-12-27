@@ -106,8 +106,9 @@ public class SelectionPropertiesPanel {
 			ImGui.separator();
 			ImGui.textDisabled(BBTexts.get("beatblock.selection.section.limits"));
 			maxCameraDistScratch[0] = state.maxDistanceFromCamera();
-			ImGui.setNextItemWidth(200f);
-			if (ImGui.sliderInt(BBTexts.get("beatblock.selection.max_camera_distance") + "##selCamDist", maxCameraDistScratch, 16, 512)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.max_camera_distance"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.sliderInt("##selCamDist", maxCameraDistScratch, 16, 512)) {
 				presenter.setMaxDistanceFromCamera(maxCameraDistScratch[0]);
 			}
 			if (ImGui.isItemHovered()) {
@@ -115,8 +116,9 @@ public class SelectionPropertiesPanel {
 			}
 
 			maxBlocksScratch[0] = state.maxBlocks();
-			ImGui.setNextItemWidth(180f);
-			if (ImGui.sliderInt(BBTexts.get("beatblock.selection.max_blocks") + "##selMaxBlocks", maxBlocksScratch, 4096, 500_000)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.max_blocks"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.sliderInt("##selMaxBlocks", maxBlocksScratch, 4096, 500_000)) {
 				presenter.setMaxBlocks(maxBlocksScratch[0]);
 			}
 			if (ImGui.isItemHovered()) {
@@ -164,8 +166,9 @@ public class SelectionPropertiesPanel {
 		if (state.mode() == SelectionMode.LINE) {
 			ImGui.textDisabled(BBTexts.get("beatblock.selection.line_mode"));
 			lineThicknessScratch[0] = state.lineThicknessRadius();
-			ImGui.setNextItemWidth(ImGui.getContentRegionAvail().x);
-			if (ImGui.sliderInt(BBTexts.get("beatblock.selection.line_thickness") + "##selLineThick", lineThicknessScratch, 0, 32)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.line_thickness"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.sliderInt("##selLineThick", lineThicknessScratch, 0, 32)) {
 				presenter.setLineThicknessRadius(lineThicknessScratch[0]);
 			}
 			if (ImGui.isItemHovered()) {
@@ -179,8 +182,9 @@ public class SelectionPropertiesPanel {
 			String shapePreview = state.brushShape() == BrushShape.SPHERE
 				? BBTexts.get("beatblock.tool.shape.sphere")
 				: BBTexts.get("beatblock.tool.shape.cube");
-			ImGui.setNextItemWidth(ImGui.getContentRegionAvail().x);
-			if (ImGui.beginCombo(BBTexts.get("beatblock.tool.shape") + "##brushShapeCombo", shapePreview)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.tool.shape"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.beginCombo("##brushShapeCombo", shapePreview)) {
 				if (ImGui.selectable(BBTexts.get("beatblock.tool.shape.sphere") + "##brushPickSph", state.brushShape() == BrushShape.SPHERE)) {
 					presenter.setBrushShape(BrushShape.SPHERE);
 				}
@@ -190,8 +194,9 @@ public class SelectionPropertiesPanel {
 				ImGui.endCombo();
 			}
 			sphereRadiusScratch[0] = state.sphereBrushRadius();
-			ImGui.setNextItemWidth(ImGui.getContentRegionAvail().x);
-			if (ImGui.sliderInt(BBTexts.get("beatblock.selection.brush_size") + "##selBrushR", sphereRadiusScratch, 1, 32)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.brush_size"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.sliderInt("##selBrushR", sphereRadiusScratch, 1, 32)) {
 				presenter.setSphereBrushRadius(sphereRadiusScratch[0]);
 			}
 			if (ImGui.isItemHovered()) {
@@ -203,8 +208,9 @@ public class SelectionPropertiesPanel {
 		if (state.mode() == SelectionMode.PLANE_SLICE) {
 			ImGui.textDisabled(BBTexts.get("beatblock.selection.plane_slice"));
 			int pIdx = SelectionPropertiesPresenter.planeFaceIndex(state.planeSliceFaceOverride(), PLANE_FACE_DIRS);
-			ImGui.setNextItemWidth(ImGui.getContentRegionAvail().x);
-			if (ImGui.beginCombo(BBTexts.get("beatblock.selection.plane_face") + "##planeFaceCombo", planeFaceLabels()[pIdx])) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.plane_face"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.beginCombo("##planeFaceCombo", planeFaceLabels()[pIdx])) {
 				for (int i = 0; i < planeFaceLabels().length; i++) {
 					if (ImGui.selectable(planeFaceLabels()[i] + "##pf" + i, i == pIdx)) {
 						presenter.setPlaneSliceFaceOverride(PLANE_FACE_DIRS[i]);
@@ -223,8 +229,9 @@ public class SelectionPropertiesPanel {
 			ImGui.textDisabled(BBTexts.get("beatblock.selection.wand_mode"));
 			ImGui.textWrapped(BBTexts.get("beatblock.selection.wand_hint"));
 			maxWandSpreadScratch[0] = state.maxMagicWandSpreadFromSeed();
-			ImGui.setNextItemWidth(200f);
-			if (ImGui.sliderInt(BBTexts.get("beatblock.selection.wand_spread") + "##selWandSpread", maxWandSpreadScratch, 1, 256)) {
+			ImGui.textWrapped(BBTexts.get("beatblock.selection.wand_spread"));
+			ImGui.setNextItemWidth(-1f);
+			if (ImGui.sliderInt("##selWandSpread", maxWandSpreadScratch, 1, 256)) {
 				presenter.setMaxMagicWandSpreadFromSeed(maxWandSpreadScratch[0]);
 			}
 			if (ImGui.isItemHovered()) {

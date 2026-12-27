@@ -95,15 +95,16 @@ public final class PreferencesPanel {
 			"beatblock.preferences.theme.light",
 			"beatblock.preferences.theme.high_contrast"
 		);
+		ImGui.text(BBTexts.get("beatblock.preferences.theme.label"));
 		ImGui.setNextItemWidth(-1f);
-		if (ImGui.combo(BBTexts.get("beatblock.preferences.theme.label") + "##uiTheme", themeIndex, labels)) {
+		if (ImGui.combo("##uiTheme", themeIndex, labels)) {
 			showResult(presenter.applyTheme(indexToTheme(themeIndex.get())));
 		}
 		ImGui.spacing();
 		ImGui.separator();
 		ImGui.spacing();
 		ImGui.text(BBTexts.get("beatblock.preferences.render_budget.label"));
-		ImGui.textDisabled(BBTexts.get("beatblock.preferences.render_budget.desc"));
+		ImGui.textWrapped(BBTexts.get("beatblock.preferences.render_budget.desc"));
 		ImGui.setNextItemWidth(-1f);
 		if (ImGui.sliderInt(
 			"##animatedBlockRenderBudget",
@@ -128,7 +129,15 @@ public final class PreferencesPanel {
 	private void renderShortcutsTab() {
 		ImGui.textWrapped(BBTexts.get("beatblock.preferences.shortcuts.desc"));
 		ImGui.spacing();
-		if (ImGui.beginChild("##shortcutList", 0, -40f, true)) {
+		String save = BBTexts.get("beatblock.preferences.shortcuts.save");
+		String reset = BBTexts.get("beatblock.preferences.shortcuts.reset");
+		float width = ImGui.getContentRegionAvailX();
+		float resetWidth = ImGui.calcTextSize(reset).x + 2f * ImGui.getStyle().getFramePaddingX();
+		float saveWidth = width - resetWidth - ImGui.getStyle().getItemSpacingX();
+		boolean stacked = saveWidth < ImGui.calcTextSize(save).x + 2f * ImGui.getStyle().getFramePaddingX();
+		float footer = ImGui.getFrameHeightWithSpacing() * (stacked ? 2 : 1);
+		float height = Math.max(ImGui.getFrameHeightWithSpacing() * 3, ImGui.getContentRegionAvailY() - footer);
+		if (ImGui.beginChild("##shortcutList", 0, height, true)) {
 			for (BeatBlockShortcutId id : BeatBlockShortcutId.values()) {
 				ImGui.text(BBTexts.get("beatblock.preferences.shortcut." + id.id()));
 				ImGui.setNextItemWidth(-1f);
@@ -136,7 +145,7 @@ public final class PreferencesPanel {
 			}
 		}
 		ImGui.endChild();
-		if (ImGui.button(BBTexts.get("beatblock.preferences.shortcuts.save") + "##saveShortcuts", -1f, 0f)) {
+		if (ImGui.button(save + "##saveShortcuts", stacked ? -1f : saveWidth, 0f)) {
 			EnumMap<BeatBlockShortcutId, String> drafts = new EnumMap<>(BeatBlockShortcutId.class);
 			for (BeatBlockShortcutId id : BeatBlockShortcutId.values()) {
 				drafts.put(id, shortcutBuffers.get(id).get());
@@ -147,8 +156,8 @@ public final class PreferencesPanel {
 				reloadFromStore();
 			}
 		}
-		ImGui.sameLine();
-		if (ImGui.button(BBTexts.get("beatblock.preferences.shortcuts.reset") + "##resetShortcuts")) {
+		if (!stacked) ImGui.sameLine();
+		if (ImGui.button(reset + "##resetShortcuts", stacked ? -1f : resetWidth, 0f)) {
 			showResult(presenter.resetShortcuts());
 			reloadFromStore();
 		}

@@ -16,6 +16,7 @@ import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.util.MusicalDurationField;
 import imgui.ImGui;
 import imgui.flag.ImGuiCol;
+import imgui.flag.ImGuiHoveredFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
@@ -198,23 +199,32 @@ public class MarkerPanel {
 
 		MarkerPanelPresenter.MarkerNeighbors neighbors = presenter.neighborsOf(timeline, selectedMarkerId);
 
-		if (ImGui.button(BBTexts.get("beatblock.marker.loop_prev") + "##toolMarkerLoopPrev", 0, 0)) {
+		String previousLabel = BBTexts.get("beatblock.marker.loop_prev");
+		ImGui.beginDisabled(neighbors.previous() == null);
+		if (ImGui.button(previousLabel + "##toolMarkerLoopPrev", 0, 0)) {
 			presenter.applyLoopRangeBetween(neighbors.previous(), marker);
 		}
-		if (ImGui.isItemHovered()) {
+		if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
 			ImGui.setTooltip(neighbors.previous() != null
 				? BBTexts.get("beatblock.marker.loop_prev.tooltip")
 				: BBTexts.get("beatblock.marker.loop_prev.none"));
 		}
-		ImGui.sameLine();
-		if (ImGui.button(BBTexts.get("beatblock.marker.loop_next") + "##toolMarkerLoopNext", 0, 0)) {
+		ImGui.endDisabled();
+		String nextLabel = BBTexts.get("beatblock.marker.loop_next");
+		if (ImGui.getContentRegionAvailX() - ImGui.calcTextSize(previousLabel).x >=
+			ImGui.calcTextSize(nextLabel).x + 4 * ImGui.getStyle().getFramePaddingX() + ImGui.getStyle().getItemSpacingX()) {
+			ImGui.sameLine();
+		}
+		ImGui.beginDisabled(neighbors.next() == null);
+		if (ImGui.button(nextLabel + "##toolMarkerLoopNext", 0, 0)) {
 			presenter.applyLoopRangeBetween(marker, neighbors.next());
 		}
-		if (ImGui.isItemHovered()) {
+		if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
 			ImGui.setTooltip(neighbors.next() != null
 				? BBTexts.get("beatblock.marker.loop_next.tooltip")
 				: BBTexts.get("beatblock.marker.loop_next.none"));
 		}
+		ImGui.endDisabled();
 	}
 
 	private void consumeFocusRequest(Timeline timeline) {
@@ -240,8 +250,7 @@ public class MarkerPanel {
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.marker.insert_playhead.tooltip"));
 		}
-		ImGui.sameLine();
-		ImGui.textDisabled(BBTexts.get("beatblock.marker.insert_playhead.hint"));
+		ImGui.textWrapped(BBTexts.get("beatblock.marker.insert_playhead.hint"));
 	}
 
 	private void renderStructuralConfirmPopups() {

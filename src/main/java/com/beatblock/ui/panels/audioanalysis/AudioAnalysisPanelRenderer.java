@@ -25,6 +25,28 @@ public final class AudioAnalysisPanelRenderer {
 		return AudioAnalysisPanelImGui.PANEL_OUTER_PADDING_Y;
 	}
 
+	record Layout(float listWidth, float listHeight, float detailWidth, float detailHeight, boolean stacked) {}
+
+	// Constrain only this frame. Resizing the dock must not overwrite the user's split ratio.
+	static Layout layout(float width, float height, boolean expanded, float ratio) {
+		float w = Math.max(1f, width);
+		float h = Math.max(96f, height);
+		if (!expanded) {
+			boolean stacked = w < AudioAnalysisPanelImGui.MIN_LIST_PANEL_WIDTH + AudioAnalysisPanelImGui.ICON_BTN;
+			return new Layout(stacked ? w : w - AudioAnalysisPanelImGui.ICON_BTN, h, 0, 0, stacked);
+		}
+		float available = w - AudioAnalysisPanelImGui.PANEL_GAP;
+		float minList = Math.max(160f, AudioAnalysisPanelImGui.MIN_LIST_PANEL_WIDTH);
+		float minDetail = Math.max(200f, AudioAnalysisPanelImGui.MIN_DETAIL_PANEL_WIDTH);
+		if (available < minList + minDetail) {
+			float listHeight = Math.max(96f, (h - 4f) * 0.4f);
+			return new Layout(w, listHeight, w, Math.max(120f, h - listHeight - 4f), true);
+		}
+		float detail = Math.round(AudioAnalysisPanelImGui.clamp(w * ratio,
+			minDetail, available - minList));
+		return new Layout(available - detail, h, detail, h, false);
+	}
+
 	public static void renderContent(AudioAnalysisPanelHost host) {
 		AudioAnalysisPanelUiState uiState = host.uiState();
 		AudioAnalysisToolbarControls.renderToolbar(host);
@@ -34,28 +56,15 @@ public final class AudioAnalysisPanelRenderer {
 
 		List<AudioAsset> assets = host.presenter().listAssets();
 
-		float totalW = Math.max(0f, ImGui.getContentRegionAvailX());
+		float totalW = Math.max(1f, ImGui.getContentRegionAvailX());
 		float totalH = ImGui.getContentRegionAvailY() - AudioAnalysisPanelImGui.FOOTER_RESERVED_HEIGHT;
-		float splitterW = uiState.detailExpanded() ? AudioAnalysisPanelImGui.PANEL_GAP : 0f;
-
-		float detailW = 0f;
-		float listW = totalW;
-		if (uiState.detailExpanded()) {
-			float minRatio = AudioAnalysisPanelImGui.MIN_DETAIL_PANEL_WIDTH / Math.max(1f, totalW);
-			float maxRatio = (totalW - AudioAnalysisPanelImGui.MIN_LIST_PANEL_WIDTH - splitterW) / Math.max(1f, totalW);
-			if (maxRatio < minRatio) {
-				minRatio = 0.5f;
-				maxRatio = 0.5f;
-			}
-			uiState.setDetailRatio(AudioAnalysisPanelImGui.clamp(uiState.detailRatio(), minRatio, maxRatio));
-			detailW = totalW * uiState.detailRatio();
-			listW = totalW - detailW - splitterW;
-		}
+		Layout layout = layout(totalW, totalH, uiState.detailExpanded(), uiState.detailRatio());
+		float splitterW = AudioAnalysisPanelImGui.PANEL_GAP;
 
 		ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding,
 			AudioAnalysisPanelImGui.LIST_PANEL_PADDING,
 			AudioAnalysisPanelImGui.LIST_PANEL_PADDING);
-		ImGui.beginChild("##AudioList", listW, totalH, false, ImGuiWindowFlags.NoScrollbar);
+		ImGui.beginChild("##AudioList", layout.listWidth(), layout.listHeight(), false, 0);
 		ImGui.popStyleVar();
 		try {
 			AudioAnalysisDropZoneControls.renderDropZone(host);
@@ -65,32 +74,28 @@ public final class AudioAnalysisPanelRenderer {
 			ImGui.endChild();
 		}
 
-		ImGui.sameLine(0f, 0f);
 		if (uiState.detailExpanded()) {
-			ImGui.invisibleButton("##detail_splitter", splitterW, totalH);
-			if (ImGui.isItemHovered() || ImGui.isItemActive()) {
-				ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
+			if (!layout.stacked()) {
+				ImGui.sameLine(0f, 0f);
+				ImGui.invisibleButton("##detail_splitter", splitterW, layout.listHeight());
+				if (ImGui.isItemHovered() || ImGui.isItemActive()) {
+					ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
+				}
+				if (ImGui.isItemActive()) {
+					float next = (layout.detailWidth() - ImGui.getIO().getMouseDeltaX()) / totalW;
+					float ratio = layout(totalW, totalH, true, next).detailWidth() / totalW;
+					uiState.setDetailRatio(ratio);
+					ImGui.setTooltip(BBTexts.get("beatblock.audio.splitter_ratio", (1f - ratio) * 100f, ratio * 100f));
+				} else if (ImGui.isItemHovered()) {
+					ImGui.setTooltip(BBTexts.get("beatblock.audio.splitter.tooltip"));
+				}
+				ImGui.sameLine(0f, 0f);
 			}
-			if (ImGui.isItemHovered()) {
-				ImGui.setTooltip(BBTexts.get("beatblock.audio.splitter.tooltip"));
-			}
-			if (ImGui.isItemActive()) {
-				float deltaRatio = ImGui.getIO().getMouseDeltaX() / Math.max(1f, totalW);
-				float minRatio = AudioAnalysisPanelImGui.MIN_DETAIL_PANEL_WIDTH / Math.max(1f, totalW);
-				float maxRatio = (totalW - AudioAnalysisPanelImGui.MIN_LIST_PANEL_WIDTH - splitterW) / Math.max(1f, totalW);
-				uiState.setDetailRatio(AudioAnalysisPanelImGui.clamp(
-					uiState.detailRatio() - deltaRatio, minRatio, maxRatio));
-				float listPercent = (1f - uiState.detailRatio()) * 100f;
-				float detailPercent = uiState.detailRatio() * 100f;
-				ImGui.setTooltip(BBTexts.get("beatblock.audio.splitter_ratio", listPercent, detailPercent));
-			}
-
-			ImGui.sameLine(0f, 0f);
 			ImGui.pushStyleVar(ImGuiStyleVar.ChildRounding, 0f);
 			ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding,
 				AudioAnalysisPanelImGui.DETAIL_PANEL_PADDING,
 				AudioAnalysisPanelImGui.DETAIL_PANEL_PADDING);
-			ImGui.beginChild("##AudioDetail", detailW, totalH, true, ImGuiWindowFlags.NoScrollbar);
+			ImGui.beginChild("##AudioDetail", layout.detailWidth(), layout.detailHeight(), true, ImGuiWindowFlags.HorizontalScrollbar);
 			ImGui.popStyleVar(2);
 			try {
 				AudioAnalysisAssetDetailControls.renderDetailPanel(host, uiState.selectedAsset());
@@ -98,6 +103,7 @@ public final class AudioAnalysisPanelRenderer {
 				ImGui.endChild();
 			}
 		} else {
+			if (!layout.stacked()) ImGui.sameLine(0f, 0f);
 			IconButtonStyle.pushBeatBlockIconButton();
 			if (ImGui.button(Icons.Layout.RIGHT_EXPAND + "##expand",
 				AudioAnalysisPanelImGui.ICON_BTN, AudioAnalysisPanelImGui.ICON_BTN)) {

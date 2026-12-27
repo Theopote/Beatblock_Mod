@@ -13,7 +13,7 @@ import com.beatblock.video.VideoExportRangeMode;
 import com.beatblock.video.VideoExportRangeResolver;
 import com.beatblock.video.VideoExportService;
 import imgui.ImGui;
-import imgui.flag.ImGuiWindowFlags;
+import imgui.flag.ImGuiCond;
 import imgui.type.ImBoolean;
 import imgui.type.ImDouble;
 import imgui.type.ImInt;
@@ -42,6 +42,8 @@ public final class VideoExportDialog {
 	private final ImDouble endSeconds = new ImDouble(60.0);
 	private final ImBoolean includeAudio = new ImBoolean(VideoExportPreferences.includeAudio());
 	private String statusMessage = "";
+	private boolean scrollToFeedback;
+	private boolean wasExporting;
 	private boolean open;
 
 	public VideoExportDialog() {
@@ -54,11 +56,10 @@ public final class VideoExportDialog {
 
 	public void open() {
 		open = true;
+		scrollToFeedback = true;
 		statusMessage = "";
 		var service = presenter.activeService();
-		if (service != null) {
-			service.clearLastResult();
-		}
+		if (service != null && service.isExporting()) return;
 		presenter.refreshPreflight();
 		var state = presenter.dialogState();
 		outputPath.set(state.defaultOutputPath());
@@ -78,8 +79,11 @@ public final class VideoExportDialog {
 		if (!open) {
 			return;
 		}
-		ImGui.setNextWindowSize(520, 0);
-		if (!ImGui.begin(BBTexts.get("beatblock.export.title"), ImGuiWindowFlags.AlwaysAutoResize)) {
+		float maxWidth = Math.max(1f, ImGui.getMainViewport().getWorkSizeX() - 24f);
+		float maxHeight = Math.max(1f, ImGui.getMainViewport().getWorkSizeY() - 24f);
+		ImGui.setNextWindowSizeConstraints(Math.min(340f, maxWidth), Math.min(220f, maxHeight), maxWidth, maxHeight);
+		ImGui.setNextWindowSize(Math.min(520f, maxWidth), Math.min(660f, maxHeight), ImGuiCond.FirstUseEver);
+		if (!ImGui.begin(BBTexts.get("beatblock.export.title") + "###BeatBlockVideoExport")) {
 			ImGui.end();
 			return;
 		}
@@ -109,32 +113,47 @@ public final class VideoExportDialog {
 		);
 		var service = presenter.activeService();
 		boolean exporting = service != null && service.isExporting();
+		if (exporting != wasExporting) {
+			scrollToFeedback = true;
+			wasExporting = exporting;
+		}
 		boolean effectiveCanExport = state.canExport() && resolvedRange.valid();
 
-		renderExportSummary(state.summary());
-		ImGui.separator();
-
-		if (exporting) {
-			ImGui.beginDisabled();
+		float footer = ImGui.getFrameHeightWithSpacing() + ImGui.getStyle().getItemSpacingY() * 2f;
+		boolean visible = ImGui.beginChild("##exportBody", 0f, -footer, false);
+		try {
+			if (visible) {
+				if (scrollToFeedback) {
+					ImGui.setScrollY(0f);
+					scrollToFeedback = false;
+				}
+				ImGui.pushTextWrapPos(0f);
+				try {
+					renderExportProgress(service, exporting);
+					renderLastResult(service, exporting);
+					if (!statusMessage.isBlank()) {
+						ImGui.textColored(0.95f, 0.35f, 0.35f, 1f, statusMessage);
+					}
+					ImGui.beginDisabled(exporting);
+					try {
+						renderExportSettings(state, rangeMode, markers, resolvedRange);
+					} finally {
+						ImGui.endDisabled();
+					}
+					ImGui.separator();
+					renderBlockedReason(state, exporting);
+					renderFfmpegStatus(state.ffmpegStatus());
+					renderPreflight(state);
+					if (ImGui.collapsingHeader(BBTexts.get("beatblock.export.summary.section"))) {
+						renderExportSummary(state.summary());
+					}
+				} finally {
+					ImGui.popTextWrapPos();
+				}
+			}
+		} finally {
+			ImGui.endChild();
 		}
-		renderExportSettings(state, rangeMode, markers, resolvedRange);
-		if (exporting) {
-			ImGui.endDisabled();
-		}
-
-		ImGui.separator();
-		renderFfmpegStatus(state.ffmpegStatus());
-		renderPreflight(state);
-		renderBlockedReason(state, exporting);
-
-		renderExportProgress(service, exporting);
-		renderLastResult(service, exporting);
-
-		if (!statusMessage.isBlank()) {
-			ImGui.spacing();
-			ImGui.textColored(0.95f, 0.35f, 0.35f, 1f, statusMessage);
-		}
-
 		ImGui.separator();
 		renderActionButtons(service, exporting, effectiveCanExport);
 		renderReplaceConfirmPopup();
@@ -143,7 +162,6 @@ public final class VideoExportDialog {
 	}
 
 	private void renderExportSummary(VideoExportSummary.Snapshot summary) {
-		ImGui.text(BBTexts.get("beatblock.export.summary.section"));
 		ImGui.spacing();
 
 		ImGui.textDisabled(BBTexts.get("beatblock.export.summary.range"));
@@ -273,23 +291,24 @@ public final class VideoExportDialog {
 					String[] labels = markerLabels(markers);
 					if (startMarkerIndex.get() >= labels.length) startMarkerIndex.set(0);
 					if (endMarkerIndex.get() >= labels.length) endMarkerIndex.set(labels.length - 1);
-					ImGui.setNextItemWidth(220f);
-					ImGui.combo(BBTexts.get("beatblock.export.start_time") + "##startMarker", startMarkerIndex, labels);
-					ImGui.sameLine();
-					ImGui.setNextItemWidth(220f);
-					ImGui.combo(BBTexts.get("beatblock.export.end") + "##endMarker", endMarkerIndex, labels);
+					ImGui.text(BBTexts.get("beatblock.export.start_time"));
+					ImGui.setNextItemWidth(-1f);
+					ImGui.combo("##startMarker", startMarkerIndex, labels);
+					ImGui.text(BBTexts.get("beatblock.export.end"));
+					ImGui.setNextItemWidth(-1f);
+					ImGui.combo("##endMarker", endMarkerIndex, labels);
 				}
 				if (!resolvedRange.valid() && resolvedRange.unavailableReasonKey() != null) {
 					ImGui.textColored(0.95f, 0.55f, 0.25f, 1f, BBTexts.get(resolvedRange.unavailableReasonKey()));
 				}
 			}
 			case CUSTOM -> {
-				ImGui.setNextItemWidth(120);
-				ImGui.inputDouble(BBTexts.get("beatblock.export.start_time") + "##start", startSeconds, 0.1, 1.0, "%.2f s");
-				ImGui.sameLine();
-				ImGui.setNextItemWidth(120);
-				ImGui.inputDouble(BBTexts.get("beatblock.export.end") + "##end", endSeconds, 0.1, 1.0, "%.2f s");
-				ImGui.sameLine();
+				ImGui.text(BBTexts.get("beatblock.export.start_time"));
+				ImGui.setNextItemWidth(-1f);
+				ImGui.inputDouble("##start", startSeconds, 0.1, 1.0, "%.2f s");
+				ImGui.text(BBTexts.get("beatblock.export.end"));
+				ImGui.setNextItemWidth(-1f);
+				ImGui.inputDouble("##end", endSeconds, 0.1, 1.0, "%.2f s");
 				ImGui.textDisabled(BBTexts.get("beatblock.export.duration_hint", state.timelineDurationSeconds()));
 			}
 		}
@@ -409,8 +428,7 @@ public final class VideoExportDialog {
 		if (lastResult == null || lastResult.message() == null || lastResult.message().isBlank()) {
 			return;
 		}
-		ImGui.spacing();
-		ImGui.separator();
+		ImGui.textDisabled(BBTexts.get("beatblock.export.last_result"));
 		if (lastResult.success()) {
 			ImGui.textColored(0.2f, 0.85f, 0.35f, 1f, lastResult.message());
 			if (lastResult.outputPath() != null) {
@@ -421,6 +439,7 @@ public final class VideoExportDialog {
 		} else {
 			ImGui.textColored(0.95f, 0.35f, 0.35f, 1f, lastResult.message());
 		}
+		ImGui.separator();
 	}
 
 	private void renderActionButtons(VideoExportService service, boolean exporting, boolean canExport) {
@@ -483,6 +502,7 @@ public final class VideoExportDialog {
 			includeAudio.get(),
 			replaceConfirmed
 		);
+		scrollToFeedback = true;
 		statusMessage = result.ok() ? "" : result.messageOrEmpty();
 	}
 
