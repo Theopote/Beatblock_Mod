@@ -928,6 +928,7 @@
   "beatblock.automap.complexity.high": "High",
   "beatblock.automap.complexity.extreme": "Extreme",
   "beatblock.automap.targets": "Stage Targets (Low / Mid / High)",
+  "beatblock.automap.targets.missing": "A stage object is missing. Reselect the affected targets before generating.",
   "beatblock.automap.targets.empty": "No stage objects registered. Create stage objects first.",
   "beatblock.automap.target.low": "Low (Kick)",
   "beatblock.automap.target.mid": "Mid (Snare)",

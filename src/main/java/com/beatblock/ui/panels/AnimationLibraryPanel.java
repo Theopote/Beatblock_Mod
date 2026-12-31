@@ -12,6 +12,8 @@ import com.beatblock.ui.presenter.AnimationLibraryPanelPresenter;
 import com.beatblock.ui.presenter.PresenterFactories;
 import imgui.ImGui;
 import imgui.flag.ImGuiDragDropFlags;
+import imgui.flag.ImGuiHoveredFlags;
+import imgui.flag.ImGuiTreeNodeFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImString;
@@ -54,26 +56,28 @@ public class AnimationLibraryPanel {
 			ImGui.separator();
 			ImGui.textWrapped(BBTexts.get("beatblock.animation_library.hint", presenter.catalogSize()));
 
-			renderSearchBar();
+			boolean changed = renderSearchBar();
 
+			if (!state.statusMessage().isBlank()) {
+				ImGui.textWrapped(state.statusMessage());
+			}
 			if (!state.editorReady()) {
 				ImGui.textDisabled(BBTexts.get("beatblock.common.timeline_not_initialized"));
 			} else {
-				renderItemList(state);
-			}
-
-			if (!state.statusMessage().isBlank()) {
-				ImGui.spacing();
-				ImGui.textWrapped(state.statusMessage());
+				if (ImGui.beginChild("##animationResults", 0, 0, true)) {
+					if (changed) ImGui.setScrollY(0f);
+					renderItemList(state);
+				}
+				ImGui.endChild();
 			}
 		} finally {
 			BeatBlockDockPanelBegin.endWithRecord(BeatBlockDockSpaceLayoutBuilder.animationLibraryWindow());
 		}
 	}
 
-	private void renderSearchBar() {
+	private boolean renderSearchBar() {
 		ImGui.setNextItemWidth(-1f);
-		ImGui.inputTextWithHint("##AnimationLibrarySearch",
+		return ImGui.inputTextWithHint("##AnimationLibrarySearch",
 			BBTexts.get("beatblock.animation_library.search"), searchBuffer);
 	}
 
@@ -88,12 +92,11 @@ public class AnimationLibraryPanel {
 		if (!favorites.isEmpty()) {
 			ImGui.spacing();
 			ImGui.textColored(0.95f, 0.85f, 0.35f, 1f, BBTexts.get("beatblock.animation_library.favorites"));
-			if (ImGui.beginChild("##AnimationLibraryFavorites", 0, Math.min(favorites.size() * 28f + 8f, 120f), true)) {
-				for (AnimationLibraryItem item : favorites) {
-					renderItemEntry(item, state);
-				}
+			ImGui.pushID("favorites");
+			for (AnimationLibraryItem item : favorites) {
+				renderItemEntry(item, state);
 			}
-			ImGui.endChild();
+			ImGui.popID();
 			ImGui.separator();
 		}
 
@@ -103,13 +106,11 @@ public class AnimationLibraryPanel {
 			String dimLabel = BBTexts.get(
 				"beatblock.animation_library.dimension." + entry.getKey().name().toLowerCase(Locale.ROOT));
 			ImGui.textColored(0.4f, 0.8f, 1f, 1f, dimLabel + " (" + entry.getValue().size() + ")");
-			if (ImGui.beginChild("##AnimationLibraryGroup_" + entry.getKey().name(), 0,
-				Math.min(entry.getValue().size() * 28f + 8f, 160f), true)) {
-				for (AnimationLibraryItem item : entry.getValue()) {
-					renderItemEntry(item, state);
-				}
+			ImGui.pushID(entry.getKey().name());
+			for (AnimationLibraryItem item : entry.getValue()) {
+				renderItemEntry(item, state);
 			}
-			ImGui.endChild();
+			ImGui.popID();
 		}
 	}
 
@@ -140,21 +141,21 @@ public class AnimationLibraryPanel {
 		if (!state.canApplyToSelection()) {
 			ImGui.endDisabled();
 		}
-		if (ImGui.isItemHovered()) {
+		if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
 			ImGui.setTooltip(state.canApplyToSelection()
 				? BBTexts.get("beatblock.animation_library.apply.tooltip")
 				: BBTexts.get("beatblock.animation_library.apply.disabled"));
 		}
 
-		ImGui.sameLine();
-		String label = String.format(Locale.ROOT, "%s · %s (%.2fs)##presetLib_%s",
-			itemId,
-			item.displayName(),
-			item.defaultDurationSeconds(),
-			itemId);
-		PresetChannelPreview.renderCollapsibleChannelsOnly(label, item);
+		String label = String.format(Locale.ROOT, "%s · %.2fs##presetLib_%s",
+			item.displayName(), item.defaultDurationSeconds(), itemId);
+		var preset = item.definition() != null ? item.definition().getPreset() : null;
+		boolean hasChannels = preset != null && !preset.getChannels().isEmpty();
+		boolean open = ImGui.treeNodeEx(label, hasChannels ? 0
+			: ImGuiTreeNodeFlags.Leaf | ImGuiTreeNodeFlags.NoTreePushOnOpen);
+		// Handle the header before any channel bullet replaces ImGui's last item.
 		if (ImGui.isItemHovered()) {
-			ImGui.setTooltip(BBTexts.get("beatblock.animation_library.item_hint"));
+			ImGui.setTooltip(item.displayName() + " · " + itemId + "\n" + BBTexts.get("beatblock.animation_library.item_hint"));
 		}
 		if (ImGui.isItemHovered() && ImGui.isMouseDoubleClicked(0)) {
 			var outcome = presenter.insertAtPlayhead(itemId);
@@ -168,6 +169,10 @@ public class AnimationLibraryPanel {
 			ImGui.text(String.format(Locale.ROOT, "%.2fs", item.defaultDurationSeconds()));
 			ImGui.textDisabled(BBTexts.get("beatblock.animation_library.drag_hint"));
 			ImGui.endDragDropSource();
+		}
+		if (open && hasChannels) {
+			PresetChannelPreview.renderChannelBullets(preset);
+			ImGui.treePop();
 		}
 	}
 

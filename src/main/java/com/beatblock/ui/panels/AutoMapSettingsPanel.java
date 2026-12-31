@@ -12,7 +12,7 @@ import com.beatblock.ui.presenter.AutoMapSettingsPanelPresenter;
 import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.presenter.StageTargetOption;
 import imgui.ImGui;
-import imgui.flag.ImGuiWindowFlags;
+import imgui.flag.ImGuiCond;
 import imgui.type.ImFloat;
 import imgui.type.ImInt;
 
@@ -28,16 +28,15 @@ public final class AutoMapSettingsPanel {
 	private final AutoMapSettingsPanelPresenter presenter;
 	private final GenerationReapplyConfirmDialog generationReapplyConfirm = new GenerationReapplyConfirmDialog();
 	private boolean requestCloseAfterGenerate;
+	private long lastReadinessCheck;
+	private @org.jspecify.annotations.Nullable String readinessMessage;
 	private final AutoMapSettings settings = AutoMapSettingsStore.current();
-	private final ImInt styleIndex = new ImInt(0);
-	private final ImInt complexityIndex = new ImInt(1);
-	private final ImInt lowTargetIndex = new ImInt(0);
-	private final ImInt midTargetIndex = new ImInt(0);
-	private final ImInt highTargetIndex = new ImInt(0);
+	private final ImInt styleIndex = new ImInt(settings.getStyle().ordinal());
+	private final ImInt complexityIndex = new ImInt(settings.getComplexity().ordinal());
 	private final ImFloat minGapLow = new ImFloat(0f);
 	private final ImFloat minGapMid = new ImFloat(0f);
 	private final ImFloat minGapHigh = new ImFloat(0f);
-	private boolean targetsInitialized;
+
 
 	public AutoMapSettingsPanel() {
 		this(PresenterFactories.autoMapSettingsPanelPresenter());
@@ -45,6 +44,9 @@ public final class AutoMapSettingsPanel {
 
 	AutoMapSettingsPanel(AutoMapSettingsPanelPresenter presenter) {
 		this.presenter = presenter;
+		minGapLow.set((float) settings.getMinGapLow());
+		minGapMid.set((float) settings.getMinGapMid());
+		minGapHigh.set((float) settings.getMinGapHigh());
 	}
 
 	private static String[] styleLabels() {
@@ -67,37 +69,39 @@ public final class AutoMapSettingsPanel {
 	}
 
 	public boolean render(Consumer<SmartAutoMapEngine.AutoMapResult> onResult) {
-		if (!ImGui.begin(BBTexts.get("beatblock.automap.title"), ImGuiWindowFlags.AlwaysAutoResize)) {
+		float maxWidth = ImGui.getMainViewport().getWorkSizeX();
+		float maxHeight = ImGui.getMainViewport().getWorkSizeY();
+		ImGui.setNextWindowSizeConstraints(Math.min(260f, maxWidth), Math.min(220f, maxHeight), maxWidth, maxHeight);
+		ImGui.setNextWindowSize(Math.min(440f, maxWidth), Math.min(680f, maxHeight), ImGuiCond.FirstUseEver);
+		if (!ImGui.begin(BBTexts.get("beatblock.automap.title"))) {
 			ImGui.end();
 			return false;
 		}
-		ensureTargetsInitialized();
-		ImGui.text(BBTexts.get("beatblock.automap.description"));
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.description"));
 		ImGui.spacing();
 
-		ImGui.text(BBTexts.get("beatblock.automap.style"));
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.style"));
+		ImGui.setNextItemWidth(-1f);
 		if (ImGui.combo("##style", styleIndex, styleLabels())) {
 			int i = Math.max(0, Math.min(styleIndex.get(), AutoMapStyle.values().length - 1));
 			settings.setStyle(AutoMapStyle.values()[i]);
 		}
-		ImGui.sameLine();
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.style.tooltip"));
 
-		ImGui.text(BBTexts.get("beatblock.automap.complexity"));
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.complexity"));
+		ImGui.setNextItemWidth(-1f);
 		if (ImGui.combo("##complexity", complexityIndex, complexityLabels())) {
 			int i = Math.max(0, Math.min(complexityIndex.get(), Complexity.values().length - 1));
 			settings.setComplexity(Complexity.values()[i]);
 		}
-		ImGui.sameLine();
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.complexity.tooltip"));
 
-		renderTargetMapping();
+		boolean missingTarget = renderTargetMapping();
 		renderMinGapFields();
 
 		boolean cam = settings.isCameraEnabled();
 		if (ImGui.checkbox(BBTexts.get("beatblock.automap.camera"), cam)) settings.setCameraEnabled(!cam);
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.camera.tooltip"));
-		ImGui.sameLine();
 		boolean part = settings.isParticlesEnabled();
 		if (ImGui.checkbox(BBTexts.get("beatblock.automap.particles"), part)) settings.setParticlesEnabled(!part);
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.particles.tooltip"));
@@ -116,8 +120,17 @@ public final class AutoMapSettingsPanel {
 
 		syncSettingsFromUi();
 
+		// Resolving imported beatmaps may build a feature timeline. Recheck on submit in generate().
+		long now = System.nanoTime();
+		if (ImGui.isWindowAppearing() || lastReadinessCheck == 0L || now - lastReadinessCheck >= 500_000_000L) {
+			readinessMessage = presenter.generateBlockedReason();
+			lastReadinessCheck = now;
+		}
+		String blocked = missingTarget ? BBTexts.get("beatblock.automap.targets.missing") : readinessMessage;
+		if (blocked != null) ImGui.textWrapped(blocked);
 		boolean generated = false;
-		if (ImGui.button(BBTexts.get("beatblock.automap.generate"), 120, 0)) {
+		ImGui.beginDisabled(blocked != null);
+		if (ImGui.button(BBTexts.get("beatblock.automap.generate"), -1f, 0)) {
 			if (presenter.smartAutoMapRequiresConfirmation()) {
 				generationReapplyConfirm.request(
 					GenerationReapplyGuard.Kind.SMART_AUTO_MAP,
@@ -132,12 +145,7 @@ public final class AutoMapSettingsPanel {
 				generated = runGenerate(onResult);
 			}
 		}
-		if (ImGui.isItemHovered() && !presenter.canGenerate()) {
-			String reason = presenter.generateBlockedReason();
-			if (reason != null) {
-				ImGui.setTooltip(reason);
-			}
-		}
+		ImGui.endDisabled();
 
 		generationReapplyConfirm.render();
 		if (requestCloseAfterGenerate) {
@@ -151,7 +159,11 @@ public final class AutoMapSettingsPanel {
 	}
 
 	private boolean runGenerate(Consumer<SmartAutoMapEngine.AutoMapResult> onResult) {
-			var outcome = presenter.generate(settings);
+			if (hasMissingTarget(settings.getTargetObjectIds(), presenter.listStageTargets())) {
+			ToastNotificationSystem.showError(BBTexts.get("beatblock.automap.targets.missing"));
+			return false;
+		}
+		var outcome = presenter.generate(settings);
 			if (!outcome.result().ok()) {
 				// BB-326: show failure, keep panel open for retry — do not treat as close signal.
 				String message = outcome.result().messageOrEmpty();
@@ -166,71 +178,66 @@ public final class AutoMapSettingsPanel {
 			return true;
 		}
 
-	private void ensureTargetsInitialized() {
-		if (targetsInitialized) return;
-		presenter.applyDefaultTargets(settings);
+	private boolean renderTargetMapping() {
 		List<StageTargetOption> targets = presenter.listStageTargets();
-		List<String> ids = settings.getTargetObjectIds();
-		if (!ids.isEmpty()) {
-			lowTargetIndex.set(StageTargetOption.indexOfId(targets, ids.get(0)));
-		}
-		if (ids.size() > 1) {
-			midTargetIndex.set(StageTargetOption.indexOfId(targets, ids.get(1)));
-		}
-		if (ids.size() > 2) {
-			highTargetIndex.set(StageTargetOption.indexOfId(targets, ids.get(2)));
-		}
-		minGapLow.set((float) settings.getMinGapLow());
-		minGapMid.set((float) settings.getMinGapMid());
-		minGapHigh.set((float) settings.getMinGapHigh());
-		targetsInitialized = true;
-	}
-
-	private void renderTargetMapping() {
-		List<StageTargetOption> targets = presenter.listStageTargets();
+		List<String> ids = bandTargets(settings.getTargetObjectIds(), targets);
 		if (targets.isEmpty()) {
-			ImGui.textDisabled(BBTexts.get("beatblock.automap.targets.empty"));
-			return;
+			ImGui.textWrapped(BBTexts.get("beatblock.automap.targets.empty"));
+			return !ids.isEmpty();
 		}
-		ImGui.text(BBTexts.get("beatblock.automap.targets"));
-		renderTargetCombo(BBTexts.get("beatblock.automap.target.low"), "##lowTarget", lowTargetIndex, targets);
-		renderTargetCombo(BBTexts.get("beatblock.automap.target.mid"), "##midTarget", midTargetIndex, targets);
-		renderTargetCombo(BBTexts.get("beatblock.automap.target.high"), "##highTarget", highTargetIndex, targets);
+		ImGui.separator();
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.targets"));
+		renderTargetCombo("beatblock.automap.target.low", 0, ids, targets);
+		renderTargetCombo("beatblock.automap.target.mid", 1, ids, targets);
+		renderTargetCombo("beatblock.automap.target.high", 2, ids, targets);
+		settings.setTargetObjectIds(ids);
+		return hasMissingTarget(ids, targets);
 	}
 
-	private static void renderTargetCombo(String label, String id, ImInt index, List<StageTargetOption> targets) {
-		int safeIndex = Math.max(0, Math.min(index.get(), targets.size() - 1));
-		index.set(safeIndex);
+	// Preserve explicit IDs across renames and reordering, including missing objects.
+	static List<String> bandTargets(List<String> saved, List<StageTargetOption> targets) {
+		List<String> ids = new ArrayList<>(saved.isEmpty() ? StageTargetOption.defaultTargetIds(targets) : saved);
+		while (!targets.isEmpty() && ids.size() < 3) ids.add(targets.get(0).id());
+		return ids;
+	}
+
+	static boolean hasMissingTarget(List<String> ids, List<StageTargetOption> targets) {
+		return ids.stream().limit(3).anyMatch(id -> targets.stream().noneMatch(t -> t.id().equals(id)));
+	}
+
+	private static void renderTargetCombo(String key, int band, List<String> ids, List<StageTargetOption> targets) {
+		String selected = ids.get(band);
+		StageTargetOption option = targets.get(StageTargetOption.indexOfId(targets, selected));
+		String preview = option.id().equals(selected) ? option.displayName() : "⚠ " + selected;
+		ImGui.textWrapped(BBTexts.get(key));
 		ImGui.setNextItemWidth(-1f);
-		if (ImGui.beginCombo(label + id, targets.get(safeIndex).displayName())) {
-			for (int i = 0; i < targets.size(); i++) {
-				if (ImGui.selectable(targets.get(i).displayName(), index.get() == i)) {
-					index.set(i);
-				}
+		if (ImGui.beginCombo("##target" + band, preview)) {
+			for (StageTargetOption target : targets) {
+				boolean active = target.id().equals(selected);
+				if (ImGui.selectable(target.displayName(), active)) ids.set(band, target.id());
+				if (active) ImGui.setItemDefaultFocus();
 			}
 			ImGui.endCombo();
 		}
 	}
 
 	private void renderMinGapFields() {
-		ImGui.text(BBTexts.get("beatblock.automap.min_gap"));
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.min_gap"));
 		if (ImGui.isItemHovered()) ImGui.setTooltip(BBTexts.get("beatblock.automap.min_gap.tooltip"));
-		ImGui.inputFloat(BBTexts.get("beatblock.automap.min_gap.low") + "##gapLow", minGapLow, 0.01f, 0.05f, "%.2f");
-		ImGui.inputFloat(BBTexts.get("beatblock.automap.min_gap.mid") + "##gapMid", minGapMid, 0.01f, 0.05f, "%.2f");
-		ImGui.inputFloat(BBTexts.get("beatblock.automap.min_gap.high") + "##gapHigh", minGapHigh, 0.01f, 0.05f, "%.2f");
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.min_gap.low"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputFloat("##gapLow", minGapLow, 0.01f, 0.05f, "%.2f");
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.min_gap.mid"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputFloat("##gapMid", minGapMid, 0.01f, 0.05f, "%.2f");
+		ImGui.textWrapped(BBTexts.get("beatblock.automap.min_gap.high"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputFloat("##gapHigh", minGapHigh, 0.01f, 0.05f, "%.2f");
 	}
 
 	private void syncSettingsFromUi() {
 		settings.setStyle(AutoMapStyle.values()[Math.max(0, Math.min(styleIndex.get(), AutoMapStyle.values().length - 1))]);
 		settings.setComplexity(Complexity.values()[Math.max(0, Math.min(complexityIndex.get(), Complexity.values().length - 1))]);
-		List<StageTargetOption> targets = presenter.listStageTargets();
-		if (!targets.isEmpty()) {
-			List<String> ids = new ArrayList<>(3);
-			ids.add(targets.get(Math.max(0, Math.min(lowTargetIndex.get(), targets.size() - 1))).id());
-			ids.add(targets.get(Math.max(0, Math.min(midTargetIndex.get(), targets.size() - 1))).id());
-			ids.add(targets.get(Math.max(0, Math.min(highTargetIndex.get(), targets.size() - 1))).id());
-			settings.setTargetObjectIds(ids);
-		}
 		settings.setMinGapLow(minGapLow.get() > 0f ? minGapLow.get() : 0.0);
 		settings.setMinGapMid(minGapMid.get() > 0f ? minGapMid.get() : 0.0);
 		settings.setMinGapHigh(minGapHigh.get() > 0f ? minGapHigh.get() : 0.0);

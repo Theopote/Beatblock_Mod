@@ -928,6 +928,7 @@
   "beatblock.automap.complexity.high": "High",
   "beatblock.automap.complexity.extreme": "Extreme",
   "beatblock.automap.targets": "舞台目标 (Low / Mid / High)",
+  "beatblock.automap.targets.missing": "原舞台目标已不存在，请重新选择标有⚠的目标。",
   "beatblock.automap.targets.empty": "尚未注册舞台对象，请先创建 Stage Object。",
   "beatblock.automap.target.low": "Low (Kick)",
   "beatblock.automap.target.mid": "Mid (Snare)",

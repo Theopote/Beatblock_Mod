@@ -11,6 +11,7 @@ import com.beatblock.ui.presenter.PresenterFactories;
 import com.beatblock.ui.util.UiNumberFormatter;
 import imgui.ImGui;
 import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiHoveredFlags;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImString;
@@ -76,12 +77,12 @@ public final class EventLibraryPanel {
 
 			renderSaveSection(state);
 			ImGui.separator();
-			renderTemplateList(state);
-			renderDeleteConfirmPopup();
 			if (!state.statusMessage().isBlank()) {
 				ImGui.spacing();
 				ImGui.textWrapped(state.statusMessage());
 			}
+			renderTemplateList(state);
+			renderDeleteConfirmPopup();
 		} finally {
 			BeatBlockDockPanelBegin.endWithRecord(BeatBlockDockSpaceLayoutBuilder.eventLibraryWindow());
 		}
@@ -90,15 +91,18 @@ public final class EventLibraryPanel {
 	private void renderSaveSection(EventLibraryPanelPresenter.ViewState state) {
 		ImGui.text(BBTexts.get("beatblock.event_library.save_section"));
 		if (state.hasSelection()) {
-			ImGui.textDisabled(state.selectedEventSummary());
+			ImGui.textWrapped(state.selectedEventSummary());
 		} else {
-			ImGui.textDisabled(BBTexts.get("beatblock.event_library.no_selection"));
+			ImGui.textWrapped(BBTexts.get("beatblock.event_library.no_selection"));
 		}
-		ImGui.setNextItemWidth(-140f);
+		String save = BBTexts.get("beatblock.event_library.save");
+		float reserve = buttonWidth(save) + ImGui.getStyle().getItemSpacingX();
+		boolean inline = ImGui.getContentRegionAvailX() >= reserve + ImGui.getFontSize() * 8;
+		ImGui.setNextItemWidth(inline ? -reserve : -1f);
 		ImGui.inputTextWithHint("##eventLibName", BBTexts.get("beatblock.event_library.name_hint"), saveNameBuffer);
-		ImGui.sameLine();
+		if (inline) ImGui.sameLine();
 		if (!state.hasSelection()) ImGui.beginDisabled();
-		if (ImGui.button(BBTexts.get("beatblock.event_library.save") + "##eventLibSave")) {
+		if (ImGui.button(save + "##eventLibSave")) {
 			var outcome = presenter.saveFromSelection(saveNameBuffer.get());
 			notify(outcome);
 			if (outcome.success()) {
@@ -137,12 +141,12 @@ public final class EventLibraryPanel {
 			if (!item.warning().isBlank()) {
 				ImGui.textWrapped(item.warning());
 			}
-			ImGui.textDisabled(String.format(Locale.ROOT, "%s · %.2fs · E=%.2f",
+			ImGui.textWrapped(String.format(Locale.ROOT, "%s · %.2fs · E=%.2f",
 				template.animationTypeId().isBlank() ? "—" : template.animationTypeId(),
 				template.durationSeconds(),
 				template.energy()));
 		} else {
-			ImGui.text(String.format(Locale.ROOT, "%s · %s (%.2fs, E=%.2f)",
+			ImGui.textWrapped(String.format(Locale.ROOT, "%s · %s (%.2fs, E=%.2f)",
 				template.name(),
 				template.animationTypeId(),
 				template.durationSeconds(),
@@ -159,7 +163,7 @@ public final class EventLibraryPanel {
 			notify(presenter.applyTemplate(template.id()));
 		}
 		if (!canInsert) ImGui.endDisabled();
-		if (ImGui.isItemHovered()) {
+		if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
 			ImGui.setTooltip(canInsert
 				? BBTexts.get("beatblock.event_library.apply.tooltip", playheadLabel)
 				: (item.warning().isBlank()
@@ -167,29 +171,40 @@ public final class EventLibraryPanel {
 					: item.warning()));
 		}
 
-		ImGui.sameLine();
+		continueRowIfFits(BBTexts.get("beatblock.event_library.update"));
 		if (!state.hasSelection()) ImGui.beginDisabled();
 		if (ImGui.smallButton(BBTexts.get("beatblock.event_library.update"))) {
 			notify(presenter.updateFromSelection(template.id()));
 		}
 		if (!state.hasSelection()) ImGui.endDisabled();
-		if (ImGui.isItemHovered()) {
+		if (ImGui.isItemHovered(ImGuiHoveredFlags.AllowWhenDisabled)) {
 			ImGui.setTooltip(state.hasSelection()
 				? BBTexts.get("beatblock.event_library.update.tooltip")
 				: BBTexts.get("beatblock.event_library.no_selection"));
 		}
 
-		ImGui.sameLine();
+		continueRowIfFits(BBTexts.get("beatblock.event_library.rename"));
 		if (ImGui.smallButton(BBTexts.get("beatblock.event_library.rename"))) {
 			renamingTemplateId = template.id();
 			renameBuffer.set(template.name());
 		}
 
-		ImGui.sameLine();
+		continueRowIfFits(BBTexts.get("beatblock.common.delete"));
 		if (ImGui.smallButton(BBTexts.get("beatblock.common.delete"))) {
 			pendingDeleteTemplateId = template.id();
 			pendingDeleteTemplateName = template.name();
 			requestDeleteConfirmPopup = true;
+		}
+	}
+
+	private static float buttonWidth(String label) {
+		return ImGui.calcTextSize(label).x + 2f * ImGui.getStyle().getFramePaddingX();
+	}
+
+	private static void continueRowIfFits(String label) {
+		float right = ImGui.getCursorScreenPosX() + ImGui.getContentRegionAvailX();
+		if (ImGui.getItemRectMaxX() + ImGui.getStyle().getItemSpacingX() + buttonWidth(label) <= right) {
+			ImGui.sameLine();
 		}
 	}
 
@@ -203,7 +218,7 @@ public final class EventLibraryPanel {
 				cancelRename();
 			}
 		}
-		ImGui.sameLine();
+		continueRowIfFits(BBTexts.get("beatblock.common.cancel"));
 		if (ImGui.smallButton(BBTexts.get("beatblock.common.cancel") + "##renameCancel")) {
 			cancelRename();
 		}

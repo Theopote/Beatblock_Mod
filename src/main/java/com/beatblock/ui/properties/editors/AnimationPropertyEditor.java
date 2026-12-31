@@ -256,12 +256,19 @@ public final class AnimationPropertyEditor {
 
 		boolean trackLocked = presenter.isTrackLocked(timeline, editor, ref.track().getId());
 		if (trackLocked) {
+			ImGui.pushTextWrapPos(0f);
 			ImGui.textDisabled(BBTexts.get("beatblock.event.track_locked"));
+			ImGui.popTextWrapPos();
 			ImGui.separator();
 			ImGui.beginDisabled();
 		}
 
-		renderAnimationEditor(ref, timeline, editor, batchCount);
+		ImGui.pushID(rk);
+		try {
+			renderAnimationEditor(ref, timeline, editor, batchCount);
+		} finally {
+			ImGui.popID();
+		}
 
 		if (trackLocked) {
 			ImGui.endDisabled();
@@ -278,19 +285,19 @@ public final class AnimationPropertyEditor {
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_energy") + "##batchEnergy", batchApplyEnergy);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyEnergy.get()) ImGui.beginDisabled();
-		ImGui.inputText(BBTexts.get("beatblock.event.energy") + "##batchEnergyVal", batchEnergyBuffer);
+		ImGui.inputText("##batchEnergyVal", batchEnergyBuffer);
 		if (!batchApplyEnergy.get()) ImGui.endDisabled();
 
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_animation") + "##batchAnim", batchApplyAnimation);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyAnimation.get()) ImGui.beginDisabled();
-		ImGui.combo(BBTexts.get("beatblock.event.animation_preset") + "##batchAnimVal", batchAnimationIndex, animationLabels);
+		ImGui.combo("##batchAnimVal", batchAnimationIndex, animationLabels);
 		if (!batchApplyAnimation.get()) ImGui.endDisabled();
 
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_time_offset") + "##batchTime", batchApplyTimeOffset);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyTimeOffset.get()) ImGui.beginDisabled();
-		ImGui.inputText(BBTexts.get("beatblock.event.batch.time_offset") + "##batchTimeVal", batchTimeOffsetBuffer);
+		ImGui.inputTextWithHint("##batchTimeVal", BBTexts.get("beatblock.event.batch.time_offset"), batchTimeOffsetBuffer);
 		if (!batchApplyTimeOffset.get()) ImGui.endDisabled();
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.event.batch.time_offset.tooltip"));
@@ -302,13 +309,13 @@ public final class AnimationPropertyEditor {
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_action_mode") + "##batchAction", batchApplyActionMode);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyActionMode.get()) ImGui.beginDisabled();
-		ImGui.combo(BBTexts.get("beatblock.event.action_mode") + "##batchActionVal", batchActionModeIndex, actionLabels);
+		ImGui.combo("##batchActionVal", batchActionModeIndex, actionLabels);
 		if (!batchApplyActionMode.get()) ImGui.endDisabled();
 
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_duration_scale") + "##batchDurScale", batchApplyDurationScale);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyDurationScale.get()) ImGui.beginDisabled();
-		ImGui.inputText(BBTexts.get("beatblock.event.batch.duration_scale") + "##batchDurScaleVal", batchDurationScaleBuffer);
+		ImGui.inputTextWithHint("##batchDurScaleVal", BBTexts.get("beatblock.event.batch.duration_scale"), batchDurationScaleBuffer);
 		if (!batchApplyDurationScale.get()) ImGui.endDisabled();
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.event.batch.duration_scale.tooltip"));
@@ -317,7 +324,7 @@ public final class AnimationPropertyEditor {
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_fixed_duration") + "##batchFixedDur", batchApplyFixedDuration);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyFixedDuration.get()) ImGui.beginDisabled();
-		ImGui.inputText(BBTexts.get("beatblock.event.batch.fixed_duration") + "##batchFixedDurVal", batchFixedDurationBuffer);
+		ImGui.inputTextWithHint("##batchFixedDurVal", BBTexts.get("beatblock.event.batch.fixed_duration"), batchFixedDurationBuffer);
 		if (!batchApplyFixedDuration.get()) ImGui.endDisabled();
 		if (ImGui.isItemHovered()) {
 			ImGui.setTooltip(BBTexts.get("beatblock.event.batch.fixed_duration.tooltip"));
@@ -326,7 +333,7 @@ public final class AnimationPropertyEditor {
 		ImGui.checkbox(BBTexts.get("beatblock.event.batch.apply_place_block") + "##batchPlace", batchApplyPlaceBlock);
 		ImGui.setNextItemWidth(-1f);
 		if (!batchApplyPlaceBlock.get()) ImGui.beginDisabled();
-		ImGui.inputText(BBTexts.get("beatblock.event.place_block") + "##batchPlaceVal", batchPlaceBlockBuffer);
+		ImGui.inputText("##batchPlaceVal", batchPlaceBlockBuffer);
 		if (!batchApplyPlaceBlock.get()) ImGui.endDisabled();
 
 		if (ImGui.button(BBTexts.get("beatblock.event.batch.apply") + "##batchApply", -1f, 0f)) {
@@ -442,11 +449,15 @@ public final class AnimationPropertyEditor {
 		);
 
 		if (batchCount > 1) {
+			ImGui.pushTextWrapPos(0f);
 			ImGui.textDisabled(BBTexts.get("beatblock.event.batch.primary_hint", batchCount));
+			ImGui.popTextWrapPos();
 			ImGui.spacing();
 		}
 		if (isUnboundAnimationTarget(ref)) {
+			ImGui.pushTextWrapPos(0f);
 			ImGui.textColored(1f, 0.78f, 0.2f, 1f, BBTexts.get("beatblock.event.unbound_target_banner"));
+			ImGui.popTextWrapPos();
 			if (ImGui.isItemHovered()) {
 				ImGui.setTooltip(BBTexts.get("beatblock.event.unbound_target_banner.tooltip"));
 			}
@@ -465,7 +476,9 @@ public final class AnimationPropertyEditor {
 
 		if (validationError != null && !validationError.isBlank()) {
 			ImGui.spacing();
+			ImGui.pushTextWrapPos(0f);
 			ImGui.textColored(1f, 0.45f, 0.45f, 1f, validationError);
+			ImGui.popTextWrapPos();
 		}
 
 		ImGui.spacing();
@@ -475,9 +488,13 @@ public final class AnimationPropertyEditor {
 		}
 
 		ImGui.spacing();
-		boolean applied = ImGui.button(BBTexts.get("beatblock.common.apply") + "##eventPropertiesApply", 120f, 0f);
-		ImGui.sameLine();
-		boolean reset = ImGui.button(BBTexts.get("beatblock.common.reset") + "##eventPropertiesReset", 120f, 0f);
+		float available = ImGui.getContentRegionAvailX();
+		float half = (available - ImGui.getStyle().getItemSpacingX()) * 0.5f;
+		boolean inline = half >= Math.max(ImGui.calcTextSize(BBTexts.get("beatblock.common.apply")).x,
+			ImGui.calcTextSize(BBTexts.get("beatblock.common.reset")).x) + 2f * ImGui.getStyle().getFramePaddingX();
+		boolean applied = ImGui.button(BBTexts.get("beatblock.common.apply") + "##eventPropertiesApply", inline ? Math.min(half, 120f) : -1f, 0f);
+		if (inline) ImGui.sameLine();
+		boolean reset = ImGui.button(BBTexts.get("beatblock.common.reset") + "##eventPropertiesReset", inline ? Math.min(half, 120f) : -1f, 0f);
 
 		if (applied) {
 			applyAnimationChanges(ctx);
