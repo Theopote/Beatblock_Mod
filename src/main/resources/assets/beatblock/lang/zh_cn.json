@@ -677,6 +677,7 @@
   "beatblock.camera_creator.show_subject_bounds": "显示主体包围盒",
   "beatblock.camera_creator.hint": "先选拍谁（舞台对象）、怎么构图、角度、怎么运动；机位由取景引擎根据主体计算。坐标精调只在时间线属性面板。",
   "beatblock.camera_creator.subject": "主体",
+  "beatblock.camera_creator.subject.missing": "拍摄对象 %s 已不可用，请重新选择。",
   "beatblock.camera_creator.subject.all": "全部舞台对象",
   "beatblock.camera_creator.framing": "取景",
   "beatblock.camera_creator.framing.wide": "远景",

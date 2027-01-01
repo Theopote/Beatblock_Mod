@@ -63,12 +63,6 @@ public final class VfxCreatorPanel {
 			var state = presenter.viewState();
 			ImGui.text(BBTexts.get("beatblock.vfx_creator.title"));
 			ImGui.separator();
-			ImGui.textWrapped(state.summaryLine());
-			ImGui.spacing();
-			ImGui.textDisabled(BBTexts.get("beatblock.vfx_creator.scope"));
-			ImGui.sameLine();
-			ImGui.textWrapped(com.beatblock.automap.vfx.GlobalEffectPayloadUi.scopeLabel(state.kind()));
-			ImGui.separator();
 			ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.hint"));
 
 			if (!state.editorReady()) {
@@ -77,27 +71,34 @@ public final class VfxCreatorPanel {
 				return;
 			}
 
-			renderPresets();
-			ImGui.separator();
-			renderCategoryTabs(state);
+			if (renderCategoryPicker(state)) {
+				state = presenter.viewState();
+			}
 			ImGui.spacing();
+			ImGui.textWrapped(state.summaryLine());
+			ImGui.spacing();
+			ImGui.textDisabled(BBTexts.get("beatblock.vfx_creator.scope"));
+			ImGui.textWrapped(com.beatblock.automap.vfx.GlobalEffectPayloadUi.scopeLabel(state.kind()));
+			ImGui.separator();
 			nameBuffer.set(state.name());
+			ImGui.textWrapped(BBTexts.get("beatblock.global.name"));
 			ImGui.setNextItemWidth(-1f);
-			ImGui.inputText(BBTexts.get("beatblock.global.name") + "##vfxCreatorName", nameBuffer);
+			ImGui.inputText("##vfxCreatorName", nameBuffer);
 			if (!nameBuffer.get().equals(state.name())) {
 				presenter.setName(nameBuffer.get());
 			}
 			ImGui.spacing();
 			renderKindFields(state);
 			ImGui.spacing();
-			if (ImGui.button(BBTexts.get("beatblock.vfx_creator.insert") + "##vfxCreatorInsert")) {
-				syncFieldsToPresenter(state);
+			if (ImGui.button(BBTexts.get("beatblock.vfx_creator.insert") + "##vfxCreatorInsert", -1f, 0f)) {
 				notify(presenter.insertAtPlayhead());
 			}
 			if (!state.statusMessage().isBlank()) {
 				ImGui.spacing();
 				ImGui.textWrapped(state.statusMessage());
 			}
+			ImGui.separator();
+			renderPresets();
 		} finally {
 			BeatBlockDockPanelBegin.endWithRecord(BeatBlockDockSpaceLayoutBuilder.vfxCreatorWindow());
 		}
@@ -105,43 +106,26 @@ public final class VfxCreatorPanel {
 
 	private void renderPresets() {
 		ImGui.spacing();
-		ImGui.text(BBTexts.get("beatblock.vfx_creator.presets"));
-		ImGui.textDisabled(BBTexts.get("beatblock.vfx_creator.presets.hint"));
-		ImGui.spacing();
-		boolean first = true;
+		if (!ImGui.collapsingHeader(BBTexts.get("beatblock.vfx_creator.presets"))) return;
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.presets.hint"));
 		for (EnvironmentPreset preset : EnvironmentPreset.all()) {
-			if (!first) {
-				ImGui.sameLine();
-			}
-			first = false;
-			String label = BBTexts.get("beatblock.vfx_creator.preset.apply", preset.displayName())
-				+ "##vfxPreset_" + preset.id();
-			if (ImGui.button(label)) {
+			String label = BBTexts.get("beatblock.vfx_creator.preset.apply", preset.displayName());
+			if (ImGui.button(label + "##vfxPreset_" + preset.id(), -1f, 0f)) {
 				notify(presenter.applyPreset(preset.id()));
 			}
 		}
 	}
 
-	private void renderCategoryTabs(VfxCreatorPanelPresenter.ViewState state) {
+	private boolean renderCategoryPicker(VfxCreatorPanelPresenter.ViewState state) {
+		String[] labels = new String[CATEGORIES.length];
 		for (int i = 0; i < CATEGORIES.length; i++) {
-			if (state.category() == CATEGORIES[i]) {
-				categoryIndex.set(i);
-				break;
-			}
+			labels[i] = VfxCreatorPanelPresenter.categoryLabel(CATEGORIES[i]);
 		}
-		if (ImGui.beginTabBar("##vfxCategoryTabs")) {
-			for (int i = 0; i < CATEGORIES.length; i++) {
-				VfxEffectCategory category = CATEGORIES[i];
-				if (ImGui.beginTabItem(VfxCreatorPanelPresenter.categoryLabel(category) + "##vfxCat_" + category.name())) {
-					if (state.category() != category) {
-						presenter.setCategory(category);
-					}
-					categoryIndex.set(i);
-					ImGui.endTabItem();
-				}
-			}
-			ImGui.endTabBar();
-		}
+		categoryIndex.set(state.category().ordinal());
+		ImGui.setNextItemWidth(-1f);
+		if (!ImGui.combo("##vfxCategory", categoryIndex, labels)) return false;
+		presenter.setCategory(CATEGORIES[categoryIndex.get()]);
+		return true;
 	}
 
 	private void renderKindFields(VfxCreatorPanelPresenter.ViewState state) {
@@ -158,7 +142,9 @@ public final class VfxCreatorPanel {
 	private void renderEnvironmentLightingFields(VfxCreatorPanelPresenter.ViewState state) {
 		intensity[0] = state.intensity();
 		color[0] = state.r(); color[1] = state.g(); color[2] = state.b();
-		ImGui.dragFloat(BBTexts.get("beatblock.vfx_creator.intensity") + "##vfxIntensity", intensity, 0.01f, 0f, 2f);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.intensity"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.dragFloat("##vfxIntensity", intensity, 0.01f, 0f, 2f);
 		if (intensity[0] != state.intensity()) {
 			presenter.setIntensity(intensity[0]);
 		}
@@ -180,7 +166,9 @@ public final class VfxCreatorPanel {
 		if (ImGui.colorEdit3("##vfxTintColor", color)) {
 			presenter.setColor(color[0], color[1], color[2]);
 		}
-		ImGui.dragFloat(BBTexts.get("beatblock.vfx_creator.intensity") + "##vfxTintIntensity", intensity, 0.01f, 0f, 2f);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.intensity"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.dragFloat("##vfxTintIntensity", intensity, 0.01f, 0f, 2f);
 		if (intensity[0] != state.intensity()) {
 			presenter.setIntensity(intensity[0]);
 		}
@@ -210,7 +198,9 @@ public final class VfxCreatorPanel {
 
 	private void renderWeatherFields(VfxCreatorPanelPresenter.ViewState state) {
 		weatherType.set(state.weatherType());
-		ImGui.inputText(BBTexts.get("beatblock.vfx_creator.weather_type") + "##vfxWeather", weatherType);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.weather_type"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputText("##vfxWeather", weatherType);
 		if (!weatherType.get().equals(state.weatherType())) {
 			presenter.setWeatherType(weatherType.get());
 		}
@@ -223,17 +213,15 @@ public final class VfxCreatorPanel {
 
 	private void renderParticleFields(VfxCreatorPanelPresenter.ViewState state) {
 		ImGui.text(BBTexts.get("beatblock.vfx_creator.position"));
-		ImGui.sameLine();
 		ImGui.textWrapped(state.particlePositionLabel());
-		if (ImGui.button(BBTexts.get("beatblock.vfx_creator.position.refresh") + "##vfxParticleRefresh")) {
+		if (ImGui.button(BBTexts.get("beatblock.vfx_creator.position.refresh") + "##vfxParticleRefresh", -1f, 0f)) {
 			presenter.refreshParticlePositionFromSelection();
 		}
-		ImGui.sameLine();
-		if (ImGui.button(BBTexts.get("beatblock.vfx_creator.position.manual_edit") + "##vfxParticleManual")) {
+		if (ImGui.button(BBTexts.get("beatblock.vfx_creator.position.manual_edit") + "##vfxParticleManual", -1f, 0f)) {
 			presenter.enableManualParticlePosition();
 		}
 		if (!state.particlePositionManual()) {
-			ImGui.textDisabled(BBTexts.get("beatblock.vfx_creator.position.hint"));
+			ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.position.hint"));
 		}
 		if (state.particlePositionManual()) {
 			particleX.set(state.particleX());
@@ -250,22 +238,30 @@ public final class VfxCreatorPanel {
 		}
 		ImGui.spacing();
 		particleType.set(state.particleType());
-		ImGui.inputText(BBTexts.get("beatblock.vfx_creator.particle_type") + "##vfxParticleType", particleType);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.particle_type"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputText("##vfxParticleType", particleType);
 		if (!particleType.get().equals(state.particleType())) {
 			presenter.setParticleType(particleType.get());
 		}
 		particleCount.set(state.particleCount());
-		ImGui.inputInt(BBTexts.get("beatblock.vfx_creator.count") + "##vfxParticleCount", particleCount);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.count"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputInt("##vfxParticleCount", particleCount);
 		if (particleCount.get() != state.particleCount()) {
 			presenter.setParticleCount(particleCount.get());
 		}
 		particleSpread.set(state.particleSpread());
-		ImGui.inputDouble(BBTexts.get("beatblock.vfx_creator.spread") + "##vfxParticleSpread", particleSpread);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.spread"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputDouble("##vfxParticleSpread", particleSpread);
 		if (particleSpread.get() != state.particleSpread()) {
 			presenter.setParticleSpread(particleSpread.get());
 		}
 		particleSpeed.set(state.particleSpeed());
-		ImGui.inputDouble(BBTexts.get("beatblock.vfx_creator.speed") + "##vfxParticleSpeed", particleSpeed);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.speed"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputDouble("##vfxParticleSpeed", particleSpeed);
 		if (particleSpeed.get() != state.particleSpeed()) {
 			presenter.setParticleSpeed(particleSpeed.get());
 		}
@@ -274,11 +270,15 @@ public final class VfxCreatorPanel {
 	private void renderAudioFields(VfxCreatorPanelPresenter.ViewState state) {
 		audioChannel.set(state.audioChannel());
 		audioVolume[0] = state.audioVolume();
-		ImGui.inputText(BBTexts.get("beatblock.vfx_creator.channel") + "##vfxAudioChannel", audioChannel);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.channel"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.inputText("##vfxAudioChannel", audioChannel);
 		if (!audioChannel.get().equals(state.audioChannel())) {
 			presenter.setAudioChannel(audioChannel.get());
 		}
-		ImGui.dragFloat(BBTexts.get("beatblock.vfx_creator.volume") + "##vfxAudioVolume", audioVolume, 0.01f, 0f, 2f);
+		ImGui.textWrapped(BBTexts.get("beatblock.vfx_creator.volume"));
+		ImGui.setNextItemWidth(-1f);
+		ImGui.dragFloat("##vfxAudioVolume", audioVolume, 0.01f, 0f, 2f);
 		if (audioVolume[0] != state.audioVolume()) {
 			presenter.setAudioVolume(audioVolume[0]);
 		}
@@ -286,50 +286,6 @@ public final class VfxCreatorPanel {
 		if (audioFadeField.render("vfxAudioFade", BBTexts.get("beatblock.vfx_creator.fade"), state.bpm())) {
 			presenter.setAudioFadeSeconds(audioFadeField.seconds());
 			presenter.setAudioFadeUnit(audioFadeField.unit());
-		}
-	}
-
-	private void syncFieldsToPresenter(VfxCreatorPanelPresenter.ViewState state) {
-		presenter.setName(nameBuffer.get());
-		presenter.setKind(state.kind());
-		switch (state.kind()) {
-			case ENVIRONMENT_LIGHTING -> {
-				presenter.setIntensity(intensity[0]);
-				presenter.setColor(color[0], color[1], color[2]);
-				presenter.setTransitionSeconds(transitionField.seconds());
-				presenter.setTransitionUnit(transitionField.unit());
-			}
-			case SCREEN_TINT -> {
-				presenter.setIntensity(intensity[0]);
-				presenter.setColor(color[0], color[1], color[2]);
-				presenter.setDurationSeconds(durationField.seconds());
-				presenter.setDurationUnit(durationField.unit());
-			}
-			case SCREEN_FLASH -> {
-				presenter.setColor(color[0], color[1], color[2]);
-				presenter.setDurationSeconds(durationField.seconds());
-				presenter.setDurationUnit(durationField.unit());
-			}
-			case WEATHER -> {
-				presenter.setWeatherType(weatherType.get());
-				presenter.setTransitionSeconds(transitionField.seconds());
-				presenter.setTransitionUnit(transitionField.unit());
-			}
-			case PARTICLE_BURST -> {
-				presenter.setParticleType(particleType.get());
-				if (state.particlePositionManual()) {
-					presenter.setParticlePosition(particleX.get(), particleY.get(), particleZ.get());
-				}
-				presenter.setParticleCount(particleCount.get());
-				presenter.setParticleSpread(particleSpread.get());
-				presenter.setParticleSpeed(particleSpeed.get());
-			}
-			case AUDIO_MIX -> {
-				presenter.setAudioChannel(audioChannel.get());
-				presenter.setAudioVolume(audioVolume[0]);
-				presenter.setAudioFadeSeconds(audioFadeField.seconds());
-				presenter.setAudioFadeUnit(audioFadeField.unit());
-			}
 		}
 	}
 

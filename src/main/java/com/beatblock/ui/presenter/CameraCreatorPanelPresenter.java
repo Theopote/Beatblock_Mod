@@ -65,7 +65,11 @@ public final class CameraCreatorPanelPresenter {
 		boolean canAddKeyframe,
 		String summaryLine,
 		String statusMessage
-	) {}
+	) {
+		public boolean subjectMissing() {
+			return subjects.stream().noneMatch(option -> option.id().equals(selectedSubjectId));
+		}
+	}
 
 	public record CreateOutcome(boolean success, String message) {}
 
@@ -215,6 +219,9 @@ public final class CameraCreatorPanelPresenter {
 			return fail(BBTexts.get("beatblock.common.timeline_not_initialized"));
 		}
 
+		if (subjectOptions().stream().noneMatch(option -> option.id().equals(selectedSubjectId))) {
+			return fail(BBTexts.get("beatblock.camera_creator.subject.missing", selectedSubjectId));
+		}
 		CameraSubject subject = resolveSubject(selectedSubjectId);
 		double start = editor.getClock().getCurrentTimeSeconds();
 		CameraShot shot = new CameraShot(
@@ -288,7 +295,7 @@ public final class CameraCreatorPanelPresenter {
 	}
 
 	private String buildSummary(List<SubjectOption> subjects, double playhead, double bpm) {
-		String subjectLabel = BBTexts.get("beatblock.camera_creator.subject.all");
+		String subjectLabel = BBTexts.get("beatblock.camera_creator.subject.missing", selectedSubjectId);
 		for (SubjectOption option : subjects) {
 			if (option.id().equals(selectedSubjectId)) {
 				subjectLabel = option.label();

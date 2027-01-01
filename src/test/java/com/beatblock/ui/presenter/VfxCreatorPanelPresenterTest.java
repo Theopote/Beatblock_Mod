@@ -85,6 +85,42 @@ class VfxCreatorPanelPresenterTest {
 	}
 
 	@Test
+	void switchingEffectRestoresOnlyItsOwnDraft() {
+		presenter.setCategory(VfxEffectCategory.SCREEN_TINT);
+		presenter.setName("Blue wash");
+		presenter.setColor(0.2f, 0.4f, 1f);
+		presenter.setDurationSeconds(4.5);
+		presenter.setDurationUnit(MusicalDurationUnit.BEATS);
+		presenter.setCategory(VfxEffectCategory.SCREEN_FLASH);
+		var flash = presenter.viewState();
+		assertEquals(GlobalEffectKind.SCREEN_FLASH.defaultName(), flash.name());
+		assertEquals(1f, flash.r());
+		assertEquals(2.0, flash.durationSeconds());
+		assertEquals(MusicalDurationUnit.SECONDS, flash.durationUnit());
+		presenter.setName("Strobe");
+		presenter.setDurationSeconds(0.25);
+		presenter.setCategory(VfxEffectCategory.SCREEN_TINT);
+		var tint = presenter.viewState();
+		assertEquals("Blue wash", tint.name());
+		assertEquals(0.2f, tint.r());
+		assertEquals(4.5, tint.durationSeconds());
+		assertEquals(MusicalDurationUnit.BEATS, tint.durationUnit());
+		presenter.setCategory(VfxEffectCategory.SCREEN_FLASH);
+		assertEquals("Strobe", presenter.viewState().name());
+		assertEquals(0.25, presenter.viewState().durationSeconds());
+	}
+
+	@Test
+	void transitionSettingsAreIndependentForWeatherAndLighting() {
+		presenter.setCategory(VfxEffectCategory.WEATHER);
+		presenter.setTransitionSeconds(7);
+		presenter.setCategory(VfxEffectCategory.ENVIRONMENT_LIGHTING);
+		assertEquals(1.0, presenter.viewState().transitionSeconds());
+		presenter.setCategory(VfxEffectCategory.WEATHER);
+		assertEquals(7.0, presenter.viewState().transitionSeconds());
+	}
+
+	@Test
 	void insertUsesMusicalDurationSecondsOnScreenTint() {
 		presenter.setCategory(VfxEffectCategory.SCREEN_TINT);
 		presenter.setKind(GlobalEffectKind.SCREEN_TINT);
@@ -98,6 +134,7 @@ class VfxCreatorPanelPresenterTest {
 			.filter(e -> e.getType() == EventType.GLOBAL)
 			.findFirst()
 			.orElseThrow();
+		assertTrue(editor.getSelectionState().isEventSelected(event.getId()));
 		GlobalEventPayload.ScreenTint tint = assertInstanceOf(
 			GlobalEventPayload.ScreenTint.class,
 			GlobalEventPayloadCodec.decode(event.getParameters()));

@@ -677,6 +677,7 @@
   "beatblock.camera_creator.show_subject_bounds": "Show Subject Bounds",
   "beatblock.camera_creator.hint": "Choose what to shoot (StageObject), how to frame it, angle, and how the camera moves. Position is computed by the framing engine — fine-tune x/y/z only in Timeline Properties.",
   "beatblock.camera_creator.subject": "Subject",
+  "beatblock.camera_creator.subject.missing": "Subject %s is unavailable. Choose another subject.",
   "beatblock.camera_creator.subject.all": "All stage objects",
   "beatblock.camera_creator.framing": "Framing",
   "beatblock.camera_creator.framing.wide": "Wide",

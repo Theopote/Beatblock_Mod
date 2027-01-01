@@ -68,16 +68,21 @@ public final class VfxCreatorPanelPresenter {
 
 	private VfxEffectCategory category = VfxEffectCategory.SCREEN_TINT;
 	private GlobalEffectKind kind = GlobalEffectKind.SCREEN_TINT;
-	private String name = "";
-	private float intensity = 0.65f;
-	private float r = 1f;
-	private float g = 1f;
-	private float b = 1f;
-	private double durationSeconds = 2.0;
-	private MusicalDurationUnit durationUnit = MusicalDurationUnit.SECONDS;
+	private static final class EffectDraft {
+		private String name = "";
+		private float intensity = 0.65f;
+		private float r = 1f;
+		private float g = 1f;
+		private float b = 1f;
+		private double durationSeconds = 2.0;
+		private MusicalDurationUnit durationUnit = MusicalDurationUnit.SECONDS;
+		private double transitionSeconds = 1.0;
+		private MusicalDurationUnit transitionUnit = MusicalDurationUnit.SECONDS;
+	}
+
+	private final java.util.EnumMap<GlobalEffectKind, EffectDraft> drafts = new java.util.EnumMap<>(GlobalEffectKind.class);
+	private EffectDraft draft = drafts.computeIfAbsent(kind, ignored -> new EffectDraft());
 	private String weatherType = "clear";
-	private double transitionSeconds = 1.0;
-	private MusicalDurationUnit transitionUnit = MusicalDurationUnit.SECONDS;
 	private String particleType = "minecraft:poof";
 	private VfxParticlePositionResolver.Source particlePositionSource = VfxParticlePositionResolver.Source.CROSSHAIR;
 	private String particleAnchorRef = "";
@@ -134,13 +139,13 @@ public final class VfxCreatorPanelPresenter {
 			category,
 			kind,
 			resolvedName(),
-			intensity,
-			r, g, b,
-			durationSeconds,
-			durationUnit,
+			draft.intensity,
+			draft.r, draft.g, draft.b,
+			draft.durationSeconds,
+			draft.durationUnit,
 			weatherType,
-			transitionSeconds,
-			transitionUnit,
+			draft.transitionSeconds,
+			draft.transitionUnit,
 			particleType,
 			particlePositionLabel,
 			particlePositionManual,
@@ -173,34 +178,32 @@ public final class VfxCreatorPanelPresenter {
 		}
 		this.kind = kind;
 		this.category = VfxEffectCategory.forKind(kind);
-		if (name.isBlank()) {
-			name = kind.defaultName();
-		}
+		draft = drafts.computeIfAbsent(kind, ignored -> new EffectDraft());
 		if (kind == GlobalEffectKind.PARTICLE_BURST && !particlePositionManual) {
 			applyResolvedPosition(resolveParticlePosition());
 		}
 	}
 
 	public void setName(@Nullable String name) {
-		this.name = name != null ? name : "";
+		draft.name = name != null ? name : "";
 	}
 
 	public void setIntensity(float intensity) {
-		this.intensity = Math.max(0f, intensity);
+		draft.intensity = Math.max(0f, intensity);
 	}
 
 	public void setColor(float red, float green, float blue) {
-		this.r = red;
-		this.g = green;
-		this.b = blue;
+		draft.r = red;
+		draft.g = green;
+		draft.b = blue;
 	}
 
 	public void setDurationSeconds(double durationSeconds) {
-		this.durationSeconds = Math.max(0.05, durationSeconds);
+		draft.durationSeconds = Math.max(0.05, durationSeconds);
 	}
 
 	public void setDurationUnit(@Nullable MusicalDurationUnit unit) {
-		this.durationUnit = unit != null ? unit : MusicalDurationUnit.SECONDS;
+		draft.durationUnit = unit != null ? unit : MusicalDurationUnit.SECONDS;
 	}
 
 	public void setWeatherType(@Nullable String weatherType) {
@@ -208,11 +211,11 @@ public final class VfxCreatorPanelPresenter {
 	}
 
 	public void setTransitionSeconds(double transitionSeconds) {
-		this.transitionSeconds = Math.max(0.0, transitionSeconds);
+		draft.transitionSeconds = Math.max(0.0, transitionSeconds);
 	}
 
 	public void setTransitionUnit(@Nullable MusicalDurationUnit unit) {
-		this.transitionUnit = unit != null ? unit : MusicalDurationUnit.SECONDS;
+		draft.transitionUnit = unit != null ? unit : MusicalDurationUnit.SECONDS;
 	}
 
 	public void setParticleType(@Nullable String particleType) {
@@ -325,14 +328,14 @@ public final class VfxCreatorPanelPresenter {
 		String resolved = resolvedName();
 		return switch (kind) {
 			case ENVIRONMENT_LIGHTING -> new GlobalEventPayload.EnvironmentLighting(
-				resolved, intensity, r, g, b, transitionSeconds);
+				resolved, draft.intensity, draft.r, draft.g, draft.b, draft.transitionSeconds);
 			case SCREEN_TINT -> new GlobalEventPayload.ScreenTint(
-				resolved, intensity, r, g, b, durationSeconds);
+				resolved, draft.intensity, draft.r, draft.g, draft.b, draft.durationSeconds);
 			case WEATHER -> new GlobalEventPayload.LocalVisualWeather(
-				resolved, weatherType, transitionSeconds);
+				resolved, weatherType, draft.transitionSeconds);
 			case PARTICLE_BURST -> buildParticlePayload(resolved);
 			case SCREEN_FLASH -> new GlobalEventPayload.ScreenFlash(
-				resolved, r, g, b, durationSeconds);
+				resolved, draft.r, draft.g, draft.b, draft.durationSeconds);
 			case AUDIO_MIX -> new GlobalEventPayload.AudioMix(
 				resolved, audioChannel, audioVolume, audioFadeSeconds);
 		};
@@ -386,8 +389,8 @@ public final class VfxCreatorPanelPresenter {
 	}
 
 	private String resolvedName() {
-		if (name != null && !name.isBlank()) {
-			return name.trim();
+		if (draft.name != null && !draft.name.isBlank()) {
+			return draft.name.trim();
 		}
 		return kind.defaultName();
 	}

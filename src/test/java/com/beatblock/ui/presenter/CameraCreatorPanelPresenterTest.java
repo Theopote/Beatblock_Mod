@@ -113,6 +113,14 @@ class CameraCreatorPanelPresenterTest {
 	}
 
 	@Test
+	void missingSubjectCanBeReplacedWithAllObjects() {
+		presenter.setSelectedSubjectId("gone");
+		assertTrue(presenter.viewState().subjectMissing());
+		presenter.setSelectedSubjectId(CameraCreatorPanelPresenter.SUBJECT_ALL_ID);
+		assertFalse(presenter.viewState().subjectMissing());
+	}
+
+	@Test
 	void createShotFailsWhenSubjectMissing() {
 		stageObjects.clear();
 		presenter.setSelectedSubjectId("gone");
@@ -170,6 +178,9 @@ class CameraCreatorPanelPresenterTest {
 		assertTrue(outcome.success(), outcome.message());
 		assertEquals(2, timeline.getTrack(Timeline.TRACK_ID_CAMERA).getClips().size());
 		assertEquals(BBTexts.get("beatblock.camera_creator.captured_path"), outcome.message());
+		assertFalse(editor.getSelectionState().getSelectedClips().contains(existing.getId()));
+		assertEquals(1, editor.getSelectionState().getSelectedEvents().size());
+		assertTrue(presenter.viewState().canAddKeyframe());
 	}
 
 	@Test

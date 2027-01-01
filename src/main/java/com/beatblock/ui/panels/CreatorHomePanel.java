@@ -55,6 +55,7 @@ public final class CreatorHomePanel {
 	}
 
 	public void open() {
+		skipOnStartup.set(UiPreferences.isCreatorHomeDismissed());
 		windowOpen.set(true);
 	}
 
@@ -88,8 +89,11 @@ public final class CreatorHomePanel {
 
 		renderBackdrop();
 
-		ImGui.setNextWindowSize(WINDOW_WIDTH, 0, ImGuiCond.Always);
 		ImGuiViewport viewport = ImGui.getMainViewport();
+		float width = Math.min(WINDOW_WIDTH, Math.max(1f, viewport.getWorkSizeX() - 16f));
+		float height = Math.max(1f, viewport.getWorkSizeY() - 16f);
+		ImGui.setNextWindowSizeConstraints(width, 0f, width, height);
+		ImGui.setNextWindowSize(width, 0, ImGuiCond.Always);
 		ImGui.setNextWindowPos(
 			viewport.getWorkPosX() + viewport.getWorkSizeX() * 0.5f,
 			viewport.getWorkPosY() + viewport.getWorkSizeY() * 0.42f,
@@ -107,7 +111,11 @@ public final class CreatorHomePanel {
 		ImGui.popStyleVar();
 
 		try {
-			ImGui.textDisabled(BBTexts.get("beatblock.creator_home.tagline"));
+			if (!windowOpen.get()) {
+				persistSkipPreference();
+				return;
+			}
+			ImGui.textWrapped(BBTexts.get("beatblock.creator_home.tagline"));
 			ImGui.spacing();
 			ImGui.textWrapped(BBTexts.get("beatblock.creator_home.desc"));
 			ImGui.spacing();
@@ -176,8 +184,8 @@ public final class CreatorHomePanel {
 	}
 
 	private void persistSkipPreference() {
-		if (skipOnStartup.get()) {
-			UiPreferences.setCreatorHomeDismissed(true);
+		if (skipOnStartup.get() != UiPreferences.isCreatorHomeDismissed()) {
+			UiPreferences.setCreatorHomeDismissed(skipOnStartup.get());
 		}
 	}
 
