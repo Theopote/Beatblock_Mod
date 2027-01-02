@@ -50,6 +50,16 @@ class VideoExportSettingsAndProgressTest {
 	}
 
 	@Test
+	void settingsRejectsNullOutputPathAndNonPositiveDimensions() {
+		assertThrows(NullPointerException.class, () -> new VideoExportSettings(
+			null, 1920, 1080, 30, 0.0, 1.0, false));
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
+			Path.of("out/zero-width.mp4"), 0, 1080, 30, 0.0, 1.0, false));
+		assertThrows(IllegalArgumentException.class, () -> new VideoExportSettings(
+			Path.of("out/negative-height.mp4"), 1920, -1, 30, 0.0, 1.0, false));
+	}
+
+	@Test
 	void settingsComputesHalfOpenFrameCountAndAlignedDuration() {
 		VideoExportSettings settings = new VideoExportSettings(
 			Path.of("out/half-open.mp4"),

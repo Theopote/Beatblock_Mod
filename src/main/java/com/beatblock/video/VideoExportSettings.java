@@ -3,6 +3,7 @@ package com.beatblock.video;
 import com.beatblock.timeline.util.TimeUtils;
 
 import java.nio.file.Path;
+import java.util.Objects;
 
 /**
  * 视频导出参数。
@@ -11,7 +12,7 @@ import java.nio.file.Path;
  * 帧数为 {@link TimeUtils#halfOpenFrameCount}；帧 {@code i} 的时刻为 {@code start + i / fps}，
  * 最后一帧落在 {@code end} 之前，不要改成包含 {@code end}（否则会多出一帧）。
  * <p>
- * Illegal {@code fps <= 0} is rejected here; UI layers should clamp before construction.
+ * Illegal {@code fps <= 0}, non-positive dimensions, and null {@code outputPath} are rejected here; UI layers should clamp before construction.
  */
 public record VideoExportSettings(
 	Path outputPath,
@@ -23,6 +24,13 @@ public record VideoExportSettings(
 	boolean includeAudio
 ) {
 	public VideoExportSettings {
+		Objects.requireNonNull(outputPath, "outputPath");
+		if (width <= 0) {
+			throw new IllegalArgumentException("width must be positive");
+		}
+		if (height <= 0) {
+			throw new IllegalArgumentException("height must be positive");
+		}
 		TimeUtils.requireFinite(startTimeSeconds, "startTimeSeconds");
 		TimeUtils.requireFinite(endTimeSeconds, "endTimeSeconds");
 		if (fps <= 0) {

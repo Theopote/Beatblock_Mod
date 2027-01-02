@@ -119,8 +119,8 @@ public final class VideoExportSummary {
 		int safeFps = Math.max(1, fps);
 		VideoExportSettings settings = new VideoExportSettings(
 			Path.of(outputPath != null && !outputPath.isBlank() ? outputPath : "export.mp4"),
-			width,
-			height,
+			Math.max(1, width),
+			Math.max(1, height),
 			safeFps,
 			start,
 			end,
