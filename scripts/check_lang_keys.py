@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Compare zh_cn.json and en_us.json translation key sets."""
+"""Compare zh_cn.json and en_us.json: key sets, duplicates, empty/non-string
+values, and printf-style placeholder consistency between locales."""
 import json
 import re
 import sys
@@ -15,6 +16,31 @@ EN = LANG / "en_us.json"
 def raw_keys(path: Path) -> list[str]:
     text = path.read_text(encoding="utf-8")
     return re.findall(r'^\s*"([^"\\]+)"\s*:', text, re.MULTILINE)
+
+
+PLACEHOLDER_RE = re.compile(r"%(?:\d+\$)?[a-zA-Z%]|%\d+\$[a-zA-Z]")
+
+
+def placeholders(value: object) -> list[str]:
+    if not isinstance(value, str):
+        return []
+    return sorted(PLACEHOLDER_RE.findall(value))
+
+
+def value_errors(zh: dict, en: dict) -> list[str]:
+    """Empty/non-string values and placeholder mismatches (audit A32)."""
+    errors: list[str] = []
+    for key in sorted(set(zh) & set(en)):
+        for locale, table in (("zh_cn", zh), ("en_us", en)):
+            value = table[key]
+            if not isinstance(value, str):
+                errors.append(f"{key}: {locale} value is not a string")
+            elif not value.strip():
+                errors.append(f"{key}: {locale} value is empty")
+        if placeholders(zh[key]) != placeholders(en[key]):
+            errors.append(
+                f"{key}: placeholder mismatch zh={placeholders(zh[key])} en={placeholders(en[key])}")
+    return errors
 
 
 def main() -> int:
@@ -51,7 +77,12 @@ def main() -> int:
         for k in only_en:
             print(f"  {k}")
 
-    return 1 if only_zh or only_en or zh_dupes or en_dupes else 0
+    errors = value_errors(zh, en)
+    print(f"value errors: {len(errors)}")
+    for err in errors:
+        print(f"  {err}")
+
+    return 1 if only_zh or only_en or zh_dupes or en_dupes or errors else 0
 
 
 if __name__ == "__main__":
