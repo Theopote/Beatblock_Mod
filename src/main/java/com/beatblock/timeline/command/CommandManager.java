@@ -165,6 +165,11 @@ public final class CommandManager {
 		if (pendingCommand != null && pendingCommand != cmd) {
 			return false;
 		}
+		if (pendingCommand == cmd && pendingKind != kind) {
+			// A14: a stale callback must not flip COMMIT/UNDO/REDO mid-flight;
+			// same-kind re-arm stays idempotent for layer undo paths.
+			return false;
+		}
 		pendingCommand = cmd;
 		pendingKind = kind;
 		return true;

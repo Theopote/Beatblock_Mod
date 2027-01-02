@@ -362,6 +362,20 @@ class CommandManagerTest {
 		assertEquals(0, manager.redoCount());
 	}
 
+	@Test
+	void pendingKindCannotBeChangedByStaleCallback() {
+		CommandManager manager = new CommandManager();
+		Command cmd = new ToggleCommand();
+		assertTrue(manager.beginPending(cmd, CommandManager.PendingKind.COMMIT));
+		// Same command + same kind re-arm stays idempotent (layer undo paths rely on it).
+		assertTrue(manager.beginPending(cmd, CommandManager.PendingKind.COMMIT));
+		// A stale callback must not flip the transaction kind mid-flight (A14).
+		assertFalse(manager.beginPending(cmd, CommandManager.PendingKind.UNDO));
+		assertEquals(CommandManager.PendingKind.COMMIT, manager.pendingKind());
+		assertTrue(manager.cancelPending(cmd));
+		assertFalse(manager.hasPendingDocumentTransaction());
+	}
+
 	private static final class ToggleCommand implements Command {
 		private boolean on;
 
