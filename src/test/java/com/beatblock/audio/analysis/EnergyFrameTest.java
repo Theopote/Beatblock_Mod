@@ -18,4 +18,11 @@ class EnergyFrameTest {
 		EnergyFrame frame = new EnergyFrame(0.75, 0.85f);
 		assertEquals(0.85f, frame.getEnergy(), 1e-6f);
 	}
+
+	@Test
+	void normalizesNonFiniteTimeAndEnergy() {
+		EnergyFrame frame = new EnergyFrame(Double.POSITIVE_INFINITY, Float.NaN);
+		assertEquals(0.0, frame.getTimeSeconds(), 1e-9);
+		assertEquals(0f, frame.getEnergy(), 1e-6f);
+	}
 }

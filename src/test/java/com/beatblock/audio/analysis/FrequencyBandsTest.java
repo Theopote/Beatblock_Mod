@@ -28,4 +28,13 @@ class FrequencyBandsTest {
 		assertEquals(0.5, bands.getTimeSeconds(), 1e-9);
 		assertEquals(0.2f, bands.getLow(), 1e-6f);
 	}
+
+	@Test
+	void normalizesNonFiniteTimeAndBandValues() {
+		FrequencyBands bands = new FrequencyBands(Double.NaN, Float.NaN, Float.POSITIVE_INFINITY, 0.3f);
+		assertEquals(0.0, bands.getTimeSeconds(), 1e-9);
+		assertEquals(0f, bands.getLow(), 1e-6f);
+		assertEquals(0f, bands.getMid(), 1e-6f);
+		assertEquals(0.3f, bands.getHigh(), 1e-6f);
+	}
 }

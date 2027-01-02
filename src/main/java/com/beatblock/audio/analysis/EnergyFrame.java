@@ -10,8 +10,8 @@ public final class EnergyFrame {
 	private final float energy;
 
 	public EnergyFrame(double timeSeconds, float energy) {
-		this.timeSeconds = timeSeconds;
-		this.energy = Math.max(0f, energy);
+		this.timeSeconds = Double.isFinite(timeSeconds) ? Math.max(0, timeSeconds) : 0.0;
+		this.energy = Float.isFinite(energy) ? Math.max(0f, energy) : 0f;
 	}
 
 	public double getTimeSeconds() { return timeSeconds; }

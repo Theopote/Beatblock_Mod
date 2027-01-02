@@ -18,4 +18,12 @@ class DetectedBeatTest {
 	void preservesTime() {
 		assertEquals(3.25, new DetectedBeat(3.25, 0.5f).getTimeSeconds(), 1e-9);
 	}
+
+	@Test
+	void normalizesNonFiniteTimeAndStrength() {
+		DetectedBeat beat = new DetectedBeat(Double.NaN, Float.NaN);
+		assertEquals(0.0, beat.getTimeSeconds(), 1e-9);
+		assertEquals(0f, beat.getStrength(), 1e-6f);
+		assertEquals(0.0, new DetectedBeat(-1.0, 0.5f).getTimeSeconds(), 1e-9);
+	}
 }

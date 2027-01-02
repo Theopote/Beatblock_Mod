@@ -9,8 +9,8 @@ public final class DetectedBeat {
 	private final float strength;
 
 	public DetectedBeat(double timeSeconds, float strength) {
-		this.timeSeconds = timeSeconds;
-		this.strength = Math.max(0f, Math.min(1f, strength));
+		this.timeSeconds = Double.isFinite(timeSeconds) ? Math.max(0, timeSeconds) : 0.0;
+		this.strength = Float.isFinite(strength) ? Math.max(0f, Math.min(1f, strength)) : 0f;
 	}
 
 	public double getTimeSeconds() { return timeSeconds; }

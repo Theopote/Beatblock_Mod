@@ -18,10 +18,10 @@ public final class FrequencyBands {
 	private final float high;
 
 	public FrequencyBands(double timeSeconds, float low, float mid, float high) {
-		this.timeSeconds = timeSeconds;
-		this.low = Math.max(0f, low);
-		this.mid = Math.max(0f, mid);
-		this.high = Math.max(0f, high);
+		this.timeSeconds = Double.isFinite(timeSeconds) ? Math.max(0, timeSeconds) : 0.0;
+		this.low = Float.isFinite(low) ? Math.max(0f, low) : 0f;
+		this.mid = Float.isFinite(mid) ? Math.max(0f, mid) : 0f;
+		this.high = Float.isFinite(high) ? Math.max(0f, high) : 0f;
 	}
 
 	public double getTimeSeconds() { return timeSeconds; }
