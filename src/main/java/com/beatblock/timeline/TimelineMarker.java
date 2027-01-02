@@ -51,7 +51,7 @@ public final class TimelineMarker {
 		@Nullable MarkerEditState editState
 	) {
 		this.id = id != null && !id.isBlank() ? id : UUID.randomUUID().toString();
-		this.timeSeconds = Math.max(0, timeSeconds);
+		this.timeSeconds = normalizeTimeSeconds(timeSeconds);
 		this.name = name != null ? name : "";
 		this.type = type != null ? type : MarkerType.GENERIC;
 		this.origin = origin != null ? origin : MarkerOrigin.MANUAL;
@@ -117,7 +117,7 @@ public final class TimelineMarker {
 	) {
 		String nextName = name != null ? name : "";
 		MarkerType nextType = type != null ? type : MarkerType.GENERIC;
-		double nextTime = Math.max(0, timeSeconds);
+		double nextTime = normalizeTimeSeconds(timeSeconds);
 		MarkerEditState nextState = this.editState;
 		if (promoteIfGenerated
 			&& this.editState == MarkerEditState.GENERATED
@@ -140,6 +140,14 @@ public final class TimelineMarker {
 			this.origin,
 			editState != null ? editState : this.editState
 		);
+	}
+
+	/**
+	 * 非有限时间（NaN / ±Infinity）归一化为 0，与负数钳制一致；
+	 * 避免 NaN 进入排序、编译与持久化（审计 A12）。工程文件加载层仍会跳过非法 Marker。
+	 */
+	private static double normalizeTimeSeconds(double timeSeconds) {
+		return Double.isFinite(timeSeconds) ? Math.max(0, timeSeconds) : 0.0;
 	}
 
 	private boolean hasMeaningfulChange(double nextTime, String nextName, MarkerType nextType) {

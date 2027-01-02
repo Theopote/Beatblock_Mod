@@ -22,6 +22,16 @@ class TimelineMarkerTest {
 	}
 
 	@Test
+	void normalizesNonFiniteTimeToZero() {
+		assertEquals(0.0, new TimelineMarker(Double.NaN, "nan").getTimeSeconds(), 1e-9);
+		assertEquals(0.0, new TimelineMarker(Double.POSITIVE_INFINITY, "inf").getTimeSeconds(), 1e-9);
+		assertEquals(0.0, new TimelineMarker(Double.NEGATIVE_INFINITY, "-inf").getTimeSeconds(), 1e-9);
+		TimelineMarker marker = new TimelineMarker(3.0, "cue");
+		assertEquals(0.0, marker.withTimeSeconds(Double.NaN, true).getTimeSeconds(), 1e-9);
+		assertEquals(0.0, TimelineMarker.audioAnalysisSection(Double.NaN, "SECTION").getTimeSeconds(), 1e-9);
+	}
+
+	@Test
 	void preservesExplicitIdAndType() {
 		TimelineMarker marker = new TimelineMarker("mk-1", 3.5, "Drop", MarkerType.DROP);
 		assertEquals("mk-1", marker.getId());
