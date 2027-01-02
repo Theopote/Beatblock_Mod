@@ -87,4 +87,38 @@ class AsyncVideoFramePipelineTest {
 		assertTrue(elapsedMs < 1500, "cancelNow took too long: " + elapsedMs + "ms");
 		assertEquals(0, pipeline.queuedFrames());
 	}
+
+	@Test
+	void drainAndCloseTimesOutInsteadOfBlockingForeverOnStuckSink() throws Exception {
+		CountDownLatch enteredSink = new CountDownLatch(1);
+		CountDownLatch releaseSink = new CountDownLatch(1);
+		AsyncVideoFramePipeline pipeline = new AsyncVideoFramePipeline(
+			rgba -> {
+				enteredSink.countDown();
+				boolean released = false;
+				while (!released) {
+					try {
+						released = releaseSink.await(5, TimeUnit.SECONDS);
+					} catch (InterruptedException ignored) {
+						// Simulate a sink stuck in a native pipe write that ignores interrupts.
+					}
+				}
+			},
+			(rgba, w, h, vfx, t) -> {},
+			2,
+			300L
+		);
+		try {
+			assertTrue(pipeline.submit(new byte[]{1, 0, 0, 0}, 1, 1, null, 0.0));
+			assertTrue(enteredSink.await(2, TimeUnit.SECONDS));
+			long startMs = System.currentTimeMillis();
+			IOException thrown = assertThrows(IOException.class, pipeline::drainAndClose);
+			long elapsedMs = System.currentTimeMillis() - startMs;
+			assertTrue(elapsedMs < 5000, "drainAndClose took too long: " + elapsedMs + "ms");
+			assertTrue(thrown.getMessage().contains("timed out"), thrown.getMessage());
+		} finally {
+			releaseSink.countDown();
+			pipeline.cancelNow();
+		}
+	}
 }

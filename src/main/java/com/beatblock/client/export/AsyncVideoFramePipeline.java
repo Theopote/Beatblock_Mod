@@ -26,6 +26,8 @@ public final class AsyncVideoFramePipeline {
 	public static final int DEFAULT_QUEUE_CAPACITY = 4;
 	private static final long OFFER_POLL_MS = 100L;
 	private static final long CANCEL_JOIN_TIMEOUT_MS = 1000L;
+	/** Upper bound for drainAndClose so a stuck sink cannot occupy the finalizer forever (A18). */
+	static final long DEFAULT_DRAIN_TIMEOUT_MS = 30_000L;
 
 	@FunctionalInterface
 	public interface FrameSink {
@@ -81,17 +83,23 @@ public final class AsyncVideoFramePipeline {
 	private final AtomicBoolean closed = new AtomicBoolean(false);
 	private final AtomicReference<@Nullable Throwable> failure = new AtomicReference<>();
 	private final AtomicInteger encodedFrames = new AtomicInteger(0);
+	private final long drainTimeoutMs;
 
 	public AsyncVideoFramePipeline(FrameSink sink) {
 		this(sink, AsyncVideoFramePipeline::defaultComposite, DEFAULT_QUEUE_CAPACITY);
 	}
 
 	public AsyncVideoFramePipeline(FrameSink sink, FrameCompositor compositor, int capacity) {
+		this(sink, compositor, capacity, DEFAULT_DRAIN_TIMEOUT_MS);
+	}
+
+	AsyncVideoFramePipeline(FrameSink sink, FrameCompositor compositor, int capacity, long drainTimeoutMs) {
 		if (sink == null) {
 			throw new IllegalArgumentException("sink must not be null");
 		}
 		FrameCompositor effectiveCompositor = compositor != null ? compositor : AsyncVideoFramePipeline::defaultComposite;
 		this.queue = new ArrayBlockingQueue<>(Math.max(1, capacity));
+		this.drainTimeoutMs = Math.max(1L, drainTimeoutMs);
 		this.workerThread = new Thread(
 			() -> runWorkerLoop(sink, effectiveCompositor),
 			"beatblock-video-export-pipe"
@@ -147,7 +155,13 @@ public final class AsyncVideoFramePipeline {
 			rethrowIfFailed();
 			return;
 		}
+		long deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(drainTimeoutMs);
 		while (!cancelled.get() && failure.get() == null && workerThread.isAlive()) {
+			if (System.nanoTime() >= deadlineNanos) {
+				cancelNow();
+				throw new IOException(
+					"Video export pipeline drain timed out after " + drainTimeoutMs + "ms");
+			}
 			try {
 				if (queue.offer(FrameTask.EOF, OFFER_POLL_MS, TimeUnit.MILLISECONDS)) {
 					break;
@@ -158,12 +172,18 @@ public final class AsyncVideoFramePipeline {
 				throw new IOException("Interrupted while draining video export pipeline", e);
 			}
 		}
+		long remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
 		try {
-			workerThread.join();
+			workerThread.join(Math.max(1L, remainingMs));
 		} catch (InterruptedException e) {
 			Thread.currentThread().interrupt();
 			cancelNow();
 			throw new IOException("Interrupted while waiting for video export pipeline shutdown", e);
+		}
+		if (workerThread.isAlive()) {
+			cancelNow();
+			throw new IOException(
+				"Video export pipeline drain timed out after " + drainTimeoutMs + "ms");
 		}
 		rethrowIfFailed();
 	}
