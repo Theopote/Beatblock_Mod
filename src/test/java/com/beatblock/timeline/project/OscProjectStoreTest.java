@@ -587,6 +587,39 @@ class OscProjectStoreTest {
 	}
 
 	@Test
+	void saveAsFailurePreservesProjectIdentityAndOriginalFile() throws Exception {
+		Path file = tempDir.resolve("identity.osc");
+		Timeline timeline = Timeline.createDefault();
+		timeline.setName("Identity");
+		OscProjectStore.save(file, timeline);
+		Object projectId = timeline.getMetadata("projectId");
+		Object projectPath = timeline.getMetadata("projectPath");
+		assertNotNull(projectId);
+
+		// Save-as target whose parent is a regular file: createDirectories must fail.
+		Path blocker = Files.writeString(tempDir.resolve("blocker"), "not a directory");
+		Path badTarget = blocker.resolve("nested").resolve("copy.osc");
+		assertThrows(IOException.class, () -> OscProjectStore.save(badTarget, timeline));
+
+		assertEquals(projectId, timeline.getMetadata("projectId"));
+		assertEquals(projectPath, timeline.getMetadata("projectPath"));
+		assertEquals("Identity", OscProjectStore.load(file).getTimelineName());
+		assertNoOscTempFiles(tempDir);
+	}
+
+	@Test
+	void saveOntoExistingDirectoryFailsWithoutTempLeftovers() throws Exception {
+		Path dirTarget = Files.createDirectory(tempDir.resolve("a-directory.osc"));
+		Timeline timeline = Timeline.createDefault();
+		timeline.setName("DirTarget");
+
+		assertThrows(IOException.class, () -> OscProjectStore.save(dirTarget, timeline));
+
+		assertTrue(Files.isDirectory(dirTarget));
+		assertNoOscTempFiles(tempDir);
+	}
+
+	@Test
 	void atomicMoveNotSupportedFallsBack() throws Exception {
 		Path realDir = tempDir.resolve("nonatomic");
 		Files.createDirectories(realDir);
