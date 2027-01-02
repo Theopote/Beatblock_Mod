@@ -69,7 +69,16 @@ public final class ProjectDocumentLoader {
 				OscProjectStore.copyRoot(candidate), liveLayers, liveTimeline);
 			return new OpenDocumentResult(loaded, true);
 		} catch (RuntimeException | IOException commitFailure) {
-			restoreLive(liveBackup, liveTimeline, liveLayers, commitFailure);
+			boolean restored = restoreLive(liveBackup, liveTimeline, liveLayers, commitFailure);
+			if (!restored) {
+				// A13: double failure must be diagnosable at the top level; the live
+				// document may be inconsistent, so callers must not continue editing
+				// as if the previous project were intact.
+				throw new IOException(
+					"打开失败：写入当前工程时出错，且恢复原工程也失败，当前文档可能不一致，"
+						+ "请重新打开原工程或另存备份后再继续编辑: " + commitFailure.getMessage(),
+					commitFailure);
+			}
 			if (commitFailure instanceof IOException io) {
 				throw io;
 			}
@@ -124,7 +133,13 @@ public final class ProjectDocumentLoader {
 			liveTimeline.setMetadata("projectPath", null);
 			liveTimeline.setMetadata("audioPath", null);
 		} catch (RuntimeException resetFailure) {
-			restoreLive(liveBackup, liveTimeline, liveLayers, resetFailure);
+			boolean restored = restoreLive(liveBackup, liveTimeline, liveLayers, resetFailure);
+			if (!restored) {
+				throw new IOException(
+					"新建失败：重置当前工程时出错，且恢复原工程也失败，当前文档可能不一致，"
+						+ "请重新打开原工程或另存备份后再继续编辑: " + resetFailure.getMessage(),
+					resetFailure);
+			}
 			throw new IOException("新建失败：重置当前工程时出错: " + resetFailure.getMessage(), resetFailure);
 		}
 	}
@@ -138,7 +153,8 @@ public final class ProjectDocumentLoader {
 		);
 	}
 
-	private static void restoreLive(
+	/** @return true when the backup was fully re-applied; false on double failure. */
+	private static boolean restoreLive(
 		JsonObject liveBackup,
 		Timeline liveTimeline,
 		@Nullable BuildLayerManager liveLayers,
@@ -146,8 +162,10 @@ public final class ProjectDocumentLoader {
 	) {
 		try {
 			OscProjectStore.applyRoot(OscProjectStore.copyRoot(liveBackup), liveLayers, liveTimeline);
+			return true;
 		} catch (RuntimeException | IOException restoreFailure) {
 			primary.addSuppressed(restoreFailure);
+			return false;
 		}
 	}
 

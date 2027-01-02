@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -28,6 +29,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ProjectSessionStateTest {
@@ -194,5 +196,38 @@ class ProjectSessionStateTest {
 		assertTrue(failed);
 		assertEquals("CurrentProject", live.getName());
 		assertEquals("old-layer", layers.getAll().iterator().next().getId());
+	}
+
+	@Test
+	void commitAndRestoreDoubleFailureIsDiagnosable(@TempDir Path tempDir) throws Exception {
+		Timeline source = Timeline.createDefault();
+		source.setName("IncomingProject");
+		Path file = tempDir.resolve("incoming-double-failure.osc");
+		OscProjectStore.save(file, source);
+
+		AtomicBoolean failSetName = new AtomicBoolean(false);
+		Timeline live = new Timeline() {
+			@Override
+			public void setName(String name) {
+				if (failSetName.get()) {
+					throw new IllegalStateException("restore boom");
+				}
+				super.setName(name);
+			}
+		};
+		live.setName("CurrentProject");
+		BuildLayerManager layers = new BuildLayerManager(new StageObjectSystem());
+
+		IOException thrown = assertThrows(IOException.class, () ->
+			ProjectDocumentLoader.openTransactional(file, live, layers, () -> {
+				failSetName.set(true);
+				throw new IllegalStateException("commit boom");
+			}));
+
+		// A13: double failure must be explicit, not buried only in suppressed.
+		assertTrue(thrown.getMessage().contains("恢复"), thrown.getMessage());
+		assertTrue(thrown.getSuppressed().length >= 1
+			|| (thrown.getCause() != null && thrown.getCause().getSuppressed().length >= 1),
+			"restore failure should remain attached as suppressed");
 	}
 }
