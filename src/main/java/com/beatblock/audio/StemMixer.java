@@ -442,7 +442,7 @@ public final class StemMixer implements IAudioPlayer {
 	}
 
 	private static float clamp01(float value) {
-		return Math.max(0.0f, Math.min(1.0f, value));
+		return Float.isFinite(value) ? Math.max(0.0f, Math.min(1.0f, value)) : 0.0f;
 	}
 
 	private @Nullable StemTrack findStemIgnoreCase(String key) {
@@ -492,6 +492,7 @@ public final class StemMixer implements IAudioPlayer {
 
 	@Override
 	public synchronized void setCurrentTimeSeconds(double seconds) {
+		if (!Double.isFinite(seconds)) return;
 		if (!ensureOpenAlBackendReady()) {
 			lastKnownTimeSeconds = Math.max(0.0, seconds);
 			playing = false;

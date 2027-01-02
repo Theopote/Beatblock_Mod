@@ -175,4 +175,17 @@ class StemMixerTest {
 		AudioFormat format = new AudioFormat(44100.0f, 16, 1, true, false);
 		return new PreparedAudio(path, new byte[]{0, 0}, format, 1.0, null);
 	}
+
+	@Test
+	void nonFiniteGainAndSeekDoNotPoisonMixerState() {
+		StemMixer mixer = new StemMixer();
+		assertTrue(mixer.applyResolvedGains(0.5f, Map.of()));
+		assertEquals(0.0f, mixer.effectiveGainFor(Float.NaN), 1e-6);
+		assertEquals(0.0f, mixer.effectiveGainFor(Float.POSITIVE_INFINITY), 1e-6);
+		mixer.setCurrentTimeSeconds(3.0);
+		mixer.setCurrentTimeSeconds(Double.NaN);
+		assertEquals(3.0, mixer.getCurrentTimeSeconds(), 1e-9);
+		mixer.setCurrentTimeSeconds(Double.POSITIVE_INFINITY);
+		assertEquals(3.0, mixer.getCurrentTimeSeconds(), 1e-9);
+	}
 }
