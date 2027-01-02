@@ -71,7 +71,7 @@
 
 | 编号 | 优先级 / 状态 | 依据与建议 | 验收条件 | 工作量 |
 |---|---|---|---|---|
-| A12 | P1 / 待验证 | `TimelineMarker` 构造器与 withFields 只 Math.max(0, time)，仍可接受 NaN；A02 只覆盖工程输入。梳理其他创建入口，再明确统一拒绝还是归一化策略 | UI、命令、生成器与持久化对非法时间行为一致；无 NaN 进入排序或编译 | S |
+| A12 | P1 / 已修复（2027-01-02） | `TimelineMarker` 构造器与 withFields 只 Math.max(0, time)，仍可接受 NaN；A02 只覆盖工程输入。梳理其他创建入口，再明确统一拒绝还是归一化策略 | UI、命令、生成器与持久化对非法时间行为一致；无 NaN 进入排序或编译 | S |
 | A13 | P1 / 待验证 | `ProjectDocumentLoader` 已有 scratch apply 和 backup restore；restoreLive 将恢复失败记入 suppressed。需检查上层是否把双重失败明确展示并阻止继续编辑 | 故障注入覆盖预检失败、提交失败、恢复失败；最后一种状态有可诊断的不可继续编辑门禁 | M |
 | A14 | P1 / 待验证 | `CommandManager` 已有 pending ownership 与 corrupt gate。继续覆盖快速 undo / redo、工程切换和晚到回调，不再另建一套事务状态 | 旧事务不能清空新 pending；失败命令不进入历史；真实修改、撤销和重做各只通知一次 | M |
 | A15 | P1 / 待验证 | `.osc` 保存已有唯一同目录临时文件与原子替换回退。区分应用级原子性和断电持久性，增加磁盘满 / 只读目标 / 另存为失败验证 | 失败时旧工程文件与当前工程身份不变；不承诺未经验证的断电恢复 | M |
@@ -86,7 +86,7 @@
 | A19 | P2 / 待测量 | `AnimatedBlockRenderPlanner.planFrame` 已视锥剔除、复用 Candidate、按距离排序；仍对全部存活项排序。只有数据证明瓶颈时才替换为 top-K | 在 2K / 8K / 16K 舞台记录 p50 / p95 / p99 与分配量；保持距离相同按位置排序的确定性 | M |
 | A20 | P1 / 待测量 | EE 路线图明确客户端 frame time 尚未测量。优先补证据，不从 JVM 单测推断 Minecraft 帧率 | 固定硬件、分辨率、数据集和操作轨迹；记录多轨滚动、折叠、拖动、选中时帧时间与渲染计数 | M |
 | A21 | P2 / 待测量 | 编码队列是 4 帧，不能据此推断 4K 峰值内存仅为 4 帧；还存在当前采集帧、worker 帧和 GPU 资源 | 1080p / 4K、30 / 60fps 的峰值内存、队列深度、取消耗时有记录；据数据评估可配置预算 | M |
-| A22 | P2 / 待验证 | `VideoExportSettings` 目前验证有限时间和 fps，但不直接验证路径 / 分辨率。先检查 preflight 调用边界，再决定在领域入口补约束 | 通过服务 API 传入非法尺寸 / 路径时受控失败，不进入 GPU 分配或编码；保留 UI 可用错误信息 | S |
+| A22 | P2 / 已修复（2027-01-02） | `VideoExportSettings` 目前验证有限时间和 fps，但不直接验证路径 / 分辨率。先检查 preflight 调用边界，再决定在领域入口补约束 | 通过服务 API 传入非法尺寸 / 路径时受控失败，不进入 GPU 分配或编码；保留 UI 可用错误信息 | S |
 
 ### 编辑器、编舞与维护性
 
@@ -103,10 +103,10 @@
 
 | 编号 | 优先级 / 状态 | 依据与建议 | 验收条件 | 工作量 |
 |---|---|---|---|---|
-| A29 | P2 / 待修复 | `scripts/check_docs_links.py` 使用 docs/*.md，遗漏现行 EE / AE 子目录。改为递归扫描并显式排除 archive，补脚本测试 | 人工植入 EE 子目录死链时 CI 必须失败；正确处理围栏代码、URL 编码、重复标题与内部锚点 | M |
-| A30 | P2 / 待修复 | `QUALITY_BASELINE.md` 仍记 994 / 494 文件、2,109 测试；旧 OPTIMIZATION_ROADMAP 含 ImGui 1.86.11 等历史数字。保留历史事实，增加本轮报告入口，后续由脚本生成带 commit 的测量快照 | 当前与历史基线可区分；测试数量、跳过数、工具链与覆盖率都注明来源和日期 | S |
+| A29 | P2 / 已修复（2027-01-02） | `scripts/check_docs_links.py` 使用 docs/*.md，遗漏现行 EE / AE 子目录。改为递归扫描并显式排除 archive，补脚本测试 | 人工植入 EE 子目录死链时 CI 必须失败；正确处理围栏代码、URL 编码、重复标题与内部锚点 | M |
+| A30 | P2 / 部分完成（2027-01-02） | `QUALITY_BASELINE.md` 仍记 994 / 494 文件、2,109 测试；旧 OPTIMIZATION_ROADMAP 含 ImGui 1.86.11 等历史数字。保留历史事实，增加本轮报告入口，后续由脚本生成带 commit 的测量快照 | 当前与历史基线可区分；测试数量、跳过数、工具链与覆盖率都注明来源和日期 | S |
 | A31 | P2 / 待验证 | build CI 有 Java 21 门禁、Java 25 实验通道、NullAway 与三平台 native smoke；本机仅 Java 25 | 本轮变更在 CI Java 21 + 三平台通过；发布任务保留依赖打包、license、版本/ref 和 checksum 门禁 | M |
-| A32 | P2 / 待验证 | 中英文键相等不能发现中文硬编码或翻译语义差异；工程 / ffmpeg 错误仍有中文字符串 | 按用户可见路径整理结构化错误码与国际化映射；中英文真实触发同一失败时错误态与操作一致 | M |
+| A32 | P2 / 部分完成（2027-01-02） | 中英文键相等不能发现中文硬编码或翻译语义差异；工程 / ffmpeg 错误仍有中文字符串 | 按用户可见路径整理结构化错误码与国际化映射；中英文真实触发同一失败时错误态与操作一致 | M |
 | A33 | P3 / 暂缓 | 网络协议脚手架未接线，当前能力门禁刻意拒绝专用服施工 | 保持拒绝；未来完成现有多人协议阻断项、服务端授权与错误回执验收后另行启用 | L |
 
 ## 建议执行顺序
@@ -136,3 +136,15 @@
 在 `615accbd` 基础上完成 A06–A08。启用 NullAway 的离线 Gradle `test check` 通过。JUnit 共 3,109 个用例，3,100 个通过，9 个跳过，0 个失败或错误。两个音频转换测试类共 13 个用例，含新增 5 个，全部通过。SpotBugs 为 0，打包依赖校验通过。
 
 本次使用 Java 子进程模拟编码器，验证进程退出、输出上限、回调、文件清理及冲突处理。未运行真实 ffmpeg 编码。30 分钟和 1 MiB 总输出是本次选定的默认值，长音频或日志量特别大的转换可能触发限制。
+
+## 2027-01-02 跟进记录
+
+接管首日（基线 `092c1209`）关闭/推进以下项，均为小步提交并带回归测试：
+
+- **A12 已修复**：`TimelineMarker` 构造器与 `withFields` 将非有限时间（NaN / ±Infinity）归一化为 0，与负数钳制一致；工程加载层跳过非法 Marker 的行为不变。`TimelineMarkerTest` 覆盖构造、`withTimeSeconds` 与音频分析入口。
+- **A22 已修复**：`VideoExportSettings` 拒绝 null 输出路径与非正宽高；`VideoExportSummary` 作为 UI 层先钳制尺寸。非法参数在领域入口受控失败，不进入编码。
+- **A29 已修复**：`check_docs_links.py` 递归扫描 `docs/**/*.md` 并排除 `archive/`（27 → 66 个文件，0 断链）；新增 `src/test/python/test_check_docs_links.py`，子目录死链可被检出。
+- **A30 部分完成**：`QUALITY_BASELINE.md` 已按 2027-01-02 实测刷新（1111 主源 / 621 测试文件 / 3126 用例 / JaCoCo LINE 约 61.1%），并注明 SpotBugs、NullAway 未复测；脚本自动生成快照仍待做。
+- **A32 部分完成**：`check_lang_keys.py` 新增空值、非字符串与 printf 占位符一致性检查（当前 2162 键、0 错误）及脚本测试；中文硬编码与错误码国际化仍待做。
+- 同批附带：`gradlew` 可执行位；音频子进程测试改用 `java.home` 的 java（不再依赖 PATH）；`DecodedAudio` / `AudioFeatureTimeline` / `DetectedBeat` / `EnergyFrame` / `FrequencyBands` 非有限值归一化。
+- 验证：全量 `./gradlew test` 3126 用例、0 失败、5 跳过（Linux / Temurin JDK 21）。真机与 Minecraft 客户端验收未执行，EE.3.1 仍待 Owner 验收。
