@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check Markdown relative file links and same-file heading anchors.
 
-Scans top-level docs (README.md, CONTRIBUTING.md, CHANGELOG.md, docs/*.md,
-and config/spotbugs/README.md), skipping docs/archive/ historical snapshots.
+Scans README.md, CONTRIBUTING.md, CHANGELOG.md, docs/**/*.md (recursive,
+including editor-evolution/ and artistic-evolution/), and
+config/spotbugs/README.md, skipping docs/archive/ historical snapshots.
 Exits non-zero if any relative file link or internal heading anchor is broken.
 """
 
@@ -65,8 +66,8 @@ def iter_doc_files() -> list[pathlib.Path]:
             files.append(p)
     docs_dir = REPO_ROOT / "docs"
     if docs_dir.is_dir():
-        for p in sorted(docs_dir.glob("*.md")):
-            if p.is_file():
+        for p in sorted(docs_dir.rglob("*.md")):
+            if p.is_file() and "archive" not in p.relative_to(docs_dir).parts:
                 files.append(p)
     sb_readme = REPO_ROOT / "config" / "spotbugs" / "README.md"
     if sb_readme.is_file():
