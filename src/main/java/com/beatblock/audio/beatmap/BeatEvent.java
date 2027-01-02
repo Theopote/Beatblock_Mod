@@ -21,7 +21,7 @@ public final class BeatEvent implements Comparable<BeatEvent> {
 	                 AnchorType anchor, int beatIndex, int barIndex, int beatInBar) {
 		this.timeMs    = timeMs;
 		this.bandKey   = bandKey != null ? bandKey : "low";
-		this.energy    = Math.max(0f, Math.min(1f, energy));
+		this.energy    = Float.isFinite(energy) ? Math.max(0f, Math.min(1f, energy)) : 0f;
 		this.anchor    = anchor != null ? anchor : AnchorType.ARRIVE;
 		this.beatIndex = beatIndex;
 		this.barIndex  = barIndex;

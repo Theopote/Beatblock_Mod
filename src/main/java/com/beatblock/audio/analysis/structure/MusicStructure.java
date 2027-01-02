@@ -28,8 +28,11 @@ public final class MusicStructure {
 		}
 
 		public PhraseSpan {
+			startSeconds = finiteNonNegative(startSeconds);
+			endSeconds = Math.max(startSeconds, finiteNonNegative(endSeconds));
 			phraseIndex = Math.max(0, phraseIndex);
-			repetitionScore = Math.max(0.0, Math.min(1.0, repetitionScore));
+			repetitionScore = Double.isFinite(repetitionScore)
+				? Math.max(0.0, Math.min(1.0, repetitionScore)) : 0.0;
 			matchPriorPhraseIndex = Math.max(-1, matchPriorPhraseIndex);
 		}
 	}
@@ -47,21 +50,30 @@ public final class MusicStructure {
 		List<PhraseSpan> phrases,
 		List<StructuralSection> sections
 	) {
-		this.durationSeconds = Math.max(0, durationSeconds);
-		this.beatTimes = beatTimes != null ? List.copyOf(beatTimes) : List.of();
+		this.durationSeconds = finiteNonNegative(durationSeconds);
+		this.beatTimes = beatTimes != null
+			? beatTimes.stream()
+				.filter(t -> t != null && Double.isFinite(t) && t >= 0)
+				.toList()
+			: List.of();
 		this.bars = bars != null ? List.copyOf(bars) : List.of();
 		this.phrases = phrases != null ? List.copyOf(phrases) : List.of();
 		this.sections = sections != null ? List.copyOf(sections) : List.of();
 	}
 
 	public static MusicStructure fallback(double durationSeconds) {
+		double safeDuration = finiteNonNegative(durationSeconds);
 		return new MusicStructure(
-			durationSeconds,
+			safeDuration,
 			List.of(),
-			List.of(new BarGridBuilder.BarSpan(0, durationSeconds, 0)),
+			List.of(new BarGridBuilder.BarSpan(0, safeDuration, 0)),
 			List.of(),
-			List.of(new StructuralSection(0, durationSeconds, com.beatblock.automap.engine.SectionType.VERSE))
+			List.of(new StructuralSection(0, safeDuration, com.beatblock.automap.engine.SectionType.VERSE))
 		);
+	}
+
+	private static double finiteNonNegative(double value) {
+		return Double.isFinite(value) ? Math.max(0, value) : 0.0;
 	}
 
 	public double durationSeconds() { return durationSeconds; }

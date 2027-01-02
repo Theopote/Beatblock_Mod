@@ -44,4 +44,10 @@ class BeatEventTest {
 		org.junit.jupiter.api.Assertions.assertNotEquals(kick, hat);
 		org.junit.jupiter.api.Assertions.assertEquals(kick, kickAgain);
 	}
+
+	@Test
+	void nonFiniteEnergyNormalizesToZero() {
+		assertEquals(0f, new BeatEvent(0, "kick", Float.NaN, AnchorType.ARRIVE, 0, 0, 0).energy(), 1e-9);
+		assertEquals(0f, new BeatEvent(0, "kick", Float.POSITIVE_INFINITY, AnchorType.ARRIVE, 0, 0, 0).energy(), 1e-9);
+	}
 }
