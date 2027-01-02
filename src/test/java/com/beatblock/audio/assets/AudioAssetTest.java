@@ -27,4 +27,19 @@ class AudioAssetTest {
 		assertTrue(asset.getFinishedSteps().contains(AudioAnalysisStep.BPM_DETECTION));
 		assertFalse(asset.getFinishedSteps().isEmpty());
 	}
+
+	@Test
+	void nonFiniteDurationAndBpmNormalizeToZero() {
+		AudioAsset asset = new AudioAsset(null);
+		asset.setDurationSeconds(Double.NaN);
+		assertEquals(0.0, asset.getDurationSeconds(), 1e-9);
+		asset.setDurationSeconds(Double.POSITIVE_INFINITY);
+		assertEquals(0.0, asset.getDurationSeconds(), 1e-9);
+		asset.setBpm(Float.NaN);
+		assertEquals(0f, asset.getBpm(), 1e-9);
+		asset.setBpm(Float.POSITIVE_INFINITY);
+		assertEquals(0f, asset.getBpm(), 1e-9);
+		asset.setBpm(-120f);
+		assertEquals(0f, asset.getBpm(), 1e-9);
+	}
 }

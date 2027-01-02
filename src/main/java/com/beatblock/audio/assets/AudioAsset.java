@@ -64,13 +64,13 @@ public final class AudioAsset {
 	}
 
 	public double getDurationSeconds() { return durationSeconds; }
-	public void setDurationSeconds(double durationSeconds) { this.durationSeconds = Math.max(0, durationSeconds); }
+	public void setDurationSeconds(double durationSeconds) { this.durationSeconds = Double.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0.0; }
 
 	public int getSampleRate() { return sampleRate; }
 	public void setSampleRate(int sampleRate) { this.sampleRate = Math.max(1, sampleRate); }
 
 	public float getBpm() { return bpm; }
-	public void setBpm(float bpm) { this.bpm = bpm; }
+	public void setBpm(float bpm) { this.bpm = Float.isFinite(bpm) ? Math.max(0f, bpm) : 0f; }
 
 	public int getBeatCount() { return beatCount; }
 	public void setBeatCount(int beatCount) { this.beatCount = Math.max(0, beatCount); }
