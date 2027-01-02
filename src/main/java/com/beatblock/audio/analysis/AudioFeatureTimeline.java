@@ -26,12 +26,12 @@ public final class AudioFeatureTimeline {
 	                            WaveformExtractor.WaveformFrame[] waveformFrames,
 	                            float bpm,
 	                            @Nullable BeatGrid beatGrid) {
-		this.durationSeconds = Math.max(0, durationSeconds);
+		this.durationSeconds = Double.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0.0;
 		this.beats = beats != null ? List.copyOf(beats) : List.of();
 		this.energyFrames = energyFrames != null ? List.copyOf(energyFrames) : List.of();
 		this.bands = bands != null ? List.copyOf(bands) : List.of();
 		this.waveformFrames = waveformFrames != null ? waveformFrames.clone() : new WaveformExtractor.WaveformFrame[0];
-		this.bpm = Math.max(0f, bpm);
+		this.bpm = Float.isFinite(bpm) ? Math.max(0f, bpm) : 0f;
 		this.beatGrid = beatGrid;
 	}
 

@@ -15,7 +15,7 @@ public final class DecodedAudio {
 	public DecodedAudio(float[] samples, int sampleRate, double durationSeconds) {
 		this.samples = samples != null ? Arrays.copyOf(samples, samples.length) : new float[0];
 		this.sampleRate = Math.max(1, sampleRate);
-		this.durationSeconds = Math.max(0, durationSeconds);
+		this.durationSeconds = Double.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0.0;
 	}
 
 	public float[] getSamples() {
