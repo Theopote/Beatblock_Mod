@@ -21,15 +21,14 @@
 ## 当前快照（2027-01-02）
 
 测量环境：Linux x86_64、Temurin JDK 21.0.13.1、Gradle 9.3.0（Wrapper 同版本）、`--max-workers=2`。
-代码基线：`d0525d75`（本文件更新前）。以下代码规模、单元测试与 JaCoCo 数字均为该日实测；
-SpotBugs / NullAway 本日未复测，表中保留上次测量并注明。历史 Phase 0.4/0.5 数字见文末 CI 节。
+代码基线：`ceb98329`（本文件更新前，晚间批次）。以下代码规模、单元测试、JaCoCo、SpotBugs 与 NullAway 数字均为该日实测。历史 Phase 0.4/0.5 数字见文末 CI 节。
 
 ## 代码规模（统计口径）
 
 | 指标 | 数量 | 口径 |
 |---|---|---|
 | `src/main/java/**/*.java` | **1111** | 含 `package-info.java` 与全部主源 |
-| `src/test/java/**/*.java` | **621** | 测试源文件数，**不是**用例数 |
+| `src/test/java/**/*.java` | **622** | 测试源文件数，**不是**用例数 |
 | `package-info.java`（main） | **76** | 包声明文件数 |
 | 含 `@NullMarked` 的 `package-info` | **74** | 对上述 76 个声明文件的文本扫描 |
 
@@ -39,11 +38,11 @@ SpotBugs / NullAway 本日未复测，表中保留上次测量并注明。历史
 
 | 指标 | 数量 |
 |---|---|
-| JUnit `tests` 属性合计 | **3126** |
+| JUnit `tests` 属性合计 | **3136** |
 | 失败 | **0** |
 | 错误 | **0** |
 | 跳过 | **5** |
-| 通过 | **3121** |
+| 通过 | **3131** |
 
 来源：`build/test-results/test/TEST-*.xml` 汇总。
 
@@ -51,10 +50,10 @@ SpotBugs / NullAway 本日未复测，表中保留上次测量并注明。历史
 
 | 门禁 | 结果 | 来源 |
 |---|---|---|
-| SpotBugs | `0 bugs` / `0 new` / phase `release-1.0` 0/20（上次测量，2027-01-02 未复测） | `build/reports/spotbugs/spotbugs-check-result.txt` |
-| NullAway | `compileJava -PenableNullaway=true` 通过（上次测量，2027-01-02 未复测；CI 任务同名） | Gradle |
-| JaCoCo LINE | covered **44097** / missed **28039**（约 **61.1%**） | `build/reports/jacoco/test/jacocoTestReport.xml` |
-| JaCoCo INSTRUCTION | covered **203924** / missed **126204**（约 **61.8%**） | 同上 |
+| SpotBugs | `0 bugs` / `0 new` / phase `release-1.0` 0/20（2027-01-02 晚复测） | `build/reports/spotbugs/spotbugs-check-result.txt` |
+| NullAway | `compileJava -PenableNullaway=true --rerun-tasks` 通过，0 报错（2027-01-02 晚复测；CI 任务同名） | Gradle |
+| JaCoCo LINE | covered **44143** / missed **28022**（约 **61.2%**） | `build/reports/jacoco/test/jacocoTestReport.xml` |
+| JaCoCo INSTRUCTION | covered **204146** / missed **126146**（约 **61.8%**） | 同上 |
 
 ## CI
 

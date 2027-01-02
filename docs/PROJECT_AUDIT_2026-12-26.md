@@ -72,9 +72,9 @@
 | 编号 | 优先级 / 状态 | 依据与建议 | 验收条件 | 工作量 |
 |---|---|---|---|---|
 | A12 | P1 / 已修复（2027-01-02） | `TimelineMarker` 构造器与 withFields 只 Math.max(0, time)，仍可接受 NaN；A02 只覆盖工程输入。梳理其他创建入口，再明确统一拒绝还是归一化策略 | UI、命令、生成器与持久化对非法时间行为一致；无 NaN 进入排序或编译 | S |
-| A13 | P1 / 待验证 | `ProjectDocumentLoader` 已有 scratch apply 和 backup restore；restoreLive 将恢复失败记入 suppressed。需检查上层是否把双重失败明确展示并阻止继续编辑 | 故障注入覆盖预检失败、提交失败、恢复失败；最后一种状态有可诊断的不可继续编辑门禁 | M |
-| A14 | P1 / 待验证 | `CommandManager` 已有 pending ownership 与 corrupt gate。继续覆盖快速 undo / redo、工程切换和晚到回调，不再另建一套事务状态 | 旧事务不能清空新 pending；失败命令不进入历史；真实修改、撤销和重做各只通知一次 | M |
-| A15 | P1 / 待验证 | `.osc` 保存已有唯一同目录临时文件与原子替换回退。区分应用级原子性和断电持久性，增加磁盘满 / 只读目标 / 另存为失败验证 | 失败时旧工程文件与当前工程身份不变；不承诺未经验证的断电恢复 | M |
+| A13 | P1 / 部分完成（2027-01-02） | `ProjectDocumentLoader` 已有 scratch apply 和 backup restore；restoreLive 将恢复失败记入 suppressed。需检查上层是否把双重失败明确展示并阻止继续编辑 | 故障注入覆盖预检失败、提交失败、恢复失败；最后一种状态有可诊断的不可继续编辑门禁 | M |
+| A14 | P1 / 部分完成（2027-01-02） | `CommandManager` 已有 pending ownership 与 corrupt gate。继续覆盖快速 undo / redo、工程切换和晚到回调，不再另建一套事务状态 | 旧事务不能清空新 pending；失败命令不进入历史；真实修改、撤销和重做各只通知一次 | M |
+| A15 | P1 / 部分完成（2027-01-02） | `.osc` 保存已有唯一同目录临时文件与原子替换回退。区分应用级原子性和断电持久性，增加磁盘满 / 只读目标 / 另存为失败验证 | 失败时旧工程文件与当前工程身份不变；不承诺未经验证的断电恢复 | M |
 | A16 | P1 / 待验证 | `WorldMutationCapability` 明确仅 INTEGRATED_LOCAL 能施工；质量基线仍列出待做真机恢复场景 | 独立测试存档完成 BUILD / PLACE / CLEAR、seek / loop、换存档、跨区块与 BlockEntity NBT 恢复，保存结果证据 | L |
 | A17 | P1 / 待验证 | `TimelineCompiler.compileForPlayback` 已冻结 STEP 并拒绝 unresolved STEP。继续维持 Preview / Play / Export 一致性 | 同一作品在顺播、反复 seek、循环和逐帧导出中比较确定性采样与实际世界结果 | M |
 
@@ -82,7 +82,7 @@
 
 | 编号 | 优先级 / 状态 | 依据与建议 | 验收条件 | 工作量 |
 |---|---|---|---|---|
-| A18 | P1 / 待验证 | `AsyncVideoFramePipeline` 有界队列已实现；首次 drainAndClose 仍使用无限 join。需验证 sink 永久阻塞时 coordinator 的取消 / 超时路径能否保证收敛 | 阻塞 sink、取消、ffmpeg 提前退出和队列满均不会永久占用 finalizer；失败不发布半成品 | M |
+| A18 | P1 / 部分完成（2027-01-02） | `AsyncVideoFramePipeline` 有界队列已实现；首次 drainAndClose 仍使用无限 join。需验证 sink 永久阻塞时 coordinator 的取消 / 超时路径能否保证收敛 | 阻塞 sink、取消、ffmpeg 提前退出和队列满均不会永久占用 finalizer；失败不发布半成品 | M |
 | A19 | P2 / 待测量 | `AnimatedBlockRenderPlanner.planFrame` 已视锥剔除、复用 Candidate、按距离排序；仍对全部存活项排序。只有数据证明瓶颈时才替换为 top-K | 在 2K / 8K / 16K 舞台记录 p50 / p95 / p99 与分配量；保持距离相同按位置排序的确定性 | M |
 | A20 | P1 / 待测量 | EE 路线图明确客户端 frame time 尚未测量。优先补证据，不从 JVM 单测推断 Minecraft 帧率 | 固定硬件、分辨率、数据集和操作轨迹；记录多轨滚动、折叠、拖动、选中时帧时间与渲染计数 | M |
 | A21 | P2 / 待测量 | 编码队列是 4 帧，不能据此推断 4K 峰值内存仅为 4 帧；还存在当前采集帧、worker 帧和 GPU 资源 | 1080p / 4K、30 / 60fps 的峰值内存、队列深度、取消耗时有记录；据数据评估可配置预算 | M |
@@ -148,3 +148,13 @@
 - **A32 部分完成**：`check_lang_keys.py` 新增空值、非字符串与 printf 占位符一致性检查（当前 2162 键、0 错误）及脚本测试；中文硬编码与错误码国际化仍待做。
 - 同批附带：`gradlew` 可执行位；音频子进程测试改用 `java.home` 的 java（不再依赖 PATH）；`DecodedAudio` / `AudioFeatureTimeline` / `DetectedBeat` / `EnergyFrame` / `FrequencyBands` 非有限值归一化。
 - 验证：全量 `./gradlew test` 3126 用例、0 失败、5 跳过（Linux / Temurin JDK 21）。真机与 Minecraft 客户端验收未执行，EE.3.1 仍待 Owner 验收。
+
+## 2027-01-02 晚间跟进记录
+
+- **SpotBugs / NullAway 复测**：SpotBugs `0 bugs / 0 new / release-1.0 0/20`；NullAway 全量重编译 0 报错。复测中发现干净缓存下 `spotbugs` 配置解析 log4j 2.26.0 的 `.module` 元数据时 strict 依赖校验失败，已补齐 `gradle/verification-metadata.xml` 两项校验和。
+- **A13 部分完成**：工程打开/新建的 commit/reset 与 backup restore 双重失败时，顶层错误明确标注恢复失败与文档可能不一致（此前只埋在 suppressed）；故障注入测试覆盖。会话层「不可继续编辑」硬门禁仍待做。
+- **A14 部分完成**：`CommandManager.beginPending` 拒绝同命令异 kind 改写（晚到回调不能翻转事务类型），同 kind 重入保持幂等。快速 undo/redo 与工程切换的更多覆盖仍待做。
+- **A15 部分完成**：新增另存失败保留工程身份/原文件、目标为目录受控失败的测试。磁盘满与断电持久性未验证、不承诺。
+- **A18 部分完成**：`AsyncVideoFramePipeline.drainAndClose` 整体 30s 有界超时，阻塞 sink 不再占死 finalizer，超时转 Failure 不发布半成品；忽略中断的阻塞 sink 测试覆盖。ffmpeg 提前退出与队列满的组合场景仍待真机/集成验证。
+- **播放路径 NaN 入口续清**：`MusicPlayer` 时长/tick、`StemMixer` 增益/seek、`AudioAsset` 时长/BPM、`BeatEvent` 能量、`MusicStructure` 时长/beatTimes/PhraseSpan 非有限值统一归一化。
+- 验证：全量 `test` 3136 用例、0 失败、5 跳过（Linux / Temurin JDK 21）。真机与 EE.3.1 Owner 验收未执行。
