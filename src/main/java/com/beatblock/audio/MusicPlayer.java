@@ -265,7 +265,7 @@ public class MusicPlayer implements IAudioPlayer {
 	}
 
 	public synchronized void setDurationSeconds(double durationSeconds) {
-		this.durationSeconds = Math.max(0, durationSeconds);
+		this.durationSeconds = Double.isFinite(durationSeconds) ? Math.max(0, durationSeconds) : 0.0;
 	}
 
 	@Override
@@ -610,7 +610,7 @@ public class MusicPlayer implements IAudioPlayer {
 				// Replacement in flight: do not advance or overwrite frozen seek from a missing backend.
 				return;
 			}
-			if (!playing) return;
+			if (!playing || !Double.isFinite(deltaSeconds)) return;
 			currentTimeSeconds = Math.max(0, currentTimeSeconds + deltaSeconds * playbackSpeed);
 			if (durationSeconds > 0 && currentTimeSeconds >= durationSeconds) {
 				currentTimeSeconds = durationSeconds;

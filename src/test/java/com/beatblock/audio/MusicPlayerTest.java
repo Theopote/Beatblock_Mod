@@ -548,4 +548,20 @@ class MusicPlayerTest {
 		assertTrue(player.getCurrentTimeSeconds() >= 0);
 		assertTrue(player.getCurrentTimeSeconds() <= 30.0);
 	}
+
+	@Test
+	void nonFiniteDurationAndTickDoNotPoisonPlaybackTime() {
+		MusicPlayer player = new MusicPlayer();
+		player.setDurationSeconds(Double.NaN);
+		assertEquals(0.0, player.getDurationSeconds(), 1e-9);
+		player.setDurationSeconds(Double.POSITIVE_INFINITY);
+		assertEquals(0.0, player.getDurationSeconds(), 1e-9);
+		player.setDurationSeconds(30.0);
+		player.setCurrentTimeSeconds(5.0);
+		player.play();
+		player.tick(Double.NaN);
+		assertEquals(5.0, player.getCurrentTimeSeconds(), 1e-9);
+		player.tick(Double.POSITIVE_INFINITY);
+		assertEquals(5.0, player.getCurrentTimeSeconds(), 1e-9);
+	}
 }
